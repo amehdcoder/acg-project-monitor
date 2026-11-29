@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Reconcile Geo Microplanning unique communities/settlements, record counts and GPS coverage; fix same-name settlement omission and inconsistent counts, test filtered real project dashboard.
+
 - [ ] Verify selected blank/saved form deletion on mobile through full browser close/reopen, offline deletion, retained unselected answers, special-queue cancellation and server readback; fix observed failures.
 
 - [x] Add KoboCollect-style Delete form with Saved Forms/Blank Forms tabs, search, Select All, Delete Selected and confirmation. Saved list includes Draft/Ready/Sent, legacy autosaves and special/collection queues; deleting blanks preserves answers, deleting saved forms cancels their local outbound copies and never deletes server submissions. Account isolation and active-send guards covered by 27 passing focused/regression tests. Signed-in real normal/special downloads verified: Cancel retains forms, selected special blank deleted offline with other blank/answers retained, selected Ready/Sent copies deleted offline, unselected draft reopens with original answer, sent server data unchanged; desktop/390px phone controls and confirmation checked, no page errors/build errors. All temporary local/server verification records removed. Physical installed-device testing remains unavailable.

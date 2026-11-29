@@ -90,7 +90,7 @@ import MicroplanRolesDialog from "./MicroplanRolesDialog";
 import { useMicroplanProjectAccess } from "@/hooks/useMicroplanProjectAccess";
 import { scopedProjectAccess } from "@/lib/microplanning/projectRoles";
 
-import { countSettlementUnits } from "@/lib/microplanning/settlementUnits";
+import { summarizeSettlementUnits } from "@/lib/microplanning/settlementUnits";
 import SettlementDuplicateKpi from "./SettlementDuplicateKpi";
 import { parseMedicineUploadFile, exportMedicineUploadTemplate, parseAllocationPlanFile, exportAllocationPlanTemplate, type UploadedMedicineEntry } from "@/lib/microplanning/medicineUpload";
 
@@ -1624,9 +1624,10 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
   // millions of rows that froze the page; now it's one loop, recomputed only
   // when the filtered set actually changes.
   const trachomaMode = isTrachomaTarget(targetPopulationFields);
+  const settlementSummary = useMemo(() => summarizeSettlementUnits(filtered), [filtered]);
   const kpis = useMemo(() => {
     let totalPop = 0, totalChildren04 = 0, totalChildren514 = 0, totalAdults15 = 0, totalHouseholds = 0, targetPop = 0;
-    let geotagged = 0, hardToReach = 0, uniqueSettlements = 0, cddFromCommunity = 0;
+    let hardToReach = 0, cddFromCommunity = 0;
     let distSum = 0, distCount = 0;
     // (geography counts are computed via countGeography below)
     const accessStats = { accessible: 0, hard_to_reach: 0, inaccessible: 0, seasonal: 0, unset: 0 };
@@ -1652,13 +1653,11 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
       totalAdults15 += e.estimated_adults_15_plus || 0;
       totalHouseholds += e.number_of_households || 0;
       targetPop += calcTargetPop(e as any);
-      if (e.community_latitude && e.community_longitude) geotagged++;
       const acc = e.accessibility;
       if (acc === "hard_to_reach" || acc === "inaccessible") hardToReach++;
       // Wards (and LGAs) are counted on a composite key so identically named
       // wards in different LGAs are never collapsed, and blanks never count —
       // this keeps the dashboard KPI identical to the Microplan Summary rollup.
-      if (e.settlement_name) uniqueSettlements++;
       if (e.cdd_from_community) cddFromCommunity++;
       const d = effectiveDistanceKm(e as any);
       if (d != null && d > 0) { distSum += d; distCount++; }
@@ -1678,7 +1677,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
     const count = filtered.length;
     return {
       totalPop, totalChildren04, totalChildren514, totalAdults15, totalHouseholds, targetPop,
-      geotagged, geotaggedPct: count > 0 ? (geotagged / count) * 100 : 0,
+      geotagged: settlementSummary.geotaggedUnits, geotaggedPct: settlementSummary.geotaggedPct,
       hardToReach,
       ...(() => {
         // Shared helper — same blank-excluding composite keys used by the
@@ -1686,12 +1685,12 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
         const g = countGeography(filtered as any[]);
         return { uniqueStatesCount: g.states, uniqueLGAsCount: g.lgas, uniqueWardsCount: g.wards, uniqueFLHFs: g.flhfs };
       })(),
-      uniqueSettlements, cddFromCommunity, cddPct: count > 0 ? (cddFromCommunity / count) * 100 : 0,
+      uniqueSettlements: settlementSummary.uniqueSettlements, cddFromCommunity, cddPct: count > 0 ? (cddFromCommunity / count) * 100 : 0,
       avgDistKm: distCount ? (distSum / distCount).toFixed(1) : "—",
       avgHouseholdsPerCommunity: count > 0 && totalHouseholds > 0 ? Math.round(totalHouseholds / count) : 0,
       accessStats, securityStats, terrainCounts, disabilityStats, totalPwd,
     };
-  }, [filtered, calcTargetPop, trachomaMode]);
+  }, [filtered, calcTargetPop, trachomaMode, settlementSummary]);
   const {
     totalPop, totalChildren04, totalChildren514, totalAdults15, totalHouseholds, targetPop,
     geotagged, geotaggedPct, hardToReach, uniqueStatesCount, uniqueLGAsCount, uniqueWardsCount,
@@ -2577,12 +2576,12 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
           {/* Primary project metrics */}
           <div className="geo-primary-metrics grid grid-cols-2 sm:grid-cols-3 2xl:grid-cols-6 gap-3" aria-label="Project indicators">
             {[
-              (() => { const u = countSettlementUnits(filtered); return { label: "Communities & settlements", value: u.total.toLocaleString(), icon: Building2, tone: "geo-metric-blue", detail: `${u.uniqueSettlements.toLocaleString()} settlements + ${u.communitiesWithoutSettlements.toLocaleString()} communities without settlements` }; })(),
+              { label: "Communities & settlements", value: settlementSummary.total.toLocaleString(), icon: Building2, tone: "geo-metric-blue", detail: `${settlementSummary.uniqueSettlements.toLocaleString()} unique settlements + ${settlementSummary.communitiesWithoutSettlements.toLocaleString()} communities without settlements` },
               { label: "Total Population", value: totalPop.toLocaleString(), icon: Users, tone: "geo-metric-blue", detail: "Population in selected area" },
               { label: "Target Population", value: targetPop.toLocaleString(), icon: Target, tone: "geo-metric-teal", detail: targetPopulationLabel },
               { label: "Health Facilities", value: String(uniqueFLHFs), icon: Heart, tone: "geo-metric-teal", detail: "Frontline health facilities" },
               { label: "Households", value: totalHouseholds.toLocaleString(), icon: Home, tone: "geo-metric-amber", detail: "Recorded households" },
-              { label: "Geotagged", value: `${geotagged}/${filtered.length}`, icon: Globe, tone: geotaggedPct >= 70 ? "geo-metric-teal" : geotaggedPct >= 40 ? "geo-metric-amber" : "geo-metric-red", detail: `${geotaggedPct.toFixed(0)}% with GPS coordinates` },
+              { label: "Geotagged", value: `${geotagged.toLocaleString()}/${settlementSummary.total.toLocaleString()}`, icon: Globe, tone: geotaggedPct >= 70 ? "geo-metric-teal" : geotaggedPct >= 40 ? "geo-metric-amber" : "geo-metric-red", detail: `${geotaggedPct.toFixed(0)}% of unique communities & settlements with valid GPS` },
             ].map(kpi => (
               <div key={kpi.label} className={`geo-metric ${kpi.tone}`}>
                 <div className="geo-metric-heading">
@@ -2595,6 +2594,20 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
             ))}
             {selectedProjectId && <SettlementDuplicateKpi key={`${user?.id}|${selectedProjectId}`} rows={duplicateSettlementRows} projectId={selectedProjectId} readOnly={dashboardReadOnly} loading={loading} onRemoved={onSettlementCopiesRemoved} />}
           </div>
+
+          <section aria-label="Location count reconciliation" className="border-y border-border py-3 text-sm">
+            <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
+              <h3 className="font-semibold text-foreground">Location count reconciliation</h3>
+              <span className="text-muted-foreground">Records <strong className="text-foreground tabular-nums">{settlementSummary.records.toLocaleString()}</strong></span>
+              <span className="text-muted-foreground">Unique places <strong className="text-foreground tabular-nums">{settlementSummary.total.toLocaleString()}</strong></span>
+              <span className="text-muted-foreground">Places without GPS <strong className="text-foreground tabular-nums">{settlementSummary.unitsWithoutGps.toLocaleString()}</strong></span>
+              <span className="text-muted-foreground">Distinct GPS positions <strong className="text-foreground tabular-nums">{settlementSummary.uniqueGpsPositions.toLocaleString()}</strong></span>
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">
+              {settlementSummary.total.toLocaleString()} unique places + {settlementSummary.repeatedUnitRecords.toLocaleString()} repeat place records + {settlementSummary.supportingRecords.toLocaleString()} parent community records + {settlementSummary.unnamedRecords.toLocaleString()} unnamed records = {settlementSummary.records.toLocaleString()} records.
+              {" "}{settlementSummary.geotaggedRecords.toLocaleString()} records have valid location GPS; repeated places or shared coordinates are counted once in the corresponding unique total.
+            </p>
+          </section>
 
           {isTrachomaTarget(targetPopulationFields) && <TrachomaChildrenKpi entries={filtered} />}
 
