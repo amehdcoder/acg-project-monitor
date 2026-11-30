@@ -32,7 +32,7 @@ export function buildEspenLandblockModel<T extends EspenLandblockEntry>(
   entries: readonly T[],
   stateFeatures: readonly AdminBoundary[],
 ): EspenLandblockModel<T> {
-  const groups = groupByState([...entries], stateFeatures);
+  const groups = groupByState([...entries], [...stateFeatures]);
   const shapes = new Map<string, AdminBoundary["geometry"][]>();
   stateFeatures.forEach((feature) => {
     const key = feature.properties.state.trim().toUpperCase().replace(/\s+STATE$/, "");
@@ -99,8 +99,8 @@ export function drawEspenLandblocks<T extends EspenLandblockEntry>(
       { type: "MultiPolygon", coordinates: block.rings } as never,
       {
         pane: paneName,
-        renderer,
         style: {
+          renderer,
           className: "espen-landblock",
           color: "#5F6B73",
           weight: 0.45,

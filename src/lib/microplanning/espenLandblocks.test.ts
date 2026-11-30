@@ -5,7 +5,7 @@ import type { AdminBoundary } from "./nigeriaAdminBoundaries";
 
 const state = (name: string, coordinates: number[][]): AdminBoundary => ({
   type: "Feature",
-  properties: { state: name, center_lat: 11.5, center_lon: 9.5 },
+  properties: { state: name, state_pcode: name.toUpperCase(), pcode: name.toUpperCase(), center_lat: 11.5, center_lon: 9.5 },
   geometry: { type: "Polygon", coordinates: [[...coordinates, coordinates[0]]] },
 });
 const jigawa = state("Jigawa", [[9, 11], [10, 11], [10, 12], [9, 12]]);
