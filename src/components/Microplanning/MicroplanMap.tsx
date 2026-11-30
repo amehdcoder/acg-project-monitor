@@ -30,6 +30,10 @@ import { toast } from "sonner";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import { useLeafletStreetView } from "@/components/maps/LeafletStreetView";
+import { useEspenLandblocks } from "@/hooks/useEspenLandblocks";
+import { drawEspenLandblocks } from "@/lib/microplanning/espenLandblocks";
+import { categoryOf, DENSITY_COLORS } from "@/lib/microplanning/heatmaps";
+import { NO_DATA } from "@/lib/microplanning/espenMaps";
 
 interface MicroplanEntry {
   id: string;
@@ -314,6 +318,7 @@ const MicroplanMap = ({ entries, onEntryClick, projectName }: MicroplanMapProps)
   }, [entries, selStates, selLgas, selWards, selFlhfs, selYears, selCampaigns]);
 
   const hasFilters = selStates.length > 0 || selLgas.length > 0 || selWards.length > 0 || selFlhfs.length > 0 || selYears.length > 0 || selCampaigns.length > 0;
+  const espenLandblocks = useEspenLandblocks(cascadedEntries);
 
   const resetZoom = () => { setSelStates([]); setSelLgas([]); setSelWards([]); setSelFlhfs([]); setSelYears([]); setSelCampaigns([]); };
 
@@ -504,6 +509,48 @@ const MicroplanMap = ({ entries, onEntryClick, projectName }: MicroplanMapProps)
     return a;
   }, [cascadedEntries]);
 
+  // ESPEN/Crosscut nearest-settlement landblocks for every thematic map.
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map || activeTheme === "none" || activeTheme === "catchment_buffers") return;
+    return drawEspenLandblocks(map, espenLandblocks.blocks, {
+      getStyle: (block) => {
+        const entry = block.entry;
+        if (activeTheme === "flhf_catchment") {
+          return {
+            fillColor: flhfAggregates[entry.flhf_name]?.color ?? NO_DATA,
+            label: `FLHF landblock: ${entry.flhf_name || "not recorded"}`,
+          };
+        }
+        if (activeTheme === "distance" || activeTheme === "distance_choropleth") {
+          const distance = entry.community_distance_to_flhf_km ?? entry.settlement_distance_to_flhf_km;
+          return { fillColor: distance == null ? NO_DATA : getDistanceColor(distance), label: `Distance to FLHF: ${distance == null ? "not recorded" : `${distance.toFixed(1)} km`}` };
+        }
+        if (activeTheme === "accessibility" || activeTheme === "security" || activeTheme === "terrain") {
+          const category = categoryOf(entry, activeTheme);
+          return { fillColor: category.color, label: `${categoryOf(entry, activeTheme).label} · ${activeTheme}` };
+        }
+        if (activeTheme === "population") {
+          return { fillColor: getPopulationColor(entry.estimated_total_population, maxPop), label: `Population: ${entry.estimated_total_population == null ? "not recorded" : entry.estimated_total_population.toLocaleString()}` };
+        }
+        if (activeTheme === "pop_density") {
+          const index = block.density >= 112 ? 2 : block.density >= 33 ? 1 : 0;
+          return { fillColor: DENSITY_COLORS[index], label: `Population density: ${Math.round(block.density).toLocaleString()} people / km²` };
+        }
+        if (activeTheme === "coverage_gap") {
+          const score = wardAggregates[entry.ward]?.gapScore;
+          return { fillColor: score == null ? NO_DATA : getCoverageGapColor(score), label: `Ward planning gap: ${score == null ? "not recorded" : `${Math.round(score)} / 100`}` };
+        }
+        if (activeTheme === "cdd_origin") {
+          const local = entry.cdd_from_community === true;
+          const external = entry.cdd_from_community === false;
+          return { fillColor: local ? "#0A22C9" : external ? "#E32B2B" : NO_DATA, label: `CDD origin: ${local ? "local" : external ? "external" : "not recorded"}` };
+        }
+        return { fillColor: NO_DATA, label: "Not recorded" };
+      },
+    });
+  }, [activeTheme, espenLandblocks.blocks, flhfAggregates, maxPop, wardAggregates]);
+
   // ─── Zoom to extent ───
   useMicroplanMapBoundaries(mapInstanceRef, cascadedEntries.map(entry => entry.state));
 
@@ -572,105 +619,7 @@ const MicroplanMap = ({ entries, onEntryClick, projectName }: MicroplanMapProps)
         ].some(([lat, lng]) => lat && lng && visibleBounds.contains([lat, lng])))
       : cascadedEntries;
 
-    // ── Collect points per FLHF for catchment polygons ──
-    const flhfPolygons: Record<string, [number, number][]> = {};
-    const wardPolygons: Record<string, [number, number][]> = {};
-    const facilityCoordinates = new Map<string, Set<string>>();
-    cascadedEntries.forEach(e => {
-      if (e.community_latitude && e.community_longitude) {
-        const key = e.flhf_name;
-        if (!flhfPolygons[key]) flhfPolygons[key] = [];
-        flhfPolygons[key].push([e.community_latitude, e.community_longitude]);
-        if (e.flhf_latitude && e.flhf_longitude) {
-          const fPt: [number, number] = [e.flhf_latitude, e.flhf_longitude];
-          let coordinates = facilityCoordinates.get(key);
-          if (!coordinates) { coordinates = new Set(); facilityCoordinates.set(key, coordinates); }
-          const coordinateKey = `${fPt[0]}|${fPt[1]}`;
-          if (!coordinates.has(coordinateKey)) {
-            coordinates.add(coordinateKey);
-            flhfPolygons[key].push(fPt);
-          }
-        }
-        if (!wardPolygons[e.ward]) wardPolygons[e.ward] = [];
-        wardPolygons[e.ward].push([e.community_latitude, e.community_longitude]);
-      }
-    });
-
-    // ── FLHF Catchment Areas ──
-    if (activeTheme === "flhf_catchment") {
-      Object.entries(flhfPolygons).forEach(([flhf, points]) => {
-        const agg = flhfAggregates[flhf];
-        if (!agg) return;
-        const color = agg.color;
-        if (points.length >= 3) {
-          const hull = computeConvexHull(points);
-          const expanded = expandPolygon(hull, 0.012);
-          if (expanded.length >= 3) {
-            L.polygon(expanded, {
-              color, weight: 2.5, opacity: 0.9, fillColor: color, fillOpacity: 0.20,
-              dashArray: agg.hardToReach > 0 ? "8 4" : undefined,
-            }).addTo(group).bindTooltip(
-              `<div style="font-family:system-ui;min-width:180px;padding:4px">
-                <strong style="font-size:13px;color:hsl(var(--foreground))">${escapeHtmlText(flhf)}</strong><br/>
-                <span style="font-size:11px;color:hsl(var(--muted-foreground))">${escapeHtmlText(agg.ward)}, ${escapeHtmlText(agg.lga)}, ${escapeHtmlText(agg.state)}</span>
-                <hr style="margin:4px 0;border-color:#E5E7EB"/>
-                <table style="font-size:11px;width:100%">
-                  <tr><td style="color:hsl(var(--muted-foreground))">Communities</td><td style="text-align:right;font-weight:700">${escapeHtmlText(agg.count)}</td></tr>
-                  <tr><td style="color:hsl(var(--muted-foreground))">Total Pop</td><td style="text-align:right;font-weight:700">${escapeHtmlText(agg.totalPop.toLocaleString())}</td></tr>
-                  <tr><td style="color:hsl(var(--muted-foreground))">Target Pop</td><td style="text-align:right;font-weight:700;color:hsl(var(--chart-primary))">${escapeHtmlText(agg.targetPop.toLocaleString())}</td></tr>
-                  <tr><td style="color:hsl(var(--muted-foreground))">Avg Distance</td><td style="text-align:right;font-weight:700">${escapeHtmlText(agg.avgDist.toFixed(1))} km</td></tr>
-                </table>
-              </div>`,
-              { direction: "top", sticky: true }
-            );
-          }
-        } else if (points.length >= 1) {
-          const center = points[0];
-          L.circle(center, {
-            radius: 4000, color, weight: 2.5, fillColor: color, fillOpacity: 0.18,
-          }).addTo(group);
-        }
-      });
-    }
-
-    // ── Ward-level choropleth ──
-    if (["pop_density", "distance_choropleth", "coverage_gap"].includes(activeTheme)) {
-      Object.entries(wardPolygons).forEach(([ward, points]) => {
-        if (points.length < 3) return;
-        const hull = computeConvexHull(points);
-        const expanded = expandPolygon(hull, 0.008);
-        if (expanded.length < 3) return;
-        const wagg = wardAggregates[ward];
-        if (!wagg) return;
-        let fillColor = "#6B7280";
-        let tip = ward;
-        if (activeTheme === "pop_density") {
-          fillColor = getDensityColor(wagg.totalPop);
-          tip = `<div style="font-family:system-ui"><b>${ward}</b><br/>Population: <b>${wagg.totalPop.toLocaleString()}</b><br/>${wagg.count} communities</div>`;
-        } else if (activeTheme === "distance_choropleth") {
-          fillColor = getDistanceColor(wagg.avgDist);
-          tip = `<div style="font-family:system-ui"><b>${ward}</b><br/>Avg Distance: <b>${wagg.avgDist.toFixed(1)} km</b><br/>${wagg.count} communities</div>`;
-        } else if (activeTheme === "coverage_gap") {
-          fillColor = getCoverageGapColor(wagg.gapScore);
-          tip = `<div style="font-family:system-ui"><b>${ward}</b><br/>Gap Score: <b>${Math.round(wagg.gapScore)}/100</b><br/>Pop: ${wagg.totalPop.toLocaleString()}</div>`;
-        }
-        L.polygon(expanded, {
-          color: fillColor, weight: 2.5, opacity: 0.9, fillColor, fillOpacity: 0.35,
-        }).addTo(group).bindTooltip(tip, { direction: "center", sticky: true });
-        if (showLabels) {
-          const centroid = hull.reduce((a, p) => [a[0] + p[0] / hull.length, a[1] + p[1] / hull.length] as [number, number], [0, 0] as [number, number]);
-          L.marker(centroid, {
-            icon: L.divIcon({
-              className: "choropleth-label",
-              html: `<div style="font-size:9px;font-weight:800;color:#1F2937;text-shadow:0 0 4px #fff,0 0 4px #fff,0 0 6px #fff;white-space:nowrap;text-align:center">${ward}</div>`,
-              iconSize: [100, 16], iconAnchor: [50, 8],
-            }), interactive: false,
-          }).addTo(group);
-        }
-      });
-    }
-
-    // ── Plot entries ──
+    // ── Plot entries above the shared ESPEN landblocks ──
     const cancel = renderBatches(plotEntries, entry => {
       const cLat = entry.community_latitude;
       const cLng = entry.community_longitude;
@@ -1465,12 +1414,12 @@ const MicroplanMap = ({ entries, onEntryClick, projectName }: MicroplanMapProps)
           <span className="flex items-center gap-1"><span className="geo-settlement-swatch" /> Settlement · {settlementLayer.pins.length.toLocaleString()}</span>
           <span className="border-l border-border/50 pl-2 ml-0.5" />
 
-          {activeTheme === "flhf_catchment" && flhfSummaryData.slice(0, 8).map(a => (
-            <span key={a.name} className="flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-sm inline-block" style={{ background: a.color }} />
-              <span className="max-w-[60px] truncate">{a.name}</span>
-            </span>
-          ))}
+          {activeTheme !== "none" && activeTheme !== "catchment_buffers" && (
+            <span className="font-medium">ESPEN landblocks · {espenLandblocks.blocks.length.toLocaleString()} mapped places · max 5 km</span>
+          )}
+          {activeTheme === "flhf_catchment" && (
+            <span className="flex items-center gap-1"><span className="w-3.5 h-3.5 rounded-sm border border-dashed border-current inline-block" /> FLHF landblock (tap for facility name)</span>
+          )}
           {activeTheme === "distance" && DISTANCE_BANDS.map(b => (
             <span key={b.label} className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full inline-block" style={{ background: b.color }} /> {b.label}</span>
           ))}
@@ -1491,8 +1440,8 @@ const MicroplanMap = ({ entries, onEntryClick, projectName }: MicroplanMapProps)
               <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full inline-block" style={{ background: "#DC2626" }} /> V.High</span>
             </>
           )}
-          {activeTheme === "pop_density" && POP_DENSITY_CLASSES.map(c => (
-            <span key={c.label} className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm inline-block" style={{ background: c.color }} /> {c.label}</span>
+          {activeTheme === "pop_density" && ["0–32", "33–111", "112+ people / km²"].map((label, index) => (
+            <span key={label} className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm inline-block" style={{ background: DENSITY_COLORS[index] }} /> {label}</span>
           ))}
           {activeTheme === "distance_choropleth" && DISTANCE_BANDS.map(b => (
             <span key={b.label} className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm inline-block" style={{ background: b.color }} /> {b.label}</span>
@@ -1525,37 +1474,6 @@ const MicroplanMap = ({ entries, onEntryClick, projectName }: MicroplanMapProps)
 };
 
 // ─── Geometry Helpers ───
-
-function computeConvexHull(points: [number, number][]): [number, number][] {
-  if (points.length < 3) return points;
-  const sorted = [...points].sort((a, b) => a[1] - b[1] || a[0] - b[0]);
-  const cross = (o: [number, number], a: [number, number], b: [number, number]) =>
-    (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
-  const lower: [number, number][] = [];
-  for (const p of sorted) {
-    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop();
-    lower.push(p);
-  }
-  const upper: [number, number][] = [];
-  for (let i = sorted.length - 1; i >= 0; i--) {
-    const p = sorted[i];
-    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop();
-    upper.push(p);
-  }
-  lower.pop(); upper.pop();
-  return lower.concat(upper);
-}
-
-function expandPolygon(hull: [number, number][], amount: number): [number, number][] {
-  if (hull.length < 3) return hull;
-  const cx = hull.reduce((s, p) => s + p[0], 0) / hull.length;
-  const cy = hull.reduce((s, p) => s + p[1], 0) / hull.length;
-  return hull.map(([lat, lng]) => {
-    const dx = lat - cx, dy = lng - cy;
-    const dist = Math.sqrt(dx * dx + dy * dy) || 1;
-    return [lat + (dx / dist) * amount, lng + (dy / dist) * amount] as [number, number];
-  });
-}
 
 function hexToRgb(hex: string) {
   const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);

@@ -28,9 +28,22 @@ import { TabSyncStatus } from "./TabSyncStatus";
 import CoverageExcelExchange from "./CoverageExcelExchange";
 import type { WorkbookAllocation } from "@/lib/microplanning/coverageWorkbook";
 import { coverageTargetPopulation, type MedicineReturn } from "@/lib/microplanning/coverageExchange";
+import { useEspenLandblocks } from "@/hooks/useEspenLandblocks";
+import { drawEspenLandblocks } from "@/lib/microplanning/espenLandblocks";
+import { NO_DATA } from "@/lib/microplanning/espenMaps";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const isPersistedId = (id: string) => UUID_RE.test(id);
+
+function coverageHeatStyle(target: number, treated: number) {
+  if (target <= 0) return { color: NO_DATA, label: "Target population not recorded" };
+  if (treated <= 0) return { color: "#8E0F14", label: "Missed — no treatment recorded" };
+  const coverage = (treated / target) * 100;
+  if (coverage >= 80) return { color: "#0A22C9", label: `${coverage.toFixed(1)}% coverage` };
+  if (coverage >= 65) return { color: "#1AA3E6", label: `${coverage.toFixed(1)}% coverage` };
+  if (coverage >= 50) return { color: "#F5B800", label: `${coverage.toFixed(1)}% coverage` };
+  return { color: "#E32B2B", label: `${coverage.toFixed(1)}% coverage` };
+}
 
 interface CoverageEntry {
   id: string;
@@ -110,6 +123,7 @@ const CoverageView = ({ entries, onRefresh, projectId, projectName, allocationRo
   }, [entries, filterLga, filterWard]);
 
   const pagination = useTablePagination(filtered, 20);
+  const espenLandblocks = useEspenLandblocks(filtered, showMap);
 
   // Reset ward when LGA changes
   useEffect(() => { setFilterWard("all"); }, [filterLga]);
@@ -226,16 +240,9 @@ const CoverageView = ({ entries, onRefresh, projectId, projectName, allocationRo
       const coverage = target > 0 ? (treated / target) * 100 : 0;
       const isMissed = treated === 0;
 
-      // Color based on coverage
-      let color = "#ef4444"; // red - missed
-      let fillOpacity = 0.85;
-      if (!isMissed) {
-        if (coverage >= 80) { color = "#10b981"; } // green
-        else if (coverage >= 50) { color = "#f59e0b"; } // amber
-        else { color = "#f97316"; } // orange
-      }
-
-      const radius = Math.max(6, Math.min(18, Math.sqrt(target / 50)));
+      const color = coverageHeatStyle(target, treated).color;
+      const fillOpacity = 0.9;
+      const radius = Math.max(3, Math.min(8, Math.sqrt(target / 50) / 2));
 
       const marker = L.circleMarker([lat, lng], {
         radius,
@@ -297,6 +304,18 @@ const CoverageView = ({ entries, onRefresh, projectId, projectName, allocationRo
 
     return () => { live = false; removeCatchments(); removeFeatures(); removeBoundaries?.(); cancel(); disposeMap(map); mapRef.current = null; };
   }, [showMap, filtered, getTargetPop]);
+
+  // The Coverage map uses the same ESPEN geometry as Planning, Map and Routes.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!showMap || !map) return;
+    return drawEspenLandblocks(map, espenLandblocks.blocks, {
+      getStyle: (block) => {
+        const style = coverageHeatStyle(getTargetPop(block.entry), block.entry.total_treated || 0);
+        return { fillColor: style.color, label: style.label };
+      },
+    });
+  }, [showMap, espenLandblocks.blocks, getTargetPop]);
 
   const getCoverageColor = (coverage: number) => {
     if (coverage >= 80) return "text-emerald-600 dark:text-emerald-400";
@@ -425,28 +444,24 @@ const CoverageView = ({ entries, onRefresh, projectId, projectName, allocationRo
           {streetViewPanel}
           {/* Legend */}
           <div className="p-3 border-t border-border bg-muted/20">
-            <p className="text-[10px] font-semibold text-muted-foreground mb-2">COVERAGE LEGEND</p>
-            <div className="flex flex-wrap gap-4">
+            <p className="text-[10px] font-semibold text-muted-foreground mb-2">ESPEN COVERAGE LANDBLOCKS · {espenLandblocks.blocks.length.toLocaleString()} MAPPED PLACES</p>
+            <div className="flex flex-wrap gap-x-4 gap-y-2">
               {[
-                { color: "#10b981", label: "≥ 80% Coverage", shape: "circle" },
-                { color: "#f59e0b", label: "50–79% Coverage", shape: "circle" },
-                { color: "#f97316", label: "< 50% Coverage", shape: "circle" },
-                { color: "#ef4444", label: "Missed (0%)", shape: "circle-dashed" },
-                { color: "#2563eb", label: "Health Facility", shape: "square" },
+                { color: "#0A22C9", label: "≥ 80% coverage" },
+                { color: "#1AA3E6", label: "65–79%" },
+                { color: "#F5B800", label: "50–64%" },
+                { color: "#E32B2B", label: "1–49%" },
+                { color: "#8E0F14", label: "Missed (0%)" },
+                { color: NO_DATA, label: "Target not recorded" },
               ].map(item => (
                 <div key={item.label} className="flex items-center gap-1.5 text-[11px]">
-                  {item.shape === "square" ? (
-                    <div className="w-3.5 h-3.5 rounded-sm flex items-center justify-center text-[8px]" style={{ background: item.color, color: "white" }}>🏥</div>
-                  ) : item.shape === "circle-dashed" ? (
-                    <div className="w-3.5 h-3.5 rounded-full" style={{ background: item.color, border: "2px dashed #991b1b" }} />
-                  ) : (
-                    <div className="w-3.5 h-3.5 rounded-full" style={{ background: item.color }} />
-                  )}
+                  <div className="w-4 h-3 rounded-sm border border-foreground/20" style={{ background: item.color }} />
                   <span>{item.label}</span>
                 </div>
               ))}
+              <div className="flex items-center gap-1.5 text-[11px]"><span className="flhf-legend-h">H</span><span>FLHF location</span></div>
             </div>
-            <p className="text-[9px] text-muted-foreground mt-1.5">Circle size represents target population. Dashed rings highlight missed communities.</p>
+            <p className="text-[9px] text-muted-foreground mt-1.5">Each coloured area belongs to the nearest mapped community or settlement, up to 5 km and clipped to its State. Small points and dashed rings highlight places; tap a landblock for details.</p>
           </div>
         </Card>
       )}

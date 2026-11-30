@@ -159,11 +159,10 @@ function StateMap({ group, lgas, states, espen }: { group: StateGroup; lgas: Adm
   }, [blocks, view, range, hideEmpty, group, espen, espenMap]);
 
   const legend = espen === "catchment" ? (
-    <div className="space-y-1">
-      {[...new Set(group.points.map((p) => String((p.entry as EspenEntry).flhf_name ?? "").trim()))].sort().slice(0, 20).map((f) => {
-        const k = group.points.filter((p) => String((p.entry as EspenEntry).flhf_name ?? "").trim() === f).length;
-        return <div key={f || "none"} className="flex items-center gap-2 text-[11px]"><span className="h-4 w-6 rounded-sm" style={{ background: catchmentColor(f) }} /><span className="flex-1 truncate">{f || "Not recorded"}</span><b>{k}</b></div>;
-      })}
+    <div className="space-y-1.5 text-[11px]">
+      <div className="flex items-center gap-2"><span className="h-4 w-6 rounded-sm border border-dashed border-current" /><span>FLHF landblock (tap for facility name)</span></div>
+      <div className="flex items-center gap-2"><span className="flhf-legend-h">H</span><span>FLHF location</span></div>
+      <div className="flex items-center gap-2"><span className="h-2 w-2 rounded-full" style={{ background: "#B3261E" }} /><span>Community / settlement</span></div>
     </div>
   ) : espenMap ? (
     <div className="space-y-1">

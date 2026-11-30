@@ -12,12 +12,15 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
   Navigation, MapPin, Clock, Maximize2, Minimize2, ArrowDownUp,
-  Car, Bike, Footprints, LocateFixed, Share2, X,
+  Car, Bike, Footprints, LocateFixed, Share2, X, Flame,
 } from "lucide-react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import PegmanControl from "@/components/MapVisualization/PegmanControl";
 import StreetViewPanel from "@/components/maps/GoogleStreetViewPanel";
+import { useEspenLandblocks } from "@/hooks/useEspenLandblocks";
+import { drawEspenLandblocks } from "@/lib/microplanning/espenLandblocks";
+import { categoryOf, DENSITY_COLORS, THEMES, type HeatTheme } from "@/lib/microplanning/heatmaps";
 
 interface RouteEntry {
   id: string;
@@ -36,7 +39,11 @@ interface RouteEntry {
   community_distance_to_flhf_km: number | null;
   settlement_distance_to_flhf_km: number | null;
   accessibility: string | null;
+  security_clearance?: string | null;
   terrain_type: string | null;
+  community_lat_override?: number | null;
+  community_lng_override?: number | null;
+  number_of_households?: number | null;
   estimated_total_population: number | null;
   estimated_children_5_14: number | null;
   estimated_adults_15_plus: number | null;
@@ -106,6 +113,8 @@ const TravelRouteMap = ({ entries }: TravelRouteMapProps) => {
   const [destFocused, setDestFocused] = useState(false);
   const [streetViewActive, setStreetViewActive] = useState(false);
   const [streetViewCoords, setStreetViewCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [heatTheme, setHeatTheme] = useState<HeatTheme>("accessibility");
+  const espenLandblocks = useEspenLandblocks(entries);
   const originRef = useRef<HTMLDivElement>(null);
   const destRef = useRef<HTMLDivElement>(null);
 
@@ -335,6 +344,22 @@ const TravelRouteMap = ({ entries }: TravelRouteMapProps) => {
     if (!map) return;
     return drawFlhfCatchments(map, entries, { points: true });
   }, [entries]);
+
+  // ESPEN landblocks stay beneath routes, stop markers and FLHF symbology.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    return drawEspenLandblocks(map, espenLandblocks.blocks, {
+      getStyle: (block) => {
+        if (heatTheme === "population") {
+          const index = block.density >= 112 ? 2 : block.density >= 33 ? 1 : 0;
+          return { fillColor: DENSITY_COLORS[index], label: `Population density: ${Math.round(block.density).toLocaleString()} people / km²` };
+        }
+        const category = categoryOf(block.entry, heatTheme);
+        return { fillColor: category.color, label: `${THEMES[heatTheme].title}: ${category.label}` };
+      },
+    });
+  }, [espenLandblocks.blocks, heatTheme]);
 
   // Draw route when origin/destination change
   useMicroplanMapBoundaries(mapRef, entries.map(entry => entry.state));
@@ -890,6 +915,23 @@ const TravelRouteMap = ({ entries }: TravelRouteMapProps) => {
             ref={mapContainerRef}
             style={{ height: isFullscreen ? "calc(100vh - 200px)" : "480px", width: "100%" }}
           />
+
+          <div className="absolute left-3 top-3 z-[800] w-[min(17rem,calc(100%-4.5rem))] rounded-lg border border-border bg-card/95 p-3 text-card-foreground shadow-lg backdrop-blur-sm">
+            <div className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide"><Flame className="h-3.5 w-3.5 text-primary" /> ESPEN landblocks</div>
+            <label className="sr-only" htmlFor="route-heatmap-theme">Route heatmap theme</label>
+            <select id="route-heatmap-theme" value={heatTheme} onChange={(event) => setHeatTheme(event.target.value as HeatTheme)} className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs font-medium text-foreground">
+              <option value="accessibility">Accessibility</option>
+              <option value="security">Security clearance</option>
+              <option value="terrain">Terrain types</option>
+              <option value="population">Population density</option>
+            </select>
+            <div className="mt-2 flex flex-wrap gap-x-2 gap-y-1">
+              {heatTheme === "population"
+                ? ["0–32", "33–111", "112+ / km²"].map((label, index) => <span key={label} className="flex items-center gap-1 text-[9px]"><i className="h-2.5 w-3.5 rounded-sm" style={{ background: DENSITY_COLORS[index] }} />{label}</span>)
+                : THEMES[heatTheme].categories.map((category) => <span key={category.key} className="flex items-center gap-1 text-[9px]"><i className="h-2.5 w-3.5 rounded-sm" style={{ background: category.color }} />{category.label}</span>)}
+            </div>
+            <p className="mt-2 text-[9px] leading-snug text-muted-foreground">Nearest-settlement areas, maximum 5 km · {espenLandblocks.blocks.length.toLocaleString()} mapped places. Routes and facility markers remain above the shading.</p>
+          </div>
 
           {/* Pegman control - drag onto map for Street View */}
           <PegmanControl

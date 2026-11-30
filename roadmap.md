@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Restore the earlier ESPEN Crosscut Geospatial Microplanner heatmap treatment across every Geo Microplanning map, preserving current access, corrected location counts, FLHF markers and responsive/offline behavior; verify all map views and focused tests.
+
 - [ ] Reconcile Geo Microplanning unique communities/settlements, record counts and GPS coverage; fix same-name settlement omission and inconsistent counts, test filtered real project dashboard.
 
 - [ ] Verify selected blank/saved form deletion on mobile through full browser close/reopen, offline deletion, retained unselected answers, special-queue cancellation and server readback; fix observed failures.
