@@ -98,7 +98,7 @@ const ACCESS_COLORS: Record<string, { color: string; label: string }> = {
 };
 
 const SECURITY_COLORS: Record<string, { color: string; label: string }> = {
-  cleared: { color: "#0A22C9", label: "Cleared" },
+  cleared: { color: "#16A34A", label: "Cleared" },
   partial: { color: "#F5B800", label: "Partial" },
   not_cleared: { color: "#E32B2B", label: "Not Cleared" },
   unknown: { color: "#6B7280", label: "Unknown" },

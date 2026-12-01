@@ -8,6 +8,7 @@ const EMPTY: EspenLandblockModel<never> = { blocks: [], noGps: 0, outside: 0 };
 export function useEspenLandblocks<T extends EspenLandblockEntry>(entries: readonly T[], enabled = true) {
   const deferredEntries = useDeferredValue(entries);
   const [states, setStates] = useState<AdminCollection | null>(null);
+  const [lgas, setLgas] = useState<AdminCollection | null>(null);
   const [error, setError] = useState(false);
 
   useEffect(() => {
@@ -15,7 +16,7 @@ export function useEspenLandblocks<T extends EspenLandblockEntry>(entries: reado
     let live = true;
     setError(false);
     void loadNigeriaAdminBoundaries().then((data) => {
-      if (live) setStates(data.states);
+      if (live) { setLgas(data.lgas); setStates(data.states); }
     }).catch(() => {
       if (live) setError(true);
     });
@@ -23,8 +24,8 @@ export function useEspenLandblocks<T extends EspenLandblockEntry>(entries: reado
   }, [enabled]);
 
   const model = useMemo<EspenLandblockModel<T>>(
-    () => enabled && states ? buildEspenLandblockModel(deferredEntries, states.features) : EMPTY,
-    [deferredEntries, enabled, states],
+    () => enabled && states ? buildEspenLandblockModel(deferredEntries, states.features, lgas?.features ?? []) : EMPTY,
+    [deferredEntries, enabled, states, lgas],
   );
 
   return { ...model, loading: enabled && !states && !error, error };

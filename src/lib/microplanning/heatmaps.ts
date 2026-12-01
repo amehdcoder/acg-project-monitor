@@ -34,7 +34,7 @@ export const THEMES: Record<HeatTheme, { title: string; field: keyof HeatEntry |
   security: {
     title: "Security clearance", field: "security_clearance", heatNote: "Heat = concentration of insecure communities",
     categories: [
-      { key: "cleared", label: "Cleared", color: "#0A22C9", weight: 0.1 },
+      { key: "cleared", label: "Cleared", color: "#16A34A", weight: 0.1 },
       { key: "partial", label: "Partially cleared", color: "#F5B800", weight: 0.6 },
       { key: "not_cleared", label: "Not cleared", color: "#E32B2B", weight: 1 },
       { key: "unknown", label: "Unknown", color: "#C3C9CF", weight: 0.35 },

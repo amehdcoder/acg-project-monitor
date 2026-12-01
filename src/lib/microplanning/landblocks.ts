@@ -51,7 +51,30 @@ export function areaKm2(mp: MultiPolygon) {
 
 const toMulti = (g: Geom): MultiPolygon => (g.type === "Polygon" ? [g.coordinates as Polygon] : g.type === "MultiPolygon" ? (g.coordinates as MultiPolygon) : []);
 
-export function buildLandblocks(points: { lat: number; lng: number; pop: number }[], stateShapes: Geom[], radiusKm = SETTLEMENT_RADIUS_KM): Landblock[] {
+/**
+ * Build landblocks confined to the LGA that spatially contains each point, so
+ * no block spills into a neighbouring LGA. Points outside every LGA fall back
+ * to State clipping.
+ */
+export function buildLandblocks(points: { lat: number; lng: number; pop: number }[], stateShapes: Geom[], radiusKm = SETTLEMENT_RADIUS_KM, lgaShapes: Geom[] = []): Landblock[] {
+  if (!points.length) return [];
+  if (lgaShapes.length) {
+    const groups = new Map<number, number[]>();
+    points.forEach((p, i) => {
+      const g = lgaShapes.findIndex((shape) => geometryContains(shape, p.lat, p.lng));
+      const list = groups.get(g) ?? []; list.push(i); groups.set(g, list);
+    });
+    const out: Landblock[] = [];
+    groups.forEach((idx, g) => {
+      const sub = buildCells(idx.map((i) => points[i]), g >= 0 ? [lgaShapes[g]] : stateShapes, radiusKm, g >= 0);
+      sub.forEach((b) => out.push({ ...b, index: idx[b.index] }));
+    });
+    return out.sort((a, b) => a.index - b.index);
+  }
+  return buildCells(points, stateShapes, radiusKm, false);
+}
+
+function buildCells(points: { lat: number; lng: number; pop: number }[], stateShapes: Geom[], radiusKm: number, alwaysClip: boolean): Landblock[] {
   if (!points.length) return [];
   // Merge co-located points so Voronoi never receives duplicates.
   const lngs = points.map((p) => p.lng), lats = points.map((p) => p.lat);
@@ -70,7 +93,7 @@ export function buildLandblocks(points: { lat: number; lng: number; pop: number 
     if (ring.length < 3) return;
     ring = [...ring, ring[0]];
     let mp: MultiPolygon = [[ring]];
-    if (state.length && ring.some(([x, y]) => !inState(y, x))) {
+    if (state.length && (alwaysClip || ring.some(([x, y]) => !inState(y, x)))) {
       try { mp = polygonClipping.intersection(mp, state); } catch { /* keep unclipped */ }
     }
     const a = areaKm2(mp);

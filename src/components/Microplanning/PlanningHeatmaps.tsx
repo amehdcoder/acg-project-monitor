@@ -92,7 +92,7 @@ function StateMap({ group, lgas, states, espen }: { group: StateGroup; lgas: Adm
     return () => { live = false; };
   }, [visible, group.state]);
 
-  const blocks = useMemo(() => (visible ? buildLandblocks(group.points.map((p) => ({ lat: p.lat, lng: p.lng, pop: Number(p.entry.estimated_total_population) || 0 })), states.map((f) => f.geometry)) : []), [visible, group, states]);
+  const blocks = useMemo(() => (visible ? buildLandblocks(group.points.map((p) => ({ lat: p.lat, lng: p.lng, pop: Number(p.entry.estimated_total_population) || 0 })), states.map((f) => f.geometry), undefined, lgas.map((f) => f.geometry)) : []), [visible, group, states, lgas]);
 
   // Base map, boundaries
   useEffect(() => {

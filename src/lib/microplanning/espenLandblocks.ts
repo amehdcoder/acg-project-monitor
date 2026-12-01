@@ -31,7 +31,15 @@ export interface EspenLandblockModel<T extends EspenLandblockEntry = EspenLandbl
 export function buildEspenLandblockModel<T extends EspenLandblockEntry>(
   entries: readonly T[],
   stateFeatures: readonly AdminBoundary[],
+  lgaFeatures: readonly AdminBoundary[] = [],
 ): EspenLandblockModel<T> {
+  const lgaShapes = new Map<string, AdminBoundary["geometry"][]>();
+  lgaFeatures.forEach((feature) => {
+    const key = feature.properties.state.trim().toUpperCase().replace(/\s+STATE$/, "");
+    const list = lgaShapes.get(key) ?? [];
+    list.push(feature.geometry);
+    lgaShapes.set(key, list);
+  });
   const groups = groupByState([...entries], [...stateFeatures]);
   const shapes = new Map<string, AdminBoundary["geometry"][]>();
   stateFeatures.forEach((feature) => {
@@ -55,6 +63,8 @@ export function buildEspenLandblockModel<T extends EspenLandblockEntry>(
         pop: Number(point.entry.estimated_total_population) || 0,
       })),
       shapes.get(key) ?? [],
+      undefined,
+      lgaShapes.get(key) ?? [],
     );
     cells.forEach((cell) => {
       const point = group.points[cell.index];
@@ -123,7 +133,7 @@ export function drawEspenLandblocks<T extends EspenLandblockEntry>(
         <tr><td>Population density</td><td style="text-align:right">${esc(Math.round(block.density).toLocaleString())} / km²</td></tr>
         <tr><td>GPS</td><td style="text-align:right">${esc(block.lat.toFixed(5))}, ${esc(block.lng.toFixed(5))}</td></tr>
       </table>
-      <div style="margin-top:6px;color:#52606D;font-size:10px">Nearest-settlement area, limited to ${SETTLEMENT_RADIUS_KM} km and clipped to the State.</div>
+      <div style="margin-top:6px;color:#52606D;font-size:10px">Nearest-settlement area, limited to ${SETTLEMENT_RADIUS_KM} km and clipped to its LGA.</div>
     </div>`;
     layer.bindPopup(popup, { maxWidth: 320 });
     if (options.onBlockClick) layer.on("click", () => options.onBlockClick?.(block));
