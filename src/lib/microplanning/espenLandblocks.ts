@@ -1,6 +1,7 @@
 import L from "leaflet";
 import { escapeHtmlText } from "@/lib/security/escapeHtml";
 import { renderBatches } from "./renderBatches";
+import { registerAreaHit } from "./areaMapInteraction";
 import { groupByState, type HeatEntry } from "./heatmaps";
 import { buildLandblocks, SETTLEMENT_RADIUS_KM, type Landblock } from "./landblocks";
 import type { AdminBoundary } from "./nigeriaAdminBoundaries";
@@ -87,6 +88,16 @@ interface DrawOptions<T extends EspenLandblockEntry> {
   fillOpacity?: number;
 }
 
+function ringContains(ring: readonly (readonly number[])[] | undefined, x: number, y: number) {
+  if (!ring) return false;
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
 const esc = (value: unknown) => escapeHtmlText(String(value ?? ""));
 
 /** Draw lightweight, batched ESPEN landblocks below routes and above the base map. */
@@ -103,6 +114,8 @@ export function drawEspenLandblocks<T extends EspenLandblockEntry>(
   const attribution = `Landblocks: nearest mapped settlement, maximum ${SETTLEMENT_RADIUS_KM} km`;
   map.attributionControl?.addAttribution(attribution);
 
+  const drawn: EspenLandblock<T>[] = [];
+  const popups = new Map<EspenLandblock<T>, string>();
   const cancel = renderBatches([...blocks], (block) => {
     const style = options.getStyle(block);
     const layer = L.geoJSON(
@@ -112,6 +125,7 @@ export function drawEspenLandblocks<T extends EspenLandblockEntry>(
         style: {
           renderer,
           className: "espen-landblock",
+          interactive: false,
           color: "#5F6B73",
           weight: 0.45,
           opacity: 0.7,
@@ -135,13 +149,29 @@ export function drawEspenLandblocks<T extends EspenLandblockEntry>(
       </table>
       <div style="margin-top:6px;color:#52606D;font-size:10px">Nearest-settlement area, limited to ${SETTLEMENT_RADIUS_KM} km and clipped to its LGA.</div>
     </div>`;
-    layer.bindPopup(popup, { maxWidth: 320 });
-    if (options.onBlockClick) layer.on("click", () => options.onBlockClick?.(block));
+    popups.set(block, popup);
+    drawn.push(block);
     layer.addTo(group);
   });
 
+  // Hit-test clicks geometrically so boundary/overlay canvases stacked above
+  // the landblock pane can never swallow the tooltip.
+  const findHit = ({ lat, lng }: L.LatLng) => drawn.find((block) => block.rings.some((poly) => ringContains(poly[0], lng, lat) && !poly.slice(1).some((hole) => ringContains(hole, lng, lat))));
+  const unregister = registerAreaHit(map, (latlng) => !!findHit(latlng));
+  const onClick = (event: L.LeafletMouseEvent) => {
+    const source = (event as L.LeafletMouseEvent & { sourceTarget?: unknown }).sourceTarget;
+    if (source && source !== map) return;
+    const hit = findHit(event.latlng);
+    if (!hit) return;
+    L.popup({ maxWidth: 320 }).setLatLng(event.latlng).setContent(popups.get(hit) ?? "").openOn(map);
+    options.onBlockClick?.(hit);
+  };
+  map.on("click", onClick);
+
   return () => {
     cancel();
+    map.off("click", onClick);
+    unregister();
     group.clearLayers();
     map.removeLayer(group);
     map.attributionControl?.removeAttribution(attribution);

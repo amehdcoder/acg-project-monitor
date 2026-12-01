@@ -3,7 +3,16 @@ export const AREA_INSPECT_EVENT = 'microplan-area-inspect';
 export function inspectMapArea(lat: number, lng: number) {
   window.dispatchEvent(new CustomEvent(AREA_INSPECT_EVENT,{detail:{lat,lng}}));
 }
-export function isBlankAreaClick(event: L.LeafletMouseEvent, container: HTMLElement) {
+const landblockHits = new WeakMap<L.Map, Set<(latlng: L.LatLng) => boolean>>();
+/** Register a geometric hit-test so clicks on drawn areas open their tooltip, not area inspection. */
+export function registerAreaHit(map: L.Map, hit: (latlng: L.LatLng) => boolean) {
+  const set = landblockHits.get(map) ?? new Set(); set.add(hit); landblockHits.set(map, set);
+  return () => { set.delete(hit); };
+}
+export function isBlankAreaClick(event: L.LeafletMouseEvent, container: HTMLElement, map?: L.Map) {
+  const source = (event as L.LeafletMouseEvent & { sourceTarget?: unknown }).sourceTarget;
+  if (map && source && source !== map) return false;
+  if (map && [...(landblockHits.get(map) ?? [])].some((hit) => hit(event.latlng))) return false;
   // Cluster/pin events may propagate after their DOM node was replaced.
   // A known layer source is never a blank-area click, even without a target.
   if ((event as L.LeafletMouseEvent & { layer?: L.Layer }).layer) return false;
@@ -12,7 +21,7 @@ export function isBlankAreaClick(event: L.LeafletMouseEvent, container: HTMLElem
   return target === container || !target.closest('.leaflet-interactive,.leaflet-marker-icon,.leaflet-popup,.leaflet-control');
 }
 export function attachAreaInspection(map: L.Map) {
-  const inspect = (e: L.LeafletMouseEvent) => { if (isBlankAreaClick(e,map.getContainer())) inspectMapArea(e.latlng.lat,e.latlng.lng); };
+  const inspect = (e: L.LeafletMouseEvent) => { if (isBlankAreaClick(e,map.getContainer(),map)) inspectMapArea(e.latlng.lat,e.latlng.lng); };
   map.on('click',inspect);
   const streets=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxNativeZoom:19,maxZoom:21,attribution:'© OpenStreetMap contributors'});
   const satellite=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:19,maxZoom:21,attribution:'© Esri, Vantor, Earthstar Geographics, GIS User Community'});
