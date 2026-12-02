@@ -22,7 +22,7 @@ function installCanvasContext() {
   const makeContext = () =>
     new Proxy({ __calls: calls } as Record<string, unknown>, {
       get(target, prop) {
-        if (prop in target) return target[prop];
+        if (prop in target) return target[prop as string];
         if (prop === "getLineDash") return () => [];
         if (prop === "measureText") return () => ({ width: 0 });
         if (prop === "createLinearGradient") return () => ({ addColorStop: () => undefined });
@@ -32,7 +32,7 @@ function installCanvasContext() {
         };
       },
       set(target, prop, value) {
-        target[prop] = value;
+        target[prop as string] = value;
         return true;
       },
     });
