@@ -8,19 +8,22 @@ import ExcelJS from "exceljs";
 import { DISABILITY_TYPES, pwdTotalFor } from "./disabilityTypes";
 import { effectiveDistanceKm, withRecomputedDistances } from "./distance";
 import { geoKey } from "./geoCounts";
+import { auditPersonnelBanking, exportBankDirectory, personnelBankingRows } from "./personnelBankingExport";
 
 const WHO_DARK = "FF002E5D";
-const WHO_BLUE = "FF0093D5";
+const WHO_BLUE = "FF0077B5";
 const BAND = "FFEAF6FC";
-const GREEN = "FF00A85A";
-const AMBER = "FFF5A623";
-const RED = "FFD64545";
+const GREEN = "FF007D49";
+const AMBER = "FF9A6200";
+const RED = "FFB02A35";
 const PURPLE = "FF7B4FBF";
 
-const NUM = "#,##0";
-const DEC = "#,##0.0";
+const NUM = '#,##0;(#,##0);"–"';
+const DEC = '#,##0.0;(#,##0.0);"–"';
 
-const n = (v: unknown) => (Number(v) || 0);
+const n = (v: unknown) => Number.isFinite(Number(v)) ? Number(v) : 0;
+const populationFor = (e: ProjectDataRow, trachoma: boolean) => trachoma
+  ? TRACHOMA_AGE_BANDS.reduce((sum, b) => sum + n(e[b.field]), 0) : n(e.estimated_total_population);
 
 export interface ProjectDataRow extends Record<string, unknown> {
   state?: string | null;
@@ -74,8 +77,8 @@ function titleBlock(ws: ExcelJS.Worksheet, title: string, subtitle: string, span
   s.value = subtitle;
   s.font = { name: "Arial", size: 9, italic: true, color: { argb: "FFFFFFFF" } };
   s.fill = { type: "pattern", pattern: "solid", fgColor: { argb: WHO_BLUE } };
-  s.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
-  ws.getRow(2).height = 20;
+  s.alignment = { vertical: "middle", horizontal: "left", indent: 1, wrapText: true };
+  ws.getRow(2).height = 32;
 }
 
 function headerRow(ws: ExcelJS.Worksheet, rowIdx: number, labels: string[], fill = WHO_BLUE) {
@@ -86,10 +89,10 @@ function headerRow(ws: ExcelJS.Worksheet, rowIdx: number, labels: string[], fill
     c.font = { name: "Arial", size: 9, bold: true, color: { argb: "FFFFFFFF" } };
     c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: fill } };
     c.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
-    c.border = { top: { style: "thin" }, left: { style: "thin" }, bottom: { style: "thin" }, right: { style: "thin" } };
+    c.border = { bottom: { style: "medium", color: { argb: WHO_DARK } } };
   });
-  row.height = 30;
-  ws.views = [{ state: "frozen", ySplit: rowIdx }];
+  row.height = 44;
+  ws.views = [{ state: "frozen", ySplit: rowIdx, xSplit: labels.length > 6 ? 2 : 0, showGridLines: false }];
   ws.autoFilter = { from: { row: rowIdx, column: 1 }, to: { row: rowIdx, column: labels.length } };
 }
 
@@ -99,6 +102,8 @@ function styleBody(ws: ExcelJS.Worksheet, firstRow: number, lastRow: number, col
     for (let c = 1; c <= cols; c++) {
       const cell = row.getCell(c);
       cell.font = { name: "Arial", size: 9 };
+      cell.alignment = { vertical: 'middle', horizontal: typeof cell.value === 'number' ? 'right' : 'left', wrapText: true };
+      if (typeof cell.value === 'number') cell.numFmt = Number.isInteger(cell.value) ? NUM : DEC;
       cell.border = {
         top: { style: "hair", color: { argb: "FFCCCCCC" } },
         bottom: { style: "hair", color: { argb: "FFCCCCCC" } },
@@ -107,6 +112,15 @@ function styleBody(ws: ExcelJS.Worksheet, firstRow: number, lastRow: number, col
       };
       if ((r - firstRow) % 2 === 1) cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: BAND } };
     }
+    let lines = 1;
+    row.eachCell((cell, col) => {
+      const width = ws.getColumn(col).width || 20;
+      lines = Math.max(lines, Math.ceil(String(cell.value ?? '').length / Math.max(8, width - 3)));
+    });
+    row.height = Math.max(27, Math.min(180, lines * 13 + 10));
+  }
+  if (ws.autoFilter && typeof ws.autoFilter === 'object' && 'from' in ws.autoFilter) {
+    ws.autoFilter = { from: { row: firstRow - 1, column: 1 }, to: { row: Math.max(firstRow - 1, lastRow), column: cols } };
   }
 }
 
@@ -114,7 +128,7 @@ function totalRow(ws: ExcelJS.Worksheet, rowIdx: number, values: (string | numbe
   const row = ws.getRow(rowIdx);
   values.forEach((v, i) => {
     const c = row.getCell(i + 1);
-    c.value = v as any;
+    c.value = typeof v === 'number' ? { formula: rowIdx > 5 ? `SUM(${c.address.replace(/\d+$/, '')}5:${c.address.replace(/\d+$/, '')}${rowIdx - 1})` : '0', result: v } : v;
     c.font = { name: "Arial", size: 10, bold: true, color: { argb: "FFFFFFFF" } };
     c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: fill } };
     if (typeof v === "number") c.numFmt = NUM;
@@ -198,14 +212,15 @@ export function buildProjectAggregates(entries: ProjectDataRow[], ageMode: "stan
 
     const push = (map: Map<string, Bucket>, key: string, mk: () => Bucket) => {
       if (!map.has(key)) map.set(key, mk());
-      const b = map.get(key)!;
+      const b = map.get(key);
+      if (!b) return;
       if (w) b.wards.add(w);
       if (f) b.flhfs.add(`${w}||${f}`);
       if (c) b.communities.add(`${w}||${f}||${c}`);
       if (st) b.settlements.add(`${w}||${f}||${c}||${st}`);
       b.records += 1;
       b.households += n((e as any).number_of_households);
-      b.population += n((e as any).estimated_total_population);
+      b.population += populationFor(e, ageMode === 'trachoma');
       b.age0_4 += n((e as any).estimated_children_0_4);
       b.age5_14 += n((e as any).estimated_children_5_14);
       b.age15p += n((e as any).estimated_adults_15_plus);
@@ -248,11 +263,73 @@ export function buildProjectAggregates(entries: ProjectDataRow[], ageMode: "stan
 
 /* ── workbook ────────────────────────────────────────────────────────── */
 
-const LABEL = (k: string) => k.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+const LABEL = (k: string) => k.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()).replace(/\b(Lga|Cdd|Flhf|Gps|Pwd|Id|Uuid)\b/g, word => word.toUpperCase());
 const HIDDEN = new Set(["user_id", "project_id", "created_by", "updated_by", "idempotency_key"]);
 
-export async function exportProjectDataWorkbook(entries: ProjectDataRow[], meta: ProjectDataMeta) {
-  const rows = (entries || []).map((r) => withRecomputedDistances(r as any));
+function addPersonnelSheets(wb: ExcelJS.Workbook, rows: ProjectDataRow[], subtitle: string) {
+  const people = personnelBankingRows(rows);
+  const banks = exportBankDirectory(people.map(p => p.bank));
+  const audit = auditPersonnelBanking(people, banks);
+  const directory = wb.addWorksheet('Nigeria Bank Directory', { properties: { tabColor: { argb: WHO_BLUE } } });
+  directory.columns = [{ width: 52 }, { width: 18 }, { width: 18 }, { width: 62 }, { width: 24, hidden: true }];
+  titleBlock(directory, 'Nigeria Bank Reference — Institutions & Available Codes', 'Reference only; listing is not confirmation of current licensing or account ownership.', 4);
+  headerRow(directory, 4, ['Institution / captured bank', 'Payment directory code', '3-digit checksum code', 'Source / reference date', 'Matching key']);
+  banks.forEach((b, i) => { directory.getRow(i + 5).values = [b.name, b.code, b.checksumCode, b.source, b.key]; });
+  styleBody(directory, 5, banks.length + 4, 5);
+  directory.getColumn(2).numFmt = '@'; directory.getColumn(3).numFmt = '@';
+  wb.definedNames.add(`'Nigeria Bank Directory'!$A$5:$A$${banks.length + 4}`, 'NigerianBanks');
+  const bankRange = `'Nigeria Bank Directory'!$A$5:$E$${banks.length + 4}`;
+  const ws = wb.addWorksheet('CDDs & Health Workers', { properties: { tabColor: { argb: GREEN } } });
+  const labels = ['No.', 'Role', 'State', 'LGA', 'Ward', 'Health facility', 'Community', 'Settlement', 'Personnel name', 'Phone', 'Account scope', 'Account name', 'Account number', 'Bank / institution', 'Checksum bank code', 'Number format', 'Detail completeness', 'NUBAN checksum', 'Shared-account review', 'Ownership verification', 'Additional review notes', 'Source record ID', 'Reference bank key'];
+  ws.columns = labels.map((_, i) => ({ width: [7, 25, 18, 20, 22, 30, 27, 27, 30, 21, 38, 32, 23, 42, 18, 19, 25, 36, 38, 35, 48, 38, 24][i], hidden: i === 22 }));
+  titleBlock(ws, 'CDDs & Health Workers — Personnel and Banking Review', subtitle, labels.length);
+  ws.mergeCells(3, 1, 3, labels.length);
+  ws.getCell('A3').value = 'CONFIDENTIAL · Reported assignments, not a payroll approval. Green = local check passed; amber = review; red = invalid/mismatch. Facility accounts are not inferred to be personal accounts. No data is sent to a bank.';
+  ws.getCell('A3').font = { name: 'Arial', size: 10, color: { argb: WHO_DARK }, bold: true };
+  ws.getCell('A3').alignment = { wrapText: true, vertical: 'middle' }; ws.getRow(3).height = 30;
+  headerRow(ws, 4, labels, GREEN);
+  labels.forEach((_, i) => { ws.getCell(4, i + 1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: i < 11 ? WHO_BLUE : i < 15 ? WHO_DARK : GREEN } }; });
+  const last = people.length + 4;
+  people.forEach((p, i) => {
+    const r = i + 5; const a = audit[i];
+    ws.getRow(r).values = [i + 1, p.role, p.state, p.lga, p.ward, p.facility, p.community, p.settlement, p.person, p.phone, p.accountType, p.accountName, p.accountNumber, p.bank, '', '', '', '', '', 'Not bank-verified', a.notes, p.sourceId];
+    const formula = (col: number, value: string, result: string) => { ws.getCell(r, col).value = { formula: value, result }; };
+    formula(15, `IFERROR(IF(VLOOKUP(N${r},${bankRange},3,FALSE)="","",VLOOKUP(N${r},${bankRange},3,FALSE)&""),"")`, a.bank?.checksumCode || '');
+    formula(23, `IFERROR(VLOOKUP(N${r},${bankRange},5,FALSE),N${r})`, a.bank?.key || p.bank);
+    const valid = `AND(ISTEXT(M${r}),LEN(M${r})=10,IFERROR(TEXT(VALUE(M${r}),"0000000000")=M${r},FALSE),M${r}<>"0000000000")`;
+    formula(16, `IF(M${r}="","Missing",IF(${valid},"Pass","Invalid"))`, a.format);
+    const hasLetter = Array.from('abcdefghijklmnopqrstuvwxyz', letter => `ISNUMBER(SEARCH("${letter}",L${r}))`).join(',');
+    formula(17, `IF(OR(L${r}="",M${r}="",N${r}=""),"Incomplete",IF(OR(LEN(L${r})<2,LEN(L${r})>150,LOWER(L${r})="unknown",LOWER(L${r})="none",LOWER(L${r})="n/a",LOWER(L${r})="na",LOWER(L${r})="test",NOT(OR(${hasLetter}))),"Review account name","Complete"))`, a.complete);
+    const seed = `O${r}&LEFT(M${r},9)`;
+    const weighted = Array.from({ length: 12 }, (_, k) => `VALUE(MID(${seed},${k + 1},1))*${[3, 7, 3][k % 3]}`).join('+');
+    formula(18, `IF(P${r}<>"Pass","Not checked",IF(LEN(O${r})<>3,"Code unavailable / not supported",IFERROR(IF(MOD(10-MOD(${weighted},10),10)=VALUE(RIGHT(M${r},1)),"Pass (checksum only)","Bank / number mismatch"),"Not checked")))`, a.checksum);
+    formula(19, `IF(OR(M${r}="",N${r}=""),"No repeat",IF(COUNTIFS($M$5:$M$${last},M${r},$W$5:$W$${last},W${r},$L$5:$L$${last},"<>"&L${r})>0,"Conflicting account names",IF(COUNTIFS($M$5:$M$${last},M${r},$W$5:$W$${last},W${r})>1,"Repeated assignment — review","No repeat")))`, a.duplicate);
+    for (const c of [10, 12, 13, 14, 22]) ws.getCell(r, c).numFmt = '@';
+    ws.getCell(r, 13).dataValidation = { type: 'custom', allowBlank: true, formulae: [`OR(M${r}="",${valid})`], showErrorMessage: true, errorStyle: 'stop', errorTitle: 'Invalid Nigerian account number', error: 'Enter exactly 10 digits as text, preserving leading zeros; all zeros are not allowed.', showInputMessage: true, promptTitle: 'Reported account number', prompt: '10 digits. Local format/checksum checks do not verify ownership.' };
+    ws.getCell(r, 12).dataValidation = { type: 'textLength', operator: 'between', formulae: [2, 150], allowBlank: true, showErrorMessage: true, errorStyle: 'stop', error: 'Account names must contain 2–150 characters.' };
+    ws.getCell(r, 14).dataValidation = { type: 'list', formulae: ['NigerianBanks'], allowBlank: true, showErrorMessage: true, errorStyle: 'warning', error: 'Bank is not in this dated reference. Confirm the institution and code independently.' };
+  });
+  styleBody(ws, 5, last, labels.length);
+  for (let r = 5; r <= last; r++) {
+    ws.getCell(r, 2).font = { name: 'Arial', size: 9, bold: true, color: { argb: people[r - 5].role === 'CDD' ? GREEN : WHO_BLUE } };
+    for (let c = 15; c <= 20; c++) ws.getCell(r, c).font = { name: 'Arial', size: 9, color: { argb: WHO_DARK } };
+  }
+  if (people.length) {
+    const palette: [string, string][] = [['Pass', GREEN], ['Pass (checksum only)', GREEN], ['Complete', GREEN], ['Invalid', RED], ['Bank / number mismatch', RED], ['Conflicting account names', RED], ['Missing', AMBER], ['Incomplete', AMBER], ['Review account name', AMBER], ['Repeated assignment — review', AMBER], ['Code unavailable / not supported', AMBER], ['Not bank-verified', AMBER]];
+    palette.forEach(([status, color], priority) => ws.addConditionalFormatting({ ref: `P5:T${last}`, rules: [{ type: 'expression', formulae: [`P5="${status}"`], priority: priority + 1, style: { font: { bold: true, color: { argb: color } }, fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: BAND } } } }] }));
+  }
+  return { people, audit };
+}
+
+export function buildProjectDataWorkbook(entries: ProjectDataRow[], meta: ProjectDataMeta) {
+  const locationOrder = ['state', 'lga', 'ward', 'flhf_name', 'community_name', 'settlement_name'];
+  const rows = (entries || []).map((r) => withRecomputedDistances(r as any)).sort((a: ProjectDataRow, b: ProjectDataRow) => {
+    for (const key of locationOrder) {
+      const order = String(a[key] ?? '').localeCompare(String(b[key] ?? ''), 'en', { numeric: true, sensitivity: 'base' });
+      if (order) return order;
+    }
+    return String(a.id ?? '').localeCompare(String(b.id ?? ''));
+  });
   const bands = ageBandsFor(meta.ageMode);
   const trachoma = meta.ageMode === "trachoma";
   const sumBands = trachoma ? TRACHOMA_AGE_BANDS : STANDARD_AGE_BANDS;
@@ -263,6 +340,7 @@ export async function exportProjectDataWorkbook(entries: ProjectDataRow[], meta:
   const wb = new ExcelJS.Workbook();
   wb.creator = "Amehnities — NTD Geo Microplanning";
   wb.created = new Date();
+  wb.calcProperties.fullCalcOnLoad = true;
 
   /* Cover & Method */
   const cover = wb.addWorksheet("Cover & Method", { properties: { tabColor: { argb: WHO_DARK } } });
@@ -272,7 +350,10 @@ export async function exportProjectDataWorkbook(entries: ProjectDataRow[], meta:
     ["Project", meta.project],
     ["Reporting scope", meta.scope],
     ["Campaign type", meta.campaign || "All campaigns"],
-    ["Programme standard", "WHO PC-NTD guidance & Nigeria NTD Programme MDA microplanning norms"],
+    ["Presentation", "WHO-inspired public-health reporting; not a WHO-certified template"],
+    ["Confidentiality", "Contains reported personnel and banking data. Share only with authorized programme staff."],
+    ["Banking checks", "Format, completeness, available 3-digit NUBAN checksum and repeated accounts. Other institution codes need independent verification; no account existence or ownership check."],
+    ["Bank reference dates", `${bankReferenceDates()}; snapshot, not a live licensing check`],
     ["Geography counting rule", "Blank-excluding composite keys (State ‖ LGA ‖ Ward ‖ Facility ‖ Community ‖ Settlement)"],
     ["Age disaggregation", trachoma
       ? "Trachoma age groups: 0–5 months, 6 months–6 years, 7–14 years, 15+ years; children 5–9 years by sex reported separately (overlapping cohort, not added to the age groups)"
@@ -376,7 +457,7 @@ export async function exportProjectDataWorkbook(entries: ProjectDataRow[], meta:
     disWs.getRow(5 + i).values = [
       e.state ?? "", e.lga ?? "", e.ward ?? "",
       e.settlement_name || e.community_name || "",
-      n(e.estimated_total_population), ...bands.map((b) => n(e[b.field])),
+    populationFor(e, trachoma), ...bands.map((b) => n(e[b.field])),
       ...DISABILITY_TYPES.map((d) => n(e[d.field])),
       pwdTotalFor(e),
     ];
@@ -389,7 +470,7 @@ export async function exportProjectDataWorkbook(entries: ProjectDataRow[], meta:
   /* Complete register — every captured field */
   const keys: string[] = [];
   const seen = new Set<string>();
-  for (const row of rows.slice(0, 1000)) {
+  for (const row of rows) {
     for (const k of Object.keys(row || {})) {
       if (HIDDEN.has(k) || k.startsWith("__") || seen.has(k)) continue;
       seen.add(k);
@@ -397,7 +478,9 @@ export async function exportProjectDataWorkbook(entries: ProjectDataRow[], meta:
     }
   }
   const lead = ["state", "lga", "ward", "flhf_name", "community_name", "settlement_name"].filter((k) => seen.has(k));
-  const ordered = [...lead, ...keys.filter((k) => !lead.includes(k))];
+  const tail = new Set(['id', 'created_at', 'updated_at', 'external_ref', 'notes', 'cdd_details']);
+  const ordered = [...lead, ...keys.filter((k) => !lead.includes(k) && !tail.has(k)), ...keys.filter(k => tail.has(k))];
+  if (!ordered.length) ordered.push('state', 'lga', 'ward', 'flhf_name', 'community_name', 'settlement_name');
   const regHeaders = ordered.map(LABEL);
   const reg = wb.addWorksheet("Complete Register", { properties: { tabColor: { argb: AMBER } } });
   reg.columns = regHeaders.map((h) => ({ width: Math.max(14, Math.min(30, h.length + 4)) }));
@@ -407,10 +490,18 @@ export async function exportProjectDataWorkbook(entries: ProjectDataRow[], meta:
     reg.getRow(5 + i).values = ordered.map((k) => {
       const v = e?.[k];
       if (v == null) return "";
+      if (/^(year|planning_year|campaign_year)$/.test(k)) return String(v);
       return typeof v === "object" ? JSON.stringify(v) : (v as any);
     });
   });
   styleBody(reg, 5, 4 + rows.length, regHeaders.length);
+  ordered.forEach((k, i) => {
+    const col = reg.getColumn(i + 1);
+    if (/account_number|phone|^id$/.test(k)) col.numFmt = '@';
+    else if (/latitude|longitude/.test(k)) col.numFmt = '0.000000';
+    else if (/distance.*km/.test(k)) col.numFmt = DEC;
+  });
+  const { people, audit } = addPersonnelSheets(wb, rows, subtitle);
 
   /* Data quality */
   const missing = (pred: (e: any) => boolean) => rows.filter(pred).length;
@@ -435,23 +526,80 @@ export async function exportProjectDataWorkbook(entries: ProjectDataRow[], meta:
   ];
   checks.forEach(([label, count], i) => {
     const row = dq.getRow(5 + i);
-    row.values = [label, count, rows.length ? count / rows.length : 0];
+    row.values = [label, count, { formula: `IFERROR(B${5 + i}/${rows.length || 1},0)`, result: rows.length ? count / rows.length : 0 }];
     row.getCell(2).numFmt = NUM;
     row.getCell(3).numFmt = "0.0%";
     const tone = count === 0 ? GREEN : count / Math.max(1, rows.length) > 0.1 ? RED : AMBER;
     row.getCell(2).font = { name: "Arial", size: 9, bold: true, color: { argb: tone } };
   });
   styleBody(dq, 5, 4 + checks.length, 3);
+  checks.forEach(([, count], i) => { dq.getCell(i + 5, 2).font = { name: 'Arial', size: 9, bold: true, color: { argb: count === 0 ? GREEN : RED } }; });
+
+  const bankingQuality = wb.addWorksheet('Banking Quality', { properties: { tabColor: { argb: AMBER } } });
+  bankingQuality.columns = [{ width: 53 }, { width: 21 }, { width: 26 }, { width: 75 }];
+  titleBlock(bankingQuality, 'Personnel Banking — Quality & Verification Summary', 'Denominator: exported personnel / facility assignment rows; not unique people or approved payees.', 4);
+  headerRow(bankingQuality, 4, ['Review indicator', 'Assignments affected', '% of assignments', 'Interpretation / required action'], WHO_DARK);
+  const bankChecks: [string, number, string, string][] = [
+    ['Missing account number', 16, 'Missing', 'Obtain the reported account number before any payment.'],
+    ['Invalid account number format', 16, 'Invalid', 'Correct the format; exactly 10 digits as text, not all zeros.'],
+    ['Incomplete banking details', 17, 'Incomplete', 'Obtain account name, account number and bank.'],
+    ['Account name needs review', 17, 'Review account name', 'Confirm a meaningful account title with the institution.'],
+    ['Bank / account checksum mismatch', 18, 'Bank / number mismatch', 'Confirm both the recorded bank and account number.'],
+    ['Checksum unavailable / unsupported', 18, 'Code unavailable / not supported', 'Public payment codes are not always CBN checksum codes; verify independently.'],
+    ['Conflicting account names', 19, 'Conflicting account names', 'Same bank/account with different reported names; investigate, never auto-correct.'],
+    ['Repeated account assignments', 19, 'Repeated assignment — review', 'May be legitimate repeat assignments; not proof of duplicate payments.'],
+    ['Ownership not bank-verified', 20, 'Not bank-verified', 'All accounts require authorized bank confirmation before payment.'],
+  ];
+  const auditField: Record<number, 'format' | 'complete' | 'checksum' | 'duplicate'> = { 16: 'format', 17: 'complete', 18: 'checksum', 19: 'duplicate' };
+  bankChecks.forEach(([label, col, status, action], i) => {
+    const r = i + 5; const letter = ({ 16: 'P', 17: 'Q', 18: 'R', 19: 'S', 20: 'T' } as Record<number, string>)[col];
+    const count = col === 20 ? people.length : audit.filter(a => a[auditField[col]] === status).length;
+    bankingQuality.getRow(r).values = [label, { formula: people.length ? `COUNTIF('CDDs & Health Workers'!${letter}5:${letter}${people.length + 4},"${status}")` : '0', result: count }, { formula: `IFERROR(B${r}/${people.length || 1},0)`, result: people.length ? count / people.length : 0 }, action];
+    bankingQuality.getCell(r, 2).numFmt = NUM; bankingQuality.getCell(r, 3).numFmt = '0.0%';
+  });
+  styleBody(bankingQuality, 5, 4 + bankChecks.length, 4);
+
+  const dictionary = wb.addWorksheet('Field Guide', { properties: { tabColor: { argb: WHO_BLUE } } });
+  dictionary.columns = [{ width: 38 }, { width: 44 }, { width: 66 }];
+  titleBlock(dictionary, 'Complete Register — Field Guide', 'Original captured values are retained; empty cells mean not recorded, not measured zero.', 3);
+  headerRow(dictionary, 4, ['Captured field key', 'Export column', 'Format / interpretation']);
+  ordered.forEach((k, i) => { dictionary.getRow(i + 5).values = [k, LABEL(k), /account_number|phone/.test(k) ? 'Text; leading zeros retained. Reported only, not externally verified.' : /latitude|longitude/.test(k) ? 'Decimal degrees; original and corrected GPS are separate fields.' : /trachoma_1_9/.test(k) ? 'Separate overlapping child cohort; never added to the four population age bands.' : /details|metadata/.test(k) ? 'Structured source evidence retained as JSON.' : 'Captured source value; no missing-value imputation.']; });
+  styleBody(dictionary, 5, ordered.length + 4, 3);
+  for (const sheet of wb.worksheets) {
+    sheet.properties.defaultRowHeight = 27;
+    if (!sheet.views.length) sheet.views = [{ state: 'normal', showGridLines: false }];
+    const visibleWidth = sheet.columns.reduce((width, column) => width + (column.hidden ? 0 : column.width || 20), 0);
+    sheet.pageSetup = { paperSize: 9, orientation: sheet.columnCount > 5 ? 'landscape' : 'portrait', fitToPage: true, fitToWidth: Math.max(1, Math.ceil(visibleWidth / (sheet.columnCount > 5 ? 155 : 120))), fitToHeight: 0, horizontalCentered: true, margins: { left: 0.3, right: 0.3, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 }, printTitlesRow: '1:4', ...(sheet.columnCount > 5 ? { printTitlesColumn: 'A:B' } : {}), printArea: `A1:${sheet.getColumn(sheet.columnCount).letter}${sheet.rowCount}` };
+    sheet.headerFooter.oddFooter = '&LAmehnities · Confidential programme data&CWHO-inspired microplanning report&RPage &P of &N';
+  }
+  cover.eachRow(row => { row.eachCell(cell => { cell.alignment = { vertical: 'middle', wrapText: true }; }); if (row.number > 3) row.height = Math.max(30, Math.min(85, Math.ceil(String(row.getCell(2).value ?? '').length / 65) * 15 + 12)); });
+  return wb;
+}
+
+function bankReferenceDates() { return 'Institution list: 14 Nov 2026 · available payment codes: 2 Dec 2026'; }
+
+export async function prepareProjectDataWorkbook(entries: ProjectDataRow[], meta: ProjectDataMeta) {
+  const wb = buildProjectDataWorkbook(entries, meta);
 
   const buf = await wb.xlsx.writeBuffer();
   const blob = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
   const slug = (s: string) => s.replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "Project";
   const fileName = `NTD-Microplan-Complete-Data-${slug(meta.project)}-${new Date().toISOString().slice(0, 10)}.xlsx`;
+  return { blob, fileName };
+}
+
+export function downloadPreparedProjectWorkbook({ blob, fileName }: { blob: Blob; fileName: string }) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
   a.download = fileName;
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(url);
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
   return fileName;
+}
+
+export async function exportProjectDataWorkbook(entries: ProjectDataRow[], meta: ProjectDataMeta) {
+  return downloadPreparedProjectWorkbook(await prepareProjectDataWorkbook(entries, meta));
 }

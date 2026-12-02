@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import {
-  buildProjectAggregates, exportProjectDataWorkbook, type AggRow,
+  buildProjectAggregates, prepareProjectDataWorkbook, downloadPreparedProjectWorkbook, type AggRow,
 } from "@/lib/microplanning/projectDataExcel";
 
 interface Props {
@@ -43,6 +43,8 @@ const ProjectDataTable = ({ entries, projectName = "All projects", scopeLabel = 
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
+  const [prepared, setPrepared] = useState<{ blob: Blob; fileName: string; entries: any[]; projectName: string; scopeLabel: string; campaignLabel?: string; ageMode?: string; exclusions: Props['exclusions'] } | null>(null);
+  const ready = prepared && prepared.entries === entries && prepared.projectName === projectName && prepared.scopeLabel === scopeLabel && prepared.campaignLabel === campaignLabel && prepared.ageMode === ageMode && prepared.exclusions === exclusions;
 
   const { lgas, wards, totals } = useMemo(() => buildProjectAggregates(entries || []), [entries]);
 
@@ -57,16 +59,22 @@ const ProjectDataTable = ({ entries, projectName = "All projects", scopeLabel = 
   const maxPop = Math.max(1, ...lgas.map((r) => r.population));
 
   const download = async () => {
+    if (ready && prepared) {
+      downloadPreparedProjectWorkbook(prepared);
+      toast.success(`Downloaded ${prepared.fileName}`);
+      return;
+    }
     setBusy(true);
     try {
-      const file = await exportProjectDataWorkbook(entries || [], {
+      const file = await prepareProjectDataWorkbook(entries || [], {
         project: projectName,
         scope: scopeLabel,
         campaign: campaignLabel,
         exclusions,
         ageMode,
       });
-      toast.success(`Exported ${file}`);
+      setPrepared({ ...file, entries, projectName, scopeLabel, campaignLabel, ageMode, exclusions });
+      toast.success('Excel is ready. Tap Download prepared Excel to save it.');
     } catch (err) {
       toast.error("Export failed: " + (err as Error).message);
     } finally {
@@ -83,13 +91,13 @@ const ProjectDataTable = ({ entries, projectName = "All projects", scopeLabel = 
               <Database className="h-4 w-4" /> Complete Project Data
             </h3>
             <p className="text-[11px] text-white/80 truncate">
-              {projectName} · {scopeLabel} · WHO / Nigeria NTD Programme standard
+              {projectName} · {scopeLabel} · WHO-inspired · Nigeria NTD microplanning
             </p>
           </div>
           <Button size="sm" onClick={download} disabled={busy || !entries?.length}
             className="h-8 gap-1.5 bg-white text-[hsl(207,100%,18%)] hover:bg-white/90">
             {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
-            Export complete data (Excel)
+            {ready ? 'Download prepared Excel' : busy ? 'Preparing Excel…' : 'Export complete data (Excel)'}
           </Button>
         </div>
       </div>
@@ -220,11 +228,6 @@ const ProjectDataTable = ({ entries, projectName = "All projects", scopeLabel = 
           </table>
         </div>
 
-        <p className="text-[10px] text-muted-foreground">
-          Click any LGA to expand its wards. The workbook contains Cover &amp; Method, LGA Summary, Ward Summary,
-          Age &amp; Disability, the Complete Register and Data Quality checks — all colour-coded to WHO presentation
-          standards and aligned with Nigeria NTD Programme microplanning norms.
-        </p>
       </CardContent>
     </Card>
   );
