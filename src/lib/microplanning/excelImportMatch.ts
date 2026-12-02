@@ -47,7 +47,7 @@ export const IMPORT_FIELDS: ImportField[] = [
 ];
 
 export const normHeader = (s: unknown) =>
-  String(s ?? "").toLowerCase().replace(/\*+/g, "").replace(/[_\-/().:+]/g, " ")
+  String(s ?? "").toLowerCase().replace(/\*+/g, "").replace(/[_\-/().:+]/g, " ").replace(/\s+/g, " ")
     .replace(/\b(name of|number of|no of|estimated|est|the)\b/g, " ").replace(/\s+/g, " ").trim();
 
 const bigrams = (s: string) => { const out: string[] = []; const t = s.replace(/\s/g, ""); for (let i = 0; i < t.length - 1; i++) out.push(t.slice(i, i + 2)); return out; };
@@ -152,9 +152,9 @@ export interface RecordMatch { existingId: string | null; score: number }
 
 /** Fuzzy-match an uploaded row to an existing dashboard record in the same project. */
 export function matchExisting(data: Record<string, any>, existing: any[], index?: Map<string, any[]>): RecordMatch {
-  const exact = existing.find((e) => placeKey(e) === placeKey(data));
+  const exact = index ? index.get(`k|${placeKey(data)}`)?.[0] : existing.find((e) => placeKey(e) === placeKey(data));
   if (exact) return { existingId: exact.id, score: 1 };
-  const pool = index?.get(`${placeNorm(data.lga)}|${placeNorm(data.ward)}`) ?? existing;
+  const pool = index?.get(`w|${placeNorm(data.ward)}`) ?? index?.get(`l|${placeNorm(data.lga)}`) ?? existing;
   let best: RecordMatch = { existingId: null, score: 0 };
   for (const e of pool) {
     const geo = similarity(placeNorm(e.lga), placeNorm(data.lga)) * similarity(placeNorm(e.ward), placeNorm(data.ward));
@@ -166,11 +166,12 @@ export function matchExisting(data: Record<string, any>, existing: any[], index?
     const score = geo * (0.5 * comm + 0.35 * sett + 0.15 * fac);
     if (comm >= 0.75 && sett >= 0.8 && score > best.score) best = { existingId: e.id, score };
   }
-  return best.score >= 0.82 ? best : { existingId: null, score: best.score };
+  return best.score >= 0.75 ? best : { existingId: null, score: best.score };
 }
 
 export const buildWardIndex = (existing: any[]) => {
   const m = new Map<string, any[]>();
-  for (const e of existing) { const k = `${placeNorm(e.lga)}|${placeNorm(e.ward)}`; (m.get(k) || m.set(k, []).get(k)!).push(e); }
+  const add = (k: string, e: any) => (m.get(k) || m.set(k, []).get(k)!).push(e);
+  for (const e of existing) { add(`w|${placeNorm(e.ward)}`, e); add(`l|${placeNorm(e.lga)}`, e); add(`k|${placeKey(e)}`, e); }
   return m;
 };

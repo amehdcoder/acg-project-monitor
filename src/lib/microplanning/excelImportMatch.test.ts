@@ -3,8 +3,8 @@ import { suggestColumnMapping, parseRows, matchExisting } from "./excelImportMat
 
 describe("excel import matching", () => {
   it("maps loosely worded headers to dashboard fields", () => {
-    const m = suggestColumnMapping(["State", "LGA Name", "Ward", "Health Facility", "Village", "Total Pop", "Latitude", "Longitude", "Trachoma 7-14 yrs"]);
-    expect(m.map((x) => x.field)).toEqual(["state", "lga", "ward", "flhf_name", "community_name", "estimated_total_population", "community_latitude", "community_longitude", "trachoma_7_14y"]);
+    const m = suggestColumnMapping(["State", "LGA Name", "Ward", "Health Facility", "Village", "Total Pop", "Latitude", "Longitude", "Trachoma 7-14 yrs", "No. of HHs"]);
+    expect(m.map((x) => x.field)).toEqual(["state", "lga", "ward", "flhf_name", "community_name", "estimated_total_population", "community_latitude", "community_longitude", "trachoma_7_14y", "number_of_households"]);
   });
   it("flags missing required fields and sums trachoma ages when total is absent", () => {
     const rows = [["State", "LGA", "Ward", "FLHF", "Community", "T0", "T6"], ["Kano", "Ungogo", "Bachirawa", "PHC A", "Gidan Y", 10, 20], ["Kano", "", "", "", "", 1, 1]];
