@@ -55,11 +55,13 @@ const blank = (name: string): Agg => ({
   hardToReach: 0, distSum: 0, distCount: 0, pwdByType: {},
 });
 
-const accumulate = (a: Agg, e: any) => {
+const accumulate = (a: Agg, e: any, trachoma = false) => {
   a.communities += 1;
   if (e.settlement_name) a.settlements += 1;
   a.households += e.number_of_households || 0;
-  a.population += e.estimated_total_population || 0;
+  a.population += trachoma
+    ? (Number(e.trachoma_0_5_months) || 0) + (Number(e.trachoma_6m_6y) || 0) + (Number(e.trachoma_7_14y) || 0) + (Number(e.trachoma_15_plus) || 0)
+    : e.estimated_total_population || 0;
   a.children04 += e.estimated_children_0_4 || 0;
   a.children514 += e.estimated_children_5_14 || 0;
   a.adults15 += e.estimated_adults_15_plus || 0;
@@ -120,7 +122,7 @@ const MicroplanSummaryView = ({ entries, readOnly = false, onRefresh, ageMode = 
     );
   }, [entries, query]);
 
-  const tree = useMemo(() => deriveOnce(rows, "summary-tree-v1", () => {
+  const tree = useMemo(() => deriveOnce(rows, `summary-tree-v2-${ageMode}`, () => {
     const lgas = new Map<string, { agg: Agg; wards: Map<string, { agg: Agg; flhfs: Map<string, Agg> }> }>();
     const overall = blank("Overall");
     for (const e of rows) {
@@ -132,10 +134,10 @@ const MicroplanSummaryView = ({ entries, readOnly = false, onRefresh, ageMode = 
       if (!lgaNode.wards.has(wardName)) lgaNode.wards.set(wardName, { agg: blank(wardName), flhfs: new Map() });
       const wardNode = lgaNode.wards.get(wardName)!;
       if (!wardNode.flhfs.has(flhfName)) wardNode.flhfs.set(flhfName, blank(flhfName));
-      accumulate(overall, e);
-      accumulate(lgaNode.agg, e);
-      accumulate(wardNode.agg, e);
-      accumulate(wardNode.flhfs.get(flhfName)!, e);
+      accumulate(overall, e, ageMode === "trachoma");
+      accumulate(lgaNode.agg, e, ageMode === "trachoma");
+      accumulate(wardNode.agg, e, ageMode === "trachoma");
+      accumulate(wardNode.flhfs.get(flhfName)!, e, ageMode === "trachoma");
     }
     const list = Array.from(lgas.values())
       .map((l) => ({
@@ -146,7 +148,7 @@ const MicroplanSummaryView = ({ entries, readOnly = false, onRefresh, ageMode = 
       }))
       .sort((a, b) => b.agg.population - a.agg.population);
     return { overall, list };
-  }), [rows]);
+  }), [rows, ageMode]);
 
   // Shared blank-excluding composite counting — identical to the Planning
   // dashboard KPIs and the Excel export summary sheet.
