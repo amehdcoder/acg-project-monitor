@@ -53,15 +53,18 @@ const toMulti = (g: Geom): MultiPolygon => (g.type === "Polygon" ? [g.coordinate
 
 /**
  * Build landblocks confined to the LGA that spatially contains each point, so
- * no block spills into a neighbouring LGA. Points outside every LGA fall back
- * to State clipping.
+ * no block spills into a neighbouring LGA. Points just outside every LGA are
+ * assigned to the nearest LGA (within ~10 km); only beyond that do they fall
+ * back to State clipping.
  */
 export function buildLandblocks(points: { lat: number; lng: number; pop: number }[], stateShapes: Geom[], radiusKm = SETTLEMENT_RADIUS_KM, lgaShapes: Geom[] = []): Landblock[] {
   if (!points.length) return [];
   if (lgaShapes.length) {
     const groups = new Map<number, number[]>();
     points.forEach((p, i) => {
-      const g = lgaShapes.findIndex((shape) => geometryContains(shape, p.lat, p.lng));
+      let g = lgaShapes.findIndex((shape) => geometryContains(shape, p.lat, p.lng));
+      // GPS just across a boundary line still belongs to one LGA: the nearest.
+      if (g < 0) g = nearestShape(lgaShapes, p.lat, p.lng);
       const list = groups.get(g) ?? []; list.push(i); groups.set(g, list);
     });
     const out: Landblock[] = [];
@@ -94,11 +97,35 @@ function buildCells(points: { lat: number; lng: number; pop: number }[], stateSh
     ring = [...ring, ring[0]];
     let mp: MultiPolygon = [[ring]];
     if (state.length && (alwaysClip || ring.some(([x, y]) => !inState(y, x)))) {
-      try { mp = polygonClipping.intersection(mp, state); } catch { /* keep unclipped */ }
+      try { mp = polygonClipping.intersection(mp, state); } catch { if (alwaysClip) return; /* keep unclipped */ }
     }
     const a = areaKm2(mp);
     if (a <= 0) return;
     out.push({ index: i, rings: mp, areaKm2: a, density: p.pop / a });
   });
   return out;
+}
+
+/** Index of the shape whose outline lies nearest the point (≤ ~10 km), or -1. */
+function nearestShape(shapes: Geom[], lat: number, lng: number): number {
+  let best = -1, bestD = 0.09 * 0.09; // ~10 km in degrees²
+  const kx = Math.cos((lat * Math.PI) / 180);
+  shapes.forEach((shape, i) => {
+    const visit = (v: unknown) => {
+      if (!Array.isArray(v) || !v.length) return;
+      if (Array.isArray(v[0]) && typeof (v[0] as unknown[])[0] === "number") {
+        const ring = v as number[][];
+        for (let j = 1; j < ring.length; j++) {
+          const ax = (ring[j - 1][0] - lng) * kx, ay = ring[j - 1][1] - lat;
+          const bx = (ring[j][0] - lng) * kx, by = ring[j][1] - lat;
+          const dx = bx - ax, dy = by - ay, len = dx * dx + dy * dy;
+          const t = len ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len)) : 0;
+          const px = ax + t * dx, py = ay + t * dy, d = px * px + py * py;
+          if (d < bestD) { bestD = d; best = i; }
+        }
+      } else v.forEach(visit);
+    };
+    visit(shape.coordinates);
+  });
+  return best;
 }

@@ -65,7 +65,8 @@ export function buildEspenLandblockModel<T extends EspenLandblockEntry>(
       })),
       shapes.get(key) ?? [],
       undefined,
-      lgaShapes.get(key) ?? [],
+      // Fall back to every LGA when State names differ between sources.
+      lgaShapes.get(key)?.length ? lgaShapes.get(key)! : lgaFeatures.map((f) => f.geometry),
     );
     cells.forEach((cell) => {
       const point = group.points[cell.index];
