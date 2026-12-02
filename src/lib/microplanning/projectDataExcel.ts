@@ -20,6 +20,18 @@ const PURPLE = "FF7B4FBF";
 
 const NUM = '#,##0;(#,##0);"–"';
 const DEC = '#,##0.0;(#,##0.0);"–"';
+// ExcelJS retains style references. Share immutable body styles rather than
+// allocating millions of identical border/font objects for large projects.
+const BODY_FONT: Partial<ExcelJS.Font> = { name: 'Arial', size: 9 };
+const BODY_BORDER: Partial<ExcelJS.Borders> = {
+  top: { style: 'hair', color: { argb: 'FFCCCCCC' } },
+  bottom: { style: 'hair', color: { argb: 'FFCCCCCC' } },
+  left: { style: 'hair', color: { argb: 'FFCCCCCC' } },
+  right: { style: 'hair', color: { argb: 'FFCCCCCC' } },
+};
+const BODY_TEXT: Partial<ExcelJS.Alignment> = { vertical: 'middle', horizontal: 'left', wrapText: true };
+const BODY_NUMBER: Partial<ExcelJS.Alignment> = { vertical: 'middle', horizontal: 'right', wrapText: true };
+const BODY_BAND: ExcelJS.Fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: BAND } };
 
 const n = (v: unknown) => Number.isFinite(Number(v)) ? Number(v) : 0;
 const populationFor = (e: ProjectDataRow, trachoma: boolean) => trachoma
@@ -101,16 +113,11 @@ function styleBody(ws: ExcelJS.Worksheet, firstRow: number, lastRow: number, col
     const row = ws.getRow(r);
     for (let c = 1; c <= cols; c++) {
       const cell = row.getCell(c);
-      cell.font = { name: "Arial", size: 9 };
-      cell.alignment = { vertical: 'middle', horizontal: typeof cell.value === 'number' ? 'right' : 'left', wrapText: true };
+      cell.font = BODY_FONT;
+      cell.alignment = typeof cell.value === 'number' ? BODY_NUMBER : BODY_TEXT;
       if (typeof cell.value === 'number') cell.numFmt = Number.isInteger(cell.value) ? NUM : DEC;
-      cell.border = {
-        top: { style: "hair", color: { argb: "FFCCCCCC" } },
-        bottom: { style: "hair", color: { argb: "FFCCCCCC" } },
-        left: { style: "hair", color: { argb: "FFCCCCCC" } },
-        right: { style: "hair", color: { argb: "FFCCCCCC" } },
-      };
-      if ((r - firstRow) % 2 === 1) cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: BAND } };
+      cell.border = BODY_BORDER;
+      if ((r - firstRow) % 2 === 1) cell.fill = BODY_BAND;
     }
     let lines = 1;
     row.eachCell((cell, col) => {
