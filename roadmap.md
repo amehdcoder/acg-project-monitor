@@ -1,6 +1,8 @@
 # Roadmap
 
-- [ ] Restore the earlier ESPEN Crosscut Geospatial Microplanner heatmap treatment across every Geo Microplanning map, preserving current access, corrected location counts, FLHF markers and responsive/offline behavior; verify all map views and focused tests.
+- [ ] Restore the earlier ESPEN Crosscut Geospatial Microplanner heatmap treatment across every Geo Microplanning map, preserving current access, corrected location counts, FLHF markers and responsive/offline behavior; verify all map views and focused tests. Focused checks now pass (7/7: ESPEN landblock model + drawing + click tooltip + area-inspection suppression, LGA confinement, ESPEN map helpers); the canvas-drawing check was rewritten to stub jsdom's missing 2D context and to exercise the real click path instead of a bound popup. Live signed-in verification of all four map views is blocked: the hosted database is paused and cannot resume because the workspace has no Cloud credits.
+
+- [ ] Revive the paused backend before any signed-in verification: `supabase--resume` refuses until Cloud credits are added (0.00 spendable for cloud this period; 300.49 used). This blocks the Geo map live checks, the mobile form-delete reopen test, and every migration/readback item below.
 
 - [ ] Reconcile Geo Microplanning unique communities/settlements, record counts and GPS coverage; fix same-name settlement omission and inconsistent counts, test filtered real project dashboard.
 
