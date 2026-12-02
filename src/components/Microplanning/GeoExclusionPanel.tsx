@@ -191,7 +191,7 @@ export default function GeoExclusionPanel({
               <button key={a.key} disabled={disabled} onClick={() => restore([a.key])}
                 className="group flex items-center gap-1 rounded-full bg-white dark:bg-background border border-rose-300 dark:border-rose-800 px-2 py-0.5 text-[10.5px] text-rose-800 dark:text-rose-200 hover:bg-rose-100 dark:hover:bg-rose-900/40 transition-colors">
                 <EyeOff className="h-3 w-3" />
-                <span className="font-semibold">{a.level === "Ward" ? `${a.lga} → ${a.ward}` : a.lga}</span>
+                <span className="font-semibold">{a.level === "Ward" ? `${a.lga} → ${a.ward}` : a.level === "Record" ? `Record: ${a.ward || "Unnamed"} (${a.lga})` : a.lga}</span>
                 <span className="text-rose-500">· {n0(a.records)} rec</span>
                 <ArchiveRestore className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
               </button>

@@ -1,0 +1,2 @@
+ALTER TABLE public.microplan_geo_exclusions DROP CONSTRAINT IF EXISTS microplan_geo_exclusions_level_check;
+ALTER TABLE public.microplan_geo_exclusions ADD CONSTRAINT microplan_geo_exclusions_level_check CHECK (level = ANY (ARRAY['LGA'::text, 'Ward'::text, 'Record'::text]));

@@ -211,7 +211,7 @@ export default function GeoMedicineAllocationTable({
         bufferPct: bufferPct / 100, targetPopBasis,
         roundingRule: describeRounding(rounding),
         validation: issues,
-        exclusions: excl.archived.map((a) => ({ level: a.level, state: a.state, lga: a.lga, ward: a.ward })),
+        exclusions: excl.archived.filter((a): a is typeof a & { level: "LGA" | "Ward" } => a.level !== "Record").map((a) => ({ level: a.level, state: a.state, lga: a.lga, ward: a.ward })),
       });
       toast({ title: "✅ Community allocation exported", description: `${n0(result.totals.communities)} communities · ${n0(result.totals.dispatch)} ${unit.toLowerCase()} to dispatch.` });
     } catch (e) {

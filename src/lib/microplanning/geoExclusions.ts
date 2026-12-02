@@ -22,11 +22,15 @@ export const exKeyLga = (state: unknown, lga: unknown) =>
 export const exKeyWard = (state: unknown, lga: unknown, ward: unknown) =>
   `W:${String(state ?? "").trim().toLowerCase()}|${String(lga ?? "").trim().toLowerCase()}|${String(ward ?? "").trim().toLowerCase()}`;
 
+/** A single record set aside (e.g. GPS outside its recorded State). */
+export const exKeyRecord = (id: unknown) => `R:${String(id ?? "")}`;
+
 export interface ExcludedRef {
   key: string;
-  level: "LGA" | "Ward";
+  level: "LGA" | "Ward" | "Record";
   state: string;
   lga: string;
+  /** Ward; for record-level exclusions, the community/settlement name. */
   ward?: string;
   records: number;
   population: number;
@@ -48,13 +52,13 @@ export function writeExclusions(scopeId: string, refs: ExcludedRef[]) {
 }
 
 /** True when the row falls inside an excluded LGA or Ward. */
-export const rowExcluded = (keys: Set<string>, row: { state?: unknown; lga?: unknown; ward?: unknown }) =>
+export const rowExcluded = (keys: Set<string>, row: { id?: unknown; state?: unknown; lga?: unknown; ward?: unknown }) =>
   keys.size > 0 &&
-  (keys.has(exKeyLga(row.state, row.lga)) || keys.has(exKeyWard(row.state, row.lga, row.ward)));
+  ((row.id != null && keys.has(exKeyRecord(row.id))) || keys.has(exKeyLga(row.state, row.lga)) || keys.has(exKeyWard(row.state, row.lga, row.ward)));
 
 const rowToRef = (r: any): ExcludedRef => ({
   key: r.ex_key,
-  level: r.level === "Ward" ? "Ward" : "LGA",
+  level: r.level === "Ward" ? "Ward" : r.level === "Record" ? "Record" : "LGA",
   state: r.state ?? "",
   lga: r.lga ?? "",
   ward: r.ward ?? undefined,

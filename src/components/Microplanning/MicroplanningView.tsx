@@ -39,6 +39,7 @@ import TrachomaChildrenKpi from "./TrachomaChildrenKpi";
 import { isTrachomaTarget } from "@/lib/microplanning/trachomaChildren";
 import CommunityRiskRanking from "./CommunityRiskRanking";
 import GpsQualityCheck from "./GpsQualityCheck";
+import OutsideStateGpsReview from "./OutsideStateGpsReview";
 import { useCommunityRiskCache } from "@/hooks/useCommunityRiskCache";
 import GpsResolveCell from "./GpsResolveCell";
 import DrillBreadcrumb from "./DrillBreadcrumb";
@@ -1617,7 +1618,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
     return c;
   }, [filterState, filterLga, filterWard, filterAccessibility, filterSecurity, filterTerrain, filterKeyRatio, filterDisability, lensLockState, lensLockLga, lensLockWard]);
 
-  const projectTableExclusions = useMemo(() => dashExcl.archived.map((a) => ({ level: a.level, state: a.state, lga: a.lga, ward: a.ward })), [dashExcl.archived]);
+  const projectTableExclusions = useMemo(() => dashExcl.archived.filter((a): a is typeof a & { level: "LGA" | "Ward" } => a.level !== "Record").map((a) => ({ level: a.level, state: a.state, lga: a.lga, ward: a.ward })), [dashExcl.archived]);
 
   // ===== COMPREHENSIVE KPI ENGINE — single pass over `filtered` (memoized) =====
   // Previously ~25 separate map/filter/reduce passes ran on EVERY render. With
@@ -2859,6 +2860,21 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
           </div>
           </div>
           <GpsQualityCheck key={`${user?.id}:${selectedProjectId}`} entries={filtered} projectName={selectedProjectName} projectId={selectedProjectId || 'all-projects'} userId={user?.id || 'signed-out'} />
+          <OutsideStateGpsReview
+            entries={scopedEntries}
+            excluded={dashExcl.archived}
+            onExclude={dashExcl.exclude}
+            onRestore={dashExcl.restore}
+            readOnly={lensReadOnly}
+            onCorrect={async (row, lat, lng) => {
+              const values = { community_lat_override: lat, community_lng_override: lng, gps_overridden_by: user?.id, gps_overridden_at: new Date().toISOString(), updated_by: user?.id };
+              const result = await offlineMutate({ table: "microplan_entries", action: "update", id: row.id, values });
+              const savedRows = entries.map((r) => (r.id === row.id ? { ...r, ...values } : r));
+              if (entriesKey) { microplanEntriesCache.set(entriesKey, savedRows); await cacheSet(`microplan-entries:${entriesKey}`, savedRows); }
+              setEntries(savedRows);
+              if (result.queued) toast({ title: "Saved on this device", description: "The correction syncs when you are back online." });
+            }}
+          />
           <CommunityRiskRanking entries={filtered} risks={communityRisks} />
           <PlanningHeatmaps entries={filtered as never} />
           <PlanningAnalyses entries={filtered} calcTargetPop={calcTargetPop} targetLabel={targetPopulationLabel} />

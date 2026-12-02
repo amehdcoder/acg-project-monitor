@@ -666,6 +666,13 @@
       "when": 1795847231321,
       "tag": "0094_safe_settlement_duplicate_cleanup",
       "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1796193236837,
+      "tag": "0095_geo_exclusion_record_level",
+      "breakpoints": true
     }
   ]
 }
