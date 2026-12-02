@@ -20,13 +20,14 @@ import { drawNigeriaAdminBoundaries } from "@/lib/microplanning/leafletAdminBoun
 
 type Feature = { type: "Feature"; properties: Record<string, string>; geometry: { type: string; coordinates: unknown } };
 type FC = { type: "FeatureCollection"; features: Feature[] };
-type View = "access_pop" | "accessibility" | "security" | "terrain" | "population";
+type View = "access_pop" | "accessibility" | "security" | "terrain" | "population" | "travel_time";
 const VIEWS: { id: View; label: string }[] = [
   { id: "access_pop", label: "Accessibility + Population" },
   { id: "accessibility", label: "Accessibility" },
   { id: "security", label: "Security clearance" },
   { id: "terrain", label: "Terrain types" },
   { id: "population", label: "Population density" },
+  { id: "travel_time", label: "Travel time to FLHF" },
 ];
 
 const wardCache = new Map<string, Promise<FC | null>>();

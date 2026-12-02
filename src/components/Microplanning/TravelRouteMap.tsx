@@ -924,6 +924,7 @@ const TravelRouteMap = ({ entries }: TravelRouteMapProps) => {
               <option value="security">Security clearance</option>
               <option value="terrain">Terrain types</option>
               <option value="population">Population density</option>
+              <option value="travel_time">Travel time to FLHF</option>
             </select>
             <div className="mt-2 flex flex-wrap gap-x-2 gap-y-1">
               {heatTheme === "population"

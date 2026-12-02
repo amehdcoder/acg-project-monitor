@@ -4,7 +4,7 @@
 // recorded State's boundary, so no community is drawn in the wrong place.
 
 import { normalizeMicroplanChoice } from '../../../supabase/functions/_shared/microplanChoices';
-export type HeatTheme = "accessibility" | "security" | "terrain" | "population";
+export type HeatTheme = "accessibility" | "security" | "terrain" | "population" | "travel_time";
 
 export interface HeatEntry {
   state?: string | null; lga?: string | null; ward?: string | null; community_name?: string | null;
@@ -13,6 +13,7 @@ export interface HeatEntry {
   community_latitude?: number | null; community_longitude?: number | null;
   community_lat_override?: number | null; community_lng_override?: number | null;
   settlement_latitude?: number | null; settlement_longitude?: number | null;
+  community_distance_to_flhf_km?: number | null; settlement_distance_to_flhf_km?: number | null;
 }
 
 export interface Category { key: string; label: string; color: string; weight: number }
@@ -63,7 +64,34 @@ export const THEMES: Record<HeatTheme, { title: string; field: keyof HeatEntry |
       { key: "p5", label: "10,000+", color: WHO.red, weight: 1 },
     ],
   },
+  // ESPEN Geospatial Microplanner travel-time heatmap: walking time to the
+  // FLHF, estimated from recorded distance at 5 km/h.
+  travel_time: {
+    title: "Travel time to FLHF", field: null, heatNote: "Heat = estimated walking time to the facility (5 km/h)",
+    categories: [
+      { key: "t1", label: "< 30 min", color: "#0A22C9", weight: 0.1 },
+      { key: "t2", label: "30 – 59 min", color: "#1AA3E6", weight: 0.3 },
+      { key: "t3", label: "1 – 2 h", color: "#A6DE5F", weight: 0.5 },
+      { key: "t4", label: "2 – 3 h", color: "#F5B800", weight: 0.75 },
+      { key: "t5", label: "3 – 5 h", color: "#E32B2B", weight: 0.9 },
+      { key: "t6", label: "5 h +", color: "#8E0F14", weight: 1 },
+      { key: "unset", label: "Distance not recorded", color: "#C3C9CF", weight: 0 },
+    ],
+  },
 };
+
+/** Walking minutes to the FLHF from recorded distance, or null when unmeasured. */
+export function travelMinutes(e: HeatEntry): number | null {
+  for (const v of [e.community_distance_to_flhf_km, e.settlement_distance_to_flhf_km]) {
+    const km = v == null || (v as unknown) === "" ? NaN : Number(v);
+    if (Number.isFinite(km) && km >= 0) return (km / 5) * 60;
+  }
+  return null;
+}
+export function travelBand(min: number | null): string {
+  if (min == null) return "unset";
+  return min < 30 ? "t1" : min < 60 ? "t2" : min < 120 ? "t3" : min < 180 ? "t4" : min < 300 ? "t5" : "t6";
+}
 
 export const HEAT_GRADIENT = { 0.15: "#B5EAD9", 0.35: "#1AA3E6", 0.55: "#A6DE5F", 0.75: "#F5B800", 0.9: "#E32B2B", 1: "#8E0F14" };
 
@@ -92,6 +120,7 @@ export function categoryOf(e: HeatEntry, theme: HeatTheme): Category {
   const t = THEMES[theme];
   const fallback = t.categories.find((c) => c.key === "unset" || c.key === "unknown") ?? t.categories[0];
   if (theme === "population") return t.categories.find((c) => c.key === populationBand(Number(e.estimated_total_population) || 0)) ?? fallback;
+  if (theme === "travel_time") return t.categories.find((c) => c.key === travelBand(travelMinutes(e))) ?? fallback;
   const field = t.field;
   let raw = field ? normalizeMicroplanChoice(field, e[field]) ?? '' : '';
   if (theme === "security" && !raw) raw = "unknown";
