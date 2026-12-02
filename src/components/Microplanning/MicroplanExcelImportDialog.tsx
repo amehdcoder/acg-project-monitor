@@ -9,6 +9,8 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { toast } from "@/hooks/use-toast";
 import { FileSpreadsheet, Upload, CheckCircle2, AlertTriangle, RefreshCw, PlusCircle, XCircle } from "lucide-react";
 import { IMPORT_FIELDS, buildWardIndex, findHeaderRow, matchExisting, parseRows, suggestColumnMapping } from "@/lib/microplanning/excelImportMatch";
+import ExcelGpsReview, { type AppliedExcelGps } from "./ExcelGpsReview";
+import { applyGpsChoices } from "@/lib/microplanning/excelGpsMatch";
 
 interface Props { open: boolean; onOpenChange: (v: boolean) => void; projectId: string | null; projectName?: string; userId?: string; existing: any[]; onImported: () => void }
 
@@ -25,8 +27,10 @@ export default function MicroplanExcelImportDialog({ open, onOpenChange, project
   const [scores, setScores] = useState<Record<number, number>>({});
   const [saving, setSaving] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [gps, setGps] = useState<AppliedExcelGps | null>(null);
+  const [gpsBusy, setGpsBusy] = useState(false);
 
-  const reset = () => { setStep("pick"); setFileName(""); setSheets({}); setMapping({}); setProgress(0); };
+  const reset = () => { setStep("pick"); setFileName(""); setSheets({}); setMapping({}); setProgress(0); setGps(null); setGpsBusy(false); };
   const rows = sheets[sheet] || [];
   const headers = (rows[headerRow] || []).map((h) => String(h ?? ""));
 
@@ -56,6 +60,7 @@ export default function MicroplanExcelImportDialog({ open, onOpenChange, project
     if (step !== "review") return null;
     const parsed = parseRows(rows, headerRow, mapping);
     const idx = buildWardIndex(existing);
+    const byId = new Map(existing.map(e => [e.id, e]));
     const seen = new Set<string>();
     return parsed.map((p) => {
       if (p.errors.length) return { ...p, action: "skip" as const, matchId: null, score: 0 };
@@ -63,17 +68,38 @@ export default function MicroplanExcelImportDialog({ open, onOpenChange, project
       const dupKey = m.existingId ?? JSON.stringify([p.data.lga, p.data.ward, p.data.flhf_name, p.data.community_name, p.data.settlement_name]).toLowerCase();
       if (seen.has(dupKey)) return { ...p, action: "skip" as const, errors: ["Repeated in this file"], matchId: null, score: 0 };
       seen.add(dupKey);
-      return { ...p, action: m.existingId ? ("update" as const) : ("create" as const), matchId: m.existingId, score: m.score };
+      // Keep stored coordinates and their corrections when the sheet omits GPS.
+      const previous = m.existingId ? byId.get(m.existingId) : undefined;
+      const data = { ...p.data };
+      for (const slot of ["community", "settlement", "flhf"]) {
+        for (const suffix of ["latitude", "longitude", "lat_override", "lng_override"]) {
+          const key = `${slot}_${suffix}`;
+          if (data[key] == null && previous?.[key] != null) data[key] = previous[key];
+        }
+      }
+      if (data.notes == null && previous?.notes) data.notes = previous.notes;
+      return { ...p, data, action: m.existingId ? ("update" as const) : ("create" as const), matchId: m.existingId, score: m.score };
     });
   }, [step, rows, headerRow, mapping, existing]);
 
   const counts = review ? { create: review.filter((r) => r.action === "create").length, update: review.filter((r) => r.action === "update").length, skip: review.filter((r) => r.action === "skip").length, warn: review.filter((r) => r.warnings.length).length } : null;
+  const gpsRows = useMemo(() => review?.filter(r => r.action !== "skip").map(r => ({ rowNumber: r.rowNumber, data: r.data })) ?? [], [review]);
+  const gpsPending = gps?.review.targets.filter(t => t.status !== "existing" && !gps.choices[t.key]).length ?? 0;
+  const gpsByRow = useMemo(() => {
+    const groups = new Map<number, NonNullable<AppliedExcelGps>["review"]["targets"]>();
+    for (const target of gps?.review.targets ?? []) {
+      const bucket = groups.get(target.rowNumber) ?? [];
+      bucket.push(target); groups.set(target.rowNumber, bucket);
+    }
+    return groups;
+  }, [gps]);
+  const importData = (r: { rowNumber: number; data: Record<string, unknown> }) => gps ? applyGpsChoices(r.data, r.rowNumber, gpsByRow.get(r.rowNumber) ?? [], gps.choices) : r.data;
 
   const save = async () => {
-    if (!review || !projectId || !userId) return;
+    if (!review || !projectId || !userId || gpsBusy || gpsPending) return;
     setSaving(true); setProgress(0);
     try {
-      const creates = review.filter((r) => r.action === "create").map((r) => ({ ...r.data, project_id: projectId, created_by: userId, updated_by: userId }));
+      const creates = review.filter((r) => r.action === "create").map((r) => ({ ...importData(r), project_id: projectId, created_by: userId, updated_by: userId }));
       const updates = review.filter((r) => r.action === "update");
       const total = Math.ceil(creates.length / 100) + updates.length || 1; let done = 0;
       for (let i = 0; i < creates.length; i += 100) {
@@ -81,8 +107,10 @@ export default function MicroplanExcelImportDialog({ open, onOpenChange, project
         if (error) throw error; done++; setProgress(Math.round((done / total) * 100));
       }
       for (let i = 0; i < updates.length; i += 10) {
-        const res = await Promise.all(updates.slice(i, i + 10).map((u) =>
-          supabase.from("microplan_entries").update({ ...u.data, updated_by: userId } as any).eq("id", u.matchId!).eq("project_id", projectId).select("id")));
+        const res = await Promise.all(updates.slice(i, i + 10).map((u) => {
+          if (!u.matchId) throw new Error("A matched record has no ID. Review the file again.");
+          return supabase.from("microplan_entries").update({ ...importData(u), updated_by: userId } as any).eq("id", u.matchId).eq("project_id", projectId).select("id");
+        }));
         const failed = res.find((r) => r.error || !r.data?.length);
         if (failed) throw failed.error ?? new Error("You don't have permission to update one of the matched records.");
         done += res.length; setProgress(Math.round((done / total) * 100));
@@ -95,12 +123,12 @@ export default function MicroplanExcelImportDialog({ open, onOpenChange, project
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!saving) { onOpenChange(v); if (!v) reset(); } }}>
-      <DialogContent className="max-w-4xl max-h-[90dvh] flex flex-col">
-        <DialogHeader>
+      <DialogContent className="max-w-4xl w-[calc(100%-1rem)] max-h-[90dvh] flex flex-col p-4 sm:p-6">
+        <DialogHeader className="shrink-0 text-left pr-6">
           <DialogTitle className="flex items-center gap-2"><FileSpreadsheet className="h-5 w-5 text-primary" /> Upload microplan data from Excel</DialogTitle>
           <DialogDescription>Into <b>{projectName || "the selected project"}</b>. Columns are matched to dashboard fields automatically; places already on the dashboard are updated instead of duplicated.</DialogDescription>
         </DialogHeader>
-        <div className="flex gap-2 text-xs">{(["pick", "map", "review"] as const).map((s, i) => (
+        <div className="flex flex-wrap gap-2 text-xs shrink-0">{(["pick", "map", "review"] as const).map((s, i) => (
           <Badge key={s} variant={step === s ? "default" : "outline"}>{i + 1}. {s === "pick" ? "Choose file" : s === "map" ? "Match columns" : "Review & import"}</Badge>))}</div>
 
         <div className="flex-1 overflow-auto min-h-0">
@@ -155,6 +183,7 @@ export default function MicroplanExcelImportDialog({ open, onOpenChange, project
                   { l: "Skipped", v: counts.skip, I: XCircle, c: "text-destructive" }, { l: "With warnings", v: counts.warn, I: AlertTriangle, c: "text-amber-700" }].map(({ l, v, I, c }) => (
                   <div key={l} className="rounded-lg border p-3"><I className={`h-4 w-4 ${c}`} /><div className="text-xl font-bold tabular-nums">{v.toLocaleString()}</div><div className="text-xs text-muted-foreground">{l}</div></div>))}
               </div>
+              <ExcelGpsReview rows={gpsRows} disabled={saving} onApplied={setGps} onBusy={setGpsBusy} />
               <div className="rounded-lg border divide-y text-xs max-h-[45dvh] overflow-auto">
                 {review.slice(0, 300).map((r) => (
                   <div key={r.rowNumber} className="p-2 flex gap-2 items-start">
@@ -170,10 +199,11 @@ export default function MicroplanExcelImportDialog({ open, onOpenChange, project
           )}
         </div>
 
-        <DialogFooter className="gap-2">
-          {step !== "pick" && <Button variant="outline" disabled={saving} onClick={() => setStep(step === "review" ? "map" : "pick")}>Back</Button>}
+        <DialogFooter className="gap-2 shrink-0">
+          {step !== "pick" && <Button variant="outline" disabled={saving || gpsBusy} onClick={() => { setGps(null); setStep(step === "review" ? "map" : "pick"); }}>Back</Button>}
           {step === "map" && <Button disabled={missingRequired.length > 0} onClick={() => setStep("review")}>Check rows</Button>}
-          {step === "review" && <Button disabled={saving || !counts || counts.create + counts.update === 0 || !projectId} onClick={save}>
+          {step === "review" && gpsPending > 0 && <span className="text-xs text-status-warning self-center">Resolve and apply GPS for {gpsPending} locations</span>}
+          {step === "review" && <Button disabled={saving || gpsBusy || gpsPending > 0 || !counts || counts.create + counts.update === 0 || !projectId} onClick={save}>
             <CheckCircle2 className="h-4 w-4 mr-1" />{saving ? "Importing…" : `Import ${((counts?.create || 0) + (counts?.update || 0)).toLocaleString()} rows`}</Button>}
         </DialogFooter>
       </DialogContent>

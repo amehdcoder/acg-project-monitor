@@ -27,6 +27,30 @@ export interface FacilityWithCoords {
   longitude: number | null;
 }
 
+export interface Grid3GpsReference extends FacilityWithCoords {
+  id: string;
+  state: string;
+  lga: string;
+  ward: string;
+  kind: "settlement" | "facility";
+}
+
+/** Preserve exact administrative names (including numbered wards) for reviewed GPS matching. */
+export async function getGrid3GpsReferences(state: string): Promise<Grid3GpsReference[]> {
+  const [facilities, settlements] = await Promise.all([loadStateShard("fac", state), loadStateShard("set", state)]);
+  const out: Grid3GpsReference[] = [];
+  for (const [kind, shard] of [["facility", facilities], ["settlement", settlements]] as const) {
+    for (const [lga, wards] of Object.entries(shard)) {
+      for (const [ward, records] of Object.entries(wards)) {
+        records.forEach(([name, latitude, longitude], index) => {
+          out.push({ id: `${state}|${kind}|${lga}|${ward}|${index}`, state, lga, ward, kind, name, latitude, longitude });
+        });
+      }
+    }
+  }
+  return out;
+}
+
 // ────────────────────────────────────────────────────────────────────────
 // Sharded, offline-first GRID3 loader.
 //
