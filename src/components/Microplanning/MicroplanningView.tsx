@@ -1629,6 +1629,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
   const kpis = useMemo(() => {
     let totalPop = 0, totalChildren04 = 0, totalChildren514 = 0, totalAdults15 = 0, totalHouseholds = 0, targetPop = 0;
     let hardToReach = 0, cddFromCommunity = 0;
+    const trachomaBands = [0, 0, 0, 0];
     let distSum = 0, distCount = 0;
     // (geography counts are computed via countGeography below)
     const accessStats = { accessible: 0, hard_to_reach: 0, inaccessible: 0, seasonal: 0, unset: 0 };
@@ -1652,6 +1653,10 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
       totalChildren04 += e.estimated_children_0_4 || 0;
       totalChildren514 += e.estimated_children_5_14 || 0;
       totalAdults15 += e.estimated_adults_15_plus || 0;
+      trachomaBands[0] += Number(e.trachoma_0_5_months) || 0;
+      trachomaBands[1] += Number(e.trachoma_6m_6y) || 0;
+      trachomaBands[2] += Number(e.trachoma_7_14y) || 0;
+      trachomaBands[3] += Number(e.trachoma_15_plus) || 0;
       totalHouseholds += e.number_of_households || 0;
       targetPop += calcTargetPop(e as any);
       const acc = e.accessibility;
@@ -1677,7 +1682,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
     }
     const count = filtered.length;
     return {
-      totalPop, totalChildren04, totalChildren514, totalAdults15, totalHouseholds, targetPop,
+      totalPop, totalChildren04, totalChildren514, totalAdults15, totalHouseholds, targetPop, trachomaBands,
       geotagged: settlementSummary.geotaggedUnits, geotaggedPct: settlementSummary.geotaggedPct,
       hardToReach,
       ...(() => {
@@ -1693,7 +1698,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
     };
   }, [filtered, calcTargetPop, trachomaMode, settlementSummary]);
   const {
-    totalPop, totalChildren04, totalChildren514, totalAdults15, totalHouseholds, targetPop,
+    totalPop, totalChildren04, totalChildren514, totalAdults15, totalHouseholds, targetPop, trachomaBands,
     geotagged, geotaggedPct, hardToReach, uniqueStatesCount, uniqueLGAsCount, uniqueWardsCount,
     uniqueFLHFs, uniqueSettlements, cddFromCommunity, cddPct, avgDistKm, avgHouseholdsPerCommunity,
     accessStats, securityStats, terrainCounts, disabilityStats, totalPwd,
@@ -2613,15 +2618,22 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
           {isTrachomaTarget(targetPopulationFields) && <TrachomaChildrenKpi entries={filtered} />}
 
           {/* Row 2: Secondary KPI strip */}
-          <div className="geo-secondary-metrics grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-0">
+          <div className={`geo-secondary-metrics grid grid-cols-2 sm:grid-cols-4 ${trachomaMode ? "lg:grid-cols-9" : "lg:grid-cols-8"} gap-0`}>
             {[
               { label: "States", value: uniqueStatesCount },
               { label: "LGAs", value: uniqueLGAsCount },
               { label: "Wards", value: uniqueWardsCount },
               { label: "Settlements", value: uniqueSettlements },
-              { label: "Children 0-4", value: totalChildren04.toLocaleString() },
-              { label: "Children 5-14", value: totalChildren514.toLocaleString() },
-              { label: "Adults 15+", value: totalAdults15.toLocaleString() },
+              ...(trachomaMode ? [
+                { label: "Trachoma 0–5 months", value: trachomaBands[0].toLocaleString() },
+                { label: "Trachoma 6m–6 yrs", value: trachomaBands[1].toLocaleString() },
+                { label: "Trachoma 7–14 yrs", value: trachomaBands[2].toLocaleString() },
+                { label: "Trachoma 15+ yrs", value: trachomaBands[3].toLocaleString() },
+              ] : [
+                { label: "Children 0-4", value: totalChildren04.toLocaleString() },
+                { label: "Children 5-14", value: totalChildren514.toLocaleString() },
+                { label: "Adults 15+", value: totalAdults15.toLocaleString() },
+              ]),
               { label: "Avg Dist. FLHF", value: `${avgDistKm} km` },
             ].map(kpi => (
               <Card key={kpi.label} className="border-border/40 shadow-sm">
@@ -3779,6 +3791,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
               entries={filtered as any}
               readOnly={dashboardReadOnly}
               onRefresh={fetchEntries}
+              ageMode={trachomaMode ? "trachoma" : "standard"}
             />
           )}
         </>

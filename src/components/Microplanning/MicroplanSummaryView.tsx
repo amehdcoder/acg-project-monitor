@@ -27,6 +27,8 @@ interface Props {
   entries: any[];
   readOnly?: boolean;
   onRefresh?: () => void;
+  /** Trachoma projects show Trachoma age groups instead of standard ones. */
+  ageMode?: "standard" | "trachoma";
 }
 
 interface Agg {
@@ -38,6 +40,7 @@ interface Agg {
   children04: number;
   children514: number;
   adults15: number;
+  t0_5m: number; t6m_6y: number; t7_14y: number; t15: number;
   pwd: number;
   geotagged: number;
   hardToReach: number;
@@ -48,7 +51,7 @@ interface Agg {
 
 const blank = (name: string): Agg => ({
   name, communities: 0, settlements: 0, households: 0, population: 0,
-  children04: 0, children514: 0, adults15: 0, pwd: 0, geotagged: 0,
+  children04: 0, children514: 0, adults15: 0, t0_5m: 0, t6m_6y: 0, t7_14y: 0, t15: 0, pwd: 0, geotagged: 0,
   hardToReach: 0, distSum: 0, distCount: 0, pwdByType: {},
 });
 
@@ -60,6 +63,10 @@ const accumulate = (a: Agg, e: any) => {
   a.children04 += e.estimated_children_0_4 || 0;
   a.children514 += e.estimated_children_5_14 || 0;
   a.adults15 += e.estimated_adults_15_plus || 0;
+  a.t0_5m += Number(e.trachoma_0_5_months) || 0;
+  a.t6m_6y += Number(e.trachoma_6m_6y) || 0;
+  a.t7_14y += Number(e.trachoma_7_14y) || 0;
+  a.t15 += Number(e.trachoma_15_plus) || 0;
   a.pwd += pwdTotalFor(e);
   for (const d of DISABILITY_TYPES) a.pwdByType[d.key] = (a.pwdByType[d.key] || 0) + pwdValue(e, d.field);
   if (e.community_latitude && e.community_longitude) a.geotagged += 1;
@@ -79,7 +86,7 @@ const MetricPill = ({ icon: Icon, label, value, tone = "muted" }: { icon: any; l
   </div>
 );
 
-const MicroplanSummaryView = ({ entries, readOnly = false, onRefresh }: Props) => {
+const MicroplanSummaryView = ({ entries, readOnly = false, onRefresh, ageMode = "standard" }: Props) => {
   const [query, setQuery] = useState("");
   const [openLga, setOpenLga] = useState<Record<string, boolean>>({});
   const [openWard, setOpenWard] = useState<Record<string, boolean>>({});
@@ -388,9 +395,16 @@ const MicroplanSummaryView = ({ entries, readOnly = false, onRefresh }: Props) =
                                 </div>
                                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-2">
                                   {[
-                                    { l: "Children 0–4", v: f.children04 },
-                                    { l: "Children 5–14", v: f.children514 },
-                                    { l: "Adults 15+", v: f.adults15 },
+                                    ...(ageMode === "trachoma" ? [
+                                      { l: "0–5 months", v: f.t0_5m },
+                                      { l: "6 months–6 yrs", v: f.t6m_6y },
+                                      { l: "7–14 yrs", v: f.t7_14y },
+                                      { l: "15+ yrs", v: f.t15 },
+                                    ] : [
+                                      { l: "Children 0–4", v: f.children04 },
+                                      { l: "Children 5–14", v: f.children514 },
+                                      { l: "Adults 15+", v: f.adults15 },
+                                    ]),
                                     { l: "Avg distance to FLHF", v: f.distCount ? `${(f.distSum / f.distCount).toFixed(1)} km` : "—" },
                                   ].map((m) => (
                                     <div key={m.l} className="rounded border border-border/40 px-2 py-1">
