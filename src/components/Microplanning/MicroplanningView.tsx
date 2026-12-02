@@ -16,6 +16,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import MicroplanDeleteConfirmDialog from "./MicroplanDeleteConfirmDialog";
 import MicroplanDuplicatesPanel from "./MicroplanDuplicatesPanel";
+import MicroplanExcelImportDialog from "./MicroplanExcelImportDialog";
 import { analyzeDuplicates, duplicateKey } from "@/lib/microplanning/duplicates";
 
 import { toast } from "@/hooks/use-toast";
@@ -930,6 +931,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
   }, [drillOrigin]);
 
   const [importing, setImporting] = useState(false);
+  const [excelImportOpen, setExcelImportOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Medicine Allocation state - multiple LGAs (in-edit buffer)
@@ -3115,9 +3117,18 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
             <span className="text-[10px] text-muted-foreground max-w-[280px] truncate" title={filterScopeLabel(exportFilterContext)}>
               {filterScopeLabel(exportFilterContext)}
             </span>
-            <Button size="sm" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={importing || !selectedProjectId}>
-              <Upload className="h-3.5 w-3.5 mr-1" /> {importing ? "Importing..." : "Import Template"}
+            <Button size="sm" variant="outline" onClick={() => setExcelImportOpen(true)} disabled={importing || !selectedProjectId || lensReadOnly}>
+              <Upload className="h-3.5 w-3.5 mr-1" /> Upload Excel data
             </Button>
+            <MicroplanExcelImportDialog
+              open={excelImportOpen}
+              onOpenChange={setExcelImportOpen}
+              projectId={selectedProjectId}
+              projectName={selectedProjectName}
+              userId={user?.id}
+              existing={entries.filter((e: any) => e.project_id === selectedProjectId)}
+              onImported={fetchEntries}
+            />
             <input
               ref={fileInputRef}
               type="file"
