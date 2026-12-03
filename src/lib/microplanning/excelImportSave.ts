@@ -14,12 +14,14 @@ export interface ExcelImportProgress {
 export class ExcelImportSaveError extends Error {
   readonly savedRows: number;
   readonly totalRows: number;
+  readonly cause?: unknown;
 
-  constructor(message: string, savedRows: number, totalRows: number, options?: ErrorOptions) {
-    super(message, options);
+  constructor(message: string, savedRows: number, totalRows: number, cause?: unknown) {
+    super(message);
     this.name = "ExcelImportSaveError";
     this.savedRows = savedRows;
     this.totalRows = totalRows;
+    this.cause = cause;
   }
 }
 
