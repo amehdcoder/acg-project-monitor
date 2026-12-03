@@ -78,13 +78,14 @@ interface CoverageEntry {
 interface CoverageViewProps {
   entries: CoverageEntry[];
   onRefresh: () => void;
+  entriesReady?: boolean;
   projectId?: string | null;
   projectName?: string | null;
   allocationRows?: WorkbookAllocation[];
   readOnly?: boolean;
 }
 
-const CoverageView = ({ entries, onRefresh, projectId, projectName, allocationRows = [], readOnly }: CoverageViewProps) => {
+const CoverageView = ({ entries, onRefresh, projectId, projectName, allocationRows = [], readOnly, entriesReady = true }: CoverageViewProps) => {
   useRealtimeCoverageEntries(projectId ?? null, onRefresh);
   const [editedTreated, setEditedTreated] = useState<Record<string, string>>({});
   const [editedUsed, setEditedUsed] = useState<Record<string, string>>({});
@@ -349,7 +350,7 @@ const CoverageView = ({ entries, onRefresh, projectId, projectName, allocationRo
           Download Coverage XLSForm
         </Button>
       </div>
-      <CoverageExcelExchange key={projectId} entries={entries} allocations={allocationRows} projectId={projectId} projectName={projectName} target={getTargetPop} onRefresh={onRefresh} readOnly={readOnly}/>
+      <CoverageExcelExchange key={projectId} entries={entries} allocations={allocationRows} projectId={projectId} projectName={projectName} target={getTargetPop} onRefresh={onRefresh} readOnly={readOnly} entriesReady={entriesReady}/>
       {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <Card className="border-border/50 bg-gradient-to-br from-blue-50 to-background dark:from-blue-950/20">

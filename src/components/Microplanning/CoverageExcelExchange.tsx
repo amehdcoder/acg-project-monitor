@@ -13,8 +13,8 @@ import type { WorkbookAllocation } from "@/lib/microplanning/coverageWorkbook";
 import { cacheGetForUser, cacheSetForUser } from "@/lib/programmeModule/offlineReadCache";
 
 interface ReviewRow { data: ExchangeRow; match: MatchResult; choice: string; saved?: boolean; error?: string; newId: string }
-interface Props { entries: ExchangeEntry[]; allocations: WorkbookAllocation[]; projectId?: string | null; projectName?: string | null; target: (e: ExchangeEntry)=>number; onRefresh: ()=>void; readOnly?: boolean }
-export default function CoverageExcelExchange({entries,allocations,projectId,projectName,target,onRefresh,readOnly}:Props) {
+interface Props { entries: ExchangeEntry[]; allocations: WorkbookAllocation[]; projectId?: string | null; projectName?: string | null; target: (e: ExchangeEntry)=>number; onRefresh: ()=>void; readOnly?: boolean; entriesReady?: boolean }
+export default function CoverageExcelExchange({entries,allocations,projectId,projectName,target,onRefresh,readOnly,entriesReady=true}:Props) {
   const {user}=useAuth();const input=useRef<HTMLInputElement>(null);
   const [rows,setRows]=useState<ReviewRow[]>([]);const [open,setOpen]=useState(false);const [busy,setBusy]=useState(false);const [exporting,setExporting]=useState(false);const [page,setPage]=useState(0);const [query,setQuery]=useState("");const [issuesOnly,setIssuesOnly]=useState(false);
   const byId=useMemo(()=>new Map(entries.map(e=>[e.id,e])),[entries]);
@@ -67,7 +67,7 @@ export default function CoverageExcelExchange({entries,allocations,projectId,pro
   return <>
     <div className="flex flex-wrap gap-2">
       <Button size="sm" variant="outline" onClick={download} disabled={exporting||busy||!projectId}><Download className="mr-2 h-4 w-4"/>{exporting?"Preparing Excel…":"Coverage Excel template"}</Button>
-      <Button size="sm" onClick={()=>input.current?.click()} disabled={busy||readOnly||!projectId}><Upload className="mr-2 h-4 w-4"/>{busy?"Processing…":"Import Coverage Excel"}</Button>
+      <Button size="sm" onClick={()=>input.current?.click()} disabled={busy||readOnly||!projectId||!entriesReady} title={entriesReady?undefined:"Waiting for all project records to load so rows match correctly"}><Upload className="mr-2 h-4 w-4"/>{busy?"Processing…":entriesReady?"Import Coverage Excel":"Loading records…"}</Button>
       <input ref={input} type="file" accept=".xlsx" className="hidden" aria-label="Import Coverage Excel workbook" onChange={e=>void upload(e.target.files?.[0])}/>
       {rows.length>0&&<Button size="sm" variant="ghost" onClick={()=>setOpen(true)}><FileSpreadsheet className="mr-2 h-4 w-4"/>Import review ({rows.length})</Button>}
     </div>

@@ -17,6 +17,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import MicroplanDeleteConfirmDialog from "./MicroplanDeleteConfirmDialog";
 import MicroplanDuplicatesPanel from "./MicroplanDuplicatesPanel";
 import MicroplanExcelImportDialog from "./MicroplanExcelImportDialog";
+import { buildImportBatches } from "@/lib/microplanning/excelImportBatches";
 import { analyzeDuplicates, duplicateKey } from "@/lib/microplanning/duplicates";
 
 import { toast } from "@/hooks/use-toast";
@@ -2150,6 +2151,10 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
   //       "keep" = insert every uploaded row (duplicates included, nothing collapsed).
   const adoptUploadedData = async (mode: "skip" | "update" | "keep") => {
     if (!user?.id || !selectedProjectId || uploadedMedEntries.length === 0) return;
+    if (!entriesSettled) {
+      toast({ title: "Still loading project records", description: "Wait until every record has loaded so duplicates are detected correctly." });
+      return;
+    }
     setAdopting(true);
     try {
       const existing: Record<string, any> = {};
@@ -2177,22 +2182,20 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
         }
       }
 
-      // Bulk insert in chunks to stay responsive on large files.
-      for (let i = 0; i < toInsert.length; i += 200) {
-        const batch = toInsert.slice(i, i + 200);
-        const { error } = await supabase.from("microplan_entries").insert(batch);
-        if (error) throw error;
-        await new Promise((r) => setTimeout(r, 0));
-      }
-      // Update duplicates if requested.
-      for (let i = 0; i < toUpdate.length; i += 50) {
-        const batch = toUpdate.slice(i, i + 50);
-        await Promise.all(
-          batch.map(({ id, payload }) =>
-            supabase.from("microplan_entries").update(payload).eq("id", id),
-          ),
-        );
-        await new Promise((r) => setTimeout(r, 0));
+      // Save through the authorized, retry-safe batch import so thousands of
+      // rows finish quickly and a retried batch never creates copies.
+      const batches = buildImportBatches([
+        ...toInsert.map((data) => ({ action: "create" as const, matchId: null, key: `excel:${crypto.randomUUID()}`, data })),
+        ...toUpdate.map(({ id, payload }) => ({ action: "update" as const, matchId: id, key: "", data: payload })),
+      ]);
+      for (const batch of batches) {
+        let saved = false, lastErr: any = null;
+        for (let attempt = 0; attempt < 3 && !saved; attempt++) {
+          const { error } = await supabase.rpc("import_microplan_excel" as any, { _project_id: selectedProjectId, _rows: batch } as any);
+          if (!error) saved = true;
+          else { lastErr = error; if (!/fetch|network|timeout|50\d/i.test(`${error.message} ${(error as any).code ?? ""}`)) break; await new Promise((r) => setTimeout(r, 800 * (attempt + 1))); }
+        }
+        if (!saved) throw lastErr ?? new Error("A batch did not save. Rows already saved are kept.");
       }
 
       toast({
@@ -2269,7 +2272,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
           <div className="flex flex-col gap-2">
             <Button
               className="w-full bg-emerald-600 hover:bg-emerald-700 text-white gap-2"
-              disabled={adopting || adoptionStats.newCount === 0 && adoptionStats.dupeCount === 0}
+              disabled={adopting || !entriesSettled || adoptionStats.newCount === 0 && adoptionStats.dupeCount === 0}
               onClick={() => adoptUploadedData("skip")}
             >
               {adopting ? "Adopting…" : `✅ Add ${adoptionStats.newCount.toLocaleString()} new (skip duplicates)`}
@@ -2278,7 +2281,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
               <Button
                 variant="outline"
                 className="w-full gap-2 border-amber-400 text-amber-700 hover:bg-amber-50"
-                disabled={adopting}
+                disabled={adopting || !entriesSettled}
                 onClick={() => adoptUploadedData("update")}
               >
                 🔄 Add new & update {adoptionStats.dupeCount.toLocaleString()} duplicates
@@ -2287,7 +2290,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
             <Button
               variant="outline"
               className="w-full gap-2 border-blue-400 text-blue-700 hover:bg-blue-50 dark:hover:bg-blue-950/30"
-              disabled={adopting || adoptionStats.total === 0}
+              disabled={adopting || !entriesSettled || adoptionStats.total === 0}
               onClick={() => adoptUploadedData("keep")}
             >
               ➕ Add all {adoptionStats.total.toLocaleString()} rows (keep duplicates)
@@ -3767,7 +3770,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
 
           {/* Coverage View */}
           {renderedView === "coverage" && (
-            <CoverageView entries={displayEntries} allocationRows={reconciliationRows} readOnly={dashboardReadOnly} onRefresh={fetchEntries} projectId={selectedProjectId || null} projectName={selectedProjectName} />
+            <CoverageView entries={displayEntries} entriesReady={entriesSettled} allocationRows={reconciliationRows} readOnly={dashboardReadOnly} onRefresh={fetchEntries} projectId={selectedProjectId || null} projectName={selectedProjectName} />
           )}
 
           {/* Reconciliation View — Balance of medicine + reversal destination */}
