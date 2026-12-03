@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import * as XLSX from "xlsx";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { buildImportBatches } from "@/lib/microplanning/excelImportBatches";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/hooks/use-toast";
 import { FileSpreadsheet, Upload, CheckCircle2, AlertTriangle, RefreshCw, PlusCircle, XCircle } from "lucide-react";
@@ -95,29 +96,33 @@ export default function MicroplanExcelImportDialog({ open, onOpenChange, project
   }, [gps]);
   const importData = (r: { rowNumber: number; data: Record<string, unknown> }) => gps ? applyGpsChoices(r.data, r.rowNumber, gpsByRow.get(r.rowNumber) ?? [], gps.choices) : r.data;
 
+  // Stable per-review import references make retried batches idempotent.
+  const rowKeys = useMemo(() => new Map((review ?? []).map((r) => [r.rowNumber, `excel:${crypto.randomUUID()}`])), [review]);
+  const [savedBatches, setSavedBatches] = useState(0);
+  useEffect(() => { setSavedBatches(0); }, [rowKeys]);
+
   const save = async () => {
     if (!review || !projectId || !userId || gpsBusy || gpsPending) return;
-    setSaving(true); setProgress(0);
+    setSaving(true);
+    let made = 0, changed = 0;
     try {
-      const creates = review.filter((r) => r.action === "create").map((r) => ({ ...importData(r), project_id: projectId, created_by: userId, updated_by: userId }));
-      const updates = review.filter((r) => r.action === "update");
-      const total = Math.ceil(creates.length / 100) + updates.length || 1; let done = 0;
-      for (let i = 0; i < creates.length; i += 100) {
-        const { error } = await supabase.from("microplan_entries").insert(creates.slice(i, i + 100) as any);
-        if (error) throw error; done++; setProgress(Math.round((done / total) * 100));
+      const batches = buildImportBatches(review.filter((r) => r.action !== "skip").map((r) => ({
+        action: r.action as "create" | "update", matchId: r.matchId, key: rowKeys.get(r.rowNumber) ?? "", data: importData(r),
+      })));
+      setProgress(Math.round((savedBatches / (batches.length || 1)) * 100));
+      for (let i = savedBatches; i < batches.length; i++) {
+        let res: any = null, lastErr: any = null;
+        for (let attempt = 0; attempt < 3 && !res; attempt++) {
+          const { data, error } = await supabase.rpc("import_microplan_excel" as any, { _project_id: projectId, _rows: batches[i] } as any);
+          if (!error) res = data; else { lastErr = error; if (!/fetch|network|timeout|50\d/i.test(`${error.message} ${(error as any).code ?? ""}`)) break; await new Promise((r) => setTimeout(r, 800 * (attempt + 1))); }
+        }
+        if (!res) throw lastErr ?? new Error("The import batch did not save.");
+        made += Number(res.created ?? 0); changed += Number(res.updated ?? 0);
+        setSavedBatches(i + 1); setProgress(Math.round(((i + 1) / batches.length) * 100));
       }
-      for (let i = 0; i < updates.length; i += 10) {
-        const res = await Promise.all(updates.slice(i, i + 10).map((u) => {
-          if (!u.matchId) throw new Error("A matched record has no ID. Review the file again.");
-          return supabase.from("microplan_entries").update({ ...importData(u), updated_by: userId } as any).eq("id", u.matchId).eq("project_id", projectId).select("id");
-        }));
-        const failed = res.find((r) => r.error || !r.data?.length);
-        if (failed) throw failed.error ?? new Error("You don't have permission to update one of the matched records.");
-        done += res.length; setProgress(Math.round((done / total) * 100));
-      }
-      toast({ title: `Imported into ${projectName || "project"}`, description: `${creates.length} new, ${updates.length} updated, ${counts?.skip || 0} skipped` });
-      onImported(); onOpenChange(false); reset();
-    } catch (e: any) { toast({ title: "Import stopped", description: e?.message, variant: "destructive" }); }
+      toast({ title: `Imported into ${projectName || "project"}`, description: `${counts?.create ?? made} new, ${counts?.update ?? changed} updated, ${counts?.skip || 0} skipped` });
+      onImported(); onOpenChange(false); reset(); setSavedBatches(0);
+    } catch (e: any) { toast({ title: "Import paused", description: `${e?.message ?? "Connection problem"}. Saved rows are kept — tap Import again to continue.`, variant: "destructive" }); }
     finally { setSaving(false); }
   };
 
