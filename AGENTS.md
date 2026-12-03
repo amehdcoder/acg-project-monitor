@@ -51,5 +51,5 @@
 - Eye environment uses dated WPDx/CAMS plus project-scoped WASH/facility reads; hotspot counts deduplicate facilities, label report proxies and 1km point proximity — why: no invented locations, access or causal risk.
 - WHO surveys use count-based saved forms, shared validation and user-scoped offline caches; Super Admin clear/delete uses an online RPC and replay tombstones; reports stay intact — why: accurate evidence and safe deletion.
 - Visual acuity uses pseudonymous per-eye measured logMAR, offline imports and explicit DHIS2 tracker field/LGA mappings with observation provenance; GPS exports are stable report events, not unit-geometry edits; aggregates stay separate — why: honest private evidence and safe retries.
-- Eye lists omit `attachments` (load on edit) — why: inline photos timed out reads.
-- `microplan_entries` RLS evaluates per-user project access once per statement via `mp_rls_*` helpers (`(SELECT fn())` initplans, same logic as `microplan_row_role_allowed`); only place-scope runs per row — why: per-row access checks made 1,000-row pages take ~5 s.
+- Eye lists omit `attachments` (load on edit) — why: photos timed out reads.
+- `microplan_entries` RLS: per-user access via `mp_rls_*` initplans (same logic as `microplan_row_role_allowed`); only place-scope per row — why: per-row checks were ~5 s/1,000 rows.
