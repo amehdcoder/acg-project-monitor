@@ -701,6 +701,20 @@
       "when": 1796315715969,
       "tag": "0099_excel_import_match_update_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1796316514662,
+      "tag": "0100_microplan_entries_fast_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1796316819906,
+      "tag": "0101_microplan_entries_fast_rls_scope_helper",
+      "breakpoints": true
     }
   ]
 }

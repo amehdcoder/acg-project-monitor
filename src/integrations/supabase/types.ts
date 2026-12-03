@@ -16160,6 +16160,37 @@ export type Database = {
         }
         Returns: boolean
       }
+      mp_rls_access_projects: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      mp_rls_dashboard_projects: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      mp_rls_has_designations: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      mp_rls_lens_projects: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      mp_rls_row_scope: {
+        Args: {
+          _community: string
+          _flhf: string
+          _lga: string
+          _settlement: string
+          _state: string
+          _ward: string
+        }
+        Returns: boolean
+      }
+      mp_rls_unrestricted: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       my_beneficiary_pathways: {
         Args: Record<PropertyKey, never>
         Returns: Json
