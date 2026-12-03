@@ -687,6 +687,13 @@
       "when": 1796314509306,
       "tag": "0097_retry_safe_microplan_excel_import",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1796315415601,
+      "tag": "0098_fast_authorized_microplan_excel_import",
+      "breakpoints": true
     }
   ]
 }
