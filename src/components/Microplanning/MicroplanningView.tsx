@@ -1074,11 +1074,11 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
         if (afterId) query = query.gt("id", afterId);
         return query.order("id", { ascending: true }).limit(limit);
       }, 1000, 100000, (rows) => {
-        if (firstPaint && reqId === entriesReqRef.current) {
-          firstPaint = false;
-          setEntries(rows);
-          setLoading(false);
-        }
+        if (reqId !== entriesReqRef.current) return;
+        // Stream pages in while they grow past what is shown (e.g. right after a
+        // large Excel import), without shrinking an already-complete cached view.
+        if (firstPaint) { firstPaint = false; setEntries(rows); setLoading(false); }
+        else setEntries((prev) => (rows.length > prev.length ? rows : prev));
       });
       if (reqId !== entriesReqRef.current) return;
       const merged = new Map((data || []).map(r => [r.id,r])); pending.forEach(r => { if (merged.has(r.id) || (r.project_id === selectedProjectId && r.created_by === user?.id)) merged.set(r.id, {...merged.get(r.id), ...r}); });
