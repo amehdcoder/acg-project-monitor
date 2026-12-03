@@ -11,7 +11,7 @@
 - Keep major longitudinal tabs separate from grouped navigation and project-gated — why: direct reporting without duplicate entries or permission bypass.
 - Workspace groups with a hub open their permission-filtered card page directly rather than a dropdown — why: one entry point without duplicate navigation.
 - Dispatch CCFF paths to a standalone form-only shell before mounting workspace providers; use anonymous public-function requests and published QR origins — why: community visitors cannot enter records through form navigation, shared overlays, error states or editor-only links.
-- Filter tours by visible destinations, effective permissions and configured components — why: guidance matches access.
+- Filter tours by visible destinations, permissions and components — why: guidance matches access.
 - Hand Cards: protected standalone route rendering the same live record-backed document as exports; exports capture the naturally flowing front/back layouts with independent page aspect ratios; camera start/stop serialized with stale sessions cancelled, torch only when the running track supports it — why: consistent viewing/downloads, no public beneficiary data, no cropping or leaked cameras.
 - Facility branding: logos upload to the private `facility-logos` bucket (`<project>/<facility>.<ext>`), path stored in `health_facilities.logo_url`, resolved via signed URL; the hand card swaps the default partner logo/name for the beneficiary's facility when set — why: per-facility cards without exposing media publicly.
 - Non-admin focal assignments override team navigation; wait for facility access, reuse facilityScope for clinical views, enforce restrictive RLS alongside grants, and require all registered household members to be in scope before revealing a whole household — why: project grants and mixed-facility households must not bypass privacy.
@@ -38,7 +38,7 @@
 - Donors: own Auth accounts, standalone login/signup/recovery; dashboard API uses donor RPCs/RLS + protected donor_viewers associations, never project assignments; local selection is not authorization; server risk totals — why: private aggregate-only dashboards. Report events follow entries; retries retain payloads.
 
 - Assessments reuse QuizBuilder/server scoring; keys append to unpublished quizzes; pair by quiz/source/person. Exact activity links feed reporting-only aggregates by post-test month; dedup activity/person; user-scoped caches — why: no wrong-training totals.
-- Landing uses `appLanding`, not session tabs; retain links/locks — why: predictable entry.
+- Landing uses `appLanding`, not session tabs — why: predictable entry.
 - Updates: cookie-free probes; a tap drops the `__dpl` pin, never waits on the offline copy, resumes once if the old page returns — why: real updates show and apply only on tap.
 
 - Access studio: resolve saved categories for real members and previews; refresh on access events, reconnect, focus and bounded polling; enforce hidden pages/profile content and server-side action checks; use authorized `save_graduation_gate` RPC rather than replacing whole profiles — why: current permissions and explicit persistence failures prevent stale grants and lost decisions.
