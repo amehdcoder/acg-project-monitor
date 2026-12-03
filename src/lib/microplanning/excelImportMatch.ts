@@ -175,3 +175,61 @@ export const buildWardIndex = (existing: any[]) => {
   for (const e of existing) { add(`w|${placeNorm(e.ward)}`, e); add(`l|${placeNorm(e.lga)}`, e); add(`k|${placeKey(e)}`, e); }
   return m;
 };
+
+export interface ReviewedImportRow extends ParsedRow {
+  action: "create" | "update" | "skip";
+  matchId: string | null;
+  score: number;
+}
+
+/** Build the complete review off the main thread; omitted GPS/notes stay intact. */
+export function buildImportReview(
+  rows: unknown[][],
+  headerRow: number,
+  mapping: Record<number, string | null>,
+  existing: any[],
+): ReviewedImportRow[] {
+  const parsed = parseRows(rows, headerRow, mapping);
+  const index = buildWardIndex(existing);
+  const byId = new Map(existing.map((entry) => [entry.id, entry]));
+  const seen = new Set<string>();
+
+  return parsed.map((row) => {
+    if (row.errors.length) return { ...row, action: "skip", matchId: null, score: 0 };
+    const match = matchExisting(row.data, existing, index);
+    const duplicateKey = match.existingId
+      ? `id:${match.existingId}`
+      : `place:${placeKey(row.data)}`;
+    if (seen.has(duplicateKey)) {
+      return { ...row, action: "skip", errors: ["Repeated in this file"], matchId: null, score: 0 };
+    }
+    seen.add(duplicateKey);
+
+    const previous = match.existingId ? byId.get(match.existingId) : undefined;
+    const data = { ...row.data };
+    for (const slot of ["community", "settlement", "flhf"]) {
+      for (const suffix of ["latitude", "longitude", "lat_override", "lng_override"]) {
+        const key = `${slot}_${suffix}`;
+        if (data[key] == null && previous?.[key] != null) data[key] = previous[key];
+      }
+    }
+    if (data.notes == null && previous?.notes) data.notes = previous.notes;
+    return {
+      ...row,
+      data,
+      action: match.existingId ? "update" : "create",
+      matchId: match.existingId,
+      score: match.score,
+    };
+  });
+}
+
+export function countImportReview(rows: ReviewedImportRow[]) {
+  const counts = { create: 0, update: 0, skip: 0, warn: 0 };
+  for (const row of rows) {
+    if (row.action !== "skip") counts[row.action] += 1;
+    else counts.skip += 1;
+    if (row.warnings.length) counts.warn += 1;
+  }
+  return counts;
+}

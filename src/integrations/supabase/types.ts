@@ -15921,6 +15921,10 @@ export type Database = {
         Args: { _code: string; _user_id: string }
         Returns: boolean
       }
+      import_microplan_excel: {
+        Args: { _project_id: string; _rows: Json }
+        Returns: Json
+      }
       import_quiz_questions: {
         Args: { p_questions: Json; p_quiz_id: string }
         Returns: number

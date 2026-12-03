@@ -673,6 +673,20 @@
       "when": 1796193236837,
       "tag": "0095_geo_exclusion_record_level",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1796314455569,
+      "tag": "0096_batch_microplan_excel_import",
+      "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1796314509306,
+      "tag": "0097_retry_safe_microplan_excel_import",
+      "breakpoints": true
     }
   ]
 }
