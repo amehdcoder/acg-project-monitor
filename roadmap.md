@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] Fix thousand-row Geo Microplanning Excel imports end to end: profile file parsing and matching, replace per-record saves with authorized batched writes, keep the UI responsive, make progress/retry accurate, and verify KPI refresh without changing real project records.
+- [x] Fix thousand-row Geo Microplanning Excel imports end to end. Review now uses a frozen snapshot of fully loaded records, exact-before-fuzzy matching, numbered places kept distinct, saved-rows progress, and an explicit choice to import places without GPS. Signed-in 3,160-row test into a temporary project: 1,600 matched/updated, 1,500 new, 60 skipped, no duplicates, ~25 s, dashboard reached 3,100. Published site still runs the old upload until republished.
 
 - [x] Fix complete-data Excel delivery: explicit save dialog, cancellable worker, shared low-memory styles, direct-click phone sharing and Open Excel fallback, and account/content-bound refresh handling. Signed-in isolated 6,500-record workbook saved on desktop and 390px phone; Open Excel also downloaded successfully, all 10 sheets/6,500 records preserved, ZIP integrity and cached formula-error scan pass, no page errors, page remains responsive. Delivery/lifecycle/personnel checks pass (23).
 - [ ] Verify the corrected Excel download from a real Geo Microplanning project — current verified account cannot open Geo Microplanning; awaiting the user's answer identifying an account with access. No roles, records or permissions changed. Native iOS sharing remains unverified on a physical device.

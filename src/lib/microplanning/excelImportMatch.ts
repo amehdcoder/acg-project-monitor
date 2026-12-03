@@ -150,13 +150,23 @@ export const placeKey = (e: any) =>
 
 export interface RecordMatch { existingId: string | null; score: number }
 
-/** Fuzzy-match an uploaded row to an existing dashboard record in the same project. */
-export function matchExisting(data: Record<string, any>, existing: any[], index?: Map<string, any[]>): RecordMatch {
-  const exact = index ? index.get(`k|${placeKey(data)}`)?.[0] : existing.find((e) => placeKey(e) === placeKey(data));
+// Numbers in a place name identify distinct places ("Unguwa 2" vs "Unguwa 3").
+const placeNumbers = (s: unknown) => (placeNorm(s).match(/\d+/g) ?? []).join(" ");
+
+/**
+ * Fuzzy-match an uploaded row to an existing dashboard record in the same project.
+ * Records in `claimed` were already matched by another uploaded row and are never
+ * matched again, so two different places in one file cannot collapse into one record.
+ */
+export function matchExisting(data: Record<string, any>, existing: any[], index?: Map<string, any[]>, claimed?: Set<string>): RecordMatch {
+  const free = (e: any) => !claimed?.has(e.id);
+  const exact = (index ? index.get(`k|${placeKey(data)}`) ?? [] : existing.filter((e) => placeKey(e) === placeKey(data))).find(free);
   if (exact) return { existingId: exact.id, score: 1 };
   const pool = index?.get(`w|${placeNorm(data.ward)}`) ?? index?.get(`l|${placeNorm(data.lga)}`) ?? existing;
+  const commNum = placeNumbers(data.community_name), settNum = placeNumbers(data.settlement_name);
   let best: RecordMatch = { existingId: null, score: 0 };
   for (const e of pool) {
+    if (!free(e) || placeNumbers(e.community_name) !== commNum || placeNumbers(e.settlement_name) !== settNum) continue;
     const geo = similarity(placeNorm(e.lga), placeNorm(data.lga)) * similarity(placeNorm(e.ward), placeNorm(data.ward));
     if (geo < 0.7) continue;
     const comm = similarity(placeNorm(e.community_name), placeNorm(data.community_name));
@@ -192,19 +202,35 @@ export function buildImportReview(
   const parsed = parseRows(rows, headerRow, mapping);
   const index = buildWardIndex(existing);
   const byId = new Map(existing.map((entry) => [entry.id, entry]));
-  const seen = new Set<string>();
+  // A row is "repeated" only when the same place appears again in the file.
+  const seenPlaces = new Set<string>();
+  const repeated = parsed.map((row) => {
+    if (row.errors.length) return false;
+    const key = placeKey(row.data);
+    if (seenPlaces.has(key)) return true;
+    seenPlaces.add(key); return false;
+  });
+  // Exact place matches claim their records first; fuzzy matches then use only
+  // records no other uploaded row has claimed.
+  const claimed = new Set<string>();
+  const matches: (RecordMatch | null)[] = parsed.map((row, i) => {
+    if (row.errors.length || repeated[i]) return null;
+    const exact = (index.get(`k|${placeKey(row.data)}`) ?? []).find((e) => !claimed.has(e.id));
+    if (!exact) return null;
+    claimed.add(exact.id);
+    return { existingId: exact.id, score: 1 };
+  });
+  parsed.forEach((row, i) => {
+    if (row.errors.length || repeated[i] || matches[i]) return;
+    const match = matchExisting(row.data, existing, index, claimed);
+    if (match.existingId) claimed.add(match.existingId);
+    matches[i] = match;
+  });
 
-  return parsed.map((row) => {
+  return parsed.map((row, i) => {
     if (row.errors.length) return { ...row, action: "skip", matchId: null, score: 0 };
-    const match = matchExisting(row.data, existing, index);
-    const duplicateKey = match.existingId
-      ? `id:${match.existingId}`
-      : `place:${placeKey(row.data)}`;
-    if (seen.has(duplicateKey)) {
-      return { ...row, action: "skip", errors: ["Repeated in this file"], matchId: null, score: 0 };
-    }
-    seen.add(duplicateKey);
-
+    if (repeated[i]) return { ...row, action: "skip", errors: ["Repeated in this file"], matchId: null, score: 0 };
+    const match = matches[i] ?? { existingId: null, score: 0 };
     const previous = match.existingId ? byId.get(match.existingId) : undefined;
     const data = { ...row.data };
     for (const slot of ["community", "settlement", "flhf"]) {

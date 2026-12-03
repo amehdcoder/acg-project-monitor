@@ -899,6 +899,8 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
   const [selectedProjectId, setSelectedProjectId] = useState<string>("");
   const entryOnly = forceEntryOnly || (!!selectedProjectId && scopedProjectAccess(accessibleProjects, selectedProjectId) !== "dashboard");
   const [loading, setLoading] = useState(true);
+  // True only once every page of the selected project's records has arrived.
+  const [entriesSettled, setEntriesSettled] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editingEntry, setEditingEntry] = useState<any>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -1048,6 +1050,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
   const fetchEntries = useCallback(async () => {
     if (!selectedProjectId) return;
     const reqId = ++entriesReqRef.current;
+    setEntriesSettled(false);
     const key = `${user?.id}|${selectedProjectId}|${entryOnly ? "own" : "all"}`;
     if (!microplanEntriesCache.has(key)) setLoading(true);
     const pending = listQueued().filter(q => q.kind === "op" && q.payload.table === "microplan_entries" && q.user_id === user?.id).flatMap(q => {
@@ -1057,7 +1060,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
     if (!navigator.onLine) {
       const cached = await cacheGet<any[]>(`microplan-entries:${key}`) || [];
       const merged = new Map(cached.map(r => [r.id,r])); pending.forEach(r => { if (merged.has(r.id) || (r.project_id === selectedProjectId && r.created_by === user?.id)) merged.set(r.id, {...merged.get(r.id), ...r}); });
-      setEntries([...merged.values()]); setLoading(false); return;
+      setEntries([...merged.values()]); setLoading(false); setEntriesSettled(true); return;
     }
     try {
       // Keyset-paginate ALL rows so KPIs/coverage are never silently truncated.
@@ -1091,9 +1094,13 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
       toast({ title: "Error loading entries", description: error.message, variant: "destructive" });
       if (!microplanEntriesCache.has(key)) setEntries([]);
     } finally {
-      if (reqId === entriesReqRef.current) setLoading(false);
+      if (reqId === entriesReqRef.current) { setLoading(false); setEntriesSettled(true); }
     }
   }, [selectedProjectId, entryOnly, user?.id]);
+  const projectEntriesForImport = useMemo(
+    () => entries.filter((e: any) => e.project_id === selectedProjectId),
+    [entries, selectedProjectId],
+  );
 
   useEffect(() => { fetchProjects(); }, [fetchProjects]);
   useEffect(() => {
@@ -3126,7 +3133,8 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
               projectId={selectedProjectId}
               projectName={selectedProjectName}
               userId={user?.id}
-              existing={entries.filter((e: any) => e.project_id === selectedProjectId)}
+              existing={projectEntriesForImport}
+              existingReady={entriesSettled && !loading}
               onImported={fetchEntries}
             />
             <input

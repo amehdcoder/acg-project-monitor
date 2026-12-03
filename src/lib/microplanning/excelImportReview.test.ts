@@ -42,4 +42,22 @@ describe("large Excel review preparation", () => {
     expect(review[1].errors).toContain("Missing LGA");
     expect(review[2].errors).toContain("Repeated in this file");
   });
+
+  it("keeps numbered places distinct instead of matching or skipping them", () => {
+    const existing = [{ id: "r1", state: "Kano", lga: "Ajingi", ward: "Gafasa", flhf_name: "Gafasa PHC", community_name: "Unguwa 2", settlement_name: "" }];
+    const rows = [["State", "LGA", "Ward", "FLHF", "Community", "Settlement", "Population", "Notes"],
+      ["Kano", "Ajingi", "Gafasa", "Gafasa PHC", "Unguwa 2", "", 10, ""],
+      ["Kano", "Ajingi", "Gafasa", "Gafasa PHC", "Unguwa 3", "", 20, ""]];
+    const review = buildImportReview(rows, 0, mapping, existing);
+    expect(review.map((r) => r.action)).toEqual(["update", "create"]);
+  });
+
+  it("never lets a misspelt row take a record an exact row already matched", () => {
+    const existing = [{ id: "r1", state: "Kano", lga: "Kabo", ward: "Dugabau", flhf_name: "Dugabau PHC", community_name: "Agalawa Shitu", settlement_name: "" }];
+    const rows = [["State", "LGA", "Ward", "FLHF", "Community", "Settlement", "Population", "Notes"],
+      ["Kano", "Kabo", "Dugabau", "Dugabau PHC", "Agalawa Shitu", "", 10, ""],
+      ["Kano", "Kabo", "Dugabau", "Dugabau PHC", "Agalawa Shittu", "", 20, ""]];
+    const review = buildImportReview(rows, 0, mapping, existing);
+    expect(review.map((r) => [r.action, r.matchId])).toEqual([["update", "r1"], ["create", null]]);
+  });
 });

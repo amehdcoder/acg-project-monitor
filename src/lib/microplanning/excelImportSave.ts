@@ -75,7 +75,7 @@ export async function saveExcelRowsInBatches({
       error instanceof Error ? error.message : "The import could not be saved.",
       savedRows,
       rows.length,
-      { cause: error },
+      error,
     );
   }
 }

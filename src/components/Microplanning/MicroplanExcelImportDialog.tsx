@@ -9,16 +9,24 @@ import { buildImportBatches } from "@/lib/microplanning/excelImportBatches";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/hooks/use-toast";
 import { FileSpreadsheet, Upload, CheckCircle2, AlertTriangle, RefreshCw, PlusCircle, XCircle } from "lucide-react";
-import { IMPORT_FIELDS, buildWardIndex, findHeaderRow, matchExisting, parseRows, suggestColumnMapping } from "@/lib/microplanning/excelImportMatch";
+import { IMPORT_FIELDS, buildImportReview, findHeaderRow, suggestColumnMapping } from "@/lib/microplanning/excelImportMatch";
 import ExcelGpsReview, { type AppliedExcelGps } from "./ExcelGpsReview";
-import { applyGpsChoices } from "@/lib/microplanning/excelGpsMatch";
+import { applyGpsChoices, gpsTargets } from "@/lib/microplanning/excelGpsMatch";
+import { Checkbox } from "@/components/ui/checkbox";
 
-interface Props { open: boolean; onOpenChange: (v: boolean) => void; projectId: string | null; projectName?: string; userId?: string; existing: any[]; onImported: () => void }
+interface Props { open: boolean; onOpenChange: (v: boolean) => void; projectId: string | null; projectName?: string; userId?: string; existing: any[]; existingReady?: boolean; onImported: () => void }
 
 const NONE = "__none";
 const groups = Array.from(new Set(IMPORT_FIELDS.map((f) => f.group)));
 
-export default function MicroplanExcelImportDialog({ open, onOpenChange, projectId, projectName, userId, existing, onImported }: Props) {
+export default function MicroplanExcelImportDialog({ open, onOpenChange, projectId, projectName, userId, existing, existingReady = true, onImported }: Props) {
+  // Rows are checked against a frozen copy of the project's records taken when
+  // "Check rows" is pressed, so live dashboard refreshes (realtime events,
+  // streamed pages, the import's own inserts) never re-run matching, reset GPS
+  // choices or regenerate import references mid-import.
+  const [snapshot, setSnapshot] = useState<any[] | null>(null);
+  const [allowMissingGps, setAllowMissingGps] = useState(false);
+  const [savedRows, setSavedRows] = useState(0);
   const [step, setStep] = useState<"pick" | "map" | "review">("pick");
   const [fileName, setFileName] = useState("");
   const [sheets, setSheets] = useState<Record<string, unknown[][]>>({});
@@ -31,7 +39,7 @@ export default function MicroplanExcelImportDialog({ open, onOpenChange, project
   const [gps, setGps] = useState<AppliedExcelGps | null>(null);
   const [gpsBusy, setGpsBusy] = useState(false);
 
-  const reset = () => { setStep("pick"); setFileName(""); setSheets({}); setMapping({}); setProgress(0); setGps(null); setGpsBusy(false); };
+  const reset = () => { setSnapshot(null); setAllowMissingGps(false); setSavedRows(0); setStep("pick"); setFileName(""); setSheets({}); setMapping({}); setProgress(0); setGps(null); setGpsBusy(false); };
   const rows = sheets[sheet] || [];
   const headers = (rows[headerRow] || []).map((h) => String(h ?? ""));
 
@@ -58,34 +66,17 @@ export default function MicroplanExcelImportDialog({ open, onOpenChange, project
   const missingRequired = IMPORT_FIELDS.filter((f) => f.required && !mapped.includes(f.field));
 
   const review = useMemo(() => {
-    if (step !== "review") return null;
-    const parsed = parseRows(rows, headerRow, mapping);
-    const idx = buildWardIndex(existing);
-    const byId = new Map(existing.map(e => [e.id, e]));
-    const seen = new Set<string>();
-    return parsed.map((p) => {
-      if (p.errors.length) return { ...p, action: "skip" as const, matchId: null, score: 0 };
-      const m = matchExisting(p.data, existing, idx);
-      const dupKey = m.existingId ?? JSON.stringify([p.data.lga, p.data.ward, p.data.flhf_name, p.data.community_name, p.data.settlement_name]).toLowerCase();
-      if (seen.has(dupKey)) return { ...p, action: "skip" as const, errors: ["Repeated in this file"], matchId: null, score: 0 };
-      seen.add(dupKey);
-      // Keep stored coordinates and their corrections when the sheet omits GPS.
-      const previous = m.existingId ? byId.get(m.existingId) : undefined;
-      const data = { ...p.data };
-      for (const slot of ["community", "settlement", "flhf"]) {
-        for (const suffix of ["latitude", "longitude", "lat_override", "lng_override"]) {
-          const key = `${slot}_${suffix}`;
-          if (data[key] == null && previous?.[key] != null) data[key] = previous[key];
-        }
-      }
-      if (data.notes == null && previous?.notes) data.notes = previous.notes;
-      return { ...p, data, action: m.existingId ? ("update" as const) : ("create" as const), matchId: m.existingId, score: m.score };
-    });
-  }, [step, rows, headerRow, mapping, existing]);
+    if (step !== "review" || !snapshot) return null;
+    return buildImportReview(rows, headerRow, mapping, snapshot);
+  }, [step, rows, headerRow, mapping, snapshot]);
 
   const counts = review ? { create: review.filter((r) => r.action === "create").length, update: review.filter((r) => r.action === "update").length, skip: review.filter((r) => r.action === "skip").length, warn: review.filter((r) => r.warnings.length).length } : null;
   const gpsRows = useMemo(() => review?.filter(r => r.action !== "skip").map(r => ({ rowNumber: r.rowNumber, data: r.data })) ?? [], [review]);
   const gpsPending = gps?.review.targets.filter(t => t.status !== "existing" && !gps.choices[t.key]).length ?? 0;
+  // Locations that will be saved without GPS, whether or not GRID3 was searched.
+  const missingGps = useMemo(() => gps ? gpsPending : gpsTargets(gpsRows).filter(t => t.status !== "existing").length, [gps, gpsPending, gpsRows]);
+  useEffect(() => { setAllowMissingGps(false); }, [missingGps]);
+  const importable = (counts?.create || 0) + (counts?.update || 0);
   const gpsByRow = useMemo(() => {
     const groups = new Map<number, NonNullable<AppliedExcelGps>["review"]["targets"]>();
     for (const target of gps?.review.targets ?? []) {
@@ -102,7 +93,7 @@ export default function MicroplanExcelImportDialog({ open, onOpenChange, project
   useEffect(() => { setSavedBatches(0); }, [rowKeys]);
 
   const save = async () => {
-    if (!review || !projectId || !userId || gpsBusy || gpsPending) return;
+    if (!review || !projectId || !userId || gpsBusy || (missingGps > 0 && !allowMissingGps)) return;
     setSaving(true);
     let made = 0, changed = 0;
     try {
@@ -110,6 +101,7 @@ export default function MicroplanExcelImportDialog({ open, onOpenChange, project
         action: r.action as "create" | "update", matchId: r.matchId, key: rowKeys.get(r.rowNumber) ?? "", data: importData(r),
       })));
       setProgress(Math.round((savedBatches / (batches.length || 1)) * 100));
+      setSavedRows(batches.slice(0, savedBatches).reduce((n, b) => n + b.length, 0));
       for (let i = savedBatches; i < batches.length; i++) {
         let res: any = null, lastErr: any = null;
         for (let attempt = 0; attempt < 3 && !res; attempt++) {
@@ -118,6 +110,7 @@ export default function MicroplanExcelImportDialog({ open, onOpenChange, project
         }
         if (!res) throw lastErr ?? new Error("The import batch did not save.");
         made += Number(res.created ?? 0); changed += Number(res.updated ?? 0);
+        setSavedRows((n) => n + batches[i].length);
         setSavedBatches(i + 1); setProgress(Math.round(((i + 1) / batches.length) * 100));
       }
       toast({ title: `Imported into ${projectName || "project"}`, description: `${counts?.create ?? made} new, ${counts?.update ?? changed} updated, ${counts?.skip || 0} skipped` });
@@ -199,17 +192,27 @@ export default function MicroplanExcelImportDialog({ open, onOpenChange, project
                   </div>))}
                 {review.length > 300 && <div className="p-2 text-muted-foreground">…and {review.length - 300} more rows</div>}
               </div>
-              {saving && <Progress value={progress} />}
+              {missingGps > 0 && (
+                <label className="flex items-start gap-3 rounded-lg border border-status-warning/40 bg-status-warning/10 p-3 text-sm cursor-pointer">
+                  <Checkbox className="mt-0.5" checked={allowMissingGps} disabled={saving} onCheckedChange={(v) => setAllowMissingGps(v === true)} aria-label="Import locations without GPS" />
+                  <span><b>{missingGps.toLocaleString()} locations still have no GPS.</b> Import them now without coordinates and geotag them later from the dashboard. No coordinates are guessed.</span>
+                </label>)}
+              {(saving || savedBatches > 0) && (
+                <div className="space-y-1" aria-live="polite">
+                  <Progress value={progress} />
+                  <div className="text-xs text-muted-foreground tabular-nums">{saving ? "Saving" : "Saved"} {savedRows.toLocaleString()} of {importable.toLocaleString()} rows{!saving && savedBatches > 0 ? " — tap Import to continue" : ""}</div>
+                </div>)}
             </div>
           )}
         </div>
 
         <DialogFooter className="gap-2 shrink-0">
-          {step !== "pick" && <Button variant="outline" disabled={saving || gpsBusy} onClick={() => { setGps(null); setStep(step === "review" ? "map" : "pick"); }}>Back</Button>}
-          {step === "map" && <Button disabled={missingRequired.length > 0} onClick={() => setStep("review")}>Check rows</Button>}
-          {step === "review" && gpsPending > 0 && <span className="text-xs text-status-warning self-center">Resolve and apply GPS for {gpsPending} locations</span>}
-          {step === "review" && <Button disabled={saving || gpsBusy || gpsPending > 0 || !counts || counts.create + counts.update === 0 || !projectId} onClick={save}>
-            <CheckCircle2 className="h-4 w-4 mr-1" />{saving ? "Importing…" : `Import ${((counts?.create || 0) + (counts?.update || 0)).toLocaleString()} rows`}</Button>}
+          {step !== "pick" && <Button variant="outline" disabled={saving || gpsBusy} onClick={() => { setGps(null); setSnapshot(null); setSavedBatches(0); setSavedRows(0); setStep(step === "review" ? "map" : "pick"); }}>Back</Button>}
+          {step === "map" && !existingReady && <span className="text-xs text-muted-foreground self-center">Loading all project records so matches are complete ({existing.length.toLocaleString()} so far)…</span>}
+          {step === "map" && <Button disabled={missingRequired.length > 0 || !existingReady} onClick={() => { setSnapshot(existing); setStep("review"); }}>Check rows</Button>}
+          {step === "review" && missingGps > 0 && !allowMissingGps && <span className="text-xs text-status-warning self-center">Apply GPS or tick the box above to import {missingGps.toLocaleString()} locations without GPS</span>}
+          {step === "review" && <Button disabled={saving || gpsBusy || (missingGps > 0 && !allowMissingGps) || importable === 0 || !projectId} onClick={save}>
+            <CheckCircle2 className="h-4 w-4 mr-1" />{saving ? `Importing ${progress}%…` : `Import ${importable.toLocaleString()} rows`}</Button>}
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -64,6 +64,6 @@ describe("large Excel import saving", () => {
     const error = await saveExcelRowsInBatches({ rows: rows(500), writeBatch, signal: controller.signal }).catch((caught) => caught);
     expect(writeBatch).toHaveBeenCalledTimes(1);
     expect(error.savedRows).toBe(250);
-    expect(error.cause).toMatchObject({ name: "AbortError" });
+    expect((error.cause as DOMException).name).toBe("AbortError");
   });
 });
