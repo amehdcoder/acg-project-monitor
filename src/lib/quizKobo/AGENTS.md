@@ -1,0 +1,1 @@
+- Save credential-bearing quiz configurations through the authorized `save_quiz_kobo_config` RPC; retain safe-column reads and existing administrator/owner gates — why: browser upserts require SELECT on the token and must not undo secret-column revokes.

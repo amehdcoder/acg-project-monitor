@@ -36,6 +36,7 @@ import {
   type QuizKoboIdentityFields, type QuizKoboQuestion,
 } from "@/lib/quizKobo/scoring";
 import type { QuizKoboConfig } from "@/hooks/useQuizKobo";
+import { saveQuizKoboConfig } from "@/lib/quizKobo/configSave";
 
 const SUPABASE_URL = (import.meta as any).env?.VITE_SUPABASE_URL as string;
 
@@ -76,7 +77,7 @@ export default function QuizKoboSyncDialog({ open, onClose, quizId, quizTitle, c
     setApiToken("");
     setSyncMode(config?.sync_mode ?? "webhook");
     setFormTitle(config?.form_title ?? null);
-    setQuestions(Array.isArray(config?.question_config) ? config!.question_config : []);
+    setQuestions(config && Array.isArray(config.question_config) ? config.question_config : []);
     setIdentity(config?.identity_fields ?? {});
     setWebhookSecret("");
     if (config?.has_webhook_secret) {
@@ -163,10 +164,8 @@ export default function QuizKoboSyncDialog({ open, onClose, quizId, quizTitle, c
         question_config: questions as unknown as any,
         identity_fields: identity as unknown as any,
       };
-      const { error } = await supabase
-        .from("quiz_kobo_configs")
-        .upsert(payload as never, { onConflict: "quiz_id" });
-      if (error) throw error;
+      await saveQuizKoboConfig(payload);
+      setApiToken("");
       toast({ title: "Kobo sync settings saved" });
       onSaved();
     } catch (e) {
@@ -222,9 +221,10 @@ export default function QuizKoboSyncDialog({ open, onClose, quizId, quizTitle, c
         if (results.length < 200 || page > 50) break;
         page += 1;
       }
-      await supabase.from("quiz_kobo_configs")
+      const { error: syncError } = await supabase.from("quiz_kobo_configs")
         .update({ last_sync_at: new Date().toISOString() })
-        .eq("quiz_id", quizId);
+        .eq("quiz_id", quizId).select("id").single();
+      if (syncError) throw syncError;
       toast({ title: "Backfill complete", description: `${saved} of ${fetched} submissions scored and stored.` });
       onSaved();
     } catch (e) {
@@ -300,10 +300,10 @@ export default function QuizKoboSyncDialog({ open, onClose, quizId, quizTitle, c
             )}
 
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" onClick={testConnection} disabled={busy !== null || !formUid || !apiToken} className="gap-1.5">
+              <Button variant="outline" onClick={testConnection} disabled={busy !== null || !formUid || (!apiToken && !config?.has_api_token)} className="gap-1.5">
                 {busy === "test" ? <Loader2 className="h-4 w-4 animate-spin" /> : <PlugZap className="h-4 w-4" />} Test connection
               </Button>
-              <Button variant="outline" onClick={importSchema} disabled={busy !== null || !formUid || !apiToken} className="gap-1.5">
+              <Button variant="outline" onClick={importSchema} disabled={busy !== null || !formUid || (!apiToken && !config?.has_api_token)} className="gap-1.5">
                 {busy === "import" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Import questions
               </Button>
               <Button onClick={save} disabled={busy !== null} className="gap-1.5">

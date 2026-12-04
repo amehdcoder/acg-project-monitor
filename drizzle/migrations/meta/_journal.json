@@ -715,6 +715,20 @@
       "when": 1796316819906,
       "tag": "0101_microplan_entries_fast_rls_scope_helper",
       "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1796362361118,
+      "tag": "0102_save_quiz_kobo_config_without_secret_select",
+      "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1796362400014,
+      "tag": "0103_quiz_kobo_preserve_token_on_answer_key_save",
+      "breakpoints": true
     }
   ]
 }

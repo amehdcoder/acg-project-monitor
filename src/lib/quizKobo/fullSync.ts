@@ -32,7 +32,7 @@ export async function sanitizeQuestionConfig(config: QuizKoboConfig): Promise<bo
   const { error } = await supabase
     .from("quiz_kobo_configs")
     .update({ question_config: cleaned as unknown as any })
-    .eq("id", config.id);
+    .eq("id", config.id).select("id").single();
   if (error) throw error;
   return true;
 }
@@ -110,10 +110,11 @@ export async function fullSyncKobo(config: QuizKoboConfig): Promise<FullSyncResu
   }
 
 
-  await supabase
+  const { error: syncError } = await supabase
     .from("quiz_kobo_configs")
     .update({ last_sync_at: new Date().toISOString() })
-    .eq("id", config.id);
+    .eq("id", config.id).select("id").single();
+  if (syncError) throw syncError;
 
   return { fetched, saved, deleted, cleanedConfig };
 }

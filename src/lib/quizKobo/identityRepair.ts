@@ -101,7 +101,7 @@ export async function repairKoboIdentity(config: QuizKoboConfig): Promise<Identi
       identity_fields: merged as unknown as any,
       question_config: questions as unknown as any,
     })
-    .eq("id", config.id);
+    .eq("id", config.id).select("id").single();
   if (upErr) throw upErr;
 
   const rescored = await rescoreStoredSubmissions({

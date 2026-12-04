@@ -16349,6 +16349,7 @@ export type Database = {
         Args: { _beneficiary: string; _gate: Json }
         Returns: string
       }
+      save_quiz_kobo_config: { Args: { p_config: Json }; Returns: string }
       service_in_user_scope: {
         Args: {
           _component: string
