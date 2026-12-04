@@ -1,1 +1,2 @@
 - Save credential-bearing quiz configurations through the authorized `save_quiz_kobo_config` RPC; retain safe-column reads and existing administrator/owner gates — why: browser upserts require SELECT on the token and must not undo secret-column revokes.
+- Detect answers only from explicit source keys, marked choices or simple positive/zero equality scoring calculations; preserve administrator overrides across refresh/reimport and retain the detected key separately — why: unavailable keys must never be guessed and a user's reviewed answer must not be overwritten.

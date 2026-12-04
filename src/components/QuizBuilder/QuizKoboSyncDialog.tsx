@@ -8,7 +8,7 @@
  *   3. Realtime REST Service webhook registration (instant analytics updates)
  *   4. Manual backfill pull for submissions received before setup
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
@@ -26,13 +26,14 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "@/hooks/use-toast";
 import {
   CheckCircle2, Copy, Download, Eye, EyeOff, Link2, Loader2, PlugZap,
   RefreshCw, Save, ShieldCheck, Webhook, ListChecks,
 } from "lucide-react";
 import {
-  groupsOf, parseKoboForm, questionGroupKey,
+  groupsOf, parseKoboForm, questionGroupKey, mergeImportedKoboQuestions,
   type QuizKoboIdentityFields, type QuizKoboQuestion,
 } from "@/lib/quizKobo/scoring";
 import type { QuizKoboConfig } from "@/hooks/useQuizKobo";
@@ -69,9 +70,13 @@ export default function QuizKoboSyncDialog({ open, onClose, quizId, quizTitle, c
   const [webhookSecret, setWebhookSecret] = useState("");
   const [busy, setBusy] = useState<null | "test" | "import" | "save" | "register" | "pull">(null);
   const [groupFilter, setGroupFilter] = useState("all");
+  const initializedQuiz = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) { initializedQuiz.current = null; return; }
+    // Polling/realtime must not replace an answer the administrator is editing.
+    if (initializedQuiz.current === quizId) return;
+    initializedQuiz.current = quizId;
     setServerUrl(config?.server_url ?? "https://kf.kobotoolbox.org");
     setFormUid(config?.form_uid ?? "");
     setApiToken("");
@@ -130,17 +135,12 @@ export default function QuizKoboSyncDialog({ open, onClose, quizId, quizTitle, c
       });
       const parsed = parseKoboForm(res?.survey ?? [], res?.choices ?? []);
       if (!parsed.questions.length) throw new Error("No scorable questions found on this Kobo form.");
-      // Preserve any answer keys / points already configured.
-      const prior = new Map(questions.map((q) => [q.name, q]));
-      setQuestions(parsed.questions.map((q) => {
-        const old = prior.get(q.name);
-        return old ? { ...q, correct: old.correct, points: old.points, enabled: old.enabled } : q;
-      }));
+      setQuestions((previous) => mergeImportedKoboQuestions(parsed.questions, previous));
       setIdentity(parsed.identity);
       setFormTitle(res?.form_title ?? formTitle);
       toast({
         title: "Schema imported",
-        description: `${parsed.questions.length} questions across ${parsed.groups.length} MDA intervention group(s).`,
+        description: `${parsed.questions.length} questions; ${parsed.questions.filter((q) => q.detectedCorrect?.length).length} source answer keys detected.`,
       });
     } catch (e) {
       toast({ title: "Schema import failed", description: (e as Error).message, variant: "destructive" });
@@ -232,8 +232,8 @@ export default function QuizKoboSyncDialog({ open, onClose, quizId, quizTitle, c
     } finally { setBusy(null); }
   };
 
-  const updateQuestion = (name: string, patch: Partial<QuizKoboQuestion>) =>
-    setQuestions((prev) => prev.map((q) => (q.name === name ? { ...q, ...patch } : q)));
+  const updateQuestion = (question: QuizKoboQuestion, patch: Partial<QuizKoboQuestion>) =>
+    setQuestions((prev) => prev.map((q) => (q.name === question.name && q.group === question.group ? { ...q, ...patch } : q)));
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
@@ -351,11 +351,11 @@ export default function QuizKoboSyncDialog({ open, onClose, quizId, quizTitle, c
                   </TableHeader>
                   <TableBody>
                     {visibleQuestions.map((q) => (
-                      <TableRow key={q.name}>
+                      <TableRow key={`${q.group ?? ""}/${q.name}`}>
                         <TableCell>
                           <Switch
                             checked={q.enabled !== false}
-                            onCheckedChange={(v) => updateQuestion(q.name, { enabled: v })}
+                            onCheckedChange={(v) => updateQuestion(q, { enabled: v })}
                           />
                         </TableCell>
                         <TableCell className="text-xs">
@@ -369,25 +369,24 @@ export default function QuizKoboSyncDialog({ open, onClose, quizId, quizTitle, c
                               {q.choices.map((c) => {
                                 const on = q.correct.includes(c.name);
                                 return (
-                                  <Badge
+                                  <label
                                     key={c.name}
-                                    variant={on ? "default" : "outline"}
-                                    className="cursor-pointer text-[10px]"
-                                    onClick={() => updateQuestion(q.name, {
+                                    className="flex items-center gap-2 text-xs"
+                                  >
+                                    <Checkbox checked={on} onCheckedChange={() => updateQuestion(q, {
                                       correct: on
                                         ? q.correct.filter((x) => x !== c.name)
                                         : [...q.correct, c.name],
-                                    })}
-                                  >
+                                    })} />
                                     {c.label}
-                                  </Badge>
+                                  </label>
                                 );
                               })}
                             </div>
                           ) : q.choices.length ? (
                             <Select
                               value={q.correct[0] ?? ""}
-                              onValueChange={(v) => updateQuestion(q.name, { correct: [v] })}
+                              onValueChange={(v) => updateQuestion(q, { correct: [v] })}
                             >
                               <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Select correct option" /></SelectTrigger>
                               <SelectContent>
@@ -400,16 +399,29 @@ export default function QuizKoboSyncDialog({ open, onClose, quizId, quizTitle, c
                             <Input
                               className="h-8 text-xs"
                               value={q.correct.join(" ")}
-                              onChange={(e) => updateQuestion(q.name, { correct: e.target.value.split(/\s+/).filter(Boolean) })}
+                              onChange={(e) => updateQuestion(q, { correct: e.target.value.split(/\s+/).filter(Boolean) })}
                               placeholder="Re-import schema to load options"
                             />
                           )}
+                          <div className="mt-2 flex flex-wrap items-center gap-2">
+                            <span className="text-xs text-muted-foreground">
+                              {q.detectedCorrect?.length
+                                ? q.correct.length === q.detectedCorrect.length && q.correct.every((v) => q.detectedCorrect?.includes(v)) ? "Source answer detected" : "Edited answer"
+                                : q.correct.length ? "Manually selected" : "No source key · select an answer"}
+                            </span>
+                            {!!q.detectedCorrect?.length && (
+                              <Button type="button" variant="ghost" size="sm" disabled={busy !== null}
+                                onClick={() => updateQuestion(q, { correct: [...(q.detectedCorrect ?? [])] })}>
+                                <RefreshCw className="mr-1 h-3 w-3" /> Use detected answer
+                              </Button>
+                            )}
+                          </div>
                         </TableCell>
                         <TableCell>
                           <Input
                             type="number" min={0} className="h-8 w-20 text-xs"
                             value={q.points}
-                            onChange={(e) => updateQuestion(q.name, { points: Number(e.target.value) || 0 })}
+                            onChange={(e) => updateQuestion(q, { points: Number(e.target.value) || 0 })}
                           />
                         </TableCell>
                       </TableRow>

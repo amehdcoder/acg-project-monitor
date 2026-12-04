@@ -23,6 +23,8 @@ export interface QuizKoboQuestion {
   choices: KoboChoice[];
   /** Correct choice name(s). select_multiple → all must match. */
   correct: string[];
+  /** Source-supplied answer key, retained separately from an administrator override. */
+  detectedCorrect?: string[];
   points: number;
   enabled: boolean;
 }
@@ -99,6 +101,53 @@ export interface ParsedKoboForm {
   groups: { code: string; label: string; count: number }[];
 }
 
+/** Only explicit answer keys or an unambiguous positive/zero scoring expression qualify. */
+export function detectKoboAnswer(row: any, options: KoboChoice[], survey: any[], choices: any[], list: string): string[] {
+  const explicit = row.correct_answer ?? row.correct_answers ?? row.answer_key ?? row.correct;
+  let raw: string[] = [];
+  if (explicit !== undefined && explicit !== null && explicit !== "") {
+    raw = (Array.isArray(explicit) ? explicit : [explicit]).map(String);
+  } else {
+    const marked = choices.filter((c) => String(c?.list_name ?? c?.["list name"] ?? "") === list
+      && [true, 1, "1", "true", "yes"].includes(c?.is_correct ?? c?.correct));
+    raw = marked.map((c) => String(c.name));
+    if (!raw.length) {
+      for (const calc of survey) {
+        if (String(calc?.type) !== "calculate") continue;
+        // Do not infer answers from constraints, relevance, arbitrary expressions or observed responses.
+        const match = String(calc.calculation ?? "").match(/^\s*if\(\s*\$\{([^}]+)\}\s*=\s*(?:'([^']*)'|"([^"]*)"|(-?\d+(?:\.\d+)?))\s*,\s*(\d+(?:\.\d+)?)\s*,\s*0\s*\)\s*$/i);
+        if (match && match[1] === row.name && Number(match[5]) > 0) raw.push(match[2] ?? match[3] ?? match[4]);
+        const selected = String(calc.calculation ?? "").match(/^\s*if\(\s*selected\(\s*\$\{([^}]+)\}\s*,\s*(?:'([^']*)'|"([^"]*)")\s*\)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*0\s*\)\s*$/i);
+        // A membership test proves a complete key only for a single-choice question.
+        if (String(row.type).startsWith("select_one") && selected && selected[1] === row.name && Number(selected[4]) > 0) raw.push(selected[2] ?? selected[3]);
+      }
+      if (raw.length > 1) return []; // conflicting scoring keys need human review
+    }
+  }
+  if (!raw.length) return [];
+  if (!options.length) return row.type === "integer" && raw.length === 1 && /^-?\d+$/.test(raw[0]) ? raw : [];
+  if (String(row.type).startsWith("select_multiple") && raw.length === 1 && !options.some((c) => c.name === raw[0] || c.label === raw[0])) raw = raw[0].trim().split(/\s+/);
+  const resolved = raw.map((v) => {
+    const exact = options.filter((c) => c.name === v);
+    if (exact.length === 1) return exact[0].name;
+    const labels = options.filter((c) => c.label.trim().toLowerCase() === v.trim().toLowerCase());
+    return labels.length === 1 ? labels[0].name : null;
+  });
+  if (resolved.some((v) => v === null)) return [];
+  const valid = [...new Set(resolved.filter((v): v is string => v !== null))];
+  return String(row.type).startsWith("select_one") && valid.length !== 1 ? [] : valid;
+}
+
+export function mergeImportedKoboQuestions(incoming: QuizKoboQuestion[], previous: QuizKoboQuestion[]): QuizKoboQuestion[] {
+  const prior = new Map(previous.map((q) => [`${q.group ?? ""}/${q.name}`, q]));
+  return incoming.map((q) => {
+    const old = prior.get(`${q.group ?? ""}/${q.name}`);
+    if (!old) return q;
+    const keep = old.correct.length > 0 && (!q.choices.length || old.correct.every((v) => q.choices.some((c) => c.name === v)));
+    return { ...q, correct: keep ? old.correct : q.correct, points: old.points, enabled: old.enabled };
+  });
+}
+
 /**
  * Parse a Kobo asset `content.survey` + `content.choices` into quiz questions,
  * ignoring metadata/calculate/note rows, and grouping by MDA intervention.
@@ -133,9 +182,11 @@ export function parseKoboForm(survey: any[], choices: any[]): ParsedKoboForm {
     }
 
     // Identity / classification fields (kept out of the scored set).
-    // Match on the FIELD NAME only — question labels legitimately contain
-    // wording like "name of the medicine" and must never be treated as the
-    // participant identifier (that silently shrinks the denominator).
+    // IMPORTANT: match on the FIELD NAME only. Question *labels* legitimately
+    // contain wording such as "name of the medicine", and matching those would
+    // silently delete real questions from the scored set (a 9/10 participant
+    // would then read 7/8 = 87.5%). The label is only consulted for top-level
+    // rows that ship without a usable name.
     const probe = name.trim()
       ? normalizeKey(name)
       : groupStack.length === 0 ? normalizeKey(label) : "";
@@ -150,12 +201,16 @@ export function parseKoboForm(survey: any[], choices: any[]): ParsedKoboForm {
       if (/^intervention$|mda.?intervention/.test(probe)) { identity.interventionField = name || identity.interventionField; continue; }
     }
 
+
     if (META_TYPES.has(kind) || KOBO_META_FIELDS.has(name)) continue;
     if (!SUPPORTED_TYPES.has(kind)) continue;
     if (!name.trim()) continue;
     if (/_score$/.test(name)) continue;
 
     const group = groupStack[groupStack.length - 1] ?? null;
+    const list = String(row?.select_from_list_name ?? row?.["select from list name"] ?? listName ?? "");
+    const options = choiceMap.get(list) ?? [];
+    const detectedCorrect = detectKoboAnswer(row, options, survey, choices, list);
     questions.push({
       name,
       label: label || name,
@@ -163,8 +218,9 @@ export function parseKoboForm(survey: any[], choices: any[]): ParsedKoboForm {
       groupLabel: group?.label ?? null,
       interventionCode: parseInterventionCode(row?.relevant),
       type: kind as QuizKoboQuestion["type"],
-      choices: choiceMap.get(String(row?.select_from_list_name ?? row?.["select from list name"] ?? listName ?? "")) ?? [],
-      correct: [],
+      choices: options,
+      correct: detectedCorrect,
+      detectedCorrect,
       points: 10,
       enabled: true,
     });
@@ -281,6 +337,7 @@ export function isIdentityQuestion(
   }
   // Name only — labels legitimately contain phrases like "name of the medicine".
   return IDENTITY_FIELD_RE.test(normalizeKey(leaf));
+
 }
 
 /**

@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] Fix Kobo quiz configuration saving without exposing credentials; verify create/update, answer-key persistence and rejected unauthorized access.
+- [x] Complete Kobo quiz saving and editable source-answer detection. Live connected Kobo schema: 70/70 keys detected across seven sets, without changing existing records. Temporary two-set UI import/save/reopen verified retained overrides through polling/reimport and source-key restore; token/secret reads remain denied and temporary records removed. All 31 focused tests pass. Browser used an isolated current-Cloud connection override; published-site connection/release remains unverified and the updated screen still requires publishing.
 
 - [x] Fix thousand-row Geo Microplanning Excel imports end to end. Review now uses a frozen snapshot of fully loaded records, exact-before-fuzzy matching, numbered places kept distinct, saved-rows progress, and an explicit choice to import places without GPS. Signed-in 3,160-row test into a temporary project: 1,600 matched/updated, 1,500 new, 60 skipped, no duplicates, ~25 s, dashboard reached 3,100. Published site still runs the old upload until republished.
 

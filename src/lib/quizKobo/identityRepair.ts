@@ -90,7 +90,8 @@ export async function repairKoboIdentity(config: QuizKoboConfig): Promise<Identi
       const prev = storedByLeaf.get(leafName(q.name));
       return prev
         ? { ...q, correct: prev.correct ?? [], points: Number(prev.points) || q.points, enabled: prev.enabled !== false }
-        : q;
+        // Background repair must not introduce new answer keys into historical scoring.
+        : { ...q, correct: [] };
     });
 
   const restoredQuestions = Math.max(0, questions.length - (config.question_config ?? []).length);
