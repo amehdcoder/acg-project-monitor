@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, lazy, Suspense } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,6 +44,7 @@ import ExternalFormSync from "./ExternalFormSync";
 import AssessmentDashboard from "./AssessmentDashboard";
 import QuizAnalytics from "./QuizAnalytics";
 import QuizOpenedDialog from "./QuizOpenedDialog";
+const QuizCertificatesDialog = lazy(() => import("./QuizCertificatesDialog"));
 
 
 interface QuizQuestion {
@@ -113,6 +114,7 @@ const QuizBuilder = ({ projectId }: { projectId?: string } = {}) => {
 
   // KoboToolbox sync settings for the selected quiz
   const [showKoboSync, setShowKoboSync] = useState(false);
+  const [showCertificates, setShowCertificates] = useState(false);
   const {
     config: koboConfig, reload: reloadKobo, submissions: koboSubmissions,
     loading: koboLoading, live: koboLive, error: koboError,
@@ -1267,6 +1269,9 @@ const QuizBuilder = ({ projectId }: { projectId?: string } = {}) => {
                   <Button size="sm" onClick={openReleaseDialog} className="gap-1.5 bg-gradient-to-r from-indigo-600 to-fuchsia-600 text-white hover:opacity-90">
                     <Send className="h-3.5 w-3.5" /> Release results by email
                   </Button>
+                  <Button size="sm" variant="outline" onClick={() => setShowCertificates(true)} className="gap-1.5">
+                    <Award className="h-4 w-4" /> Certificates
+                  </Button>
                 </div>
               </CardContent>
             </Card>
@@ -1646,6 +1651,9 @@ const QuizBuilder = ({ projectId }: { projectId?: string } = {}) => {
       </Dialog>
 
       {/* KoboToolbox sync settings */}
+      {selectedQuiz && showCertificates && isAdmin && <Suspense fallback={null}>
+        <QuizCertificatesDialog quizId={selectedQuiz.id} quizTitle={selectedQuiz.title} open={showCertificates} onClose={() => setShowCertificates(false)} />
+      </Suspense>}
       {selectedQuiz && (
         <QuizKoboSyncDialog
           open={showKoboSync}

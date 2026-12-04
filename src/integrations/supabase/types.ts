@@ -12396,6 +12396,77 @@ export type Database = {
           },
         ]
       }
+      quiz_certificate_settings: {
+        Row: {
+          assessment_type: string
+          layout: Json | null
+          quiz_id: string
+          template_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assessment_type?: string
+          layout?: Json | null
+          quiz_id: string
+          template_id: string
+          updated_at?: string
+        }
+        Update: {
+          assessment_type?: string
+          layout?: Json | null
+          quiz_id?: string
+          template_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quiz_certificate_settings_quiz_id_fkey"
+            columns: ["quiz_id"]
+            isOneToOne: true
+            referencedRelation: "quizzes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quiz_certificate_settings_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "quiz_certificate_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quiz_certificate_templates: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          layout: NonNullable<Json>
+          mime_type: string
+          name: string
+          storage_path: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          id?: string
+          layout?: NonNullable<Json>
+          mime_type: string
+          name: string
+          storage_path: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          layout?: NonNullable<Json>
+          mime_type?: string
+          name?: string
+          storage_path?: string
+        }
+        Relationships: []
+      }
       quiz_copy_audit: {
         Row: {
           copied_by: string
@@ -16302,6 +16373,17 @@ export type Database = {
       prune_mda_lens_access_events: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      quiz_certificate_candidates: {
+        Args: { p_quiz: string; p_test?: string }
+        Returns: {
+          completed_at: string
+          participant_name: string
+          passed: boolean
+          percentage: number
+          result_id: string
+          source: string
+        }[]
       }
       record_inactive_login_attempt: {
         Args: {

@@ -1,0 +1,1 @@
+ALTER TABLE public.quiz_certificate_settings ADD COLUMN layout jsonb;

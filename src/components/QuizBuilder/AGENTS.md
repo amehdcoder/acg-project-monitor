@@ -1,0 +1,2 @@
+- Certificates use a private reusable artwork library with per-quiz placement and pre/post selection; eligibility and PDF creation run through administrator-authorized server reads of current quiz thresholds and latest completed native/Kobo/imported results — why: browser-selected names or scores must never mint below-threshold certificates, and template reuse must not alter another quiz's placement.
+- Lazy-load certificate editing, PDF previews and embedded fonts — why: other quiz workflows must not download certificate rendering dependencies.

@@ -729,6 +729,20 @@
       "when": 1796362400014,
       "tag": "0103_quiz_kobo_preserve_token_on_answer_key_save",
       "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1796363483039,
+      "tag": "0104_quiz_certificate_templates_and_eligibility",
+      "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1796363608144,
+      "tag": "0105_quiz_certificate_per_quiz_placement",
+      "breakpoints": true
     }
   ]
 }
