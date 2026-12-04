@@ -11,7 +11,8 @@ import { Slider } from "@/components/ui/slider";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Award, Upload, Save, Download, Loader2, RefreshCw, Search, ImagePlus } from "lucide-react";
+import { Award, Upload, Save, Download, Loader2, RefreshCw, Search, ImagePlus, Mail } from "lucide-react";
+import CertificateEmailPanel from "./CertificateEmailPanel";
 import { certificateArtwork, certificatePreview } from "@/lib/quizAssessments/certificateArtwork";
 import { certificateLayoutValid, defaultCertificateLayout, type CertificateLayout } from "../../../supabase/functions/_shared/quizCertificates";
 
@@ -37,6 +38,7 @@ export default function QuizCertificatesDialog({ quizId, quizTitle, open, onClos
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [dirty, setDirty] = useState(false);
+  const [view, setView] = useState<"artwork" | "email">("artwork");
   const [download, setDownload] = useState<{ url: string; name: string } | null>(null);
   const artworkVersion = useRef(0);
   const loadedTest = useRef<string | null>(null);
@@ -66,7 +68,7 @@ export default function QuizCertificatesDialog({ quizId, quizTitle, open, onClos
   };
   useEffect(() => {
     if (!open) return;
-    setFile(null); setArtwork(""); setPreview(""); setSearch(""); setDirty(false); setTemplateId(""); loadedTest.current = null;
+    setFile(null); setArtwork(""); setPreview(""); setSearch(""); setDirty(false); setTemplateId(""); setView("artwork"); loadedTest.current = null;
     void run(async () => {
       const [{ data: library, error: libraryError }, { data: saved, error: savedError }] = await Promise.all([
         supabase.from("quiz_certificate_templates").select("id,name,storage_path,mime_type,layout").order("created_at", { ascending: false }),
@@ -135,7 +137,9 @@ export default function QuizCertificatesDialog({ quizId, quizTitle, open, onClos
   return <Dialog open={open} onOpenChange={(value) => { if (!value && !busy) onClose(); }}>
     <DialogContent className="flex max-h-[94dvh] max-w-6xl flex-col overflow-hidden p-4 sm:p-6">
       <DialogHeader><DialogTitle className="flex items-center gap-2 text-health-ink"><Award className="h-6 w-6 text-health-teal" /> Certificates</DialogTitle><DialogDescription>{quizTitle}</DialogDescription></DialogHeader>
+      <nav className="flex gap-2 border-b border-border pb-3" aria-label="Certificate views"><Button variant={view === "artwork" ? "secondary" : "ghost"} aria-pressed={view === "artwork"} onClick={() => setView("artwork")}><Award className="mr-2 h-4 w-4" />Certificate studio</Button><Button variant={view === "email" ? "secondary" : "ghost"} aria-pressed={view === "email"} onClick={() => setView("email")}><Mail className="mr-2 h-4 w-4" />Email recipients</Button></nav>
       <div className="min-h-0 overflow-y-auto space-y-6">
+        {view === "email" ? <CertificateEmailPanel quizId={quizId} assessmentType={test} /> : <>
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
           <section className="min-w-0 space-y-3">
             <div className="flex items-center justify-between"><h3 className="font-semibold">Certificate preview</h3><Badge variant="outline">{eligible.length ? previewName : "Sample name"}</Badge></div>
@@ -160,9 +164,10 @@ export default function QuizCertificatesDialog({ quizId, quizTitle, open, onClos
           <div className="flex flex-wrap items-center gap-3"><label className="flex items-center gap-2 text-sm"><Checkbox aria-label="Select eligible recipients" checked={visible.filter((r) => r.passed).length > 0 && visible.filter((r) => r.passed).every((r) => selected.has(r.result_id))} onCheckedChange={(on) => setSelected((previous) => { const next = new Set(previous); for (const r of visible.filter((r) => r.passed)) { if (on) next.add(r.result_id); else next.delete(r.result_id); } return next; })} /> Select eligible</label><div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input className="pl-9" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search participants" /></div></div>
           <div className="max-h-60 overflow-y-auto divide-y divide-border border-y border-border">{visible.map((r) => <label key={r.result_id} className="flex items-center gap-3 py-3"><Checkbox aria-label={`Certificate for ${r.participant_name}`} disabled={!r.passed || !!busy} checked={selected.has(r.result_id)} onCheckedChange={(on) => setSelected((previous) => { const next = new Set(previous); if (on) next.add(r.result_id); else next.delete(r.result_id); return next; })} /><div className="min-w-0 flex-1"><p className="break-words font-medium">{r.participant_name}</p><p className="text-xs text-muted-foreground">{r.source} · {new Date(r.completed_at).toLocaleDateString()}</p></div><span className="text-sm">{r.percentage}%</span><Badge variant={r.passed ? "secondary" : "outline"}>{r.passed ? "Eligible" : "Below pass mark"}</Badge></label>)}{!visible.length && <p className="py-6 text-center text-sm text-muted-foreground">No completed participants found.</p>}</div>
         </section>
+        </>}
       </div>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}{notice && <p role="status" className="text-sm text-health-teal">{notice}</p>}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3"><span className="text-sm text-muted-foreground">{dirty ? "Unsaved template changes" : `${selected.size} recipients selected`}</span><div className="flex flex-wrap gap-2">{download && <Button asChild variant="outline"><a href={download.url} download={download.name}><Download className="mr-2 h-4 w-4" />Download certificates</a></Button>}<Button onClick={() => void generate()} disabled={!!busy || dirty || !templateId || !selected.size} className="gap-2">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Award className="h-4 w-4" />}{busy || "Generate certificates"}</Button></div></div>
+      {view === "artwork" && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3"><span className="text-sm text-muted-foreground">{dirty ? "Unsaved template changes" : `${selected.size} recipients selected`}</span><div className="flex flex-wrap gap-2">{download && <Button asChild variant="outline"><a href={download.url} download={download.name}><Download className="mr-2 h-4 w-4" />Download certificates</a></Button>}<Button onClick={() => void generate()} disabled={!!busy || dirty || !templateId || !selected.size} className="gap-2">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Award className="h-4 w-4" />}{busy || "Generate certificates"}</Button></div></div>}
     </DialogContent>
   </Dialog>;
 }

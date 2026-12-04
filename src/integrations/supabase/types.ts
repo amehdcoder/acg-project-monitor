@@ -12396,6 +12396,45 @@ export type Database = {
           },
         ]
       }
+      quiz_certificate_contacts: {
+        Row: {
+          confirmed_by: string
+          email: string
+          id: string
+          participant_identity: string
+          purpose: string
+          quiz_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          confirmed_by: string
+          email: string
+          id?: string
+          participant_identity: string
+          purpose?: string
+          quiz_id: string
+          updated_at?: string
+        }
+        Update: {
+          confirmed_by?: string
+          email?: string
+          id?: string
+          participant_identity?: string
+          purpose?: string
+          quiz_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quiz_certificate_contacts_quiz_id_fkey"
+            columns: ["quiz_id"]
+            isOneToOne: false
+            referencedRelation: "quizzes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       quiz_certificate_settings: {
         Row: {
           assessment_type: string
@@ -16385,6 +16424,19 @@ export type Database = {
           source: string
         }[]
       }
+      quiz_certificate_email_recipients: {
+        Args: { p_quiz: string; p_test?: string }
+        Returns: {
+          completed_at: string
+          email: string
+          email_origin: string
+          participant_name: string
+          passed: boolean
+          percentage: number
+          result_id: string
+          source: string
+        }[]
+      }
       record_inactive_login_attempt: {
         Args: {
           _attempted_user_id?: string
@@ -16430,6 +16482,16 @@ export type Database = {
       save_graduation_gate: {
         Args: { _beneficiary: string; _gate: Json }
         Returns: string
+      }
+      save_quiz_certificate_contact: {
+        Args: {
+          p_confirmed?: boolean
+          p_email: string
+          p_quiz: string
+          p_result: string
+          p_source: string
+        }
+        Returns: undefined
       }
       save_quiz_kobo_config: { Args: { p_config: Json }; Returns: string }
       service_in_user_scope: {

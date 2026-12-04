@@ -289,4 +289,9 @@
 # Roadmap
 - [x] Email the project owner when a form submission arrives (info@amehnities.org)
 
+## Quiz certificate email delivery
+- [ ] Configure and verify a sender domain — requires the user's email-domain setup.
+- [x] Add and verify certificate-only recipient address configuration, including non-members: live administrator save/reopen/remove, account email suggestions, retained contacts after reimport, invalid/unconfirmed/foreign-result rejection, desktop/phone inspection, and nine focused tests passed.
+- [ ] Connect automatic pass-triggered certificate emails and delivery tracking — blocked until a sender domain is configured; emails will contain a private download link because attachments are unsupported.
+
 - [x] Add scoped duplicate-settlement KPI and confirmed, server-validated safe cleanup within the same FLHF/community; counts, evidence preservation and signed-in flow verified. Cleanup implementation saved; all six focused regression tests pass and preview build is clean.

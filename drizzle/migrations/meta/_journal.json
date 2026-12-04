@@ -743,6 +743,13 @@
       "when": 1796363608144,
       "tag": "0105_quiz_certificate_per_quiz_placement",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1796364351821,
+      "tag": "0106_quiz_certificate_email_contacts",
+      "breakpoints": true
     }
   ]
 }
