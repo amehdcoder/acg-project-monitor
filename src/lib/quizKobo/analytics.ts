@@ -3,6 +3,7 @@
  * Pure functions so they stay cheap to recompute on every realtime event.
  */
 import { tTestPValue } from "@/lib/statisticalInference";
+import { trainingInsights } from "@/lib/quizAssessments/trainingInsights";
 import { BAND_LABELS, scoreBand, type ScoreBand } from "./scoring";
 import type { QuizKoboSubmissionRow } from "@/hooks/useQuizKobo";
 import type { QuizKoboIdentityFields } from "./scoring";
@@ -55,43 +56,20 @@ export function filterByGroup(rows: QuizKoboSubmissionRow[], group: string): Qui
 }
 
 /**
- * Pair Pre-Test with Post-Test records by participant (Name of Independent
- * Monitor). The most recent submission of each type wins.
+ * Pair by stable quiz/participant identity using the latest completed post
+ * and latest preceding baseline. Names never establish identity.
  */
 export function pairParticipants(
   rows: QuizKoboSubmissionRow[],
   identity?: QuizKoboIdentityFields | null,
 ): PairedParticipant[] {
-  const map = new Map<string, PairedParticipant>();
-  const sorted = [...rows].sort((a, b) => +new Date(a.submitted_at) - +new Date(b.submitted_at));
-
-  for (const r of sorted) {
-    const key = r.participant_key || "unknown";
-    const entry = map.get(key) ?? {
-      key, name: displayParticipantName(r, identity), pre: null, post: null, preScore: null, postScore: null,
-      maxScore: 0, delta: null, trend: "incomplete" as const, group: r.intervention_group,
-    };
-    // Only the FIRST Pre-Test and FIRST Post-Test of each participant count.
-    if (r.assessment_type === "post") {
-      if (entry.post == null) { entry.post = Number(r.percentage); entry.postScore = Number(r.score); }
-    } else if (entry.pre == null) {
-      entry.pre = Number(r.percentage); entry.preScore = Number(r.score);
-    }
-    entry.maxScore = Math.max(entry.maxScore, Number(r.max_score) || 0);
-    entry.name = displayParticipantName(r, identity) || entry.name;
-    entry.group = r.intervention_group ?? entry.group;
-    map.set(key, entry);
-  }
-
-  return [...map.values()].map((p) => {
-    if (p.pre != null && p.post != null) {
-      const delta = Math.round((p.post - p.pre) * 100) / 100;
-      return {
-        ...p, delta,
-        trend: delta > 0 ? "improved" : delta < 0 ? "declined" : "unchanged",
-      } as PairedParticipant;
-    }
-    return p;
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const quizzes = [...new Set(rows.map((r) => r.quiz_id))].map((id) => ({ id, title: "Quiz", passing_score: 70 }));
+  const insight = trainingInsights(rows.filter((r) => Number(r.max_score) > 0).map((r) => ({ id: r.id, quiz_id: r.quiz_id, participant_key: r.participant_key, participant_name: displayParticipantName(r, identity), assessment_type: r.assessment_type, percentage: Number(r.percentage), submitted_at: r.submitted_at, cohort: r.intervention_group })), quizzes);
+  return insight.participants.map((p): PairedParticipant => {
+    const pre = p.pre?.id ? byId.get(p.pre.id) : null;
+    const post = p.post?.id ? byId.get(p.post.id) : null;
+    return { key: (p.post ?? p.pre)?.participant_key ?? p.key, name: p.name, pre: p.pre?.percentage ?? null, post: p.post?.percentage ?? null, preScore: pre ? Number(pre.score) : null, postScore: post ? Number(post.score) : null, maxScore: Math.max(Number(pre?.max_score) || 0, Number(post?.max_score) || 0), delta: p.gain, trend: p.gain === null ? "incomplete" : p.gain > 0 ? "improved" : p.gain < 0 ? "declined" : "unchanged", group: p.cohort === "Not recorded" ? null : p.cohort };
   }).sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -161,10 +139,10 @@ export function improvementSummary(
   rows: QuizKoboSubmissionRow[],
   passMark: number,
 ): ImprovementSummary {
-  const pre = rows.filter((r) => r.assessment_type === "pre");
-  const post = rows.filter((r) => r.assessment_type === "post");
-  const rate = (list: QuizKoboSubmissionRow[]) =>
-    list.length ? Math.round((list.filter((r) => Number(r.percentage) >= passMark).length / list.length) * 1000) / 10 : 0;
+  const pre = pairs.flatMap((p) => p.pre === null ? [] : [p.pre]);
+  const post = pairs.flatMap((p) => p.post === null ? [] : [p.post]);
+  const rate = (list: number[]) =>
+    list.length ? Math.round((list.filter((r) => r >= passMark).length / list.length) * 1000) / 10 : 0;
   return {
     improved: pairs.filter((p) => p.trend === "improved").length,
     declined: pairs.filter((p) => p.trend === "declined").length,

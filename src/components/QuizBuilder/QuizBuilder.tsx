@@ -1009,7 +1009,7 @@ const QuizBuilder = ({ projectId }: { projectId?: string } = {}) => {
         </div>
       </div>}
 
-      {projectId && isAdmin && !selectedQuiz && <AssessmentDashboard projectId={projectId} />}
+      {isAdmin && !selectedQuiz && <AssessmentDashboard projectId={projectId} />}
 
       {selectedQuiz ? (
         <div className="space-y-4">

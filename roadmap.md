@@ -1,5 +1,9 @@
 # Roadmap
 
+## Quiz training analytics
+- [x] Add evidence-qualified pre/post progress, pass transitions, question learning gaps and automated training actions for native, Kobo and imported results; latest chronological pairing, per-quiz thresholds, no invented answers or causal claims.
+- [x] Verify per-quiz and all-assessment views, exports, data freshness and focused analytical rules without changing quiz permissions: live Kobo 72 pairs/+8.6 pp, native 14 pairs/+6.6 pp, temporary imported two pairs/+10 pp updating to three/+16.7 pp; four-sheet Excel validated, desktop/phone inspected, temporary records removed. Published site and physical-device behavior remain unverified.
+
 - [x] Add reusable private quiz certificate templates, adjustable name placement and administrator-only PDF generation using the current quiz threshold. Signed-in PDF upload/save/reopen/download verified; native, imported and Kobo results qualify only at/above the exact pass mark, newer failed results and raised thresholds reject generation, template reuse preserves per-quiz placement. Ordinary users denied recipient reads/generation/template writes/uploads. Desktop/phone and rendered accented-name PDFs inspected; 35 focused tests pass. Temporary quizzes/results/artwork removed. Published-site and physical-device behavior remain unverified; email/self-service issuance not added.
 
 - [x] Complete Kobo quiz saving and editable source-answer detection. Live connected Kobo schema: 70/70 keys detected across seven sets, without changing existing records. Temporary two-set UI import/save/reopen verified retained overrides through polling/reimport and source-key restore; token/secret reads remain denied and temporary records removed. All 31 focused tests pass. Browser used an isolated current-Cloud connection override; published-site connection/release remains unverified and the updated screen still requires publishing.

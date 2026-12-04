@@ -35,6 +35,9 @@ import { needsIdentityRepair, repairKoboIdentity } from "@/lib/quizKobo/identity
 import { exportKoboCSV, exportKoboPDF, fmtP } from "@/lib/quizKobo/exports";
 import { supabase } from "@/integrations/supabase/client";
 import { sanitizeHtml } from "@/lib/sanitizeHtml";
+import TrainingInsightsPanel from "./TrainingInsightsPanel";
+import { trainingInsights, type TrainingObservation } from "@/lib/quizAssessments/trainingInsights";
+import { meanConfidenceInterval } from "@/lib/statisticalInference";
 
 import { toast } from "@/hooks/use-toast";
 import {
@@ -176,6 +179,8 @@ const QuizAnalytics = ({ quiz, onBack }: QuizAnalyticsProps) => {
   const [questions, setQuestions] = useState<QuestionRow[]>([]);
   const [profiles, setProfiles] = useState<Record<string, { first_name: string; last_name: string }>>({});
   const [loading, setLoading] = useState(true);
+  const [externalRows, setExternalRows] = useState<TrainingObservation[]>([]);
+  const [loadError, setLoadError] = useState("");
 
   // ───── KoboToolbox realtime ingestion (embedded across every tab) ─────
   const { config: koboConfig, submissions: koboSubmissions, live: koboLive, lastEventAt: koboLastEvent, loading: koboLoading, reload: koboReload } =
@@ -299,68 +304,60 @@ const QuizAnalytics = ({ quiz, onBack }: QuizAnalyticsProps) => {
 
 
   useEffect(() => {
-    const fetch = async () => {
-      setLoading(true);
-      const { data } = await supabase
-        .from("quiz_attempts")
-        .select("*")
-        .eq("quiz_id", quiz.id)
-        .order("created_at");
-
-      const { data: qData } = await supabase
-        .from("quiz_questions")
-        .select("id, question_text, correct_answer, options, sort_order")
-        .eq("quiz_id", quiz.id)
-        .order("sort_order");
-      if (qData) {
-        setQuestions(qData.map(q => ({
-          id: q.id,
-          question_text: q.question_text,
-          correct_answer: q.correct_answer,
-          options: (q.options as any) || [],
-          sort_order: q.sort_order ?? 0,
-        })));
-      }
-
-      if (data) {
-        setAttempts(data.map(a => ({
-          ...a,
-          score: Number(a.score),
-          total_points: Number(a.total_points),
-          percentage: Number(a.percentage),
-          answers: (a.answers && typeof a.answers === "object" && !Array.isArray(a.answers)
-            ? a.answers
-            : {}) as Record<string, string>,
-        })));
-        const userIds = [...new Set(data.map(a => a.user_id))];
-        if (userIds.length > 0) {
-          const { data: profs } = await supabase
-            .from("profiles")
-            .select("user_id, first_name, last_name")
-            .in("user_id", userIds);
-          if (profs) {
-            const map: Record<string, any> = {};
-            profs.forEach(p => { map[p.user_id] = p; });
-            setProfiles(map);
-          }
+    let active = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const fetchResults = async () => {
+      setLoading(true); setLoadError("");
+      try {
+        const data: any[] = [], imported: TrainingObservation[] = [];
+        for (let offset = 0; ; offset += 500) {
+          const { data: page, error } = await supabase.from("quiz_attempts").select("*").eq("quiz_id", quiz.id).not("completed_at", "is", null).order("id").range(offset, offset + 499);
+          if (error) throw error;
+          data.push(...(page ?? [])); if (!page || page.length < 500) break;
         }
-      }
-      setLoading(false);
+        for (let offset = 0; ; offset += 500) {
+          const { data: page, error } = await supabase.from("quiz_external_results").select("*").eq("quiz_id", quiz.id).order("id").range(offset, offset + 499);
+          if (error) throw error;
+          imported.push(...(page ?? []).map((r) => ({ ...r, participant_key: `external:${r.participant_key}`, percentage: Number(r.percentage) }))); if (!page || page.length < 500) break;
+        }
+        const { data: qData, error: qError } = await supabase.from("quiz_questions").select("id,question_text,correct_answer,options,sort_order").eq("quiz_id", quiz.id).order("sort_order");
+        if (qError) throw qError;
+        const map: Record<string, { first_name: string; last_name: string }> = {};
+        const userIds = [...new Set(data.map((a) => a.user_id))];
+        for (let i = 0; i < userIds.length; i += 100) {
+          const { data: profs, error } = await supabase.from("profiles").select("user_id,first_name,last_name").in("user_id", userIds.slice(i, i + 100));
+          if (error) throw error;
+          for (const p of profs ?? []) map[p.user_id] = { first_name: p.first_name ?? "", last_name: p.last_name ?? "" };
+        }
+        if (!active) return;
+        setProfiles(map); setExternalRows(imported);
+        setQuestions((qData ?? []).map((q) => ({ ...q, options: (q.options as any) ?? [], sort_order: q.sort_order ?? 0 })));
+        setAttempts(data.filter((a) => Number(a.total_points) > 0).map((a) => ({ ...a, score: Number(a.score), total_points: Number(a.total_points), percentage: Number(a.percentage), answers: a.answers && typeof a.answers === "object" && !Array.isArray(a.answers) ? a.answers : {} })));
+      } catch (e) { if (active) setLoadError(e instanceof Error ? e.message : "Some quiz results could not be loaded. Refresh before making training decisions."); }
+      finally { if (active) setLoading(false); }
     };
-    fetch();
-
+    void fetchResults();
+    const refresh = () => { clearTimeout(timer); timer = setTimeout(() => void fetchResults(), 500); };
+    const channel = supabase.channel(`quiz-training-${quiz.id}`).on("postgres_changes", { event: "*", schema: "public", table: "quiz_attempts", filter: `quiz_id=eq.${quiz.id}` }, refresh).on("postgres_changes", { event: "*", schema: "public", table: "quiz_external_results", filter: `quiz_id=eq.${quiz.id}` }, refresh).subscribe();
+    window.addEventListener("quiz-assessment-updated", refresh);
+    window.addEventListener("online", refresh);
+    return () => { active = false; clearTimeout(timer); window.removeEventListener("quiz-assessment-updated", refresh); window.removeEventListener("online", refresh); void supabase.removeChannel(channel); };
   }, [quiz.id]);
 
-  const analysis = useMemo(() => {
-    const preAttempts = attempts.filter(a => a.attempt_type === "pre_test");
-    const postAttempts = attempts.filter(a => a.attempt_type === "post_test");
+  const trainingRows = useMemo<TrainingObservation[]>(() => [
+    ...attempts.map((a) => ({ id: a.id, quiz_id: quiz.id, participant_key: `app:${a.user_id}`, participant_name: [profiles[a.user_id]?.first_name, profiles[a.user_id]?.last_name].filter(Boolean).join(" ") || "Unnamed participant", assessment_type: a.attempt_type, percentage: a.percentage, submitted_at: a.completed_at, items: questions.filter((q) => q.correct_answer !== null && q.correct_answer !== "").map((q) => { const given = a.answers[q.id]; return { key: q.id, label: q.question_text, correct: given == null || given === "" ? false : String(given) === String(q.correct_answer), answer: q.options.find((o) => String(o.value) === String(given))?.label ?? String(given ?? "") }; }) })),
+    ...koboRows.filter((r) => Number(r.max_score) > 0).map((r) => ({ id: r.id, quiz_id: quiz.id, participant_key: `kobo:${r.participant_key}`, participant_name: r.participant_name, assessment_type: r.assessment_type, percentage: Number(r.percentage), submitted_at: r.submitted_at, cohort: r.intervention_group, items: (r.per_question ?? []).filter((q) => q.points > 0 && !!q.correct?.trim()).map((q) => ({ key: `${q.group}/${q.name}`, label: q.label || q.name, correct: q.isCorrect, answer: q.answer })) })),
+    ...externalRows,
+  ], [attempts, profiles, questions, koboRows, externalRows, quiz.id]);
+  const training = useMemo(() => trainingInsights(trainingRows, [quiz]), [trainingRows, quiz]);
 
-    const pairedUsers = preAttempts
-      .filter(pre => postAttempts.some(post => post.user_id === pre.user_id))
-      .map(pre => {
-        const post = postAttempts.find(p => p.user_id === pre.user_id)!;
-        return { userId: pre.user_id, pre: pre.percentage, post: post.percentage, diff: post.percentage - pre.percentage };
-      });
+  const analysis = useMemo(() => {
+    const native = training.participants.filter((p) => p.source === "app");
+    const preIds = new Set(native.flatMap((p) => p.pre?.id ? [p.pre.id] : []));
+    const postIds = new Set(native.flatMap((p) => p.post?.id ? [p.post.id] : []));
+    const preAttempts = attempts.filter((a) => preIds.has(a.id));
+    const postAttempts = attempts.filter((a) => postIds.has(a.id));
+    const pairedUsers = native.flatMap((p) => p.pre && p.post ? [{ userId: p.pre.participant_key.slice(4), pre: p.pre.percentage, post: p.post.percentage, diff: p.post.percentage - p.pre.percentage }] : []);
 
     const preScores = pairedUsers.map(p => p.pre);
     const postScores = pairedUsers.map(p => p.post);
@@ -370,8 +367,9 @@ const QuizAnalytics = ({ quiz, onBack }: QuizAnalyticsProps) => {
     const n = pairedUsers.length;
     let testResult: any = null;
     if (n >= 2) {
-      testResult = n >= 30 ? zTest(preScores, postScores) : pairedTTest(preScores, postScores);
-      testResult.effectSize = cohensD(preScores, postScores);
+      const ci = meanConfidenceInterval(pairedUsers.map((p) => p.diff));
+      testResult = { t: ci && ci.se > 0 ? ci.mean / ci.se : 0, p: ci?.pValue ?? 1, df: n - 1, significant: ci?.significant ?? false, method: "paired t-test" };
+      testResult.effectSize = ci && ci.sd > 0 ? ci.mean / ci.sd : 0;
       testResult.n = n;
       testResult.preMean = Math.round(mean(preScores) * 100) / 100;
       testResult.postMean = Math.round(mean(postScores) * 100) / 100;
@@ -403,62 +401,18 @@ const QuizAnalytics = ({ quiz, onBack }: QuizAnalyticsProps) => {
       declinedCount: pairedUsers.filter(p => p.post < p.pre).length,
       noChangeCount: pairedUsers.filter(p => p.post === p.pre).length,
     };
-  }, [attempts, quiz.passing_score]);
+  }, [attempts, quiz.passing_score, training]);
 
   // ───── Unified dataset: in-app attempts + KoboToolbox ingested submissions ─────
-  const unifiedPairs = useMemo(() => {
-    const fromKobo = koboPairs.map((p) => ({
-      key: `kobo-${p.key}`,
-      name: p.name,
-      group: p.group ?? "Kobo",
-      pre: p.pre,
-      post: p.post,
-      diff: p.delta,
-      source: "Kobo" as const,
-    }));
-    const fromApp = analysis.pairedData.map((p) => {
-      const prof = profiles[p.userId];
-      return {
-        key: `app-${p.userId}`,
-        name: prof ? `${prof.first_name} ${prof.last_name ?? ""}`.trim() : p.userId.slice(0, 12),
-        group: "In-app",
-        pre: p.pre as number | null,
-        post: p.post as number | null,
-        diff: p.diff as number | null,
-        source: "In-app" as const,
-      };
-    });
-    return [...fromKobo, ...fromApp];
-  }, [koboPairs, analysis.pairedData, profiles]);
-
-  const koboPre = useMemo(() => koboRows.filter(r => r.assessment_type === "pre").map(r => Number(r.percentage)), [koboRows]);
-  const koboPost = useMemo(() => koboRows.filter(r => r.assessment_type === "post").map(r => Number(r.percentage)), [koboRows]);
-
-  /** Top KPI cards computed across every ingested Kobo record + in-app attempts. */
+  const unifiedPairs = useMemo(() => training.participants.map((p) => ({ key: p.key, name: p.name, group: p.cohort, pre: p.pre?.percentage ?? null, post: p.post?.percentage ?? null, diff: p.gain, source: p.source === "kobo" ? "Kobo" : p.source === "app" ? "In-app" : "Imported" })), [training]);
+  // Supplemental scores include imported results; no unmatched result becomes zero.
+  const koboPre = useMemo(() => training.participants.filter((p) => p.source !== "app").flatMap((p) => p.pre ? [p.pre.percentage] : []), [training]);
+  const koboPost = useMemo(() => training.participants.filter((p) => p.source !== "app").flatMap((p) => p.post ? [p.post.percentage] : []), [training]);
   const kpi = useMemo(() => {
-    const allPre = [...analysis.preAttempts.map(a => a.percentage), ...koboPre];
-    const allPost = [...analysis.postAttempts.map(a => a.percentage), ...koboPost];
-    const participants =
-      analysis.totalParticipants + new Set(koboRows.map(r => r.participant_key)).size;
-    const paired = analysis.pairedCount + (koboStats?.n ?? 0);
-    const rate = (arr: number[]) =>
-      arr.length ? Math.round((arr.filter(v => v >= quiz.passing_score).length / arr.length) * 100) : 0;
-    return {
-      participants,
-      paired,
-      preCount: allPre.length,
-      postCount: allPost.length,
-      preMean: allPre.length ? Math.round(mean(allPre) * 10) / 10 : 0,
-      postMean: allPost.length ? Math.round(mean(allPost) * 10) / 10 : 0,
-      prePassRate: rate(allPre),
-      postPassRate: rate(allPost),
-      hasPre: allPre.length > 0,
-      hasPost: allPost.length > 0,
-      improved: unifiedPairs.filter(p => (p.diff ?? 0) > 0).length,
-      declined: unifiedPairs.filter(p => (p.diff ?? 0) < 0).length,
-      unchanged: unifiedPairs.filter(p => p.diff === 0).length,
-    };
-  }, [analysis, koboPre, koboPost, koboRows, koboStats, unifiedPairs, quiz.passing_score]);
+    const allPre = training.participants.flatMap((p) => p.pre ? [p.pre.percentage] : []);
+    const allPost = training.participants.flatMap((p) => p.post ? [p.post.percentage] : []);
+    return { participants: training.participants.length, paired: training.pairs.length, preCount: allPre.length, postCount: allPost.length, preMean: allPre.length ? Math.round(mean(allPre) * 10) / 10 : 0, postMean: allPost.length ? Math.round(mean(allPost) * 10) / 10 : 0, prePassRate: allPre.length ? Math.round(100 * allPre.filter((n) => n >= quiz.passing_score).length / allPre.length) : 0, postPassRate: allPost.length ? Math.round(100 * allPost.filter((n) => n >= quiz.passing_score).length / allPost.length) : 0, hasPre: !!allPre.length, hasPost: !!allPost.length, improved: training.improved, declined: training.declined, unchanged: training.unchanged };
+  }, [training, quiz.passing_score]);
 
   // Chart data
   const comparisonChartData = useMemo(() =>
@@ -466,19 +420,19 @@ const QuizAnalytics = ({ quiz, onBack }: QuizAnalyticsProps) => {
       .filter(p => p.pre != null || p.post != null)
       .map(p => ({
         name: p.name.length > 20 ? `${p.name.slice(0, 19)}…` : p.name,
-        "Pre-test": p.pre != null ? Math.round(p.pre) : 0,
-        "Post-test": p.post != null ? Math.round(p.post) : 0,
-        Change: p.diff != null ? Math.round(p.diff) : 0,
+        "Pre-test": p.pre != null ? Math.round(p.pre) : null,
+        "Post-test": p.post != null ? Math.round(p.post) : null,
+        Change: p.diff != null ? Math.round(p.diff) : null,
       })),
   [unifiedPairs]);
 
   const distributionData = useMemo(() => {
-    const bins = ["0-20%", "21-40%", "41-60%", "61-80%", "81-100%"];
-    const ranges = [[0, 20], [21, 40], [41, 60], [61, 80], [81, 100]];
+    const bins = ["0–<20%", "20–<40%", "40–<60%", "60–<80%", "80–100%"];
+    const ranges = [[0, 20], [20, 40], [40, 60], [60, 80], [80, 100]];
     const pre = [...analysis.preAttempts.map(a => a.percentage), ...koboPre];
     const post = [...analysis.postAttempts.map(a => a.percentage), ...koboPost];
     const inBin = (arr: number[], i: number) =>
-      arr.filter(v => v >= ranges[i][0] && v <= ranges[i][1]).length;
+      arr.filter(v => v >= ranges[i][0] && (i === 4 ? v <= ranges[i][1] : v < ranges[i][1])).length;
     return bins.map((label, i) => ({
       range: label,
       "Pre-test": inBin(pre, i),
@@ -490,60 +444,14 @@ const QuizAnalytics = ({ quiz, onBack }: QuizAnalyticsProps) => {
   // ───── Per-question difficulty analysis ─────
   // For each question, count how many attempts answered it correctly vs incorrectly.
   // Post-test answers are used when available, otherwise all attempts.
-  const appQuestionStats = useMemo(() => {
-    if (questions.length === 0) return [];
-    const post = attempts.filter(a => a.attempt_type === "post_test");
-    const source = post.length > 0 ? post : attempts;
-    return questions
-      .map((q, idx) => {
-        let correct = 0;
-        let answered = 0;
-        for (const a of source) {
-          const given = a.answers?.[q.id];
-          if (given === undefined || given === null || given === "") continue;
-          answered += 1;
-          if (String(given) === String(q.correct_answer)) correct += 1;
-        }
-        const incorrect = answered - correct;
-        const correctRate = answered > 0 ? Math.round((correct / answered) * 100) : 0;
-        const correctLabel =
-          q.options.find(o => String(o.value) === String(q.correct_answer))?.label ??
-          q.correct_answer;
-        return {
-          id: q.id,
-          number: idx + 1,
-          text: q.question_text,
-          correctLabel,
-          answered,
-          correct,
-          incorrect,
-          correctRate,
-          failRate: 100 - correctRate,
-        };
-      })
-      .filter(q => q.answered > 0);
-  }, [questions, attempts]);
+  const questionStats = useMemo(() => training.questionGaps.flatMap((q, index) => {
+    const answered = q.postN || q.preN;
+    if (!answered) return [];
+    const correct = q.postN ? q.postCorrect : q.preCorrect;
+    return [{ id: q.key, number: index + 1, text: q.label, correctLabel: "See reviewed quiz answer key", answered, correct, incorrect: answered - correct, correctRate: Math.round(100 * correct / answered), failRate: Math.round(100 * (answered - correct) / answered) }];
+  }), [training]);
 
-  /** Item analysis across in-app questions AND every ingested Kobo question. */
-  const questionStats = useMemo(() => {
-    const offset = appQuestionStats.length;
-    const fromKobo = koboItems.map((it, i) => ({
-      id: `kobo-${it.name}`,
-      number: offset + i + 1,
-      text: it.label,
-      correctLabel: it.correctLabel || "—",
-      answered: it.answered,
-      correct: it.correct,
-      incorrect: it.incorrect,
-      correctRate: it.correctRate,
-      failRate: it.failRate,
-    }));
-    return [...appQuestionStats, ...fromKobo];
-  }, [appQuestionStats, koboItems]);
-
-  const questionSource = koboItems.length
-    ? "KoboToolbox submissions"
-    : (attempts.some(a => a.attempt_type === "post_test") ? "Post-test" : "All attempts");
+  const questionSource = "latest scored post-test per participant (baseline only where no post item exists)";
   const mostPassed = useMemo(
     () => [...questionStats].sort((a, b) => b.correctRate - a.correctRate).slice(0, 5),
     [questionStats],
@@ -592,10 +500,11 @@ const QuizAnalytics = ({ quiz, onBack }: QuizAnalyticsProps) => {
   const drill = useMemo(() => {
     if (!drillKey) return null;
     const pair = unifiedPairs.find((p) => p.key === drillKey) ?? null;
+    const person = training.participants.find((p) => p.key === drillKey);
     const rows = koboRows
-      .filter((r) => (r.participant_key || "unknown") === drillKey)
+      .filter((r) => person?.source === "kobo" && `kobo:${r.participant_key}` === (person.post ?? person.pre)?.participant_key)
       .sort((a, b) => +new Date(a.submitted_at) - +new Date(b.submitted_at));
-    const first = (type: "pre" | "post") => rows.find((r) => r.assessment_type === type) ?? null;
+    const first = (type: "pre" | "post") => rows.find((r) => r.id === (type === "pre" ? person?.pre?.id : person?.post?.id)) ?? null;
     const build = (row: typeof rows[number] | null) => {
       if (!row) return null;
       const items = (row.per_question ?? []).filter((q) => !!q.name);
@@ -615,7 +524,7 @@ const QuizAnalytics = ({ quiz, onBack }: QuizAnalyticsProps) => {
       duplicates: rows.length - (first("pre") ? 1 : 0) - (first("post") ? 1 : 0),
       submissions: rows,
     };
-  }, [drillKey, unifiedPairs, koboRows]);
+  }, [drillKey, unifiedPairs, koboRows, training]);
 
   // Pagination for individual results (Kobo + in-app)
   const pagination = useTablePagination(unifiedPairs, 10);
@@ -628,18 +537,18 @@ const QuizAnalytics = ({ quiz, onBack }: QuizAnalyticsProps) => {
     const t = analysis.testResult;
 
     if (t) {
-      lines.push(`📊 **Test Used:** ${t.method.toUpperCase()} — ${t.n >= 30 ? "Selected because sample size n ≥ 30 satisfies the Central Limit Theorem for normal approximation." : `Selected because sample size n = ${t.n} < 30, requiring the t-distribution for accurate p-value estimation.`}`);
+      lines.push(`📊 **Test Used:** ${t.method.toUpperCase()} — ${t.n >= 30 ? "Paired score differences are analysed with a t-distribution." : `Selected because sample size n = ${t.n} < 30, using the t-distribution for paired score differences.`}`);
       lines.push(`\n🔬 **Hypotheses:**\n• H₀: There is no significant difference between Pre-test and Post-test scores (μ_diff = 0)\n• H₁: There is a significant difference between Pre-test and Post-test scores (μ_diff ≠ 0)`);
       const statLabel = t.method === "z-test" ? `z = ${t.z}` : `t(${t.df}) = ${t.t}`;
       lines.push(`\n📈 **Results:** ${statLabel}, p = ${t.p < 0.0001 ? "< 0.0001" : t.p} (two-tailed, α = 0.05)`);
       if (t.significant) {
-        lines.push(`\n✅ **Decision:** REJECT H₀. The improvement from Pre-test (M = ${t.preMean}%) to Post-test (M = ${t.postMean}%) is statistically significant.`);
+        lines.push(`\n✅ **Decision:** REJECT H₀. The improvement from Pre-test (M = ${t.preMean}%) to Post-test (M = ${t.postMean}%) is statistically significant as an observed change, not necessarily improvement.`);
       } else {
         lines.push(`\n⚠️ **Decision:** FAIL TO REJECT H₀. The difference between Pre-test and Post-test scores is not statistically significant at α = 0.05.`);
       }
       const absD = Math.abs(t.effectSize);
       const effectLabel = absD < 0.2 ? "negligible" : absD < 0.5 ? "small" : absD < 0.8 ? "medium" : "large";
-      lines.push(`\n📐 **Effect Size:** Cohen's d = ${t.effectSize} (${effectLabel}). ${absD >= 0.8 ? "This indicates a practically meaningful difference — the intervention had a strong impact." : absD >= 0.5 ? "This suggests a moderate practical significance." : absD >= 0.2 ? "While statistically detectable, the practical impact is small." : "The difference, even if significant, may not be practically meaningful."}`);
+      lines.push(`\n📐 **Effect Size:** Cohen's d = ${t.effectSize} (${effectLabel}). ${absD >= 0.8 ? "This is a large standardized observed difference, not proof of causation." : absD >= 0.5 ? "This suggests a moderate practical significance." : absD >= 0.2 ? "While statistically detectable, the practical impact is small." : "The difference, even if significant, may not be practically meaningful."}`);
       if (t.preCI && t.postCI) {
         lines.push(`\n📏 **95% Confidence Intervals:**\n• Pre-test: [${t.preCI.lower}%, ${t.preCI.upper}%]\n• Post-test: [${t.postCI.lower}%, ${t.postCI.upper}%]`);
       }
@@ -666,10 +575,10 @@ const QuizAnalytics = ({ quiz, onBack }: QuizAnalyticsProps) => {
 
     const pairedTotal = kpi.paired;
     const pctImproved = pairedTotal > 0 ? Math.round((kpi.improved / pairedTotal) * 100) : 0;
-    lines.push(`\n💡 **Practical Conclusion:** ${pctImproved}% of paired participants improved. Overall mean moved ${kpi.preMean}% → ${kpi.postMean}% across ${kpi.participants} participants. ${kpi.postMean > kpi.preMean ? "The training appears to be working; sustain and target the weakest items." : "No overall gain yet — review facilitation and re-test."}`);
+    lines.push(`\n💡 **Practical Conclusion:** ${pctImproved}% of paired participants improved. Matched mean moved ${training.pairedPre?.toFixed(1) ?? "—"}% → ${training.pairedPost?.toFixed(1) ?? "—"}%. Review matched learning evidence and incomplete follow-up before changing training; pre/post association does not establish causation.`);
 
     return lines.join("\n");
-  }, [analysis, koboRows, koboStats, koboSummary, koboItems, koboBands, koboGroupLabel, kpi, quiz.passing_score]);
+  }, [analysis, koboRows, koboStats, koboSummary, koboItems, koboBands, koboGroupLabel, kpi, quiz.passing_score, training]);
 
 
   if (loading) {
@@ -697,6 +606,8 @@ const QuizAnalytics = ({ quiz, onBack }: QuizAnalyticsProps) => {
         </div>
       </div>
 
+      {loadError && <p role="alert" className="text-sm text-destructive">{loadError}</p>}
+      <TrainingInsightsPanel rows={trainingRows} quizzes={[quiz]} loading={loading || koboLoading} />
       {/* Persistent Kobo ingestion / export header */}
       <Card className="form-card border-0 shadow-sm">
         <CardContent className="py-3 flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -866,7 +777,7 @@ const QuizAnalytics = ({ quiz, onBack }: QuizAnalyticsProps) => {
                 <p className="text-muted-foreground text-[10px] uppercase tracking-wider font-semibold">Improvement</p>
                 <p className={`font-mono font-bold text-lg mt-1 flex items-center justify-center gap-1 ${analysis.testResult.improvement > 0 ? "text-emerald-600" : "text-red-500"}`}>
                   {analysis.testResult.improvement > 0 ? <TrendingUp className="h-4 w-4" /> : <TrendingDown className="h-4 w-4" />}
-                  {analysis.testResult.improvement > 0 ? "+" : ""}{analysis.testResult.improvement}%
+                  {analysis.testResult.improvement > 0 ? "+" : ""}{analysis.testResult.improvement} pp
                 </p>
                 <p className="text-[10px] text-muted-foreground">Mean Δ</p>
               </div>
@@ -1191,7 +1102,7 @@ const QuizAnalytics = ({ quiz, onBack }: QuizAnalyticsProps) => {
                           <TableCell className="text-center font-mono text-sm">{p.post != null ? `${Math.round(p.post)}%` : "—"}</TableCell>
                           <TableCell className="text-center">
                             <span className={`font-mono font-bold text-sm ${improved ? "text-emerald-600" : declined ? "text-red-500" : "text-muted-foreground"}`}>
-                              {complete ? `${(p.diff ?? 0) > 0 ? "+" : ""}${Math.round(p.diff ?? 0)}%` : "—"}
+                              {complete ? `${(p.diff ?? 0) > 0 ? "+" : ""}${Math.round(p.diff ?? 0)} pp` : "—"}
                             </span>
                           </TableCell>
                           <TableCell className="text-center">
@@ -1232,7 +1143,7 @@ const QuizAnalytics = ({ quiz, onBack }: QuizAnalyticsProps) => {
           ) : (
             <>
               <p className="text-[11px] text-muted-foreground -mb-1">
-                Based on <span className="font-semibold text-foreground">{questionSource}</span> responses across {koboRows.length ? uniqueParticipantCount(koboRows) : (questionStats[0]?.answered ?? 0)} unique participants.
+                Based on <span className="font-semibold text-foreground">{questionSource}</span> responses with a per-item denominator shown below; only scored responses are included.
               </p>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
