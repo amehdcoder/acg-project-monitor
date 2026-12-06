@@ -93,7 +93,8 @@ export function travelBand(min: number | null): string {
   return min < 30 ? "t1" : min < 60 ? "t2" : min < 120 ? "t3" : min < 180 ? "t4" : min < 300 ? "t5" : "t6";
 }
 
-export const HEAT_GRADIENT = { 0.15: "#B5EAD9", 0.35: "#1AA3E6", 0.55: "#A6DE5F", 0.75: "#F5B800", 0.9: "#E32B2B", 1: "#8E0F14" };
+// Continuous heat intensity: cool/low → hot/extreme, with no hard class blocks.
+export const HEAT_GRADIENT = { 0: "#0A22C9", 0.18: "#1AA3E6", 0.38: "#B5EAD9", 0.58: "#A6DE5F", 0.76: "#F5B800", 0.9: "#E32B2B", 1: "#8E0F14" };
 
 const num = (v: unknown) => (v == null || v === "" ? NaN : Number(v));
 const inNigeria = (lat: number, lng: number) => lat >= 4 && lat <= 14 && lng >= 2.6 && lng <= 14.8;

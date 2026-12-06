@@ -1,4 +1,3 @@
-import { escapeHtmlText } from "@/lib/security/escapeHtml";
 import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { drawFlhfCatchments } from "@/lib/microplanning/flhfCatchments";
 import { attachGeoFeatures } from "@/lib/microplanning/geoFeatures";
@@ -10,11 +9,11 @@ import { Badge } from "@/components/ui/badge";
 import { Slider } from "@/components/ui/slider";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Eye, Flame, Loader2, MapPinned, Minus, Plus } from "lucide-react";
-import { accessClass, BIVARIATE, categoryOf, DENSITY_COLORS, groupByState, normState, THEMES, type HeatEntry, type StateGroup } from "@/lib/microplanning/heatmaps";
-import { catchmentColor, classIndex, ESPEN_MAPS, NO_DATA, type EspenEntry } from "@/lib/microplanning/espenMaps";
+import { accessClass, categoryOf, groupByState, HEAT_GRADIENT, normState, THEMES, type HeatEntry, type StateGroup } from "@/lib/microplanning/heatmaps";
+import { classIndex, ESPEN_MAPS, type EspenEntry } from "@/lib/microplanning/espenMaps";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ChevronDown, Layers, Maximize2, Minimize2 } from "lucide-react";
-import { buildLandblocks, SETTLEMENT_RADIUS_KM } from "@/lib/microplanning/landblocks";
+import { buildContinuousHeatModel, drawContinuousHeatmap, HEAT_SUPPORT_RADIUS_KM } from "@/lib/microplanning/continuousHeatmap";
 import { loadNigeriaAdminBoundaries, type AdminCollection, type AdminBoundary } from "@/lib/microplanning/nigeriaAdminBoundaries";
 import { drawNigeriaAdminBoundaries } from "@/lib/microplanning/leafletAdminBoundaries";
 
@@ -50,7 +49,7 @@ function StateMap({ group, lgas, states, espen }: { group: StateGroup; lgas: Adm
   const holder = useRef<HTMLDivElement>(null);
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
-  const blocksLayer = useRef<L.LayerGroup | null>(null);
+  const pointsLayer = useRef<L.LayerGroup | null>(null);
   const [visible, setVisible] = useState(false);
   const [wards, setWards] = useState<FC | null>(null);
   const [wardState, setWardState] = useState<"loading" | "ok" | "none">("loading");
@@ -93,7 +92,9 @@ function StateMap({ group, lgas, states, espen }: { group: StateGroup; lgas: Adm
     return () => { live = false; };
   }, [visible, group.state]);
 
-  const blocks = useMemo(() => (visible ? buildLandblocks(group.points.map((p) => ({ lat: p.lat, lng: p.lng, pop: Number(p.entry.estimated_total_population) || 0 })), states.map((f) => f.geometry), undefined, lgas.map((f) => f.geometry)) : []), [visible, group, states, lgas]);
+  const heatModel = useMemo(() => visible
+    ? buildContinuousHeatModel(group.points.map((point) => point.entry), states, lgas)
+    : { points: [], noGps: 0, outside: 0, unassigned: 0 }, [visible, group, states, lgas]);
 
   // Base map, boundaries
   useEffect(() => {
@@ -101,10 +102,10 @@ function StateMap({ group, lgas, states, espen }: { group: StateGroup; lgas: Adm
     const m = L.map(el.current, { preferCanvas: true, zoomControl: false, scrollWheelZoom: false });
     L.control.zoom({ position: "bottomright" }).addTo(m);
     L.control.scale({ position: "bottomleft", imperial: false }).addTo(m);
-    const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap contributors · Wards © GRID3 · Landblocks: nearest-community areas", maxZoom: 18, className: "espen-light-tiles" }).addTo(m);
+    const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap contributors · Wards © GRID3 · Continuous heat clipped to LGA boundaries", maxZoom: 18, className: "espen-light-tiles" }).addTo(m);
     void tiles;
     const detachInspection = attachAreaInspection(m);
-    const blockPane = m.createPane("blocks"); blockPane.style.zIndex = "420";
+    const pointPane = m.createPane("heat-points"); pointPane.style.zIndex = "420"; pointPane.style.pointerEvents = "none";
     const boundPane = m.createPane("bounds"); boundPane.style.zIndex = "460"; boundPane.style.pointerEvents = "none";
     const adminLayers = drawNigeriaAdminBoundaries(m, {
       states: { type: "FeatureCollection", features: states },
@@ -114,7 +115,7 @@ function StateMap({ group, lgas, states, espen }: { group: StateGroup; lgas: Adm
       const c: L.LatLngTuple = [f.properties.center_lat, f.properties.center_lon];
       L.marker(c, { pane: "bounds", interactive: false, icon: L.divIcon({ className: "", html: `<div class="geo-admin-label">${esc(f.properties.lga)}</div>` }) }).addTo(m);
     });
-    blocksLayer.current = L.layerGroup().addTo(m);
+    pointsLayer.current = L.layerGroup().addTo(m);
     const b = adminLayers.bounds;
     if (b.isValid()) m.fitBounds(b, { padding: [10, 10] }); else m.setView([9.1, 8.7], 6);
     map.current = m;
@@ -132,71 +133,89 @@ function StateMap({ group, lgas, states, espen }: { group: StateGroup; lgas: Adm
     return () => { layer.remove(); };
   }, [wards, visible]);
 
-  // Landblocks
+  // Smooth heat surfaces with tiny source pins, never settlement polygons.
   useEffect(() => {
-    const g = blocksLayer.current;
-    if (!g) return;
-    g.clearLayers();
-    const [lo, hi] = range;
-    const dClass = (d: number) => (d >= hi ? 2 : d >= lo ? 1 : 0);
-    for (const b of blocks) {
-      const p = group.points[b.index], e = p.entry;
-      const pop = Number(e.estimated_total_population) || 0;
-      if (hideEmpty && pop <= 0) continue;
-      let fill: string, label: string;
-      if (espen === "catchment") { fill = catchmentColor((e as EspenEntry).flhf_name); label = `Catchment: ${(e as EspenEntry).flhf_name || "FLHF not recorded"}`; }
-      else if (espenMap) { const v = espenMap.value(e as EspenEntry, b.areaKm2); fill = v == null ? NO_DATA : espenMap.colors[classIndex(espenMap, v)]; label = `${espenMap.legendTitle}: ${v == null ? "not recorded" : espenMap.fmt(v)}`; }
-      else if (view === "population") { fill = DENSITY_COLORS[dClass(b.density)]; label = `${Math.round(b.density).toLocaleString()} pop/km²`; }
-      else if (view === "access_pop") {
-        const a = accessClass(e);
-        fill = a == null ? "#C3C9CF" : (b.density >= lo ? BIVARIATE.high : BIVARIATE.low)[a];
-        label = `${categoryOf(e, "accessibility").label} · ${b.density >= lo ? "High" : "Low"} population`;
-      } else { const c = categoryOf(e, view); fill = c.color; label = c.label; }
-      L.geoJSON({ type: "MultiPolygon", coordinates: b.rings } as never, { pane: "blocks", style: { color: "#5F6B73", weight: 0.4, opacity: 0.7, fillColor: fill, fillOpacity: 0.9 } })
-        .bindPopup(`<div style="font:12px system-ui;min-width:200px"><div style="font-weight:700;font-size:13px">${esc(e.community_name || "Community")}</div><div style="color:hsl(var(--muted-foreground))">${esc(e.ward)} · ${esc(e.lga)}</div><div style="margin:6px 0;padding:4px 6px;border-left:4px solid ${escapeHtmlText(fill)};background:hsl(var(--muted))">${esc(label)}</div><table style="width:100%;font-size:11px"><tr><td>Population</td><td style="text-align:right"><b>${escapeHtmlText(pop.toLocaleString())}</b></td></tr><tr><td>Landblock area</td><td style="text-align:right">${escapeHtmlText(b.areaKm2.toFixed(1))} km²</td></tr><tr><td>Density</td><td style="text-align:right">${escapeHtmlText(Math.round(b.density).toLocaleString())} /km²</td></tr><tr><td>Accessibility</td><td style="text-align:right">${esc(categoryOf(e, "accessibility").label)}</td></tr><tr><td>Security</td><td style="text-align:right">${esc(categoryOf(e, "security").label)}</td></tr><tr><td>Terrain</td><td style="text-align:right">${esc(categoryOf(e, "terrain").label)}</td></tr><tr><td>GPS</td><td style="text-align:right">${escapeHtmlText(p.lat.toFixed(5))}, ${escapeHtmlText(p.lng.toFixed(5))}</td></tr></table></div>`)
-        .addTo(g);
+    const m = map.current;
+    const layer = pointsLayer.current;
+    if (!m || !layer) return;
+    layer.clearLayers();
+    const [, hi] = range;
+    const visiblePoints = heatModel.points.filter((point) => !hideEmpty || (Number(point.entry.estimated_total_population) || 0) > 0);
+    const removeHeat = drawContinuousHeatmap(m, visiblePoints, {
+      getStyle: (point) => {
+        const entry = point.entry;
+        if (espen === "catchment") {
+          const facility = (entry as EspenEntry).flhf_name;
+          return { intensity: facility ? 0.55 : null, label: `FLHF-assigned settlement heat: ${facility || "FLHF not recorded"}` };
+        }
+        if (espenMap) {
+          const value = espenMap.value(entry as EspenEntry, point.areaKm2);
+          const level = value == null ? null : (classIndex(espenMap, value) + 1) / espenMap.colors.length;
+          return { intensity: level, label: `${espenMap.legendTitle}: ${value == null ? "not recorded" : espenMap.fmt(value)}` };
+        }
+        if (view === "population") {
+          return { intensity: Math.min(1, point.density / hi), label: `${Math.round(point.density).toLocaleString()} people / km² in the 5 km neighbourhood` };
+        }
+        if (view === "access_pop") {
+          const access = accessClass(entry);
+          const category = categoryOf(entry, "accessibility");
+          const populationHeat = Math.min(1, point.density / hi);
+          return {
+            intensity: access == null ? null : Math.min(1, (access / 2) * 0.7 + populationHeat * 0.3),
+            label: `${category.label} · ${Math.round(point.density).toLocaleString()} people / km²`,
+          };
+        }
+        const category = categoryOf(entry, view);
+        const missing = category.key === "unset" || (view === "security" && category.key === "unknown");
+        return { intensity: missing ? null : category.weight, label: `${THEMES[view].title}: ${category.label}` };
+      },
+    });
+    for (const point of visiblePoints) {
+      L.circleMarker([point.lat, point.lng], { pane: "heat-points", radius: 1.8, stroke: false, fillColor: "#3D4650", fillOpacity: 0.75, interactive: false }).addTo(layer);
     }
-    for (const p of group.points) L.circleMarker([p.lat, p.lng], { pane: "blocks", radius: 1.8, stroke: false, fillColor: "#3D4650", fillOpacity: 0.75, interactive: false }).addTo(g);
-  }, [blocks, view, range, hideEmpty, group, espen, espenMap]);
+    return () => { removeHeat(); layer.clearLayers(); };
+  }, [heatModel.points, view, range, hideEmpty, espen, espenMap]);
+
+  const heatScale = (
+    <div>
+      <div className="h-3 w-full rounded-full" style={{ background: `linear-gradient(90deg, ${Object.entries(HEAT_GRADIENT).map(([stop, color]) => `${color} ${Number(stop) * 100}%`).join(", ")})` }} />
+      <div className="mt-1 flex justify-between text-[9px] text-muted-foreground"><span>Lower intensity</span><span>Higher intensity</span></div>
+    </div>
+  );
 
   const legend = espen === "catchment" ? (
-    <div className="space-y-1.5 text-[11px]">
-      <div className="flex items-center gap-2"><span className="h-4 w-6 rounded-sm border border-dashed border-current" /><span>FLHF landblock (tap for facility name)</span></div>
+    <div className="space-y-2 text-[11px]">
+      {heatScale}
+      <p className="text-[10px] text-muted-foreground">Heat shows concentrations of settlements assigned to an FLHF; tap near a point for its facility.</p>
       <div className="flex items-center gap-2"><span className="flhf-legend-h">H</span><span>FLHF location</span></div>
       <div className="flex items-center gap-2"><span className="h-2 w-2 rounded-full" style={{ background: "#B3261E" }} /><span>Community / settlement</span></div>
     </div>
   ) : espenMap ? (
-    <div className="space-y-1">
-      <div className="mb-1 text-[10px] font-semibold">{espenMap.legendTitle}</div>
-      {espenMap.colors.map((c, i) => {
-        const k = blocks.filter((b) => { const p = group.points[b.index]; if (!p) return false; const v = espenMap.value(p.entry as EspenEntry, b.areaKm2); return v != null && classIndex(espenMap, v) === i; }).length;
-        const showCount = !/\/ km²/.test(espenMap.legendTitle);
-        return <div key={c} className="flex items-center gap-2 text-[11px]"><span className="h-4 w-6 rounded-sm" style={{ background: c }} /><span className="flex-1">{espenMap.labels[i]}</span>{showCount && <b>{k}</b>}</div>;
-      })}
-      <div className="flex items-center gap-2 text-[11px]"><span className="h-4 w-6 rounded-sm" style={{ background: NO_DATA }} /><span className="flex-1">Not recorded</span><b>{blocks.filter((b) => { const p = group.points[b.index]; return p && espenMap.value(p.entry as EspenEntry, b.areaKm2) == null; }).length}</b></div>
-      <p className="pt-1 text-[9px] leading-snug text-muted-foreground">{espenMap.description}</p>
-    </div>
-  ) : view === "access_pop" ? (
-    <div className="flex gap-2">
-      <div className="flex flex-col justify-between py-1 text-[10px] text-muted-foreground"><span className="font-semibold text-foreground">Population</span><span>Low</span><span>High</span></div>
-      <div>
-        <div className="mb-1 text-[10px] font-semibold">Accessibility</div>
-        <div className="grid grid-cols-3 gap-1 text-center text-[9px] text-muted-foreground"><span>Reachable</span><span>Hard / seasonal</span><span>Inaccessible</span>
-          {[...BIVARIATE.low, ...BIVARIATE.high].map((c, i) => <span key={i} className="h-6 w-full rounded-sm" style={{ background: c }} />)}</div>
+    <div className="space-y-2">
+      <div className="text-[10px] font-semibold">{espenMap.legendTitle}</div>
+      {heatScale}
+      <div className="grid grid-cols-2 gap-x-2 gap-y-1">
+        {espenMap.labels.map((label, index) => {
+          const count = heatModel.points.filter((point) => {
+            const value = espenMap.value(point.entry as EspenEntry, point.areaKm2);
+            return value != null && classIndex(espenMap, value) === index;
+          }).length;
+          return <div key={label} className="flex items-center gap-1.5 text-[10px]"><span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/40" /><span className="flex-1">{label}</span><b>{count}</b></div>;
+        })}
       </div>
-    </div>
-  ) : view === "population" ? (
-    <div>
-      <div className="mb-1 text-[10px] font-semibold">Population Density (pop / km²)</div>
-      <div className="grid grid-cols-3 gap-1 text-center text-[10px] text-muted-foreground"><span>0 – {range[0]}</span><span>{range[0]} – {range[1]}</span><span>{range[1]}+</span>
-        {DENSITY_COLORS.map((c) => <span key={c} className="h-7 rounded-sm" style={{ background: c }} />)}</div>
+      <p className="text-[9px] leading-snug text-muted-foreground">{espenMap.description}</p>
     </div>
   ) : (
-    <div className="space-y-1">
-      {THEMES[view].categories.map((c) => {
-        const n = group.points.filter((p) => categoryOf(p.entry, view).key === c.key).length;
-        return <div key={c.key} className="flex items-center gap-2 text-[11px]"><span className="h-4 w-6 rounded-sm" style={{ background: c.color }} /><span className="flex-1">{c.label}</span><b>{n}</b></div>;
-      })}
+    <div className="space-y-2">
+      <div className="text-[10px] font-semibold">{view === "access_pop" ? "Combined accessibility + population heat" : THEMES[view].title}</div>
+      {heatScale}
+      {view !== "population" && view !== "access_pop" && <div className="grid grid-cols-2 gap-x-2 gap-y-1">
+        {THEMES[view].categories.map((category) => {
+          const count = group.points.filter((point) => categoryOf(point.entry, view).key === category.key).length;
+          return <div key={category.key} className="flex items-center gap-1.5 text-[10px]"><span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/40" /><span className="flex-1">{category.label}</span><b>{count}</b></div>;
+        })}
+      </div>}
+      <p className="text-[9px] leading-snug text-muted-foreground">THEMES[view].heatNote</p>
     </div>
   );
 
@@ -246,8 +265,8 @@ function StateMap({ group, lgas, states, espen }: { group: StateGroup; lgas: Adm
                         <Slider min={1} max={500} step={1} value={range} onValueChange={(v) => setRange([Math.min(v[0], v[1] - 1), v[1]] as [number, number])} className="flex-1" /><span>{range[1]}</span></div>
                     </div>
                   )}
-                  <label className="flex items-center gap-2 border-t pt-2 text-xs"><Checkbox checked={hideEmpty} onCheckedChange={(c) => setHideEmpty(!!c)} /> Hide unpopulated landblocks</label>
-                  <p className="text-[9px] leading-snug text-muted-foreground">Each landblock is the area closest to a mapped settlement (max {SETTLEMENT_RADIUS_KM} km), clipped to the State boundary.</p>
+                  <label className="flex items-center gap-2 border-t pt-2 text-xs"><Checkbox checked={hideEmpty} onCheckedChange={(c) => setHideEmpty(!!c)} /> Hide unpopulated records</label>
+                  <p className="text-[9px] leading-snug text-muted-foreground">Gaussian heat blends nearby measurements over a {HEAT_SUPPORT_RADIUS_KM} km planning neighbourhood and is clipped independently to each LGA.</p>
                 </div>
               )}
             </div>
@@ -260,7 +279,7 @@ function StateMap({ group, lgas, states, espen }: { group: StateGroup; lgas: Adm
 }
 const StateMapMemo = memo(StateMap);
 const EXTRA = [
-  { id: "catchment", title: "Health facility catchment areas", description: "Landblocks coloured by the FLHF each settlement reports to.", colors: ["#1AA3E6", "#A6DE5F", "#E32B2B", "#0A22C9", "#F5B800"] },
+  { id: "catchment", title: "Health facility catchment heat", description: "Continuous concentration of settlements assigned to each FLHF.", colors: ["#1AA3E6", "#A6DE5F", "#E32B2B", "#0A22C9", "#F5B800"] },
   ...ESPEN_MAPS.map((m) => ({ id: m.id, title: m.title, description: m.description, colors: m.colors })),
 ];
 

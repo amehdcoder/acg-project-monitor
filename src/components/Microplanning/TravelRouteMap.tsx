@@ -18,9 +18,9 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import PegmanControl from "@/components/MapVisualization/PegmanControl";
 import StreetViewPanel from "@/components/maps/GoogleStreetViewPanel";
-import { useEspenLandblocks } from "@/hooks/useEspenLandblocks";
-import { drawEspenLandblocks } from "@/lib/microplanning/espenLandblocks";
-import { categoryOf, DENSITY_COLORS, THEMES, type HeatTheme } from "@/lib/microplanning/heatmaps";
+import { useContinuousHeatmap } from "@/hooks/useContinuousHeatmap";
+import { drawContinuousHeatmap } from "@/lib/microplanning/continuousHeatmap";
+import { categoryOf, HEAT_GRADIENT, THEMES, type HeatTheme } from "@/lib/microplanning/heatmaps";
 
 interface RouteEntry {
   id: string;
@@ -114,7 +114,7 @@ const TravelRouteMap = ({ entries }: TravelRouteMapProps) => {
   const [streetViewActive, setStreetViewActive] = useState(false);
   const [streetViewCoords, setStreetViewCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [heatTheme, setHeatTheme] = useState<HeatTheme>("accessibility");
-  const espenLandblocks = useEspenLandblocks(entries);
+  const continuousHeat = useContinuousHeatmap(entries);
   const originRef = useRef<HTMLDivElement>(null);
   const destRef = useRef<HTMLDivElement>(null);
 
@@ -345,21 +345,21 @@ const TravelRouteMap = ({ entries }: TravelRouteMapProps) => {
     return drawFlhfCatchments(map, entries, { points: true });
   }, [entries]);
 
-  // ESPEN landblocks stay beneath routes, stop markers and FLHF symbology.
+  // Continuous heat stays beneath routes, stop markers and FLHF symbology.
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    return drawEspenLandblocks(map, espenLandblocks.blocks, {
-      getStyle: (block) => {
+    return drawContinuousHeatmap(map, continuousHeat.points, {
+      getStyle: (point) => {
         if (heatTheme === "population") {
-          const index = block.density >= 112 ? 2 : block.density >= 33 ? 1 : 0;
-          return { fillColor: DENSITY_COLORS[index], label: `Population density: ${Math.round(block.density).toLocaleString()} people / km²` };
+          return { intensity: Math.min(1, point.density / 150), label: `5 km neighbourhood density: ${Math.round(point.density).toLocaleString()} people / km²` };
         }
-        const category = categoryOf(block.entry, heatTheme);
-        return { fillColor: category.color, label: `${THEMES[heatTheme].title}: ${category.label}` };
+        const category = categoryOf(point.entry, heatTheme);
+        const missing = category.key === "unset" || (heatTheme === "security" && category.key === "unknown");
+        return { intensity: missing ? null : category.weight, label: `${THEMES[heatTheme].title}: ${category.label}` };
       },
     });
-  }, [espenLandblocks.blocks, heatTheme]);
+  }, [continuousHeat.points, heatTheme]);
 
   // Draw route when origin/destination change
   useMicroplanMapBoundaries(mapRef, entries.map(entry => entry.state));
@@ -917,7 +917,7 @@ const TravelRouteMap = ({ entries }: TravelRouteMapProps) => {
           />
 
           <div className="absolute left-3 top-3 z-[800] w-[min(17rem,calc(100%-4.5rem))] rounded-lg border border-border bg-card/95 p-3 text-card-foreground shadow-lg backdrop-blur-sm">
-            <div className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide"><Flame className="h-3.5 w-3.5 text-primary" /> ESPEN landblocks</div>
+            <div className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide"><Flame className="h-3.5 w-3.5 text-primary" /> Continuous planning heat</div>
             <label className="sr-only" htmlFor="route-heatmap-theme">Route heatmap theme</label>
             <select id="route-heatmap-theme" value={heatTheme} onChange={(event) => setHeatTheme(event.target.value as HeatTheme)} className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs font-medium text-foreground">
               <option value="accessibility">Accessibility</option>
@@ -926,12 +926,12 @@ const TravelRouteMap = ({ entries }: TravelRouteMapProps) => {
               <option value="population">Population density</option>
               <option value="travel_time">Travel time to FLHF</option>
             </select>
-            <div className="mt-2 flex flex-wrap gap-x-2 gap-y-1">
-              {heatTheme === "population"
-                ? ["0–32", "33–111", "112+ / km²"].map((label, index) => <span key={label} className="flex items-center gap-1 text-[9px]"><i className="h-2.5 w-3.5 rounded-sm" style={{ background: DENSITY_COLORS[index] }} />{label}</span>)
-                : THEMES[heatTheme].categories.map((category) => <span key={category.key} className="flex items-center gap-1 text-[9px]"><i className="h-2.5 w-3.5 rounded-sm" style={{ background: category.color }} />{category.label}</span>)}
+            <div className="mt-2">
+              <div className="h-2.5 w-full rounded-full" style={{ background: `linear-gradient(90deg, ${Object.entries(HEAT_GRADIENT).map(([stop, color]) => `${color} ${Number(stop) * 100}%`).join(", ")})` }} />
+              <div className="mt-1 flex justify-between text-[9px] text-muted-foreground"><span>Lower</span><span>Higher</span></div>
             </div>
-            <p className="mt-2 text-[9px] leading-snug text-muted-foreground">Nearest-settlement areas, maximum 5 km · {espenLandblocks.blocks.length.toLocaleString()} mapped places. Routes and facility markers remain above the shading.</p>
+            <p className="mt-1 text-[9px] font-medium">{THEMES[heatTheme].heatNote}</p>
+            <p className="mt-2 text-[9px] leading-snug text-muted-foreground">Smooth LGA-clipped heat · {continuousHeat.points.length.toLocaleString()} geotagged records. Routes and facility markers remain above the shading.</p>
           </div>
 
           {/* Pegman control - drag onto map for Street View */}

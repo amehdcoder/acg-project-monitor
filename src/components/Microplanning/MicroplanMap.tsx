@@ -30,10 +30,9 @@ import { toast } from "sonner";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import { useLeafletStreetView } from "@/components/maps/LeafletStreetView";
-import { useEspenLandblocks } from "@/hooks/useEspenLandblocks";
-import { drawEspenLandblocks } from "@/lib/microplanning/espenLandblocks";
-import { categoryOf, DENSITY_COLORS } from "@/lib/microplanning/heatmaps";
-import { NO_DATA } from "@/lib/microplanning/espenMaps";
+import { useContinuousHeatmap } from "@/hooks/useContinuousHeatmap";
+import { drawContinuousHeatmap } from "@/lib/microplanning/continuousHeatmap";
+import { categoryOf, HEAT_GRADIENT } from "@/lib/microplanning/heatmaps";
 
 interface MicroplanEntry {
   id: string;
@@ -318,7 +317,7 @@ const MicroplanMap = ({ entries, onEntryClick, projectName }: MicroplanMapProps)
   }, [entries, selStates, selLgas, selWards, selFlhfs, selYears, selCampaigns]);
 
   const hasFilters = selStates.length > 0 || selLgas.length > 0 || selWards.length > 0 || selFlhfs.length > 0 || selYears.length > 0 || selCampaigns.length > 0;
-  const espenLandblocks = useEspenLandblocks(cascadedEntries);
+  const continuousHeat = useContinuousHeatmap(cascadedEntries);
 
   const resetZoom = () => { setSelStates([]); setSelLgas([]); setSelWards([]); setSelFlhfs([]); setSelYears([]); setSelCampaigns([]); };
 
@@ -509,47 +508,50 @@ const MicroplanMap = ({ entries, onEntryClick, projectName }: MicroplanMapProps)
     return a;
   }, [cascadedEntries]);
 
-  // ESPEN/Crosscut nearest-settlement landblocks for every thematic map.
+  // True continuous heat: thematic weights accumulate around nearby records,
+  // with every Gaussian surface masked to its own LGA before compositing.
   useEffect(() => {
     const map = mapInstanceRef.current;
     if (!map || activeTheme === "none" || activeTheme === "catchment_buffers") return;
-    return drawEspenLandblocks(map, espenLandblocks.blocks, {
-      getStyle: (block) => {
-        const entry = block.entry;
+    return drawContinuousHeatmap(map, continuousHeat.points, {
+      getStyle: (point) => {
+        const entry = point.entry;
         if (activeTheme === "flhf_catchment") {
+          const count = flhfAggregates[entry.flhf_name]?.count;
           return {
-            fillColor: flhfAggregates[entry.flhf_name]?.color ?? NO_DATA,
-            label: `FLHF landblock: ${entry.flhf_name || "not recorded"}`,
+            intensity: entry.flhf_name ? Math.min(1, 0.25 + (count ?? 0) / 24) : null,
+            label: `FLHF-assigned settlement heat: ${entry.flhf_name || "not recorded"}`,
           };
         }
         if (activeTheme === "distance" || activeTheme === "distance_choropleth") {
           const distance = entry.community_distance_to_flhf_km ?? entry.settlement_distance_to_flhf_km;
-          return { fillColor: distance == null ? NO_DATA : getDistanceColor(distance), label: `Distance to FLHF: ${distance == null ? "not recorded" : `${distance.toFixed(1)} km`}` };
+          return { intensity: distance == null ? null : Math.min(1, Math.max(0.05, distance / 20)), label: `Distance to FLHF: ${distance == null ? "not recorded" : `${distance.toFixed(1)} km`}` };
         }
         if (activeTheme === "accessibility" || activeTheme === "security" || activeTheme === "terrain") {
           const category = categoryOf(entry, activeTheme);
-          return { fillColor: category.color, label: `${categoryOf(entry, activeTheme).label} · ${activeTheme}` };
+          const missing = category.key === "unset" || (activeTheme === "security" && category.key === "unknown");
+          return { intensity: missing ? null : category.weight, label: `${category.label} · ${activeTheme}` };
         }
         if (activeTheme === "population") {
-          return { fillColor: getPopulationColor(entry.estimated_total_population, maxPop), label: `Population: ${entry.estimated_total_population == null ? "not recorded" : entry.estimated_total_population.toLocaleString()}` };
+          const population = entry.estimated_total_population;
+          return { intensity: population == null ? null : Math.log1p(Math.max(0, population)) / Math.log1p(maxPop), label: `Population: ${population == null ? "not recorded" : population.toLocaleString()}` };
         }
         if (activeTheme === "pop_density") {
-          const index = block.density >= 112 ? 2 : block.density >= 33 ? 1 : 0;
-          return { fillColor: DENSITY_COLORS[index], label: `Population density: ${Math.round(block.density).toLocaleString()} people / km²` };
+          return { intensity: Math.min(1, point.density / 150), label: `5 km neighbourhood density: ${Math.round(point.density).toLocaleString()} people / km²` };
         }
         if (activeTheme === "coverage_gap") {
           const score = wardAggregates[entry.ward]?.gapScore;
-          return { fillColor: score == null ? NO_DATA : getCoverageGapColor(score), label: `Ward planning gap: ${score == null ? "not recorded" : `${Math.round(score)} / 100`}` };
+          return { intensity: score == null ? null : score / 100, label: `Ward planning gap: ${score == null ? "not recorded" : `${Math.round(score)} / 100`}` };
         }
         if (activeTheme === "cdd_origin") {
           const local = entry.cdd_from_community === true;
           const external = entry.cdd_from_community === false;
-          return { fillColor: local ? "#0A22C9" : external ? "#E32B2B" : NO_DATA, label: `CDD origin: ${local ? "local" : external ? "external" : "not recorded"}` };
+          return { intensity: local ? 0.15 : external ? 1 : null, label: `CDD origin: ${local ? "local" : external ? "external" : "not recorded"}` };
         }
-        return { fillColor: NO_DATA, label: "Not recorded" };
+        return { intensity: null, label: "Not recorded" };
       },
     });
-  }, [activeTheme, espenLandblocks.blocks, flhfAggregates, maxPop, wardAggregates]);
+  }, [activeTheme, continuousHeat.points, flhfAggregates, maxPop, wardAggregates]);
 
   // ─── Zoom to extent ───
   useMicroplanMapBoundaries(mapInstanceRef, cascadedEntries.map(entry => entry.state));
@@ -619,7 +621,7 @@ const MicroplanMap = ({ entries, onEntryClick, projectName }: MicroplanMapProps)
         ].some(([lat, lng]) => lat && lng && visibleBounds.contains([lat, lng])))
       : cascadedEntries;
 
-    // ── Plot entries above the shared ESPEN landblocks ──
+    // ── Plot entries above the shared continuous heat surface ──
     const cancel = renderBatches(plotEntries, entry => {
       const cLat = entry.community_latitude;
       const cLng = entry.community_longitude;
@@ -1415,44 +1417,18 @@ const MicroplanMap = ({ entries, onEntryClick, projectName }: MicroplanMapProps)
           <span className="border-l border-border/50 pl-2 ml-0.5" />
 
           {activeTheme !== "none" && activeTheme !== "catchment_buffers" && (
-            <span className="font-medium">ESPEN landblocks · {espenLandblocks.blocks.length.toLocaleString()} mapped places · max 5 km</span>
-          )}
-          {activeTheme === "flhf_catchment" && (
-            <span className="flex items-center gap-1"><span className="w-3.5 h-3.5 rounded-sm border border-dashed border-current inline-block" /> FLHF landblock (tap for facility name)</span>
-          )}
-          {activeTheme === "distance" && DISTANCE_BANDS.map(b => (
-            <span key={b.label} className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full inline-block" style={{ background: b.color }} /> {b.label}</span>
-          ))}
-          {activeTheme === "accessibility" && Object.entries(ACCESS_COLORS).map(([k, v]) => (
-            <span key={k} className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full inline-block" style={{ background: v.color }} /> {v.label}</span>
-          ))}
-          {activeTheme === "security" && Object.entries(SECURITY_COLORS).map(([k, v]) => (
-            <span key={k} className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full inline-block" style={{ background: v.color }} /> {v.label}</span>
-          ))}
-          {activeTheme === "terrain" && Object.entries(TERRAIN_ICONS).map(([k, v]) => (
-            <span key={k} className="flex items-center gap-1">{v.emoji} {k}</span>
-          ))}
-          {activeTheme === "population" && (
             <>
-              <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full inline-block" style={{ background: "#059669" }} /> Low</span>
-              <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full inline-block" style={{ background: "#D97706" }} /> Med</span>
-              <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full inline-block" style={{ background: "#EA580C" }} /> High</span>
-              <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full inline-block" style={{ background: "#DC2626" }} /> V.High</span>
+              <span className="font-medium">Continuous heat · {continuousHeat.points.length.toLocaleString()} geotagged records</span>
+              <span className="flex items-center gap-1.5">
+                <span>Lower</span>
+                <span className="h-2.5 w-24 rounded-full" style={{ background: `linear-gradient(90deg, ${Object.entries(HEAT_GRADIENT).map(([stop, color]) => `${color} ${Number(stop) * 100}%`).join(", ")})` }} />
+                <span>Higher</span>
+              </span>
+              <span>Tap near a record for its measured value</span>
             </>
           )}
-          {activeTheme === "pop_density" && ["0–32", "33–111", "112+ people / km²"].map((label, index) => (
-            <span key={label} className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm inline-block" style={{ background: DENSITY_COLORS[index] }} /> {label}</span>
-          ))}
-          {activeTheme === "distance_choropleth" && DISTANCE_BANDS.map(b => (
-            <span key={b.label} className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm inline-block" style={{ background: b.color }} /> {b.label}</span>
-          ))}
-          {activeTheme === "coverage_gap" && (
-            <>
-              <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm inline-block" style={{ background: "#065F46" }} /> Good</span>
-              <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm inline-block" style={{ background: "#FBBF24" }} /> Moderate</span>
-              <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm inline-block" style={{ background: "#B91C1C" }} /> Critical</span>
-            </>
-          )}
+          {activeTheme === "flhf_catchment" && <span>Heat shows concentrations of settlements assigned to each FLHF</span>}
+          {activeTheme === "cdd_origin" && <span>Cool = local CDDs · hot = external CDDs</span>}
           {(activeTheme === "catchment_buffers" || showBufferZones) && (
             <>
               <span className="border-l border-border/50 pl-2 ml-0.5" />

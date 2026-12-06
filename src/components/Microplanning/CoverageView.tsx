@@ -28,8 +28,9 @@ import { TabSyncStatus } from "./TabSyncStatus";
 import CoverageExcelExchange from "./CoverageExcelExchange";
 import type { WorkbookAllocation } from "@/lib/microplanning/coverageWorkbook";
 import { coverageTargetPopulation, type MedicineReturn } from "@/lib/microplanning/coverageExchange";
-import { useEspenLandblocks } from "@/hooks/useEspenLandblocks";
-import { drawEspenLandblocks } from "@/lib/microplanning/espenLandblocks";
+import { useContinuousHeatmap } from "@/hooks/useContinuousHeatmap";
+import { drawContinuousHeatmap } from "@/lib/microplanning/continuousHeatmap";
+import { HEAT_GRADIENT } from "@/lib/microplanning/heatmaps";
 import { NO_DATA } from "@/lib/microplanning/espenMaps";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -124,7 +125,7 @@ const CoverageView = ({ entries, onRefresh, projectId, projectName, allocationRo
   }, [entries, filterLga, filterWard]);
 
   const pagination = useTablePagination(filtered, 20);
-  const espenLandblocks = useEspenLandblocks(filtered, showMap);
+  const continuousHeat = useContinuousHeatmap(filtered, showMap);
 
   // Reset ward when LGA changes
   useEffect(() => { setFilterWard("all"); }, [filterLga]);
@@ -306,17 +307,20 @@ const CoverageView = ({ entries, onRefresh, projectId, projectName, allocationRo
     return () => { live = false; removeCatchments(); removeFeatures(); removeBoundaries?.(); cancel(); disposeMap(map); mapRef.current = null; };
   }, [showMap, filtered, getTargetPop]);
 
-  // The Coverage map uses the same ESPEN geometry as Planning, Map and Routes.
+  // Treatment-coverage gaps become hotter; strong coverage stays cool.
   useEffect(() => {
     const map = mapRef.current;
     if (!showMap || !map) return;
-    return drawEspenLandblocks(map, espenLandblocks.blocks, {
-      getStyle: (block) => {
-        const style = coverageHeatStyle(getTargetPop(block.entry), block.entry.total_treated || 0);
-        return { fillColor: style.color, label: style.label };
+    return drawContinuousHeatmap(map, continuousHeat.points, {
+      getStyle: (point) => {
+        const target = getTargetPop(point.entry);
+        const treated = point.entry.total_treated || 0;
+        const style = coverageHeatStyle(target, treated);
+        const coverage = target > 0 ? Math.min(100, (treated / target) * 100) : null;
+        return { intensity: coverage == null ? null : 1 - coverage / 100, label: style.label };
       },
     });
-  }, [showMap, espenLandblocks.blocks, getTargetPop]);
+  }, [showMap, continuousHeat.points, getTargetPop]);
 
   const getCoverageColor = (coverage: number) => {
     if (coverage >= 80) return "text-emerald-600 dark:text-emerald-400";
@@ -445,24 +449,17 @@ const CoverageView = ({ entries, onRefresh, projectId, projectName, allocationRo
           {streetViewPanel}
           {/* Legend */}
           <div className="p-3 border-t border-border bg-muted/20">
-            <p className="text-[10px] font-semibold text-muted-foreground mb-2">ESPEN COVERAGE LANDBLOCKS · {espenLandblocks.blocks.length.toLocaleString()} MAPPED PLACES</p>
-            <div className="flex flex-wrap gap-x-4 gap-y-2">
-              {[
-                { color: "#0A22C9", label: "≥ 80% coverage" },
-                { color: "#1AA3E6", label: "65–79%" },
-                { color: "#F5B800", label: "50–64%" },
-                { color: "#E32B2B", label: "1–49%" },
-                { color: "#8E0F14", label: "Missed (0%)" },
-                { color: NO_DATA, label: "Target not recorded" },
-              ].map(item => (
-                <div key={item.label} className="flex items-center gap-1.5 text-[11px]">
-                  <div className="w-4 h-3 rounded-sm border border-foreground/20" style={{ background: item.color }} />
-                  <span>{item.label}</span>
-                </div>
-              ))}
+            <p className="text-[10px] font-semibold text-muted-foreground mb-2">CONTINUOUS COVERAGE-GAP HEAT · {continuousHeat.points.length.toLocaleString()} GEOTAGGED RECORDS</p>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <div className="flex items-center gap-2 text-[11px]">
+                <span>≥ 80% coverage</span>
+                <span className="h-3 w-40 rounded-full" style={{ background: `linear-gradient(90deg, ${Object.entries(HEAT_GRADIENT).map(([stop, color]) => `${color} ${Number(stop) * 100}%`).join(", ")})` }} />
+                <span>Missed (0%)</span>
+              </div>
+              <div className="flex items-center gap-1.5 text-[11px]"><span className="h-3 w-4 rounded-sm" style={{ background: NO_DATA }} /><span>Target not recorded</span></div>
               <div className="flex items-center gap-1.5 text-[11px]"><span className="flhf-legend-h">H</span><span>FLHF location</span></div>
             </div>
-            <p className="text-[9px] text-muted-foreground mt-1.5">Each coloured area belongs to the nearest mapped community or settlement, up to 5 km and clipped to its State. Small points and dashed rings highlight places; tap a landblock for details.</p>
+            <p className="text-[9px] text-muted-foreground mt-1.5">Smooth heat shows where untreated need is concentrated. Each surface is clipped to its own LGA; tap near a record for measured coverage.</p>
           </div>
         </Card>
       )}
