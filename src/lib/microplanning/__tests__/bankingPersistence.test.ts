@@ -72,7 +72,8 @@ describe('banking persistence through the actual offline write queue', () => {
     expect(listQueued()[0].user_id).toBe('banking-test-user');
     expect(listQueued().at(-1)?.payload.values).toMatchObject(edit);
     online(true);
-    expect(await flushQueue()).toEqual({ sent: 2, failed: 0 });
+    expect(await flushQueue()).toEqual({ sent: 0, failed: 0 }); // never sent without the user's selection
+    expect(await flushQueue(listQueued().map((q) => q.submission_uuid))).toEqual({ sent: 2, failed: 0 });
     expect(state.rows.size).toBe(1);
     expect(state.rows.get(String(saved.id))).toMatchObject({ ...details, ...edit });
     expect(listQueued()).toHaveLength(0);
@@ -85,7 +86,7 @@ describe('banking persistence through the actual offline write queue', () => {
     expect(saved.queued).toBe(true);
     expect(listQueued()[0].payload.values).toMatchObject(details);
     state.networkFails = false;
-    expect(await flushQueue()).toEqual({ sent: 1, failed: 0 });
+    expect(await flushQueue(listQueued().map((q) => q.submission_uuid))).toEqual({ sent: 1, failed: 0 });
     expect(state.rows.get(String(saved.id))).toMatchObject(details);
   });
 

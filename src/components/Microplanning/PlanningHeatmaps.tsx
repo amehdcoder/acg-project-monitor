@@ -179,7 +179,12 @@ function StateMap({ group, lgas, states, espen }: { group: StateGroup; lgas: Adm
   const heatScale = (
     <div>
       <div className="h-3 w-full rounded-full" style={{ background: `linear-gradient(90deg, ${Object.entries(HEAT_GRADIENT).map(([stop, color]) => `${color} ${Number(stop) * 100}%`).join(", ")})` }} />
-      <div className="mt-1 flex justify-between text-[9px] text-muted-foreground"><span>Lower intensity</span><span>Higher intensity</span></div>
+      <div className="mt-1 flex justify-between text-[9px] text-muted-foreground">
+        {(!espen && (view === "population" || view === "access_pop"))
+          ? <><span>0 people / km²</span><span>≥ {Math.round(range[1]).toLocaleString()} people / km²</span></>
+          : <><span>Lower intensity</span><span>Higher intensity</span></>}
+      </div>
+      <div className="mt-1 flex items-center gap-1.5 text-[9px] text-muted-foreground"><span className="h-2 w-2 rounded-full bg-muted-foreground/50" /><span>Grey pin, no heat = not recorded</span></div>
     </div>
   );
 
@@ -215,7 +220,7 @@ function StateMap({ group, lgas, states, espen }: { group: StateGroup; lgas: Adm
           return <div key={category.key} className="flex items-center gap-1.5 text-[10px]"><span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/40" /><span className="flex-1">{category.label}</span><b>{count}</b></div>;
         })}
       </div>}
-      <p className="text-[9px] leading-snug text-muted-foreground">THEMES[view].heatNote</p>
+      <p className="text-[9px] leading-snug text-muted-foreground">{THEMES[view].heatNote}. Smoothed over a {HEAT_SUPPORT_RADIUS_KM} km neighbourhood and clipped to each LGA.</p>
     </div>
   );
 

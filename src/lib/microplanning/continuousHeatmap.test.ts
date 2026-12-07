@@ -82,6 +82,8 @@ describe("continuous LGA heatmaps", () => {
     container.style.width = "500px";
     container.style.height = "400px";
     document.body.append(container);
+    Object.defineProperty(container, "clientWidth", { value: 500, configurable: true });
+    Object.defineProperty(container, "clientHeight", { value: 400, configurable: true });
     const map = L.map(container, { zoomAnimation: false }).setView([11.5, 9.25], 10);
     const model = buildContinuousHeatModel([
       { state: "Jigawa", community_name: "<Unsafe>", ward: "Ward", lga: "Wrong label", community_latitude: 11.5, community_longitude: 9.25, estimated_total_population: 100 },
@@ -97,7 +99,7 @@ describe("continuous LGA heatmaps", () => {
     expect(polygons).toHaveLength(0);
     expect(map.getPane("continuous-heat")?.style.zIndex).toBe("395");
     expect(canvas.calls.some((call) => call.startsWith("drawImage("))).toBe(true);
-    expect(canvas.calls.some((call) => call.startsWith("getImageData("))).toBe(true);
+    expect(canvas.calls.some((call) => call.startsWith("putImageData("))).toBe(true);
     expect(canvas.calls).toContain("fill(evenodd)");
 
     let opened: L.Popup | null = null;
