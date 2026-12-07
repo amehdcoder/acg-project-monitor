@@ -1,95 +1,67 @@
 project_id = "xcewvdoywubzdhzepchg"
 
-[functions.submit-feedback]
-verify_jwt = false
-
-[functions.send-email-smtp]
-verify_jwt = false
-
-[functions.send-welcome-email]
-verify_jwt = false
-
-[functions.send-password-reset]
-verify_jwt = false
-
-
-[functions.sync-google-sheets]
-verify_jwt = false
-
-[functions.check-follow-up-reminders]
-verify_jwt = false
-
-[functions.resolve-looker-url]
-verify_jwt = false
-
-[functions.data-quality-check]
-verify_jwt = false
-
-[functions.impersonate-user]
-verify_jwt = false
-
-[functions.get-client-ip]
-verify_jwt = false
-
-[functions.daily-briefing]
-verify_jwt = false
-
-[functions.ml-predict]
-verify_jwt = false
-
-[functions.math-model]
-verify_jwt = false
-
-[functions.meeting-summary]
-verify_jwt = false
-
-[functions.analyze-iteration-reasons]
-verify_jwt = false
-
-[functions.statistical-analysis]
-verify_jwt = false
-
-[functions.spatial-analysis]
-verify_jwt = false
-
-[functions.ai-geofence]
-verify_jwt = false
-
-[functions.auto-data-quality]
-verify_jwt = false
-
-[functions.route-optimizer]
-verify_jwt = false
-
-[functions.check-geofence-compliance]
-verify_jwt = false
-
-[functions.midday-target-reminder]
-verify_jwt = false
-
-[functions.detect-similar-entries]
-verify_jwt = false
-
-[functions.google-oauth-callback]
-verify_jwt = false
-
-[functions.action-point-reminders]
-verify_jwt = false
-
-[functions.dashboard-share]
-verify_jwt = false
-
-[functions.auth-precheck]
-verify_jwt = false
-
-[functions.kobo-microplan-webhook]
-verify_jwt = false
-
-[functions.kobo-webhook]
-verify_jwt = false
-
-[functions.kobo-quiz-webhook]
-verify_jwt = false
-
-[functions.health-exchange]
-verify_jwt = false
+[functions]
+  [functions.action-point-reminders]
+    verify_jwt = false
+  [functions.ai-geofence]
+    verify_jwt = false
+  [functions.analyze-iteration-reasons]
+    verify_jwt = false
+  [functions.auth-email-hook]
+    verify_jwt = false
+  [functions.auth-precheck]
+    verify_jwt = false
+  [functions.auto-data-quality]
+    verify_jwt = false
+  [functions.check-follow-up-reminders]
+    verify_jwt = false
+  [functions.check-geofence-compliance]
+    verify_jwt = false
+  [functions.daily-briefing]
+    verify_jwt = false
+  [functions.dashboard-share]
+    verify_jwt = false
+  [functions.data-quality-check]
+    verify_jwt = false
+  [functions.detect-similar-entries]
+    verify_jwt = false
+  [functions.get-client-ip]
+    verify_jwt = false
+  [functions.google-oauth-callback]
+    verify_jwt = false
+  [functions.health-exchange]
+    verify_jwt = false
+  [functions.impersonate-user]
+    verify_jwt = false
+  [functions.kobo-microplan-webhook]
+    verify_jwt = false
+  [functions.kobo-quiz-webhook]
+    verify_jwt = false
+  [functions.kobo-webhook]
+    verify_jwt = false
+  [functions.math-model]
+    verify_jwt = false
+  [functions.meeting-summary]
+    verify_jwt = false
+  [functions.midday-target-reminder]
+    verify_jwt = false
+  [functions.ml-predict]
+    verify_jwt = false
+  [functions.resolve-looker-url]
+    verify_jwt = false
+  [functions.route-optimizer]
+    verify_jwt = false
+  [functions.send-email-smtp]
+    verify_jwt = false
+  [functions.send-password-reset]
+    verify_jwt = false
+  [functions.send-welcome-email]
+    verify_jwt = false
+  [functions.spatial-analysis]
+    verify_jwt = false
+  [functions.statistical-analysis]
+    verify_jwt = false
+  [functions.submit-feedback]
+    verify_jwt = false
+  [functions.sync-google-sheets]
+    verify_jwt = false
