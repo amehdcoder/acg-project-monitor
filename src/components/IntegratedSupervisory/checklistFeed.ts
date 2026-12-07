@@ -9,6 +9,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { buildDataDictionary, flattenAll, validateDataDictionary } from "./koboSchema";
+import { mergeDeltaRows, sortNewestFirst } from "./deltaMerge";
 import { reconcileSchema } from "./schemaChanges";
 import { saveKoboCache, type KoboCache, type KoboConfig } from "./koboClient";
 import { filterRowsToScope } from "@/lib/isc/stateScope";
@@ -186,23 +187,26 @@ export async function fetchScopedSubmissions(
   const fresh = filterRowsToScope(raw, scopeStates);
   const isDelta = d?.mode === "delta" && canDelta;
 
-  let results: any[];
-  if (isDelta) {
-    const byKey = new Map<string, any>();
-    for (const r of prev!.results ?? []) byKey.set(rowKey(r), r);
-    for (const r of fresh) byKey.set(rowKey(r), r); // edits overwrite in place
-    results = Array.from(byKey.values());
-  } else {
-    results = fresh;
-  }
-
-  results.sort(
-    (a, b) => new Date(b?._submission_time ?? 0).getTime() - new Date(a?._submission_time ?? 0).getTime(),
-  );
-
   const survey = Array.isArray(d?.survey) && d.survey.length ? d.survey : (prev?.survey ?? []);
   const choices = Array.isArray(d?.choices) && d.choices.length ? d.choices : (prev?.choices ?? []);
-  const flatResults = flattenAll(results, survey);
+  const schemaArrived = Array.isArray(d?.survey) && d.survey.length > 0;
+  const schemaSame = !schemaArrived || (!!prev && JSON.stringify(d.survey) === JSON.stringify(prev.survey));
+
+  // Idle poll with nothing new: hand back the held cache so nothing re-renders or re-saves.
+  if (isDelta && fresh.length === 0 && schemaSame && (!d?.schema_version || d.schema_version === prev!.schemaVersion)) {
+    return { cache: prev!, feed: d.feed as ChecklistFeed, scopeStates, total: prev!.results.length, delta: true };
+  }
+
+  let results: any[];
+  let flatResults: Record<string, unknown>[];
+  if (isDelta) {
+    ({ results, flatResults } = mergeDeltaRows({
+      prevResults: prev!.results ?? [], prevFlat: prev!.flatResults, fresh, survey, reuseFlat: schemaSame,
+    }));
+  } else {
+    results = sortNewestFirst(fresh);
+    flatResults = flattenAll(results, survey);
+  }
   const columns = buildDataDictionary(flatResults, survey);
 
   const gotSchema = Array.isArray(d?.survey) && d.survey.length > 0;

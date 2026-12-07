@@ -272,7 +272,7 @@ export default function IntegratedSupervisoryView() {
     if (!perms.canView || (!activeConnection && !feeds.length)) return;
     const shared = () => usingSharedFeed || (needsSharedFeed && feeds.length > 0);
     const pull = () => (shared() ? refreshShared(true) : refresh(true));
-    const intervalMs = connected ? 45_000 : 12_000;
+    const intervalMs = connected ? 60_000 : 30_000;
     const tick = () => {
       if (navigator.onLine === false) return;
       if (document.visibilityState === "hidden") return; // don't burn quota in background tabs

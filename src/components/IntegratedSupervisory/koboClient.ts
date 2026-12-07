@@ -9,6 +9,7 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 import { FunctionsHttpError } from "@supabase/supabase-js";
+import { mergeDeltaRows, sortNewestFirst, whenIdle } from "./deltaMerge";
 import {
   buildDataDictionary, flattenAll, validateDataDictionary,
   type KoboColumn, type SchemaValidationReport,
@@ -274,7 +275,12 @@ export function saveKoboCache(cache: KoboCache, connectionId?: string | null) {
   const key = scoped(CACHE_KEY, id);
   memCache.set(key, cache);
   // Persist only raw data; derived fields are rebuilt on load (smaller + faster writes).
+  // Serialising thousands of rows blocks the main thread, so it runs when idle.
   const { flatResults: _f, columns: _c, validation: _v, ...lean } = cache as any;
+  whenIdle(() => persistLean(key, lean));
+}
+function persistLean(key: string, lean: any) {
+  if (memCache.get(key) && (memCache.get(key) as any).results !== lean.results) return; // superseded
   void openIdb().then((db) => {
     if (!db) return;
     try { db.transaction(IDB_STORE, "readwrite").objectStore(IDB_STORE).put(lean, key); } catch { /* ignore */ }
@@ -337,7 +343,6 @@ async function fetchPage(cfg: KoboConfig, page: number, since?: string | null) {
   return d;
 }
 
-const rowKey = (r: any) => String(r?._uuid ?? r?._id ?? r?.["meta/instanceID"] ?? "");
 
 /** Newest `_submission_time` in a cache — the delta cursor. */
 export function latestSubmissionTime(cache: KoboCache | null | undefined): string | null {
@@ -387,33 +392,32 @@ export async function fetchSubmissions(
     page++;
   }
 
-  let results: any[];
-  if (since && prev) {
-    const byKey = new Map<string, any>();
-    for (const r of prev.results ?? []) byKey.set(rowKey(r), r);
-    for (const r of fresh) byKey.set(rowKey(r), r); // edits replace in place
-    results = Array.from(byKey.values());
-  } else {
-    results = fresh;
-  }
-
-  // Preserve exact Kobo chronological order (newest first).
-  results.sort((a, b) => {
-    const ta = new Date(a?._submission_time ?? 0).getTime();
-    const tb = new Date(b?._submission_time ?? 0).getTime();
-    return tb - ta;
-  });
-
   const survey = Array.isArray(first?.survey) && first.survey.length ? first.survey : (prev?.survey ?? []);
   const fields = Array.isArray(first?.fields) && first.fields.length ? first.fields : (prev?.fields ?? []);
   const choices = Array.isArray(first?.choices) && first.choices.length ? first.choices : (prev?.choices ?? []);
-  const flatResults = flattenAll(results, survey.length ? survey : fields);
-  const columns = buildDataDictionary(flatResults, survey.length ? survey : fields);
+  const gotSchema = Array.isArray(first?.survey) && first.survey.length > 0;
+  const schemaSame = !gotSchema || (!!prev && JSON.stringify(first.survey) === JSON.stringify(prev.survey));
+
+  // Nothing new and no question change: keep the held cache untouched so the
+  // dashboard does not re-flatten, re-render or re-save on every background poll.
+  if (since && prev && fresh.length === 0 && schemaSame) return prev;
+
+  const flatSchema = survey.length ? survey : fields;
+  let results: any[];
+  let flatResults: Record<string, unknown>[];
+  if (since && prev) {
+    ({ results, flatResults } = mergeDeltaRows({
+      prevResults: prev.results ?? [], prevFlat: prev.flatResults, fresh, survey: flatSchema, reuseFlat: schemaSame,
+    }));
+  } else {
+    results = sortNewestFirst(fresh);
+    flatResults = flattenAll(results, flatSchema);
+  }
+  const columns = buildDataDictionary(flatResults, flatSchema);
   const validation = validateDataDictionary(columns, fields);
   if (!validation.ok || validation.warnings.length > 0) {
     console.warn("[Kobo] schema validation issues:", validation.issues);
   }
-  const gotSchema = Array.isArray(first?.survey) && first.survey.length > 0;
   const schema = gotSchema
     ? reconcileSchema(held, { survey, choices, version: first?.schema_version ?? null })
     : { schemaVersion: held?.schemaVersion ?? null, schemaChange: held?.schemaChange ?? null };

@@ -1,1 +1,2 @@
 - Integrated Supervisory Checklist detects KoboToolbox question updates by deployed version (fingerprint fallback) on every sync, delta pulls included, via `schemaChanges.ts`; the label resolver rebuilds when survey/choices change — why: form edits on Kobo must reach every dashboard without a manual full resync.
+- Kobo delta pulls with no new rows return the held cache unchanged; merges flatten only fresh rows (`deltaMerge.ts`) and cache persistence runs when idle — why: background polls must not freeze the checklist page.
