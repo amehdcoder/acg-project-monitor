@@ -11,6 +11,7 @@ import { toast } from "@/hooks/use-toast";
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
 import KoboSyncDialog from "./KoboSyncDialog";
 import KoboSyncStatus from "./KoboSyncStatus";
+import KoboSchemaUpdateBanner from "./KoboSchemaUpdateBanner";
 import ChecklistAccessManager from "./ChecklistAccessManager";
 
 /* Heavy dashboards are code-split so the page shell paints immediately and each
@@ -424,6 +425,8 @@ export default function IntegratedSupervisoryView() {
       </Card>
 
       <LensScopeBanner lens={lens} />
+
+      <KoboSchemaUpdateBanner cache={cache} scopeId={usingSharedFeed ? `feed:${feeds[0]?.id ?? ""}` : (activeId ?? "default")} />
 
       {/* Scope-aware empty state — distinguishes "no feed yet" from "no data in your States". */}
       {feedLoaded && !syncing && !feeds.length && !activeConnection && (

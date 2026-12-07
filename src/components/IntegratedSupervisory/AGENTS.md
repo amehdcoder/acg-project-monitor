@@ -1,0 +1,1 @@
+- Integrated Supervisory Checklist detects KoboToolbox question updates by deployed version (fingerprint fallback) on every sync, delta pulls included, via `schemaChanges.ts`; the label resolver rebuilds when survey/choices change — why: form edits on Kobo must reach every dashboard without a manual full resync.
