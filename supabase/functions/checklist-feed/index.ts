@@ -108,9 +108,10 @@ async function koboFetch(
 
 /* The form definition changes rarely but costs a full Kobo round-trip, so it is
    memoised per warm isolate. This is the single biggest cost on a delta sync. */
-interface AssetSchema { survey: unknown[]; choices: unknown[]; title: string | null }
+interface AssetSchema { survey: unknown[]; choices: unknown[]; title: string | null; version: string | null; modifiedAt: string | null }
 const assetCache = new Map<string, { at: number; asset: AssetSchema }>();
-const ASSET_TTL_MS = 10 * 60_000;
+// Short TTL so question edits on KoboToolbox reach every dashboard within ~2 minutes.
+const ASSET_TTL_MS = 2 * 60_000;
 
 async function loadAsset(feed: { form_uid: string; server_url: string; api_token: string; name?: string }): Promise<AssetSchema> {
   const hit = assetCache.get(feed.form_uid);
@@ -121,11 +122,13 @@ async function loadAsset(feed: { form_uid: string; server_url: string; api_token
       survey: a?.content?.survey ?? [],
       choices: a?.content?.choices ?? [],
       title: a?.name ?? feed.name ?? null,
+      version: a?.deployed_version_id ?? a?.version_id ?? null,
+      modifiedAt: a?.date_modified ?? null,
     };
     assetCache.set(feed.form_uid, { at: Date.now(), asset });
     return asset;
   } catch (_e) {
-    return hit?.asset ?? { survey: [], choices: [], title: feed.name ?? null };
+    return hit?.asset ?? { survey: [], choices: [], title: feed.name ?? null, version: null, modifiedAt: null };
   }
 }
 
@@ -392,9 +395,16 @@ Deno.serve(async (req) => {
       const since = typeof body?.since === "string" && body.since ? String(body.since) : null;
       const skipSchema = body?.skip_schema === true;
 
-      const asset = skipSchema
-        ? { survey: [], choices: [], title: feed.name ?? null }
-        : await loadAsset(feed);
+      // Delta pulls still check the form version on their first chunk so
+      // question edits on KoboToolbox are detected; the full survey is only
+      // sent when it differs from the version the client already holds.
+      const knownVersion = typeof body?.known_version === "string" ? body.known_version : null;
+      const firstChunk = !(Number(body?.start) > 0);
+      const loaded = !skipSchema || (knownVersion && firstChunk) ? await loadAsset(feed) : null;
+      const schemaUnchanged = !!loaded && skipSchema && !!loaded.version && loaded.version === knownVersion;
+      const asset = loaded && !(skipSchema && (schemaUnchanged || !loaded.version))
+        ? loaded
+        : { survey: [], choices: [], title: loaded?.title ?? feed.name ?? null, version: loaded?.version ?? null, modifiedAt: loaded?.modifiedAt ?? null };
 
       // Memory-safe chunking: each call returns at most CHUNK rows and a
       // `next_start` cursor. Loading 50k rows in one isolate exceeded the edge
@@ -441,6 +451,8 @@ Deno.serve(async (req) => {
         form_title: asset.title,
         survey: asset.survey,
         choices: asset.choices,
+        schema_version: asset.version,
+        schema_modified_at: asset.modifiedAt,
         mode: since ? "delta" : "full",
         since,
         latest_submission_time: latest,

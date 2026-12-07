@@ -124,12 +124,13 @@ export class KoboLabelResolver {
 }
 
 // Module-level cache so we don't rebuild per render.
-const cache = new Map<string, KoboLabelResolver>();
+// Rebuilt whenever the survey/choices change, so KoboToolbox label edits show immediately.
+const cache = new Map<string, { r: KoboLabelResolver; survey: unknown; choices: unknown }>();
 export function getResolver(key: string, content: KoboAssetContent | null | undefined): KoboLabelResolver {
   const existing = cache.get(key);
-  if (existing) return existing;
+  if (existing && existing.survey === content?.survey && existing.choices === content?.choices) return existing.r;
   const r = new KoboLabelResolver(content);
-  cache.set(key, r);
+  cache.set(key, { r, survey: content?.survey, choices: content?.choices });
   return r;
 }
 export function resetResolver(key: string) { cache.delete(key); }

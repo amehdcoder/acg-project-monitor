@@ -136,7 +136,7 @@ export default function IntegratedSupervisoryView() {
   /* Always-current cache, used as the delta cursor without re-creating callbacks. */
   const cacheRef = useRef<KoboCache | null>(null);
   const cacheSignature = (c: KoboCache | null) =>
-    !c ? "" : `${c.count}|${c.formUid ?? ""}|${(c.results?.[0] as any)?._submission_time ?? ""}|${(c.results?.[0] as any)?._id ?? ""}|${(c.results?.[c.results.length - 1] as any)?._id ?? ""}`;
+    !c ? "" : `${c.count}|${c.formUid ?? ""}|${c.schemaVersion ?? ""}|${c.survey?.length ?? 0}|${(c.results?.[0] as any)?._submission_time ?? ""}|${(c.results?.[0] as any)?._id ?? ""}|${(c.results?.[c.results.length - 1] as any)?._id ?? ""}`;
   const applyCache = useCallback((c: KoboCache) => {
     cacheRef.current = c;
     const sig = cacheSignature(c);
@@ -171,7 +171,7 @@ export default function IntegratedSupervisoryView() {
       try {
         // Delta sync: only submissions newer than what we already hold.
         const prev = silent ? cacheRef.current : null;
-        const { cache: c, feed, scopeStates, delta } = await fetchScopedSubmissions(feeds[0]?.id ?? null, prev);
+        const { cache: c, feed, scopeStates, delta } = await fetchScopedSubmissions(feeds[0]?.id ?? null, prev, cacheRef.current);
         applyCache(c);
         setFeedScopeStates(scopeStates);
         setUsingSharedFeed(true);

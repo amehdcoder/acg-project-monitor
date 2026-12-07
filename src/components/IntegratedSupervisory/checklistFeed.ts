@@ -9,6 +9,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { buildDataDictionary, flattenAll, validateDataDictionary } from "./koboSchema";
+import { reconcileSchema } from "./schemaChanges";
 import { saveKoboCache, type KoboCache, type KoboConfig } from "./koboClient";
 import { filterRowsToScope } from "@/lib/isc/stateScope";
 
@@ -139,6 +140,8 @@ export function latestSubmissionTime(cache: KoboCache | null | undefined): strin
 export async function fetchScopedSubmissions(
   feedId?: string | null,
   prev?: KoboCache | null,
+  /** Previously held form definition, used to detect question updates even on a full re-download. */
+  schemaPrev?: KoboCache | null,
 ): Promise<ScopedFetchResult> {
   const since = latestSubmissionTime(prev);
   const canDelta = !!since && !!prev?.survey?.length;
@@ -149,6 +152,8 @@ export async function fetchScopedSubmissions(
     feed_id: feedId ?? undefined,
     since: canDelta ? since : undefined,
     skip_schema: canDelta || undefined,
+    // Lets the server check KoboToolbox for question updates even on delta pulls.
+    known_version: canDelta && prev?.schemaVersion && !prev.schemaVersion.startsWith("fp_") ? prev.schemaVersion : undefined,
   });
   const raw: any[] = Array.isArray(d?.results) ? [...d.results] : [];
   const next: number | null = typeof d?.next_start === "number" ? d.next_start : null;
@@ -200,8 +205,17 @@ export async function fetchScopedSubmissions(
   const flatResults = flattenAll(results, survey);
   const columns = buildDataDictionary(flatResults, survey);
 
+  const gotSchema = Array.isArray(d?.survey) && d.survey.length > 0;
+  const schema = gotSchema
+    ? reconcileSchema(prev ?? schemaPrev ?? null, { survey, choices, version: d?.schema_version ?? null })
+    : { schemaVersion: prev?.schemaVersion ?? d?.schema_version ?? null, schemaChange: (prev ?? schemaPrev)?.schemaChange ?? null };
+  const checked = gotSchema || !!d?.schema_version;
   const cache: KoboCache = {
     fetchedAt: new Date().toISOString(),
+    schemaVersion: schema.schemaVersion,
+    schemaChange: schema.schemaChange,
+    schemaModifiedAt: d?.schema_modified_at ?? prev?.schemaModifiedAt ?? null,
+    schemaCheckedAt: checked ? new Date().toISOString() : (prev?.schemaCheckedAt ?? null),
     formTitle: d?.form_title ?? prev?.formTitle ?? d?.feed?.name ?? null,
     count: results.length,
     results,

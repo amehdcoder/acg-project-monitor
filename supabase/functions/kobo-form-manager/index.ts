@@ -771,6 +771,8 @@ Deno.serve(async (req) => {
           fields: asset ? extractSurveyFields(asset) : [],
           survey: Array.isArray(asset?.content?.survey) ? asset.content.survey : [],
           choices: Array.isArray(asset?.content?.choices) ? asset.content.choices : [],
+          schema_version: asset ? (asset?.deployed_version_id ?? asset?.version_id ?? null) : null,
+          schema_modified_at: asset?.date_modified ?? null,
           fetched_at: new Date().toISOString(),
         });
 

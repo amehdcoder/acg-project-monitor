@@ -13,6 +13,7 @@ import {
   buildDataDictionary, flattenAll, validateDataDictionary,
   type KoboColumn, type SchemaValidationReport,
 } from "./koboSchema";
+import { reconcileSchema, type SchemaChangeReport } from "./schemaChanges";
 
 const CONFIG_KEY = "amehnities.integratedSupervisory.koboConfig";
 const CACHE_KEY = "amehnities.integratedSupervisory.koboCache";
@@ -86,6 +87,10 @@ export interface KoboCache {
   survey?: any[];                              // raw asset.content.survey (for label resolver)
   choices?: any[];                             // raw asset.content.choices (for label resolver)
   formUid?: string;                            // needed to key the resolver cache
+  schemaVersion?: string | null;               // KoboToolbox deployed version (or fingerprint)
+  schemaModifiedAt?: string | null;            // when the form was last edited on KoboToolbox
+  schemaCheckedAt?: string | null;             // when this app last checked the form definition
+  schemaChange?: SchemaChangeReport | null;    // most recent detected question update
 }
 
 export interface KoboConfig {
@@ -363,6 +368,9 @@ export async function fetchSubmissions(
   // A cache belonging to a different Kobo asset must never be merged into the
   // new form's data — repointing a connection forces a complete re-download.
   const prev = cached && cached.formUid && cached.formUid !== cfg.formUid ? null : cached;
+  // Even a full re-download compares against the held form so question updates are reported.
+  const heldRaw = cached ?? (await loadKoboCacheAsync(connectionId));
+  const held = heldRaw && (!heldRaw.formUid || heldRaw.formUid === cfg.formUid) ? heldRaw : null;
   const since = prev?.survey?.length ? latestSubmissionTime(prev) : null;
 
   const first = await fetchPage(cfg, 0, since);
@@ -405,8 +413,16 @@ export async function fetchSubmissions(
   if (!validation.ok || validation.warnings.length > 0) {
     console.warn("[Kobo] schema validation issues:", validation.issues);
   }
+  const gotSchema = Array.isArray(first?.survey) && first.survey.length > 0;
+  const schema = gotSchema
+    ? reconcileSchema(held, { survey, choices, version: first?.schema_version ?? null })
+    : { schemaVersion: held?.schemaVersion ?? null, schemaChange: held?.schemaChange ?? null };
   const cache: KoboCache = {
     fetchedAt: new Date().toISOString(),
+    schemaVersion: schema.schemaVersion,
+    schemaChange: schema.schemaChange,
+    schemaModifiedAt: first?.schema_modified_at ?? held?.schemaModifiedAt ?? null,
+    schemaCheckedAt: gotSchema ? new Date().toISOString() : (held?.schemaCheckedAt ?? null),
     formTitle: first?.form_title ?? prev?.formTitle ?? null,
     count: results.length,
     results,
