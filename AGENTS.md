@@ -53,3 +53,5 @@
 - Visual acuity uses pseudonymous per-eye measured logMAR, offline imports and explicit DHIS2 tracker field/LGA mappings with observation provenance; GPS exports are stable report events, not unit-geometry edits; aggregates stay separate — why: honest private evidence and safe retries.
 - Eye lists omit `attachments` (load on edit) — why: photos timed out reads.
 - `microplan_entries` RLS uses `mp_rls_*` initplans mirroring `microplan_row_role_allowed` — why: per-row checks were slow.
+- Outbound webhooks deliver only to hosts in the server secret `WEBHOOK_ALLOWED_HOSTS` (exact or `*.suffix`); empty = no deliveries — why: a saved URL alone must never route project data to an arbitrary site.
+- SECURITY DEFINER permission helpers taking `_user_id` answer only for the caller, admins or server code (auth.uid() NULL) — why: they must not reveal other users' roles.
