@@ -15,7 +15,7 @@ const corsHeaders = {
 }
 
 // Configuration
-const SITE_NAME = "ACG Project Monitor"
+const SITE_NAME = "Amehnities"
 const SENDER_DOMAIN = "notify.amehnities.org"
 const ROOT_DOMAIN = "amehnities.org"
 const FROM_DOMAIN = "notify.amehnities.org"
