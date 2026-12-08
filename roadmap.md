@@ -1,5 +1,10 @@
 # Roadmap
 
+## Certificate email delivery
+- [x] Connect event-driven certificate emails to authorized participant addresses: native scoring wrapper, verified Kobo events/replay, external sync/import and address-save trigger; shared PDF renderer, private seven-day links, current threshold/latest-result checks and managed event-key deduplication. All six affected functions deployed.
+- [ ] Send the branded account test to amehjoey1@gmail.com and verify real certificate delivery — notify.amehnities.org is Verifying DNS (2026-12-08); 0 templates/settings/contacts are saved, so real delivery also needs the owner’s artwork and confirmed recipient addresses. No email has been sent this turn; once Active, use More → Emails → Auth emails → Send test and the quiz Email recipients button for existing results.
+- [x] Verify 47 focused/regression tests, successful deployment, unsigned-caller rejection, arbitrary-email rejection and missing-template safeguard. Actual signed-in Email recipients checked on desktop/390px phone using isolated current-Cloud connection forwarding; managed generated client untouched. Build OK. Inbox delivery, native completion through the new wrapper, real Kobo/provider delivery and physical-device behavior remain unverified while sender/template/contact prerequisites are absent.
+
 ## Quiz training analytics
 - [x] Add evidence-qualified pre/post progress, pass transitions, question learning gaps and automated training actions for native, Kobo and imported results; latest chronological pairing, per-quiz thresholds, no invented answers or causal claims.
 - [x] Verify per-quiz and all-assessment views, exports, data freshness and focused analytical rules without changing quiz permissions: live Kobo 72 pairs/+8.6 pp, native 14 pairs/+6.6 pp, temporary imported two pairs/+10 pp updating to three/+16.7 pp; four-sheet Excel validated, desktop/phone inspected, temporary records removed. Published site and physical-device behavior remain unverified.

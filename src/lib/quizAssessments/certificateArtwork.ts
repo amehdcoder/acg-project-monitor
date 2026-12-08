@@ -5,7 +5,7 @@ GlobalWorkerOptions.workerSrc = workerUrl;
 let fontReady: Promise<void> | undefined;
 async function loadFonts() {
   fontReady ??= (async () => {
-    const fonts = await import("../../../supabase/functions/quiz-certificates/fonts");
+    const fonts = await import("../../../supabase/functions/_shared/quizCertificateFonts");
     for (const [name, encoded] of [["CertificateSerif", fonts.serifFontBase64], ["CertificateSans", fonts.sansFontBase64]]) {
       const font = new FontFace(name, Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0)));
       document.fonts.add(await font.load());

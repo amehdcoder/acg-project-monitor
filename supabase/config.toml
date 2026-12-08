@@ -65,3 +65,12 @@ project_id = "xcewvdoywubzdhzepchg"
     verify_jwt = false
   [functions.sync-google-sheets]
     verify_jwt = false
+
+[functions.preview-transactional-email]
+verify_jwt = false
+
+[functions.quiz-certificate-email]
+verify_jwt = false
+
+[functions.quiz-submit]
+verify_jwt = false

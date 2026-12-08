@@ -1,20 +1,28 @@
-# Quiz certificate email configuration
+# Quiz certificate emails
 
-The Certificates dialog now includes **Email recipients**, with passed/address-available/missing-email totals, participant search, eligibility filters and a paged contact list.
+## Recipient privacy and eligibility
 
-- Account-backed results suggest the participant's account email without changing it.
-- Administrators can enter a certificate-only email for non-members or override the suggestion, explicitly confirming the recipient.
-- Contacts belong to a quiz and stable participant identity (`native`, `kobo` or `external`), not names or transient result IDs. Reimports and later attempts retain the address; different source identities are not merged.
-- A protected save operation checks administrator access, validates the email and binds the result to its real quiz and source. Clearing removes only the certificate override.
-- Contacts do not create accounts, enroll mailing lists or change profile email addresses.
-- Current pass eligibility still comes from the existing server-authorized latest-result candidate function. Email addresses never confer eligibility.
+Existing administrator-only contacts and stable quiz/source identities remain unchanged. Contacts are used only for certificates, never account creation or marketing. Native account email is the fallback; confirmed overrides take precedence. Latest completed valid results must meet the current quiz threshold and selected pre/post test. Older results, blank names, absent addresses and wrong assessment types are skipped.
 
-## Delivery prerequisite and remaining work
+## Automatic triggers
 
-The project has no configured sender domain. Email sending, automatic pass-event triggers, delivery tracking and private certificate download links are **not active or implemented yet**. The interface explicitly says delivery awaits sender setup and includes no send button or falsely queued statuses.
+- `quiz-submit` delegates native scoring and all permission rules to `submit_quiz_attempt`, then checks the saved result for delivery. Email failure never invalidates a recorded result.
+- The verified Kobo webhook sends after an upsert; replay follows the same path.
+- External provider receive/sync sends after authorized storage. Spreadsheet results request the same protected per-feature endpoint after saving.
+- Saving a confirmed address for an eligible participant attempts delivery. The Email recipients panel's **Send eligible certificates** handles existing results and manual retries after sender verification.
 
-After sender-domain setup, continue with Lovable's app email infrastructure and registered certificate email template, individual event-keyed sends, suppression checks, a branded unsubscribe page and private certificate download links. Attachments are unsupported. Native completion, Kobo sync and external-result import need event-driven delivery; server generation must recheck the current pass mark and latest result before minting each recipient's certificate. Do not mark a queued email as delivered without evidence.
+`quiz-certificate-email` accepts only quiz/result UUIDs. Administrators retain existing quiz access; members can request only their own native records. The server resolves the saved email, name, score, identity and template itself. No arbitrary email or template can be supplied.
 
-## Verification
+## Managed delivery
 
-Nine focused unit tests passed. A signed-in administrator used the actual quiz screen with an isolated quiz to save, reopen and remove a non-member address; account suggestions, 80% equality eligibility versus 79.99% failure, contact persistence after replacement import, and invalid/unconfirmed/foreign-result refusals were checked against Cloud. Desktop and phone screenshots were inspected. The test quiz, results and contacts were removed. No email was sent; delivery remains unverified until domain setup.
+The fixed Amehnities email template contains a private PDF download link, not an attachment. Generated PDFs use the existing private certificate bucket; signed links expire after seven days. No public storage grants were added. The managed service owns retry, suppression, unsubscribe and idempotency. Keys include quiz, result and completion event. Recipient suppression is respected; blocked or limited senders stop further batches. No email queue, tables, migrations or dispatcher were added.
+
+Sending outcomes are accepted-for-sending, blocked, waiting DNS, rate-limited, template-needed or failed, never claimed as delivered. More → Emails shows managed sending events. The panel's per-result status is session-local; reopen and check delivery history in More → Emails. Expired links require secure manual sharing of a newly downloaded certificate; the same event key does not renew an already-sent email.
+
+## Current external blocker
+
+As checked on 2026-12-08, `notify.amehnities.org` is **Verifying DNS**, not Active. Neither real certificate delivery nor the requested branded account test to `amehjoey1@gmail.com` is confirmed. Once Active, send the account test in More → Emails → Auth emails → Send test and use Send eligible certificates for results saved while DNS was pending. Existing pending results are not stored in a queue or automatically replayed solely because DNS changes.
+
+## Verification this turn
+
+47 certificate/assessment/Kobo-save tests pass. All six affected functions deployed successfully. Unsigned callers receive 401; a signed-in administrator request containing an arbitrary recipient is rejected, and a real quiz without a template returns template-needed. Actual Email recipients displayed 58 eligible participants with no addresses, and the controls rendered at desktop and 390px phone width. The sandbox check forwarded only its network requests to current Cloud because the generated preview client points elsewhere; generated files were not edited. Build OK. Live aggregate queries confirm zero saved templates, quiz certificate settings or certificate-only contacts. The account test was not sent: sender verification is pending and no supported agent test-send action is offered. More → Emails → Auth emails → Send test is the supported UI path. No delivered/opened outcome is claimed.

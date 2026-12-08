@@ -3,6 +3,7 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3";
 import { guardRequest } from "../_shared/authGuard.ts";
 import { googleQuestions, googleResult, type GoogleForm, type GoogleResponse } from "./provider.ts";
+import { sendQuizCertificates } from "../_shared/sendQuizCertificates.ts";
 
 const Mapping = z.object({ participant: z.string().max(255).optional(), name: z.string().max(255).optional(), cohort: z.string().max(255).optional(), state: z.string().max(255).optional(), lga: z.string().max(255).optional(), designation: z.string().max(255).optional() });
 const Result = z.object({ response_id: z.string().min(1).max(255), participant_key: z.string().trim().min(1).max(255), participant_name: z.string().trim().min(1).max(255), percentage: z.number().finite().min(0).max(100), submitted_at: z.string().datetime(), answers: z.record(z.unknown()).optional(), cohort: z.string().nullable().optional(), state: z.string().nullable().optional(), lga: z.string().nullable().optional(), designation: z.string().nullable().optional() });
@@ -18,6 +19,17 @@ Deno.serve(async req => {
   if (!url || !key || !anon) return json({ error: "Sync service unavailable" }, 503);
   const admin = createClient(url, key, { auth: { persistSession: false } });
   const check = <T>(result: { data: T; error: { message: string } | null }): T => { if (result.error) throw new Error(result.error.message); return result.data; };
+  let certificateSenderBlocked = false;
+  const sendImportedCertificates = async (quizId: string, type: string, keys: string[]) => {
+    if (certificateSenderBlocked) return;
+    try {
+      const stored = check(await admin.from("quiz_external_results").select("id").eq("quiz_id", quizId).eq("assessment_type", type).in("participant_key", keys));
+      for (let offset = 0; offset < (stored?.length ?? 0); offset += 20) {
+        const outcomes = await sendQuizCertificates(admin, quizId, stored.slice(offset, offset + 20).map(r => r.id));
+        if (outcomes.some(r => ["domain_not_verified", "emails_disabled", "rate_limited"].includes(r.status))) { certificateSenderBlocked = true; break; }
+      }
+    } catch { console.warn("Certificate delivery needs review; imported results retained"); }
+  };
   try {
     const parsed = Body.safeParse(await req.json());
     if (!parsed.success) return json({ error: parsed.error.flatten() }, 400);
@@ -31,6 +43,7 @@ Deno.serve(async req => {
       const { responses } = body;
       const normalized = responses.map(r => ({ ...r, participant_key: r.participant_key.toLowerCase(), assessment_type: sync.assessment_type }));
       const count = check(await admin.rpc("store_external_quiz_responses", { p_sync_id: sync.id, p_responses: normalized }));
+      await sendImportedCertificates(sync.quiz_id, sync.assessment_type, normalized.map(r => r.participant_key));
       check(await admin.from("quiz_external_syncs").update({ last_sync_at: new Date().toISOString(), last_error: null }).eq("id", sync.id));
       return json({ imported: count });
     }
@@ -112,7 +125,10 @@ Deno.serve(async req => {
       const result = await get(`/responses?${query}`);
       const responses: GoogleResponse[] = result.responses ?? [];
       const normalized = responses.map(r => ({ ...googleResult(form, r, sync.mapping, sync.assessment_type), response_id: r.responseId, answers: r.answers ?? {} }));
-      if (normalized.length) imported += Number(check(await admin.rpc("store_external_quiz_responses", { p_sync_id: sync.id, p_responses: normalized })));
+      if (normalized.length) {
+        imported += Number(check(await admin.rpc("store_external_quiz_responses", { p_sync_id: sync.id, p_responses: normalized })));
+        await sendImportedCertificates(sync.quiz_id, sync.assessment_type, normalized.map(r => r.participant_key));
+      }
       for (const r of normalized) if (r.submitted_at && r.submitted_at > latest) latest = r.submitted_at;
       pageToken = result.nextPageToken ?? "";
       if (!pageToken) break;

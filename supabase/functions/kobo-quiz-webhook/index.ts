@@ -10,6 +10,7 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders as baseCors } from "npm:@supabase/supabase-js@2/cors";
+import { sendQuizCertificates } from "../_shared/sendQuizCertificates.ts";
 import {
   scoreSubmission,
   type QuizKoboIdentityFields,
@@ -100,6 +101,8 @@ Deno.serve(async (req) => {
 
     let saved = 0;
     const errors: string[] = [];
+    const certificateResults: { result_id: string; status: string }[] = [];
+    let deliveryBlocked: string | null = null;
 
     for (const row of rows) {
       const submissionId = String(row?._id ?? row?.["meta/instanceID"] ?? row?._uuid ?? "");
@@ -107,7 +110,7 @@ Deno.serve(async (req) => {
 
       const scored = scoreSubmission(row, questions, identity, choiceLabelFor);
 
-      const { error } = await supabase.from("quiz_kobo_submissions").upsert({
+      const { data: stored, error } = await supabase.from("quiz_kobo_submissions").upsert({
         quiz_id: quizId,
         config_id: config.id,
         kobo_submission_id: submissionId,
@@ -124,10 +127,20 @@ Deno.serve(async (req) => {
         band: scored.band,
         submitted_at: scored.submittedAt,
         raw: row,
-      }, { onConflict: "quiz_id,kobo_submission_id" });
+      }, { onConflict: "quiz_id,kobo_submission_id" }).select("id").single();
 
       if (error) errors.push(error.message);
-      else saved += 1;
+      else {
+        saved += 1;
+        if (stored?.id) {
+          try {
+            const outcomes = deliveryBlocked ? [{ result_id: stored.id, status: deliveryBlocked }] : await sendQuizCertificates(supabase, quizId, [stored.id]);
+            certificateResults.push(...outcomes);
+            deliveryBlocked = outcomes.find(r => ["domain_not_verified", "emails_disabled", "rate_limited"].includes(r.status))?.status ?? deliveryBlocked;
+          }
+          catch { certificateResults.push({ result_id: stored.id, status: "failed" }); }
+        }
+      }
     }
 
     await supabase
@@ -135,7 +148,7 @@ Deno.serve(async (req) => {
       .update({ last_event_at: new Date().toISOString(), last_sync_at: new Date().toISOString() })
       .eq("id", config.id);
 
-    return j({ ok: errors.length === 0, saved, errors: errors.slice(0, 10) }, errors.length && !saved ? 500 : 200);
+    return j({ ok: errors.length === 0, saved, errors: errors.slice(0, 10), certificates: certificateResults }, errors.length && !saved ? 500 : 200);
   } catch (e) {
     console.error("kobo-quiz-webhook error:", (e as Error).message);
     return j({ error: (e as Error).message }, 500);

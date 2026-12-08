@@ -202,12 +202,18 @@ const QuizTaker = ({ quiz, onClose }: QuizTakerProps) => {
     setSubmitting(true);
 
     // Server-side scoring — correct answers never leave the database.
-    const { data: scored, error } = await supabase.rpc("submit_quiz_attempt", {
+    const { data: submission, error: requestError } = await supabase.functions.invoke("quiz-submit", { body: {
       p_quiz_id: quiz.id,
       p_attempt_type: attemptType,
       p_answers: answers,
       p_started_at: startedAt.toISOString(),
-    });
+    } });
+    const scored = submission?.scored;
+    let responseError = submission;
+    if (requestError?.context instanceof Response) {
+      try { responseError = await requestError.context.json(); } catch { /* retain request failure */ }
+    }
+    const error = responseError?.error ? { message: responseError.error, code: responseError.code } : requestError;
 
     if (error) {
       const msg = (error as any).message || "";
