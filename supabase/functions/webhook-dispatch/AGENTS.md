@@ -1,0 +1,1 @@
+- Deliver only to hosts in server secret `WEBHOOK_ALLOWED_HOSTS` (exact or `*.suffix`); empty = none — why: saved URLs must not route data to arbitrary sites.
