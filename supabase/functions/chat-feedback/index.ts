@@ -193,6 +193,9 @@ Deno.serve(async (req) => {
       { auth: { persistSession: false } },
     );
 
+    const { data: activeProfile } = await admin.from("profiles").select("is_active").eq("user_id", guard.userId).maybeSingle();
+    if (!activeProfile || activeProfile.is_active === false) return json({ error: "Account inactive" }, 403);
+
     // Resolving review-queue items is an administrator action.
     let reviewQueueId: string | null = null;
     if (requestedReviewQueueId) {
@@ -297,7 +300,8 @@ Deno.serve(async (req) => {
           r.content.trim().toLowerCase() === lesson.rule.toLowerCase());
         if (duplicate && canTrain === true) {
           await admin.rpc("ai_policy_reward", { _policy_id: duplicate.id, _reward: Math.abs(reward) });
-        } else if (!duplicate) {
+        } else if (!duplicate && canTrain === true) {
+          // Only administrators may add rules that steer the assistant.
           await admin.from("ai_chat_policy").insert({
             kind: "rule",
             topic: lesson.topic,

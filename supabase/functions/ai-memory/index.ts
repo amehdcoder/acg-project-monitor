@@ -73,6 +73,8 @@ Deno.serve(async (req) => {
     if (!userId) return json({ error: "Unauthorized" }, 401);
 
     const admin = createClient(SUPABASE_URL, SERVICE_ROLE, { auth: { persistSession: false } });
+    const { data: activeProfile } = await admin.from("profiles").select("is_active").eq("user_id", userId).maybeSingle();
+    if (!activeProfile || activeProfile.is_active === false) return json({ error: "Account inactive" }, 403);
     await purgeStaleVectors(admin, userId);
 
     const body = await req.json().catch(() => ({}));

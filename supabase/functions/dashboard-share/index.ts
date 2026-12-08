@@ -120,6 +120,8 @@ async function getUserFromAuthHeader(req: Request): Promise<{ id: string } | nul
 }
 
 async function userAllowedByRole(userId: string, allowedRoles: string[]): Promise<boolean> {
+  const { data: act } = await admin.from("profiles").select("is_active").eq("user_id", userId).maybeSingle();
+  if (!act || act.is_active === false) return false;
   // Dashboard admins can always view.
   const { data: isAdmin } = await admin.rpc("is_dashboard_admin", { _user_id: userId });
   if (isAdmin) return true;
@@ -127,9 +129,10 @@ async function userAllowedByRole(userId: string, allowedRoles: string[]): Promis
 
   const { data: profile } = await admin
     .from("profiles")
-    .select("is_owner, is_co_owner")
+    .select("is_owner, is_co_owner, is_active")
     .eq("user_id", userId)
     .maybeSingle();
+  if (!profile || profile.is_active === false) return false;
   if (profile?.is_owner && allowedRoles.includes("owner")) return true;
   if (profile?.is_co_owner && allowedRoles.includes("co_owner")) return true;
 
@@ -207,6 +210,23 @@ const PROFILES_ALLOWED_COLUMNS = new Set<string>([
   "id", "user_id", "first_name", "last_name",
   "designation", "avatar_url",
 ]);
+
+// Contact/identity fields are never returned through a share link, whatever
+// columns were requested. Matches top-level keys on every shared table.
+const CONTACT_KEY_RE = /(phone|email|whatsapp|\bnin\b|bvn|bank|account_number|address|date_of_birth|ip_address)/i;
+function stripRow(table: string, row: unknown): unknown {
+  if (!row || typeof row !== "object" || Array.isArray(row)) return row;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(row as Record<string, unknown>)) {
+    if (table === "profiles" && !PROFILES_ALLOWED_COLUMNS.has(k)) continue;
+    if (CONTACT_KEY_RE.test(k)) continue;
+    out[k] = v;
+  }
+  return out;
+}
+function stripContactFields(table: string, data: unknown): unknown {
+  return Array.isArray(data) ? data.map((r) => stripRow(table, r)) : stripRow(table, data);
+}
 
 function sanitizeColumns(table: string, columns: string): string {
   if (columns === "*" || columns.trim() === "") {
@@ -445,7 +465,7 @@ Deno.serve(async (req) => {
 
       const { data, error, count } = await q;
       if (error) return json({ error: error.message, data: null }, 400);
-      return json({ data, count: count ?? null, error: null });
+      return json({ data: stripContactFields(table, data), count: count ?? null, error: null });
     } catch (e) {
       return json({ error: e instanceof Error ? e.message : String(e), data: null }, 400);
     }

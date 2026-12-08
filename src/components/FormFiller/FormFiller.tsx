@@ -117,7 +117,7 @@ import TreatmentToolWizard, { type TreatmentTool } from "./TreatmentToolWizard";
 import { useAuth } from "@/hooks/useAuth";
 import { MoEExpertProvider } from "./MoEExpertProvider";
 import { ExpertFieldValidator } from "./ExpertFieldValidator";
-import { validateFieldValue, resolveDateBound } from "@/lib/formFieldValidation";
+import { validateFieldValue, resolveDateBound, safeRegexTest } from "@/lib/formFieldValidation";
 // LocationGate / LocationHeaderBar intentionally NOT imported — location
 // capture runs silently in the background only.
 import { useLocationEnforcement, ACCURACY_HARD_LIMIT } from "@/hooks/useLocationEnforcement";
@@ -1468,7 +1468,7 @@ const FormFiller = ({
       }
       if (q.validation?.regex && typeof q.validation.regex === "string" && q.validation.regex.trim()) {
         try {
-          if (!new RegExp(q.validation.regex).test(String(v))) errs.push(q.constraintMessage || `${q.label.replace(/<[^>]*>/g, "")} has an invalid format`);
+          if (safeRegexTest(q.validation.regex, v) === false) errs.push(q.constraintMessage || `${q.label.replace(/<[^>]*>/g, "")} has an invalid format`);
         } catch { /* skip invalid regex */ }
       }
     }

@@ -937,8 +937,13 @@ Deno.serve(async (req) => {
         if (cfg) {
           resolvedProjectId = resolvedProjectId ?? (cfg.project_id as string | null) ?? null;
           resolvedFormUid = resolvedFormUid ?? (cfg.form_uid as string | null) ?? null;
-          server_url = server_url ?? cfg.kobo_server_url;
-          api_token = api_token ?? cfg.api_token;
+          // A stored token is only ever sent to its own stored server.
+          if (!api_token) {
+            server_url = cfg.kobo_server_url;
+            api_token = cfg.api_token;
+          } else {
+            server_url = server_url ?? cfg.kobo_server_url;
+          }
         }
       }
 

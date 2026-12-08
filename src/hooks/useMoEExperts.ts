@@ -24,6 +24,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { safeRegexTest } from "@/lib/formFieldValidation";
 
 export type ExpertId = "math" | "language" | "validation";
 export type MoEStatus = "idle" | "loading" | "ready" | "thinking" | "error" | "unsupported";
@@ -209,8 +210,7 @@ function fastPreCheck(ctx: FieldContext): ExpertVerdict | null {
   }
   if (ctx.pattern) {
     try {
-      const re = new RegExp(ctx.pattern);
-      if (!re.test(String(ctx.value))) {
+      if (safeRegexTest(ctx.pattern, ctx.value) === false) {
         return { expert: "validation", ok: false, issue: "Does not match required format.", confidence: 0.95 };
       }
     } catch {

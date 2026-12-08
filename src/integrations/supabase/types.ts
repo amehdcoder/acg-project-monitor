@@ -16059,6 +16059,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      is_active_programme_member: {
+        Args: { _project: string; _uid: string }
+        Returns: boolean
+      }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
       is_assignment_active: {
         Args: { _expires_at: string; _starts_at: string }

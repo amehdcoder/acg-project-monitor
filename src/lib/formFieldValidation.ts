@@ -1,3 +1,26 @@
+/** Max answer length tested against a form-defined pattern (prevents runaway matching). */
+export const REGEX_MAX_INPUT = 500;
+const REGEX_MAX_PATTERN = 300;
+// Nested quantifiers such as (a+)+ or (\w*)* can take exponential time.
+const NESTED_QUANTIFIER = /\([^)]*[+*}][^)]*\)\s*[+*{]/;
+
+/**
+ * Test a form-author pattern against an answer safely. Returns null when the
+ * check cannot be run safely (malformed or risky pattern), true/false otherwise.
+ * Answers longer than REGEX_MAX_INPUT fail the format check.
+ */
+export function safeRegexTest(pattern: string, value: unknown): boolean | null {
+  if (typeof pattern !== "string" || !pattern.trim() || pattern.length > REGEX_MAX_PATTERN) return null;
+  if (NESTED_QUANTIFIER.test(pattern)) return null;
+  const text = String(value ?? "");
+  if (text.length > REGEX_MAX_INPUT) return false;
+  try {
+    return new RegExp(pattern).test(text);
+  } catch {
+    return null;
+  }
+}
+
 // Self-contained, offline-first field validation rules.
 //
 // Pure functions only — NO network access. These consolidate the field-level
@@ -120,13 +143,9 @@ export function validateFieldValue(question: Question, rawValue: unknown): Field
 
   // ---- Regex format ----
   if (v && typeof v.regex === "string" && v.regex.trim()) {
-    try {
-      const re = new RegExp(v.regex);
-      if (!re.test(String(value))) {
-        return { error: question.constraintMessage || `${label} has an invalid format` };
-      }
-    } catch {
-      // Malformed pattern in the form definition — never block the user for it.
+    // Malformed or risky patterns never block the user.
+    if (safeRegexTest(v.regex, value) === false) {
+      return { error: question.constraintMessage || `${label} has an invalid format` };
     }
   }
 

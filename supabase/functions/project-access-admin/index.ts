@@ -16,7 +16,7 @@ const json = (body: unknown, status = 200) =>
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const makeCode = () =>
-  Array.from(crypto.getRandomValues(new Uint8Array(6)))
+  Array.from(crypto.getRandomValues(new Uint8Array(12)))
     .map((b) => CODE_ALPHABET[b % CODE_ALPHABET.length])
     .join("");
 

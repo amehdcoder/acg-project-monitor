@@ -41,7 +41,7 @@ async function resolveCaller(req: Request): Promise<Caller | null> {
   if (error || !userId) return null;
 
   const [{ data: profile }, { data: roles }, { data: grant }] = await Promise.all([
-    admin.from("profiles").select("is_owner, is_co_owner").eq("user_id", userId).maybeSingle(),
+    admin.from("profiles").select("is_owner, is_co_owner, is_active").eq("user_id", userId).maybeSingle(),
     admin.from("user_roles").select("role").eq("user_id", userId),
     admin
       .from("user_page_access")
@@ -50,6 +50,8 @@ async function resolveCaller(req: Request): Promise<Caller | null> {
       .eq("page_id", "integrated-supervisory")
       .maybeSingle(),
   ]);
+
+  if (!profile || profile.is_active === false) return null;
 
   const isAdmin = !!profile?.is_owner || !!profile?.is_co_owner ||
     (roles ?? []).some((r: { role: string }) => r.role === "super_admin" || r.role === "systems_admin");
