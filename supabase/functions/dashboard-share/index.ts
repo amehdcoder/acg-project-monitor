@@ -120,8 +120,8 @@ async function getUserFromAuthHeader(req: Request): Promise<{ id: string } | nul
 }
 
 async function userAllowedByRole(userId: string, allowedRoles: string[]): Promise<boolean> {
-  const { data: act } = await admin.from("profiles").select("is_active").eq("user_id", userId).maybeSingle();
-  if (!act || act.is_active === false) return false;
+  const { data: act } = await admin.from("profiles").select("is_active, is_owner").eq("user_id", userId).maybeSingle();
+  if (!act || (act.is_active === false && !act.is_owner)) return false;
   // Dashboard admins can always view.
   const { data: isAdmin } = await admin.rpc("is_dashboard_admin", { _user_id: userId });
   if (isAdmin) return true;
@@ -132,7 +132,7 @@ async function userAllowedByRole(userId: string, allowedRoles: string[]): Promis
     .select("is_owner, is_co_owner, is_active")
     .eq("user_id", userId)
     .maybeSingle();
-  if (!profile || profile.is_active === false) return false;
+  if (!profile || (profile.is_active === false && !profile.is_owner)) return false;
   if (profile?.is_owner && allowedRoles.includes("owner")) return true;
   if (profile?.is_co_owner && allowedRoles.includes("co_owner")) return true;
 

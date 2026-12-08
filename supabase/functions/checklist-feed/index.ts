@@ -51,7 +51,7 @@ async function resolveCaller(req: Request): Promise<Caller | null> {
       .maybeSingle(),
   ]);
 
-  if (!profile || profile.is_active === false) return null;
+  if (!profile || (profile.is_active === false && !profile.is_owner)) return null;
 
   const isAdmin = !!profile?.is_owner || !!profile?.is_co_owner ||
     (roles ?? []).some((r: { role: string }) => r.role === "super_admin" || r.role === "systems_admin");

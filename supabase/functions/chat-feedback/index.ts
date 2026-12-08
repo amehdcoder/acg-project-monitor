@@ -193,8 +193,8 @@ Deno.serve(async (req) => {
       { auth: { persistSession: false } },
     );
 
-    const { data: activeProfile } = await admin.from("profiles").select("is_active").eq("user_id", guard.userId).maybeSingle();
-    if (!activeProfile || activeProfile.is_active === false) return json({ error: "Account inactive" }, 403);
+    const { data: activeProfile } = await admin.from("profiles").select("is_active, is_owner").eq("user_id", guard.userId).maybeSingle();
+    if (!activeProfile || (activeProfile.is_active === false && !activeProfile.is_owner)) return json({ error: "Account inactive" }, 403);
 
     // Resolving review-queue items is an administrator action.
     let reviewQueueId: string | null = null;
