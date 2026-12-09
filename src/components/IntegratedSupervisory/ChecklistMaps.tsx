@@ -17,7 +17,10 @@ import "leaflet.markercluster/dist/MarkerCluster.css";
 import "leaflet.markercluster";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { MapPin, Users } from "lucide-react";
+import { LocateFixed, MapPin, Users } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { addChecklistBasemap } from "./checklistBasemap";
+import "./ChecklistMaps.css";
 import { loadNigeriaGeo, lgaKey } from "@/components/Dashboard/ops/lgaGeo";
 import { resolveChecklistValue } from "./checklistSchema";
 import type { ChecklistFilterState } from "./ChecklistFilters";
@@ -162,6 +165,8 @@ function GeoMap({
   const mapRef = useRef<L.Map | null>(null);
   const boundaryRef = useRef<L.GeoJSON | null>(null);
   const markerRef = useRef<L.LayerGroup | null>(null);
+  const viewBoundsRef = useRef<L.LatLngBounds | null>(null);
+  const basemapCleanupRef = useRef<(() => void) | null>(null);
   const [geo, setGeo] = useState<any | null>(null);
   const [ready, setReady] = useState(0);
 
@@ -176,17 +181,15 @@ function GeoMap({
     if (!el || mapRef.current) return;
     const init = () => {
       if (mapRef.current) return;
-      const map = L.map(el, { zoomControl: true, attributionControl: false, minZoom: 3, maxZoom: 18 });
-      L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
-        subdomains: "abcd", maxZoom: 19, opacity: 0.95,
-      }).addTo(map);
+      const map = L.map(el, { zoomControl: true, attributionControl: true, minZoom: 3, maxZoom: 18, scrollWheelZoom: true, wheelPxPerZoomLevel: 120 });
       map.setView([9.082, 8.6753], 6);
+      basemapCleanupRef.current = addChecklistBasemap(map);
       L.control.scale({ imperial: false, position: "bottomleft" }).addTo(map);
       // Simple north arrow — standard cartographic furniture for field maps.
       const north = new (L.Control.extend({
         onAdd: () => {
           const d = L.DomUtil.create("div", "");
-          d.innerHTML = `<div style="background:rgba(255,255,255,.92);border:1px solid #cbd5e1;border-radius:6px;padding:3px 6px;font:700 11px/1.1 system-ui;color:#0f172a;text-align:center;box-shadow:0 1px 4px rgba(15,23,42,.2)">▲<br/>N</div>`;
+          d.innerHTML = '<div class="checklist-map-north" aria-label="North">▲<br/>N</div>';
           return d;
         },
       }))({ position: "topright" });
@@ -206,7 +209,7 @@ function GeoMap({
     init();
   }, []);
 
-  useEffect(() => () => { mapRef.current?.remove(); mapRef.current = null; }, []);
+  useEffect(() => () => { basemapCleanupRef.current?.(); mapRef.current?.remove(); mapRef.current = null; }, []);
 
   const statesKey = dataStates.join("|");
 
@@ -239,7 +242,7 @@ function GeoMap({
       filter: inScope,
       style: () => ({
         fillColor: "#eff6ff",
-        fillOpacity: scoped ? 0.55 : 0.45,
+        fillOpacity: scoped ? 0.16 : 0.1,
         color: "#1e3a8a",
         weight: scoped ? 1.4 : 0.9,
         opacity: 0.85,
@@ -247,8 +250,8 @@ function GeoMap({
       onEachFeature: (f: any, lyr: L.Layer) => {
         const st = s(f?.properties?.state), lg = s(f?.properties?.lga);
         (lyr as L.Path).bindTooltip(`${escapeHtmlText(lg)}${escapeHtmlText(st ? `, ${st}` : "")}`, { sticky: true, direction: "top" });
-        (lyr as L.Path).on("mouseover", () => (lyr as L.Path).setStyle({ fillOpacity: 0.75, weight: 2 }));
-        (lyr as L.Path).on("mouseout", () => (lyr as L.Path).setStyle({ fillOpacity: scoped ? 0.55 : 0.45, weight: scoped ? 1.4 : 0.9 }));
+        (lyr as L.Path).on("mouseover", () => (lyr as L.Path).setStyle({ fillOpacity: 0.28, weight: 2 }));
+        (lyr as L.Path).on("mouseout", () => (lyr as L.Path).setStyle({ fillOpacity: scoped ? 0.16 : 0.1, weight: scoped ? 1.4 : 0.9 }));
         try { bounds.extend((lyr as any).getBounds()); } catch { /* noop */ }
       },
     });
@@ -264,7 +267,8 @@ function GeoMap({
         const target = filters.ward && ptBounds.isValid()
           ? ptBounds
           : bounds.isValid() ? bounds : ptBounds;
-        if (target.isValid()) map.fitBounds(target, { padding: [22, 22], maxZoom: 15 });
+        viewBoundsRef.current = target.isValid() ? target : null;
+        if (target.isValid()) map.fitBounds(target, { padding: [32, 32], maxZoom: 15 });
         else map.setView([9.082, 8.6753], 6);
       } catch { /* noop */ }
     });
@@ -307,8 +311,18 @@ function GeoMap({
   }, [geo]);
 
   return (
-    <div className="relative">
-      <div ref={containerRef} className="w-full rounded-md overflow-hidden" style={{ height }} />
+    <div className="overflow-hidden rounded-xl border border-border bg-muted/20">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-3 py-2">
+        <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><MapPin className="h-3.5 w-3.5 text-primary" />{points.length.toLocaleString()} mapped locations</span>
+        <Button variant="ghost" size="sm" className="h-9 gap-1.5 text-xs" onClick={() => {
+          const map = mapRef.current;
+          if (!map) return;
+          if (viewBoundsRef.current) map.fitBounds(viewBoundsRef.current, { padding: [32, 32], maxZoom: 15 });
+          else map.setView([9.082, 8.6753], 6);
+        }}><LocateFixed className="h-3.5 w-3.5" />Reset view</Button>
+      </div>
+      <div className="relative">
+      <div ref={containerRef} aria-label="Checklist geographic coverage map" className="checklist-map w-full overflow-hidden" style={{ height }} />
       {points.length === 0 && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
           <span className="rounded-md bg-background/90 px-3 py-1.5 text-xs text-muted-foreground shadow">
@@ -316,16 +330,17 @@ function GeoMap({
           </span>
         </div>
       )}
+      </div>
     </div>
   );
 }
 
 const Legend = ({ items }: { items: { color: string; label: string; glyph?: string }[] }) => (
-  <div className="flex flex-wrap items-center gap-3 text-[10px] font-medium text-muted-foreground">
+  <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-border/60 bg-muted/30 px-3 py-2.5 text-xs font-medium text-muted-foreground">
     {items.map((i) => (
       <span key={i.label} className="flex items-center gap-1">
         <span
-          className="flex h-3.5 w-3.5 items-center justify-center rounded-sm text-[9px] font-bold text-white"
+          className="flex h-3.5 w-3.5 items-center justify-center rounded-full text-[9px] font-bold text-primary-foreground"
           style={{ background: i.color }}
         >{i.glyph ?? ""}</span>
         {i.label}
@@ -417,8 +432,8 @@ export default function ChecklistMaps({
 
   return (
     <div className="grid gap-4 xl:grid-cols-2">
-      <Card className="flex flex-col overflow-hidden">
-        <CardHeader className="flex-row items-center justify-between gap-2 space-y-0 border-b bg-muted/40 px-4 py-3">
+      <Card className="flex min-w-0 flex-col overflow-hidden rounded-2xl border-border/70 shadow-sm">
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b bg-gradient-to-r from-primary/10 to-card px-4 py-4">
           <CardTitle className="flex min-w-0 items-center gap-2">
             <MapPin className="h-4 w-4 shrink-0 text-primary" />
             <span className="truncate">Communities Visited · Status of MDA</span>
@@ -432,8 +447,8 @@ export default function ChecklistMaps({
         </CardContent>
       </Card>
 
-      <Card className="flex flex-col overflow-hidden">
-        <CardHeader className="flex-row items-center justify-between gap-2 space-y-0 border-b bg-muted/40 px-4 py-3">
+      <Card className="flex min-w-0 flex-col overflow-hidden rounded-2xl border-border/70 shadow-sm">
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b bg-gradient-to-r from-primary/10 to-card px-4 py-4">
           <CardTitle className="flex min-w-0 items-center gap-2">
             <Users className="h-4 w-4 shrink-0 text-primary" />
             <span className="truncate">Households / Classes · Medicine Offered</span>

@@ -1,0 +1,40 @@
+.checklist-map.leaflet-container {
+  background: hsl(var(--muted));
+  font-family: inherit;
+  isolation: isolate;
+}
+.checklist-map .leaflet-bar {
+  border: 1px solid hsl(var(--border));
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 4px 18px hsl(var(--foreground) / .12);
+}
+.checklist-map .leaflet-bar a {
+  width: 40px;
+  height: 40px;
+  line-height: 40px;
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  border-color: hsl(var(--border));
+}
+.checklist-map .leaflet-bar a:hover { background: hsl(var(--muted)); }
+.checklist-map .leaflet-control-attribution {
+  max-width: calc(100% - 12px);
+  background: hsl(var(--card) / .94);
+  color: hsl(var(--muted-foreground));
+  font-size: 9px;
+}
+.checklist-map .leaflet-control-attribution a { color: hsl(var(--primary)); }
+.checklist-map .leaflet-popup-content-wrapper,
+.checklist-map .leaflet-popup-tip { background: hsl(var(--card)); color: hsl(var(--foreground)); }
+.checklist-map .leaflet-popup-content-wrapper { border-radius: 14px; }
+.checklist-map-north {
+  background: hsl(var(--card) / .95);
+  border: 1px solid hsl(var(--border));
+  border-radius: 12px;
+  padding: 9px 12px;
+  color: hsl(var(--primary));
+  text-align: center;
+  font: 700 12px/1.4 system-ui;
+  box-shadow: 0 4px 18px hsl(var(--foreground) / .1);
+}
