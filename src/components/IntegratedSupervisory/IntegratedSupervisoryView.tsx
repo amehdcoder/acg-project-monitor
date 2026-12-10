@@ -17,7 +17,25 @@ import ChecklistAccessManager from "./ChecklistAccessManager";
 /* Heavy dashboards are code-split so the page shell paints immediately and each
    tab only downloads/executes its own bundle when it is first opened. */
 const SupervisoryDashboardView = lazyWithRetry(() => import("./SupervisoryDashboardView"));
-const ChecklistDashboard = lazyWithRetry(() => import("./ChecklistDashboard"));
+const loadChecklistDashboard = () => import("./ChecklistDashboard");
+const ChecklistDashboard = lazyWithRetry(loadChecklistDashboard);
+// Fetch the dashboard code as soon as the page module loads so the tab opens instantly.
+if (typeof window !== "undefined") {
+  const idle = (window as any).requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 200));
+  idle(() => { loadChecklistDashboard().catch(() => {}); });
+}
+const ChecklistSkeleton = () => (
+  <div className="space-y-4" aria-busy="true" aria-label="Loading checklist dashboard">
+    <div className="h-12 animate-pulse rounded-xl bg-muted/60" />
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      {Array.from({ length: 8 }).map((_, i) => <div key={i} className="h-24 animate-pulse rounded-xl bg-muted/50" />)}
+    </div>
+    <div className="grid gap-4 xl:grid-cols-2">
+      <div className="h-64 animate-pulse rounded-xl bg-muted/40" />
+      <div className="h-64 animate-pulse rounded-xl bg-muted/40" />
+    </div>
+  </div>
+);
 const RawKoboDataTabs = lazyWithRetry(() => import("./RawKoboDataTabs"));
 const MedicineAccountabilityDashboard = lazyWithRetry(() => import("./MedicineAccountabilityDashboard"));
 
@@ -477,7 +495,7 @@ export default function IntegratedSupervisoryView() {
         </TabsList>
         {showTab("checklist") && (
           <TabsContent value="checklist" className="mt-4">
-            <Suspense fallback={<TabFallback />}>
+            <Suspense fallback={<ChecklistSkeleton />}>
               <ChecklistDashboard cache={scopedCache} onRefresh={() => refresh(false)} syncing={manualSyncing} />
             </Suspense>
           </TabsContent>

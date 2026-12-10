@@ -24,10 +24,11 @@ export default function DeferredSection({
   }, [visible]);
   const placeholder = (
     <div
-      className="flex items-center justify-center rounded-xl border border-dashed border-border bg-muted/30 text-xs text-muted-foreground"
+      className="flex animate-pulse items-center justify-center rounded-xl border border-border bg-muted/40 text-xs text-muted-foreground"
       style={{ minHeight }}
+      aria-busy="true"
     >
-      Loading {label}…
+      Preparing {label}…
     </div>
   );
   return (
