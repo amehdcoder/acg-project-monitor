@@ -34,7 +34,6 @@ import {
 } from "./ChecklistStatusTables";
 const ChecklistPredictive = lazyWithRetry(() => import("./ChecklistPredictive"));
 const ChecklistMaps = lazyWithRetry(() => import("./ChecklistMaps"));
-const Grid3AccuracyTable = lazyWithRetry(() => import("./Grid3AccuracyTable"));
 const HouseholdCoverageAnalysis = lazyWithRetry(() => import("./HouseholdCoverageAnalysis"));
 import DataIntegrityBadge from "./DataIntegrityBadge";
 import { validate } from "@/lib/isc/chartValidation";
@@ -45,7 +44,6 @@ import { BRIGHT_CHART_PALETTE } from "@/lib/charts/brightPalette";
 import { InfoDonut, InfoBarH, InfoBarV } from "./charts/InfographicCharts";
 import ChartRecordsDialog, { type ChartDrillSpec } from "./ChartRecordsDialog";
 const MedicineOfferedGeo = lazyWithRetry(() => import("./MedicineOfferedGeo"));
-const EvidenceIntelligencePanel = lazyWithRetry(() => import("./EvidenceIntelligencePanel"));
 
 
 
@@ -930,16 +928,11 @@ export default function ChecklistDashboard({
       {/* Medicine offered — geography breakdown (State & LGA) */}
       <DeferredSection label="Medicine offered by geography"><MedicineOfferedGeo respondents={respondents} /></DeferredSection>
 
-      {/* Evidence & pattern intelligence: daily new evidence, completion
-          regression, geographic post-mortem and a signal-vs-noise filter. */}
-      <DeferredSection label="Evidence intelligence"><EvidenceIntelligencePanel parents={parents} onRefresh={onRefresh} /></DeferredSection>
 
 
       {/* Geospatial: community status + household medicine-offer maps */}
       <DeferredSection label="Maps"><ChecklistMaps parents={parents} respondents={respondents} filters={appliedFilters} /></DeferredSection>
 
-      {/* WHO-standard GRID3 coordinate accuracy audit (10 km radius, mismatches only) */}
-      <DeferredSection label="GRID3 accuracy audit"><Grid3AccuracyTable parents={parents} /></DeferredSection>
 
 
 
