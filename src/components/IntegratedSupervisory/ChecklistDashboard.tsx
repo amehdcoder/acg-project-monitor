@@ -17,6 +17,8 @@ import {
   Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart,
   ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
+import { lazyWithRetry } from "@/lib/lazyWithRetry";
+import DeferredSection from "./DeferredSection";
 import { getActiveConnectionId, type KoboCache } from "./koboClient";
 import {
   buildChecklistDataset, resolveChecklistValue, splitMulti,
@@ -30,20 +32,20 @@ import { rosterFromSchema, mergeRoster } from "@/lib/isc/monitorRoster";
 import {
   StatusCommunityTables, StatusDrilldownDialog, useStatusDrilldown,
 } from "./ChecklistStatusTables";
-import ChecklistPredictive from "./ChecklistPredictive";
-import ChecklistMaps from "./ChecklistMaps";
-import Grid3AccuracyTable from "./Grid3AccuracyTable";
-import HouseholdCoverageAnalysis from "./HouseholdCoverageAnalysis";
+const ChecklistPredictive = lazyWithRetry(() => import("./ChecklistPredictive"));
+const ChecklistMaps = lazyWithRetry(() => import("./ChecklistMaps"));
+const Grid3AccuracyTable = lazyWithRetry(() => import("./Grid3AccuracyTable"));
+const HouseholdCoverageAnalysis = lazyWithRetry(() => import("./HouseholdCoverageAnalysis"));
 import DataIntegrityBadge from "./DataIntegrityBadge";
 import { validate } from "@/lib/isc/chartValidation";
-import MlIntelligenceHub from "./MlIntelligenceHub";
+const MlIntelligenceHub = lazyWithRetry(() => import("./MlIntelligenceHub"));
 import ChecklistPresetBar from "./ChecklistPresetBar";
 import CommunityVisitedTable, { buildCommunityVisits } from "./CommunityVisitedTable";
 import { BRIGHT_CHART_PALETTE } from "@/lib/charts/brightPalette";
 import { InfoDonut, InfoBarH, InfoBarV } from "./charts/InfographicCharts";
 import ChartRecordsDialog, { type ChartDrillSpec } from "./ChartRecordsDialog";
-import MedicineOfferedGeo from "./MedicineOfferedGeo";
-import EvidenceIntelligencePanel from "./EvidenceIntelligencePanel";
+const MedicineOfferedGeo = lazyWithRetry(() => import("./MedicineOfferedGeo"));
+const EvidenceIntelligencePanel = lazyWithRetry(() => import("./EvidenceIntelligencePanel"));
 
 
 
@@ -926,33 +928,33 @@ export default function ChecklistDashboard({
       </div>
 
       {/* Medicine offered — geography breakdown (State & LGA) */}
-      <MedicineOfferedGeo respondents={respondents} />
+      <DeferredSection label="Medicine offered by geography"><MedicineOfferedGeo respondents={respondents} /></DeferredSection>
 
       {/* Evidence & pattern intelligence: daily new evidence, completion
           regression, geographic post-mortem and a signal-vs-noise filter. */}
-      <EvidenceIntelligencePanel parents={parents} onRefresh={onRefresh} />
+      <DeferredSection label="Evidence intelligence"><EvidenceIntelligencePanel parents={parents} onRefresh={onRefresh} /></DeferredSection>
 
 
       {/* Geospatial: community status + household medicine-offer maps */}
-      <ChecklistMaps parents={parents} respondents={respondents} filters={filters} />
+      <DeferredSection label="Maps"><ChecklistMaps parents={parents} respondents={respondents} filters={appliedFilters} /></DeferredSection>
 
       {/* WHO-standard GRID3 coordinate accuracy audit (10 km radius, mismatches only) */}
-      <Grid3AccuracyTable parents={parents} />
+      <DeferredSection label="GRID3 accuracy audit"><Grid3AccuracyTable parents={parents} /></DeferredSection>
 
 
 
       {/* Household survey coverage generalised to Community → Ward → LGA → State */}
-      <HouseholdCoverageAnalysis respondents={respondents} campaignFilter={filters.campaign || null} />
+      <DeferredSection label="Household coverage"><HouseholdCoverageAnalysis respondents={respondents} campaignFilter={appliedFilters.campaign || null} /></DeferredSection>
 
 
 
       {/* Predictive modelling: completion timeline */}
-      <ChecklistPredictive parents={parents} respondents={respondents} geoTarget={geoCoverage?.target ?? null} />
+      <DeferredSection label="Predictive modelling"><ChecklistPredictive parents={parents} respondents={respondents} geoTarget={geoCoverage?.target ?? null} /></DeferredSection>
 
 
 
       {/* Community status registers */}
-      <StatusCommunityTables parents={parents} />
+      <DeferredSection label="Community status registers"><StatusCommunityTables parents={parents} /></DeferredSection>
 
       {/* Field-worker accountability */}
       <div className="grid gap-4 xl:grid-cols-2">
@@ -1030,6 +1032,7 @@ export default function ChecklistDashboard({
         <Panel title="Top LGAs by Supervision Volume" icon={MapPin}><HBarChart data={topLgas} axisLabel="Number of checklists" onSelect={(n) => openFieldDrill("Top LGAs by Supervision Volume", "LGA", n)} /></Panel>
       </div>
 
+      <DeferredSection label="Machine-learning intelligence">
       <MlIntelligenceHub
         parents={parents}
         respondents={respondents}
@@ -1043,6 +1046,7 @@ export default function ChecklistDashboard({
             : "no filters applied"
         }
       />
+      </DeferredSection>
 
 
     </div>
