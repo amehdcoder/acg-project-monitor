@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analyseChecklistGps, parseGps, type GpsInput } from "./checklistGpsQuality";
+import { analyseChecklistGps, parseGps, sharedCommunityPoints, type GpsInput } from "./checklistGpsQuality";
 import type { AdminBoundary } from "@/lib/microplanning/nigeriaAdminBoundaries";
 
 const box = (state: string, lga: string, w: number, s: number, e: number, n: number) => ({
@@ -10,6 +10,21 @@ const input = (id: string, gps: unknown, lga = "Dala", state = "Kano"): GpsInput
   ({ id, source: "household", name: id, state, lga, ward: "", collector: "Amina", date: "", gps });
 
 describe("checklist GPS quality", () => {
+  it("identifies distinct communities sharing GPS without treating repeat visits as another community", () => {
+    const community = (id: string, name: string, lga = "Dala", gps = "12.2 8.2"): GpsInput => ({ ...input(id, gps, lga), source: "community", name });
+    const groups = sharedCommunityPoints([
+      community("a", "Kofar"), community("b", " kofar "), community("c", "Sabon"),
+      community("d", "Kofar", "Fagge"), community("e", "Elsewhere", "Dala", "12.3 8.3"),
+      input("household", "12.2 8.2"), community("missing", "Missing", "Dala", ""),
+    ]);
+    expect(groups).toHaveLength(1);
+    expect(groups[0].visits).toBe(4);
+    expect(groups[0].communities).toHaveLength(3);
+    expect(groups[0].communities.find((c) => c.name === "Kofar" && c.lga === "Dala")?.visits).toBe(2);
+  });
+  it("does not label repeated visits to the same community as shared-community GPS", () => {
+    expect(sharedCommunityPoints(["a", "b"].map((id) => ({ ...input(id, "12.2 8.2"), source: "community" as const, name: "Kofar" })))).toEqual([]);
+  });
   it("reads Kobo geopoints with accuracy", () => {
     expect(parseGps("12.1 8.2 400 75")).toEqual({ lat: 12.1, lng: 8.2, accuracy: 75 });
     expect(parseGps("0 0")).toBeNull();

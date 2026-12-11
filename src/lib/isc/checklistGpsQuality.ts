@@ -23,6 +23,31 @@ export interface GpsQualityRow extends Omit<GpsInput, "gps"> {
   foundState: string | null; foundLga: string | null; samePointCount: number;
 }
 export interface SamePointGroup { lat: number; lng: number; count: number; source: GpsSource; names: string[]; collectors: string[]; lgas: string[] }
+export interface SharedCommunityPoint {
+  lat: number; lng: number; visits: number;
+  communities: { name: string; state: string; lga: string; ward: string; visits: number }[];
+}
+/** Separate repeated visits to one community from distinct communities sharing a capture point. */
+export function sharedCommunityPoints(inputs: readonly GpsInput[]): SharedCommunityPoint[] {
+  const points = new Map<string, SharedCommunityPoint & { identities: Map<string, SharedCommunityPoint["communities"][number]> }>();
+  const norm = (s: string) => s.trim().replace(/\s+/g, " ").toLowerCase();
+  for (const input of inputs) {
+    if (input.source !== "community" || !input.name.trim() || input.name === "Community visit") continue;
+    const gps = parseGps(input.gps);
+    if (!gps) continue;
+    const key = `${gps.lat.toFixed(SAME_POINT_DECIMALS)}|${gps.lng.toFixed(SAME_POINT_DECIMALS)}`;
+    const point = points.get(key) ?? { lat: gps.lat, lng: gps.lng, visits: 0, communities: [], identities: new Map() };
+    points.set(key, point);
+    point.visits++;
+    const identity = [input.state, input.lga, input.ward, input.name].map(norm).join("|");
+    const community = point.identities.get(identity);
+    if (community) community.visits++;
+    else point.identities.set(identity, { name: input.name.trim(), state: input.state, lga: input.lga, ward: input.ward, visits: 1 });
+  }
+  return [...points.values()].filter((p) => p.identities.size > 1).map(({ identities, ...point }) => ({
+    ...point, communities: [...identities.values()].sort((a, b) => a.name.localeCompare(b.name)),
+  })).sort((a, b) => b.communities.length - a.communities.length || b.visits - a.visits);
+}
 export interface GpsQualitySummary {
   records: number; withGps: number; missing: number; clean: number; score: number;
   counts: Record<GpsFlag, number>; rows: GpsQualityRow[]; samePoints: SamePointGroup[];

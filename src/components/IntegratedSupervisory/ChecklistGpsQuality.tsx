@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Crosshair, Download, ExternalLink, Loader2, MapPinOff, Search, ShieldCheck, Users } from "lucide-react";
 import { loadNigeriaAdminBoundaries } from "@/lib/microplanning/nigeriaAdminBoundaries";
-import { analyseChecklistGps, GPS_FLAG_ORDER, LOW_ACCURACY_M, type GpsFlag, type GpsInput, type GpsQualitySummary, type GpsSource } from "@/lib/isc/checklistGpsQuality";
+import { analyseChecklistGps, sharedCommunityPoints, GPS_FLAG_ORDER, LOW_ACCURACY_M, type GpsFlag, type GpsInput, type GpsQualitySummary, type GpsSource } from "@/lib/isc/checklistGpsQuality";
 import { collector } from "./ChecklistMaps";
 import { TablePagination, usePagedRows } from "./tablePagination";
 
@@ -43,6 +43,12 @@ export default function ChecklistGpsQuality({ parents, respondents }: { parents:
   const [flag, setFlag] = useState<GpsFlag | "all">("all");
   const [source, setSource] = useState<GpsSource | "all">("all");
   const [query, setQuery] = useState("");
+  const sharedPoints = useMemo(() => sharedCommunityPoints(buildInputs(parents, [])), [parents]);
+  const sharedFiltered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return sharedPoints.filter((p) => !q || p.communities.some((c) => `${c.name} ${c.state} ${c.lga} ${c.ward}`.toLowerCase().includes(q)));
+  }, [sharedPoints, query]);
+  const sharedPages = usePagedRows(sharedFiltered, 10);
 
   useEffect(() => {
     let live = true;
@@ -155,6 +161,30 @@ export default function ChecklistGpsQuality({ parents, respondents }: { parents:
             </div>
           )}
           <TablePagination page={page} pageSize={pageSize} total={filtered.length} onPage={setPage} />
+
+          <section className="overflow-hidden rounded-xl border border-[hsl(var(--chart-secondary)/.3)]" aria-label="Communities sharing GPS">
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-[hsl(var(--chart-secondary)/.08)] p-4">
+              <div>
+                <h3 className="flex items-center gap-2 text-sm font-bold"><Users className="h-4 w-4 text-[hsl(var(--chart-secondary))]" /> Communities sharing the same GPS</h3>
+                <p className="mt-1 text-xs text-muted-foreground">Distinct recorded communities at one captured point. Repeat visits to the same community are counted separately.</p>
+              </div>
+              <Badge variant="secondary">{sharedPoints.length.toLocaleString()} shared {sharedPoints.length === 1 ? "location" : "locations"}</Badge>
+            </div>
+            {sharedFiltered.length === 0 ? <p className="p-4 text-xs text-muted-foreground">{sharedPoints.length ? "No shared locations match your search." : "No distinct named communities share a captured GPS point."}</p> : <>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[600px] text-xs">
+                  <thead className="bg-muted/40 text-left text-[10px] uppercase tracking-wide text-muted-foreground"><tr><th className="px-4 py-3">Shared GPS location</th><th className="px-4 py-3">Communities involved</th><th className="px-4 py-3 text-right">Visits</th></tr></thead>
+                  <tbody>{sharedPages.pageRows.map((p) => <tr key={`${p.lat}|${p.lng}`} className="border-t align-top even:bg-muted/20">
+                    <td className="px-4 py-3"><a className="inline-flex items-center gap-1 font-mono text-primary hover:underline" href={`https://www.google.com/maps?q=${p.lat},${p.lng}`} target="_blank" rel="noopener noreferrer">{p.lat.toFixed(5)}, {p.lng.toFixed(5)}<ExternalLink className="h-3 w-3" /></a><div className="mt-2"><Badge variant="secondary">{p.communities.length} distinct communities</Badge></div></td>
+                    <td className="px-4 py-3"><details><summary className="cursor-pointer font-semibold">{p.communities.slice(0, 2).map((c) => c.name).join(" · ")}{p.communities.length > 2 ? ` +${p.communities.length - 2} more` : ""}<span className="ml-2 text-[10px] font-normal text-primary">View communities</span></summary><ul className="mt-2 max-h-64 space-y-2 overflow-y-auto">{p.communities.map((c) => <li key={`${c.state}|${c.lga}|${c.ward}|${c.name}`} className="rounded-md border bg-background p-2"><div className="flex justify-between gap-3"><span className="font-semibold">{c.name}</span><span className="shrink-0 text-muted-foreground">{c.visits} {c.visits === 1 ? "visit" : "visits"}</span></div><div className="mt-0.5 text-[10px] text-muted-foreground">{[c.ward, c.lga, c.state].filter(Boolean).join(" · ") || "Administrative area not recorded"}</div></li>)}</ul></details></td>
+                    <td className="px-4 py-3 text-right font-semibold tabular-nums">{p.visits.toLocaleString()}</td>
+                  </tr>)}</tbody>
+                </table>
+              </div>
+              <TablePagination page={sharedPages.page} pageSize={sharedPages.pageSize} total={sharedFiltered.length} onPage={sharedPages.setPage} />
+            </>}
+            <p className="border-t bg-muted/20 px-4 py-3 text-[10px] text-muted-foreground">Based on community-visit GPS, rounded to five decimal places (~1 m). Community identity includes State, LGA, ward and name. Shared coordinates need review; they do not prove duplicate or incorrect records.</p>
+          </section>
 
           <div className="grid gap-3 lg:grid-cols-2">
             <div className="rounded-lg border p-3">
