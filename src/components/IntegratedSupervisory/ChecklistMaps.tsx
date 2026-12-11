@@ -66,7 +66,7 @@ const statusColor = (name: string) =>
   STATUS_COLORS.find((c) => c.match.test(name))?.color ?? "#64748b";
 
 /** Independent monitor name when available, otherwise the designation. */
-function collector(row: Row): { label: string; value: string } {
+export function collector(row: Row): { label: string; value: string } {
   const monitor = lbl("Independent_Monitor_s_Name", row.Independent_Monitor_s_Name);
   if (monitor && !/^n\/?a$/i.test(monitor)) return { label: "Independent Monitor", value: monitor };
   const desig = lbl("Designation", row.Designation);

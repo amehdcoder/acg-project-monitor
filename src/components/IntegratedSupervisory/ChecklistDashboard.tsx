@@ -15,6 +15,7 @@ import {
 
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
 import DeferredSection from "./DeferredSection";
+const ChecklistGpsQuality = lazyWithRetry(() => import("./ChecklistGpsQuality"));
 import { getActiveConnectionId, type KoboCache } from "./koboClient";
 import {
   resolveChecklistValue, splitMulti, type ChecklistDataset,
@@ -976,6 +977,7 @@ function ChecklistDashboardContent({
 
       {/* Geospatial: community status + household medicine-offer maps */}
       <DeferredSection label="Maps"><ChecklistMaps parents={parents} respondents={respondents} filters={appliedFilters} /></DeferredSection>
+      <DeferredSection label="GPS data quality"><ChecklistGpsQuality parents={parents} respondents={respondents} /></DeferredSection>
 
 
 
