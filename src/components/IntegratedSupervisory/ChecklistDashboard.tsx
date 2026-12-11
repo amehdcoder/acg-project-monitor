@@ -13,9 +13,6 @@ import {
   PlayCircle, RefreshCw, Settings2, ShieldAlert, UserCheck, Users,
 } from "lucide-react";
 
-import {
-  CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
-} from "recharts";
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
 import DeferredSection from "./DeferredSection";
 import { getActiveConnectionId, type KoboCache } from "./koboClient";
@@ -41,28 +38,28 @@ import { validate } from "@/lib/isc/chartValidation";
 const MlIntelligenceHub = lazyWithRetry(() => import("./MlIntelligenceHub"));
 import ChecklistPresetBar from "./ChecklistPresetBar";
 import CommunityVisitedTable, { buildCommunityVisits } from "./CommunityVisitedTable";
-import { InfoDonut, InfoBarH, InfoBarV } from "./charts/InfographicCharts";
+import { ChecklistDonut, ChecklistBarH, ChecklistBarV, ChecklistTrend } from "./charts/ChecklistCharts";
 import ChartRecordsDialog, { type ChartDrillSpec } from "./ChartRecordsDialog";
 const MedicineOfferedGeo = lazyWithRetry(() => import("./MedicineOfferedGeo"));
 
 
 
 const PALETTE = [
-  "#1D4ED8", "#059669", "#F59E0B", "#DC2626",
-  "#7C3AED", "#0891B2", "#65A30D", "#EA580C",
-  "#DB2777",
+  "hsl(var(--chart-primary))", "hsl(var(--chart-secondary))",
+  "hsl(var(--chart-highlight))", "hsl(var(--chart-danger))",
+  "hsl(var(--chart-accent))", "hsl(var(--health-teal))",
 ];
 
 
 /** Semantic colours for the Status of MDA bar chart. */
 const MDA_STATUS_COLORS: { match: RegExp; color: string }[] = [
-  { match: /complete/i, color: "hsl(142,71%,38%)" },   // green
-  { match: /not\s*start|no[t]?\s*commenc|yet\s*to/i, color: "hsl(0,72%,48%)" },  // red
-  { match: /halt|stopp|suspend|paus/i, color: "hsl(45,95%,50%)" },  // yellow
-  { match: /ongoing|on-?going|progress|started|commenc/i, color: "hsl(214,85%,48%)" }, // blue
+  { match: /complete/i, color: "hsl(var(--chart-secondary))" },
+  { match: /not\s*start|no[t]?\s*commenc|yet\s*to/i, color: "hsl(var(--chart-danger))" },
+  { match: /halt|stopp|suspend|paus/i, color: "hsl(var(--chart-highlight))" },
+  { match: /ongoing|on-?going|progress|started|commenc/i, color: "hsl(var(--chart-primary))" },
 ];
 const mdaStatusColor = (name: string) =>
-  MDA_STATUS_COLORS.find((c) => c.match.test(name))?.color ?? "hsl(215,15%,55%)";
+  MDA_STATUS_COLORS.find((c) => c.match.test(name))?.color ?? "hsl(var(--muted-foreground))";
 
 const GEO_TARGETS_KEY = "isc.geoCoverageTargetsByState";
 
@@ -93,14 +90,17 @@ function tallyMulti(values: unknown[], field: string) {
 const Kpi = ({
   icon: Icon, label, value, sub, tone, action,
 }: { icon: React.ElementType; label: string; value: string; sub?: string; tone: string; action?: React.ReactNode }) => (
-  <div className={`relative rounded-xl p-4 text-white shadow-card transition-transform duration-300 hover:-translate-y-1 ${tone}`}>
+  <div
+    className="relative min-w-0 overflow-hidden rounded-xl border border-primary-foreground/10 p-4 text-primary-foreground shadow-card"
+    style={{ background: `linear-gradient(135deg, hsl(var(${tone})) 0%, hsl(var(${tone}) / .84) 100%)` }}
+  >
     {action}
-    <div className="flex items-center gap-1.5 mb-1.5 pr-6">
-      <Icon className="h-4 w-4" />
-      <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide leading-tight">{label}</p>
+    <div className="mb-2 flex items-center gap-1.5 pr-6 opacity-90">
+      <Icon className="h-4 w-4 shrink-0" />
+      <p className="text-[10px] font-semibold uppercase leading-tight tracking-[0.08em] sm:text-[11px]">{label}</p>
     </div>
-    <p className="font-display text-2xl sm:text-3xl font-bold leading-none">{value}</p>
-    {sub && <p className="mt-1.5 text-[11px] font-medium text-white/85">{sub}</p>}
+    <p className="font-display text-2xl font-bold leading-none tracking-tight tabular-nums sm:text-3xl">{value}</p>
+    {sub && <p className="mt-2 text-[11px] font-medium leading-snug text-primary-foreground/80">{sub}</p>}
   </div>
 );
 
@@ -111,8 +111,8 @@ const Panel = ({
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Card className="flex flex-col overflow-hidden">
-        <CardHeader className="py-3 px-4 border-b bg-muted/40 flex-row items-center justify-between gap-2 space-y-0">
+      <Card className="flex min-w-0 flex-col overflow-hidden rounded-xl border-border/80 shadow-sm">
+        <CardHeader className="min-h-14 flex-row items-center justify-between gap-2 space-y-0 border-b bg-muted/30 px-4 py-3">
           <CardTitle className="flex min-w-0 items-center gap-2">
             <Icon className="h-4 w-4 shrink-0 text-primary" />
             <span className="truncate">{title}</span>
@@ -153,7 +153,7 @@ const Empty = () => (
 function DonutChart({
   data, height = 300, onSelect,
 }: { data: { name: string; value: number }[]; height?: number; onSelect?: (name: string) => void }) {
-  return <InfoDonut data={data} height={height} onSelect={onSelect} />;
+  return <ChecklistDonut data={data} height={height} onSelect={onSelect} />;
 }
 
 /** Ranked horizontal bars with the exact count printed at the end of each bar. */
@@ -165,7 +165,7 @@ function HBarChart({
   axisLabel?: string;
   onSelect?: (name: string) => void;
 }) {
-  return <InfoBarH data={data} color={color} axisLabel={axisLabel ?? "Number of responses"} onSelect={onSelect} />;
+  return <ChecklistBarH data={data} color={color} axisLabel={axisLabel ?? "Number of responses"} onSelect={onSelect} />;
 }
 
 /** Vertical bar chart with semantic per-status colours and value labels. */
@@ -173,7 +173,7 @@ function StatusBarChart({
   data, onSelect,
 }: { data: { name: string; value: number }[]; onSelect?: (name: string) => void }) {
   return (
-    <InfoBarV
+    <ChecklistBarV
       data={data}
       height={280}
       colorOf={(n) => mdaStatusColor(n)}
@@ -409,7 +409,7 @@ function CoverageTargetDialog({
       <DialogTrigger asChild>
         <button
           type="button"
-          className="absolute top-2 right-2 rounded-md bg-white/20 p-1 text-white hover:bg-white/30 transition-colors"
+          className="absolute right-2 top-2 rounded-md bg-primary-foreground/15 p-1 text-primary-foreground transition-colors hover:bg-primary-foreground/25"
           aria-label="Set communities targeted per State"
         >
           <Settings2 className="h-3.5 w-3.5" />
@@ -678,6 +678,7 @@ function ChecklistDashboardContent({
       if (s) { swallowAnswered++; if (s.startsWith("swallowed")) swallowYes++; }
     }
     return {
+      offeredAnswered, offeredYes, swallowAnswered, swallowYes,
       offeredPct: offeredAnswered ? (offeredYes / offeredAnswered) * 100 : null,
       swallowPct: swallowAnswered ? (swallowYes / swallowAnswered) * 100 : null,
     };
@@ -772,14 +773,10 @@ function ChecklistDashboardContent({
     ] as [string, { name: string; value: number }[]][]) {
       v.distribution(scope, d, respondents.length);
     }
-    v.rate(
-      "KPI · Offered medicine",
-      Math.round(((uptake.offeredPct ?? 0) / 100) * respondents.length),
-      respondents.length,
-      null,
-    );
-    v.atMost("KPI · Swallowed ≤ offered", uptake.swallowPct ?? 0, uptake.offeredPct ?? 0,
-      "KPI strip shows a swallowed rate above the offered rate.");
+    v.rate("KPI · Offered medicine", uptake.offeredYes, uptake.offeredAnswered, null);
+    v.rate("KPI · Swallowed medicine", uptake.swallowYes, uptake.swallowAnswered, null);
+    v.atMost("KPI · Swallowed ≤ offered", uptake.swallowYes, uptake.offeredYes,
+      "More respondents reported swallowing medicine than reported being offered it.");
     v.stacked("KPI · Treatment commenced", [
       { name: "Treatment status", parts: [kpi.started, kpi.notStarted], total: kpi.started + kpi.notStarted },
     ]);
@@ -819,13 +816,13 @@ function ChecklistDashboardContent({
 
       {/* KPI cards */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
-        <Kpi icon={ClipboardCheck} label="Total Submissions" value={kpi.total.toLocaleString()} sub="Supervisory checklists" tone="bg-[hsl(214,80%,40%)]" />
+        <Kpi icon={ClipboardCheck} label="Total Submissions" value={kpi.total.toLocaleString()} sub="Supervisory checklists" tone="--chart-primary" />
         <Kpi
           icon={Home}
           label="Communities Visited"
           value={kpi.communities.toLocaleString()}
           sub={`Deduplicated · ${kpi.wards} wards · ${kpi.lgas} LGAs`}
-          tone="bg-[hsl(190,65%,34%)]"
+          tone="--health-teal"
         />
         <Kpi
           icon={MapPin}
@@ -836,7 +833,7 @@ function ChecklistDashboardContent({
               ? `${geoCoverage.visited.toLocaleString()} of ${geoCoverage.target.toLocaleString()} communities · ${geoCoverage.states} state${geoCoverage.states === 1 ? "" : "s"} targeted`
               : `${kpi.communities.toLocaleString()} communities visited · set targets by State →`
           }
-          tone="bg-[hsl(160,55%,35%)]"
+          tone="--chart-secondary"
           action={
             <CoverageTargetDialog
               states={syncedStates}
@@ -856,10 +853,10 @@ function ChecklistDashboardContent({
               ? "No medicine responses yet"
               : `${uptake.offeredPct == null ? "—" : `${uptake.offeredPct.toFixed(1)}%`} offered medicine · ${uptake.swallowPct == null ? "—" : `${uptake.swallowPct.toFixed(1)}%`} swallowed`
           }
-          tone="bg-[hsl(265,50%,48%)]"
+          tone="--chart-accent"
         />
-        <Kpi icon={PlayCircle} label="Treatment Commenced" value={kpi.started.toLocaleString()} sub={`${kpi.notStarted.toLocaleString()} not started`} tone="bg-[hsl(35,85%,45%)]" />
-        <Kpi icon={ShieldAlert} label="SAE Alerts" value={kpi.sae.toLocaleString()} sub={kpi.sae > 0 ? "Requires review" : "None reported"} tone={kpi.sae > 0 ? "bg-[hsl(350,70%,45%)]" : "bg-[hsl(215,15%,45%)]"} />
+        <Kpi icon={PlayCircle} label="Treatment Commenced" value={kpi.started.toLocaleString()} sub={`${kpi.notStarted.toLocaleString()} not started`} tone="--chart-highlight" />
+        <Kpi icon={ShieldAlert} label="SAE Alerts" value={kpi.sae.toLocaleString()} sub={kpi.sae > 0 ? "Requires review" : "None reported"} tone={kpi.sae > 0 ? "--chart-danger" : "--muted-foreground"} />
       </div>
 
 
@@ -889,7 +886,7 @@ function ChecklistDashboardContent({
         <CardContent className="p-4 grid gap-4 md:grid-cols-2">
           <div>
             <p className="text-xs font-semibold text-muted-foreground mb-2">SAE types reported</p>
-            {saeTypes.length ? <HBarChart data={saeTypes} color="hsl(350,70%,52%)" onSelect={(n) => openFieldDrill("SAE types reported", "If_YES_what_type_of_SAE", n, { multi: true, color: "hsl(350,70%,52%)" })} /> : <Empty />}
+            {saeTypes.length ? <HBarChart data={saeTypes} color="hsl(var(--chart-danger))" onSelect={(n) => openFieldDrill("SAE types reported", "If_YES_what_type_of_SAE", n, { multi: true, color: "hsl(var(--chart-danger))" })} /> : <Empty />}
           </div>
           <div className="max-h-[280px] overflow-auto rounded-md border bg-background">
             {saeRows.length === 0 ? (
@@ -942,7 +939,7 @@ function ChecklistDashboardContent({
         icon={Activity}
         right={
           <div className="flex items-center gap-2.5 text-[10px] font-medium text-muted-foreground">
-            {[["Completed", "hsl(142,71%,38%)"], ["Ongoing", "hsl(214,85%,48%)"], ["Halted", "hsl(45,95%,50%)"], ["Not Started", "hsl(0,72%,48%)"]].map(([l, c]) => (
+            {[["Completed", "hsl(var(--chart-secondary))"], ["Ongoing", "hsl(var(--chart-primary))"], ["Halted", "hsl(var(--chart-highlight))"], ["Not Started", "hsl(var(--chart-danger))"]].map(([l, c]) => (
               <span key={l} className="flex items-center gap-1">
                 <span className="h-2.5 w-2.5 rounded-sm" style={{ background: c }} /> {l}
               </span>
@@ -963,10 +960,10 @@ function ChecklistDashboardContent({
       {/* Supervisory insight bars — swallowing behaviour drivers */}
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Reasons for NOT swallowing" icon={AlertTriangle}>
-          <InfoBarH data={noSwallowReasons} color="#DC2626" axisLabel="Number of responses" onSelect={(n) => openFieldDrill("Reasons for NOT swallowing", "Reason_respondent_DID_NOT_SWAL", n, { source: "respondents", color: "#DC2626" })} />
+          <ChecklistBarH data={noSwallowReasons} color="hsl(var(--chart-danger))" axisLabel="Number of responses" onSelect={(n) => openFieldDrill("Reasons for NOT swallowing", "Reason_respondent_DID_NOT_SWAL", n, { source: "respondents", color: "hsl(var(--chart-danger))" })} />
         </Panel>
         <Panel title="Reasons for swallowing" icon={ClipboardCheck}>
-          <InfoBarH data={swallowReasons} color="#1668DC" axisLabel="Number of responses" onSelect={(n) => openFieldDrill("Reasons for swallowing", "Reason_respondent_SWALLOWED_th", n, { source: "respondents", color: "#1668DC" })} />
+          <ChecklistBarH data={swallowReasons} color="hsl(var(--chart-primary))" axisLabel="Number of responses" onSelect={(n) => openFieldDrill("Reasons for swallowing", "Reason_respondent_SWALLOWED_th", n, { source: "respondents", color: "hsl(var(--chart-primary))" })} />
         </Panel>
       </div>
       </div>
@@ -1037,17 +1034,7 @@ function ChecklistDashboardContent({
       {/* Supervision & CDD engagement */}
       <div className="grid gap-4">
         <Panel title="Supervision Visit Trend" icon={Activity}>
-          {trend.length === 0 ? <Empty /> : (
-            <ResponsiveContainer width="100%" height={240}>
-              <LineChart data={trend}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="date" tick={{ fontSize: 10 }} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                <Tooltip />
-                <Line type="monotone" dataKey="visits" stroke={PALETTE[0]} strokeWidth={2} dot={false} />
-              </LineChart>
-            </ResponsiveContainer>
-          )}
+          <ChecklistTrend data={trend} />
         </Panel>
       </div>
 

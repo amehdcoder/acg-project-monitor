@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { MapPin, X } from "lucide-react";
 import { resolveChecklistValue } from "./checklistSchema";
+import { TablePagination, usePagedRows } from "./tablePagination";
 
 export interface CommunityVisitRow {
   key: string;
@@ -93,6 +94,7 @@ export default function CommunityVisitedTable({
     const k = selected.trim().toLowerCase();
     return rows.filter((r) => r.person.trim().toLowerCase() === k);
   }, [rows, selected]);
+  const pager = usePagedRows(filtered);
 
   return (
     <div className="space-y-2">
@@ -119,6 +121,7 @@ export default function CommunityVisitedTable({
           No community visits for this selection
         </div>
       ) : (
+        <>
         <div className="max-h-[340px] overflow-auto rounded-md border">
           <table className="w-full min-w-[820px] text-xs">
             <thead className="bg-muted/60 sticky top-0 z-10">
@@ -133,7 +136,7 @@ export default function CommunityVisitedTable({
               </tr>
             </thead>
             <tbody>
-              {filtered.map((r) => (
+              {pager.pageRows.map((r) => (
                 <tr key={r.key} className="border-t hover:bg-muted/30 align-top">
                   <td className="px-2 py-1.5 font-medium whitespace-normal break-words">{r.community}</td>
                   <td className="px-2 py-1.5 text-muted-foreground whitespace-normal break-words">
@@ -149,6 +152,8 @@ export default function CommunityVisitedTable({
             </tbody>
           </table>
         </div>
+        <TablePagination page={pager.page} pageSize={pager.pageSize} total={filtered.length} onPage={pager.setPage} />
+        </>
       )}
     </div>
   );

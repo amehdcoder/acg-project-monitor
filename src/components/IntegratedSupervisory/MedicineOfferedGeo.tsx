@@ -14,11 +14,12 @@ import {
   Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 import { resolveChecklistValue, type RespondentRow } from "./checklistSchema";
+import { CHECKLIST_TOOLTIP_STYLE } from "./charts/ChecklistCharts";
 
 const nf = (n: number) => Number(n || 0).toLocaleString();
-const OFFERED = "#128B5B";
-const NOT_OFFERED = "#DC2626";
-const SWALLOW = "#1668DC";
+const OFFERED = "hsl(var(--chart-secondary))";
+const NOT_OFFERED = "hsl(var(--chart-danger))";
+const SWALLOW = "hsl(var(--chart-primary))";
 
 interface GeoRow {
   key: string;
@@ -76,36 +77,33 @@ function GeoChart({ rows, level }: { rows: GeoRow[]; level: "State" | "LGA" }) {
   return (
     <ResponsiveContainer width="100%" height={Math.max(240, shown.length * 40 + 50)}>
       <BarChart data={shown} layout="vertical" margin={{ left: 4, right: 68, top: 6, bottom: 22 }}>
-        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="hsl(var(--border))" />
+          <CartesianGrid strokeDasharray="3 5" horizontal={false} stroke="hsl(var(--border))" />
         <XAxis
           type="number"
           allowDecimals={false}
-          tick={{ fontSize: 10 }}
+          tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
           label={{ value: "Households / classes interviewed", position: "insideBottom", offset: -14, fontSize: 10, fontWeight: 700 }}
         />
         <YAxis
           type="category"
           dataKey="name"
           width={140}
-          tick={{ fontSize: 10, fontWeight: 600 }}
+          tick={{ fontSize: 10, fontWeight: 600, fill: "hsl(var(--foreground))" }}
           tickFormatter={(v: string) => (String(v).length > 22 ? `${String(v).slice(0, 21)}…` : String(v))}
         />
         <Tooltip
           cursor={{ fill: "hsl(var(--muted)/.4)" }}
-          contentStyle={{
-            background: "hsl(var(--card))", border: "1px solid hsl(var(--border))",
-            borderRadius: 10, fontSize: 11,
-          }}
+          contentStyle={CHECKLIST_TOOLTIP_STYLE}
           formatter={(v: any, n: any) => [nf(Number(v)), n === "offered" ? "Offered" : "Not offered"]}
           labelFormatter={(l: any, p: any) => {
             const row = p?.[0]?.payload as GeoRow | undefined;
             return row ? `${row.parent ? `${row.parent} · ` : ""}${l} — ${row.offeredPct.toFixed(1)}% offered, ${row.swallowPct.toFixed(1)}% swallowed` : String(l);
           }}
         />
-        <Bar dataKey="offered" stackId="a" fill={OFFERED} radius={[0, 0, 0, 0]} maxBarSize={22}>
+        <Bar dataKey="offered" stackId="a" fill={OFFERED} radius={[0, 0, 0, 0]} maxBarSize={22} isAnimationActive={false}>
           {shown.map((r) => <Cell key={r.key} fill={OFFERED} />)}
         </Bar>
-        <Bar dataKey="notOffered" stackId="a" fill={NOT_OFFERED} radius={[0, 5, 5, 0]} maxBarSize={22}>
+        <Bar dataKey="notOffered" stackId="a" fill={NOT_OFFERED} radius={[0, 5, 5, 0]} maxBarSize={22} isAnimationActive={false}>
           <LabelList
             dataKey="offeredPct"
             position="right"
@@ -142,7 +140,7 @@ function GeoTable({ rows }: { rows: GeoRow[] }) {
               </td>
               <td className="px-2 py-1.5 text-right tabular-nums">{nf(r.total)}</td>
               <td className="px-2 py-1.5 text-right tabular-nums">{nf(r.offered)}</td>
-              <td className="px-2 py-1.5 text-right tabular-nums font-semibold" style={{ color: r.offeredPct >= 90 ? OFFERED : r.offeredPct >= 75 ? "#B45309" : NOT_OFFERED }}>
+              <td className="px-2 py-1.5 text-right tabular-nums font-semibold" style={{ color: r.offeredPct >= 90 ? OFFERED : r.offeredPct >= 75 ? "hsl(var(--chart-highlight))" : NOT_OFFERED }}>
                 {r.offeredPct.toFixed(1)}%
               </td>
               <td className="px-2 py-1.5 text-right tabular-nums" style={{ color: SWALLOW }}>{r.swallowPct.toFixed(1)}%</td>
@@ -205,7 +203,7 @@ export default function MedicineOfferedGeo({ respondents }: { respondents: Respo
             { label: "Offered medicine", value: nf(totals.offered), sub: `${totals.offeredPct.toFixed(1)}% of interviewed`, color: OFFERED },
             { label: "Not offered", value: nf(totals.notOffered), sub: `${(100 - totals.offeredPct).toFixed(1)}% coverage gap`, color: NOT_OFFERED },
             { label: "Confirmed swallowed", value: nf(totals.swallowed), sub: `${totals.swallowPct.toFixed(1)}% of those answering`, color: SWALLOW },
-            { label: "Areas with data", value: `${byState.length} / ${byLga.length}`, sub: "States / LGAs reporting", color: "#7C3AED" },
+            { label: "Areas with data", value: `${byState.length} / ${byLga.length}`, sub: "States / LGAs reporting", color: "hsl(var(--chart-accent))" },
           ].map((k) => (
             <div key={k.label} className="rounded-xl border bg-card p-3 shadow-sm">
               <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{k.label}</p>

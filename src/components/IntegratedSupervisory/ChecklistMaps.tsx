@@ -24,6 +24,7 @@ import "./ChecklistMaps.css";
 import { loadNigeriaGeo, lgaKey } from "@/components/Dashboard/ops/lgaGeo";
 import { resolveChecklistValue } from "./checklistSchema";
 import type { ChecklistFilterState } from "./ChecklistFilters";
+import { clusterByGrid } from "@/lib/isc/presentationClusters";
 
 
 type Row = Record<string, unknown>;
@@ -96,6 +97,10 @@ interface Pt {
   color: string;
   kind: "dot" | "tick" | "cross";
   popup: string;
+  count?: number;
+  offered?: boolean;
+  community?: string;
+  lga?: string;
 }
 
 /** Cluster badge coloured by the dominant marker colour it aggregates. */
@@ -105,13 +110,13 @@ function clusterIcon(cluster: any): L.DivIcon {
   let dominantKind = "dot";
   for (const m of kids) {
     const c = (m.options?.ptColor as string) || "#64748b";
-    counts.set(c, (counts.get(c) ?? 0) + 1);
+    counts.set(c, (counts.get(c) ?? 0) + (Number(m.options?.ptCount) || 1));
   }
   let color = "#64748b", best = -1;
   counts.forEach((n, c) => { if (n > best) { best = n; color = c; } });
   const dom = kids.find((m) => m.options?.ptColor === color);
   dominantKind = dom?.options?.ptKind ?? "dot";
-  const total = kids.length;
+  const total = kids.reduce((sum, marker) => sum + (Number(marker.options?.ptCount) || 1), 0);
   const share = total ? Math.round((best / total) * 100) : 0;
   const size = total >= 500 ? 52 : total >= 100 ? 46 : total >= 25 ? 40 : 34;
   const mark = dominantKind === "tick" ? "✓" : dominantKind === "cross" ? "✕" : "";
@@ -128,12 +133,23 @@ function clusterIcon(cluster: any): L.DivIcon {
 
 
 function markerIcon(p: Pt): L.DivIcon {
+  const count = Math.max(1, p.count ?? 1);
   if (p.kind === "dot") {
     return L.divIcon({
       className: "",
       html: `<span style="display:block;width:14px;height:14px;border-radius:9999px;background:${p.color};border:2px solid #fff;box-shadow:0 1px 4px rgba(15,23,42,.45)"></span>`,
       iconSize: [14, 14],
       iconAnchor: [7, 7],
+    });
+  }
+  if (count > 1) {
+    const label = count >= 1000 ? `${(count / 1000).toFixed(count >= 10000 ? 0 : 1)}k` : String(count);
+    const width = Math.max(28, 16 + label.length * 8);
+    return L.divIcon({
+      className: "",
+      html: `<span style="display:flex;align-items:center;justify-content:center;min-width:${width}px;height:24px;padding:0 6px;border-radius:9999px;background:${p.color};color:#fff;border:2px solid #fff;box-shadow:0 1px 5px rgba(15,23,42,.4);font-size:11px;font-weight:800">${label}</span>`,
+      iconSize: [width, 24],
+      iconAnchor: [width / 2, 12],
     });
   }
   const glyph = p.kind === "tick"
@@ -159,8 +175,8 @@ const sameState = (a: string, b: string) => {
 };
 
 function GeoMap({
-  points, filters, dataStates, height = 460,
-}: { points: Pt[]; filters: ChecklistFilterState; dataStates: string[]; height?: number }) {
+  points, filters, dataStates, height = 460, recordCount,
+}: { points: Pt[]; filters: ChecklistFilterState; dataStates: string[]; height?: number; recordCount?: number }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const boundaryRef = useRef<L.GeoJSON | null>(null);
@@ -293,7 +309,7 @@ function GeoMap({
       : L.layerGroup();
 
     const markers = points.map((p) =>
-      L.marker([p.lat, p.lng], { icon: markerIcon(p), ptKind: p.kind, ptColor: p.color } as any)
+      L.marker([p.lat, p.lng], { icon: markerIcon(p), ptKind: p.kind, ptColor: p.color, ptCount: p.count ?? 1 } as any)
         .bindPopup(p.popup, { maxWidth: 300 }),
     );
     if ((cluster as any).addLayers) (cluster as any).addLayers(markers);
@@ -313,7 +329,7 @@ function GeoMap({
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-muted/20">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-3 py-2">
-        <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><MapPin className="h-3.5 w-3.5 text-primary" />{points.length.toLocaleString()} mapped locations</span>
+        <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><MapPin className="h-3.5 w-3.5 text-primary" />{(recordCount ?? points.length).toLocaleString()} mapped locations{recordCount != null && recordCount !== points.length ? ` · ${points.length.toLocaleString()} overview clusters` : ""}</span>
         <Button variant="ghost" size="sm" className="h-9 gap-1.5 text-xs" onClick={() => {
           const map = mapRef.current;
           if (!map) return;
@@ -393,6 +409,9 @@ export default function ChecklistMaps({
         lat: g.lat, lng: g.lng,
         kind: offered ? "tick" : "cross",
         color: offered ? OFFERED_COLOR : NOT_OFFERED_COLOR,
+        offered,
+        community: s(r.COMMUNITIES) || "Household",
+        lga: s(r.LGA),
 
         popup: `<div style="font-size:12px;line-height:1.5">
           <strong>${esc(r.COMMUNITIES) || "Household"}</strong><br/>
@@ -406,6 +425,35 @@ export default function ChecklistMaps({
     }
     return out;
   }, [respondents]);
+
+  // Roughly 2 km overview cells keep 80,000+ household records responsive.
+  // Counts and offered/not-offered breakdowns still include every source point.
+  const householdClusters = useMemo<Pt[]>(() => clusterByGrid(
+    householdPoints,
+    (point) => ({ lat: point.lat, long: point.lng }),
+    0.02,
+  ).map((cluster) => {
+    const offered = cluster.rows.filter((point) => point.offered).length;
+    const notOffered = cluster.count - offered;
+    const mostlyOffered = offered >= notOffered;
+    const communities = [...new Set(cluster.rows.map((point) => point.community).filter(Boolean))];
+    const lgas = [...new Set(cluster.rows.map((point) => point.lga).filter(Boolean))];
+    return {
+      lat: cluster.lat,
+      lng: cluster.long,
+      count: cluster.count,
+      offered: mostlyOffered,
+      kind: mostlyOffered ? "tick" : "cross",
+      color: mostlyOffered ? OFFERED_COLOR : NOT_OFFERED_COLOR,
+      popup: `<div style="font-size:12px;line-height:1.55">
+        <strong>${cluster.count.toLocaleString()} household${cluster.count === 1 ? "" : "s"} / class${cluster.count === 1 ? "" : "es"}</strong><br/>
+        Offered: <strong style="color:${OFFERED_COLOR}">${offered.toLocaleString()}</strong> · Not offered: <strong style="color:${NOT_OFFERED_COLOR}">${notOffered.toLocaleString()}</strong><br/>
+        LGA: ${esc(lgas.join(", ")) || "—"}<br/>
+        ${communities.length ? `Communities: ${esc(communities.slice(0, 5).join(", "))}${communities.length > 5 ? "…" : ""}<br/>` : ""}
+        <span style="color:#64748b">Overview cluster centre; select a nearby point for this combined total.</span>
+      </div>`,
+    };
+  }), [householdPoints]);
 
   // Only the State(s) that actually carry synced records are drawn.
   const dataStates = useMemo(() => {
@@ -456,7 +504,7 @@ export default function ChecklistMaps({
           <Badge variant="outline" className="shrink-0 text-[10px]">{householdPoints.length} point(s) · {scope}</Badge>
         </CardHeader>
         <CardContent className="min-w-0 space-y-2 p-4">
-          <GeoMap points={householdPoints} filters={filters} dataStates={dataStates} />
+          <GeoMap points={householdClusters} filters={filters} dataStates={dataStates} recordCount={householdPoints.length} />
           <Legend items={[
             { color: OFFERED_COLOR, label: "Offered the medicine(s)", glyph: "✓" },
             { color: NOT_OFFERED_COLOR, label: "Not offered", glyph: "✕" },

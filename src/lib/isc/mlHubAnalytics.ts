@@ -242,11 +242,13 @@ function campaignOdds(parents: Row[], campaign: string) {
 }
 
 export function saeStream(parents: Row[]): SaeRow[] {
+  const oddsByCampaign = new Map<string, ReturnType<typeof campaignOdds>>();
   return parents
     .filter((p) => isYes(lbl("Any_SAE_Complain", p.Any_SAE_Complain)))
     .map((p) => {
       const campaign = lbl("MDA_Campaign_Type", p.MDA_Campaign_Type) || "—";
-      const { or, low, high } = campaignOdds(parents, campaign);
+      if (!oddsByCampaign.has(campaign)) oddsByCampaign.set(campaign, campaignOdds(parents, campaign));
+      const { or, low, high } = oddsByCampaign.get(campaign)!;
       const types = splitMulti(p.If_YES_what_type_of_SAE)
         .map((code) => resolveChecklistValue("If_YES_what_type_of_SAE", code) || code)
         .filter(Boolean);

@@ -9,6 +9,7 @@ import {
   Ban, CheckCircle2, CircleDashed, Loader, PauseCircle,
 } from "lucide-react";
 import { resolveChecklistValue } from "./checklistSchema";
+import { TablePagination, usePagedRows } from "./tablePagination";
 
 export type StatusKey = "completed" | "ongoing" | "halted" | "not_started" | "unknown";
 
@@ -67,6 +68,7 @@ export interface StatusRecord extends Record<string, unknown> {
 export function StatusRecordsTable({
   rows, dense,
 }: { rows: StatusRecord[]; dense?: boolean }) {
+  const pager = usePagedRows(rows);
   if (rows.length === 0) {
     return (
       <div className="h-[120px] flex items-center justify-center text-xs text-muted-foreground">
@@ -75,6 +77,7 @@ export function StatusRecordsTable({
     );
   }
   return (
+    <div className="space-y-2">
     <div className={`overflow-auto rounded-md border ${dense ? "max-h-[300px]" : "max-h-[420px]"}`}>
       <table className="w-full min-w-[980px] text-xs">
         <thead className="bg-muted/60 sticky top-0 z-10">
@@ -92,9 +95,9 @@ export function StatusRecordsTable({
           </tr>
         </thead>
         <tbody>
-          {rows.map((r, i) => (
+          {pager.pageRows.map((r, i) => (
             <tr key={`${r._uuid ?? i}`} className="border-t hover:bg-muted/30">
-              <td className="px-2 py-1.5 tabular-nums text-muted-foreground align-top">{i + 1}</td>
+              <td className="px-2 py-1.5 tabular-nums text-muted-foreground align-top">{(pager.page - 1) * pager.pageSize + i + 1}</td>
               <td className="px-2 py-1.5 align-top whitespace-normal break-words">{txt(resolveChecklistValue("State", r.State))}</td>
               <td className="px-2 py-1.5 align-top whitespace-normal break-words">{txt(resolveChecklistValue("LGA", r.LGA))}</td>
               <td className="px-2 py-1.5 align-top whitespace-normal break-words">{txt(resolveChecklistValue("Ward", r.Ward))}</td>
@@ -108,6 +111,8 @@ export function StatusRecordsTable({
           ))}
         </tbody>
       </table>
+    </div>
+    <TablePagination page={pager.page} pageSize={pager.pageSize} total={rows.length} onPage={pager.setPage} />
     </div>
   );
 }

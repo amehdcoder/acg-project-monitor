@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Download, Table2 } from "lucide-react";
 import { resolveChecklistValue } from "./checklistSchema";
+import { TablePagination, usePagedRows } from "./tablePagination";
 
 export interface ChartDrillSpec {
   /** Chart / question the segment belongs to. */
@@ -58,7 +59,7 @@ export default function ChartRecordsDialog({
 }: { spec: ChartDrillSpec | null; onClose: () => void }) {
   const open = !!spec;
   const rows = spec?.rows ?? [];
-  const accent = spec?.color || "#1668DC";
+  const accent = spec?.color || "hsl(var(--chart-primary))";
 
   /* Only show columns that actually carry data for this selection. */
   const columns = useMemo(
@@ -66,6 +67,7 @@ export default function ChartRecordsDialog({
     [rows],
   );
   const hasDate = useMemo(() => rows.some((r) => dateOf(r)), [rows]);
+  const pager = usePagedRows(rows);
 
   const download = () => {
     const heads = [...columns.map((c) => c.label), ...(hasDate ? ["Date"] : [])];
@@ -88,17 +90,17 @@ export default function ChartRecordsDialog({
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="max-w-[96vw] sm:max-w-[92vw] lg:max-w-[1150px] p-0 overflow-hidden">
         <DialogHeader
-          className="space-y-1 px-5 py-4 text-white"
-          style={{ background: `linear-gradient(105deg, ${accent} 0%, ${accent}CC 55%, ${accent}88 100%)` }}
+          className="space-y-1 px-5 py-4 text-primary-foreground"
+          style={{ background: accent }}
         >
-          <DialogTitle className="flex flex-wrap items-center gap-2 text-base font-bold text-white">
+          <DialogTitle className="flex flex-wrap items-center gap-2 text-base font-bold text-primary-foreground">
             <Table2 className="h-4 w-4" />
             {spec?.title}
-            <Badge className="border-white/40 bg-white/20 text-white hover:bg-white/20">
+            <Badge className="border-primary-foreground/40 bg-primary-foreground/15 text-primary-foreground hover:bg-primary-foreground/15">
               {spec?.category}
             </Badge>
           </DialogTitle>
-          <DialogDescription className="text-[12px] text-white/90">
+          <DialogDescription className="text-[12px] text-primary-foreground/85">
             {rows.length.toLocaleString()} KoboToolbox record{rows.length === 1 ? "" : "s"} produced this segment
             {spec?.note ? ` · ${spec.note}` : ""}.
           </DialogDescription>
@@ -119,7 +121,7 @@ export default function ChartRecordsDialog({
           ) : (
             <table className="w-full min-w-[720px] text-xs">
               <thead className="sticky top-0 z-10">
-                <tr style={{ background: accent }} className="text-white">
+                <tr style={{ background: accent }} className="text-primary-foreground">
                   <th className="px-2 py-2 text-left font-semibold">#</th>
                   {columns.map((c) => (
                     <th key={c.key} className="whitespace-nowrap px-2 py-2 text-left font-semibold">{c.label}</th>
@@ -128,12 +130,12 @@ export default function ChartRecordsDialog({
                 </tr>
               </thead>
               <tbody>
-                {rows.map((r, i) => (
+                {pager.pageRows.map((r, i) => (
                   <tr
                     key={`${String(r._uuid ?? r.parent_uuid ?? i)}-${i}`}
                     className={`border-t transition-colors hover:bg-primary/5 ${i % 2 ? "bg-muted/30" : "bg-background"}`}
                   >
-                    <td className="px-2 py-1.5 tabular-nums text-muted-foreground">{i + 1}</td>
+                    <td className="px-2 py-1.5 tabular-nums text-muted-foreground">{(pager.page - 1) * pager.pageSize + i + 1}</td>
                     {columns.map((c) => (
                       <td key={c.key} className="px-2 py-1.5 align-top">
                         {cellOf(r, c.key) || <span className="text-muted-foreground">—</span>}
@@ -149,6 +151,9 @@ export default function ChartRecordsDialog({
               </tbody>
             </table>
           )}
+        </div>
+        <div className="border-t px-4 py-2">
+          <TablePagination page={pager.page} pageSize={pager.pageSize} total={rows.length} onPage={pager.setPage} />
         </div>
       </DialogContent>
     </Dialog>

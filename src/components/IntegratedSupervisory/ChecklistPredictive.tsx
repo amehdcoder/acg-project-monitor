@@ -185,15 +185,15 @@ export default function ChecklistPredictive({
 
           {forecast && !forecast.warning && (
             <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-xl bg-[hsl(214,80%,40%)] p-4 text-white shadow-card">
+              <div className="rounded-xl bg-chart-primary p-4 text-primary-foreground shadow-card">
                 <div className="flex items-center gap-1.5 mb-1.5">
                   <CalendarClock className="h-4 w-4" />
                   <p className="text-[11px] font-semibold uppercase tracking-wide">Projected completion</p>
                 </div>
                 <p className="font-display text-2xl font-bold leading-none">{forecast.days.toLocaleString()} days</p>
-                <p className="mt-1.5 text-[11px] font-medium text-white/85">{forecast.date}</p>
+                <p className="mt-1.5 text-[11px] font-medium text-primary-foreground/80">{forecast.date}</p>
               </div>
-              <div className="rounded-xl bg-[hsl(160,55%,35%)] p-4 text-white shadow-card">
+              <div className="rounded-xl bg-chart-secondary p-4 text-primary-foreground shadow-card">
                 <div className="flex items-center gap-1.5 mb-1.5">
                   <Target className="h-4 w-4" />
                   <p className="text-[11px] font-semibold uppercase tracking-wide">95% confidence band</p>
@@ -201,15 +201,15 @@ export default function ChecklistPredictive({
                 <p className="font-display text-lg font-bold leading-tight">
                   {forecast.daysLow}–{forecast.daysHigh} days
                 </p>
-                <p className="mt-1.5 text-[11px] font-medium text-white/85">{forecast.dateLow} → {forecast.dateHigh}</p>
+                <p className="mt-1.5 text-[11px] font-medium text-primary-foreground/80">{forecast.dateLow} → {forecast.dateHigh}</p>
               </div>
-              <div className="rounded-xl bg-[hsl(265,50%,48%)] p-4 text-white shadow-card">
+              <div className="rounded-xl bg-chart-accent p-4 text-primary-foreground shadow-card">
                 <div className="flex items-center gap-1.5 mb-1.5">
                   <Gauge className="h-4 w-4" />
                   <p className="text-[11px] font-semibold uppercase tracking-wide">Effective velocity</p>
                 </div>
                 <p className="font-display text-2xl font-bold leading-none">{forecast.adjVelocity.toFixed(2)}</p>
-                <p className="mt-1.5 text-[11px] font-medium text-white/85">
+                <p className="mt-1.5 text-[11px] font-medium text-primary-foreground/80">
                   communities/day · R² {forecast.rSquared.toFixed(2)}
                 </p>
               </div>

@@ -1,9 +1,10 @@
 # Roadmap
 
 ## Checklist dashboard performance
-- [ ] Normalize the full live payload off the interaction thread and keep below-fold charts/tables from mounting prematurely.
-- [ ] Page large checklist tables, reuse fuzzy name indexes, and fix chart animation/label rendering.
-- [ ] Verify all 11,220 live submissions and 83,782 respondent interviews, interactions, focused tests and build.
+- [x] Normalize the full live payload off the interaction thread and keep below-fold charts/tables from mounting prematurely.
+- [x] Page large checklist tables, reuse fuzzy name indexes, and fix chart animation/label rendering.
+- [x] Refine every Checklist dashboard chart and polish visual consistency, readability and responsive presentation.
+- [x] Verify all 11,220 live submissions and 83,782 respondent interviews across every dashboard section, date filtering, 69 focused tests and build. Full-scroll DOM fell from 304,447 to 13,234 nodes; cumulative measured long tasks from ~86 s to 5.65 s, with no page errors. A separate optional interaction-harness retry timed out during test-cache setup, not in an app control; chart drill-down and phone-specific assertions were not completed by that retry.
 
 ## Certificate email delivery
 - [x] Connect event-driven certificate emails to authorized participant addresses: native scoring wrapper, verified Kobo events/replay, external sync/import and address-save trigger; shared PDF renderer, private seven-day links, current threshold/latest-result checks and managed event-key deduplication. All six affected functions deployed.

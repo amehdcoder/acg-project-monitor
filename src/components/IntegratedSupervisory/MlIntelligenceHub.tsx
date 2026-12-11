@@ -20,6 +20,7 @@ import {
   refusalTopics, saeStream, wardRefusalTopics, washHotspots, washMatrix,
   type AnomalyRow, type Coldspot, type Row,
 } from "@/lib/isc/mlHubAnalytics";
+import { clusterByGrid } from "@/lib/isc/presentationClusters";
 
 /* Palette */
 const NAVY = "#0F172A";
@@ -74,11 +75,20 @@ function SpatialModule({
     const lats = points.map((r) => r.lat), lngs = points.map((r) => r.long);
     const [minLa, maxLa] = [Math.min(...lats), Math.max(...lats)];
     const [minLo, maxLo] = [Math.min(...lngs), Math.max(...lngs)];
-    return points.map((r) => ({
-      r,
-      x: ((r.long - minLo) / (maxLo - minLo || 1)) * 86 + 7,
-      y: 93 - ((r.lat - minLa) / (maxLa - minLa || 1)) * 86,
-    }));
+    return clusterByGrid(points, (r) => r, 0.05).map((cluster) => {
+      const r = cluster.rows[0];
+      const offered = cluster.rows.filter((row) => row.offered).length;
+      const swallowed = cluster.rows.filter((row) => row.swallowed).length;
+      return {
+        r,
+        count: cluster.count,
+        offered,
+        swallowed,
+        communities: [...new Set(cluster.rows.map((row) => row.community))],
+        x: ((cluster.long - minLo) / (maxLo - minLo || 1)) * 86 + 7,
+        y: 93 - ((cluster.lat - minLa) / (maxLa - minLa || 1)) * 86,
+      };
+    });
   }, [points]);
 
   return (
@@ -107,24 +117,29 @@ function SpatialModule({
               No geotagged household records in the current filter selection.
             </div>
           )}
-          {pts.map(({ r, x, y }) => (
+          {pts.map(({ r, x, y, count, offered, swallowed, communities }) => {
+            const size = count >= 100 ? 28 : count >= 20 ? 22 : count > 1 ? 17 : 12;
+            const dominant = swallowed > count / 2 ? EMERALD : offered > count / 2 ? AMBER : CRIMSON;
+            return (
             <button
-              key={r.key}
-              className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-black/30 transition-transform hover:scale-150"
+              key={`${r.key}-${x}-${y}`}
+              className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-[9px] font-bold text-primary-foreground ring-2 ring-background/40 transition-transform hover:scale-125"
               style={{
-                left: `${x}%`, top: `${y}%`, width: 13, height: 13,
-                background: r.swallowed ? EMERALD : r.offered ? AMBER : CRIMSON,
+                left: `${x}%`, top: `${y}%`, width: size, height: size,
+                background: dominant,
               }}
-              title={`${r.community} · ${r.ward}`}
+              title={`${count} household${count === 1 ? "" : "s"} · ${communities.slice(0, 3).join(", ")}`}
+              aria-label={`${count} households near ${communities[0] ?? r.ward}`}
               onClick={() => toast({
-                title: `${r.community} — ${r.ward}`,
-                description: `${r.campaign} · offered ${r.offered ? "Yes" : "No"} · swallowed ${r.swallowed ? "Yes" : "No"}${r.accuracy ? ` · GPS ±${Math.round(r.accuracy)} m` : ""}`,
+                title: `${count} household${count === 1 ? "" : "s"} · ${r.ward}`,
+                description: `${offered.toLocaleString()} offered · ${swallowed.toLocaleString()} swallowed${communities.length ? ` · ${communities.slice(0, 4).join(", ")}${communities.length > 4 ? "…" : ""}` : ""}`,
               })}
-            />
-          ))}
+            >{count > 1 ? count.toLocaleString() : ""}</button>
+            );
+          })}
           {pts.length > 0 && (
-            <span className="absolute bottom-2 right-3 text-[10px] text-slate-400">
-              {pts.length} geotagged households · live Kobo dataset
+            <span className="absolute bottom-2 right-3 rounded bg-background/70 px-2 py-1 text-[10px] text-slate-300">
+              {points.length.toLocaleString()} geotagged households · {pts.length.toLocaleString()} overview clusters
             </span>
           )}
         </div>
@@ -208,7 +223,7 @@ function NlpModule({
               <YAxis type="category" dataKey="topic" width={150} tick={{ fontSize: 11, fill: "#e2e8f0" }} />
               <Tooltip cursor={{ fill: "rgba(255,255,255,.05)" }}
                 contentStyle={{ background: NAVY, border: "1px solid rgba(255,255,255,.12)", borderRadius: 8, fontSize: 12, color: "#e2e8f0" }} />
-              <Bar dataKey="count" radius={[0, 5, 5, 0]}>
+              <Bar dataKey="count" radius={[0, 5, 5, 0]} isAnimationActive={false}>
                 {topics.map((t) => <Cell key={t.topic} fill={t.sentiment < -0.5 ? CRIMSON : AMBER} />)}
               </Bar>
             </BarChart>
@@ -270,7 +285,7 @@ function SaeModule({ rows, onEmergency }: { rows: ReturnType<typeof saeStream>; 
             </Badge>
           </div>
           <div className="max-h-[340px] divide-y divide-white/5 overflow-auto">
-            {rows.length === 0 ? <EmptyBlock label="No SAE complaints reported in the current selection." /> : rows.map((s) => {
+            {rows.length === 0 ? <EmptyBlock label="No SAE complaints reported in the current selection." /> : rows.slice(0, 100).map((s) => {
               const c = s.severity === "Critical" ? CRIMSON : s.severity === "High" ? AMBER : EMERALD;
               return (
                 <div key={s.id} className="flex items-start gap-3 p-3">
@@ -290,6 +305,7 @@ function SaeModule({ rows, onEmergency }: { rows: ReturnType<typeof saeStream>; 
               );
             })}
           </div>
+          {rows.length > 100 && <p className="border-t border-white/10 px-3 py-2 text-[10px] text-slate-400">Latest 100 of {rows.length.toLocaleString()} adverse-event reports.</p>}
         </div>
 
         <div className={`${surface} p-4`}>
@@ -509,25 +525,32 @@ const tabClass =
 export const ML_HUB_REFRESH_MS = 60_000;
 
 export default function MlIntelligenceHub({
-  parents, respondents, lastSyncLabel, filterSummary, syncedAt, onRefresh, syncing,
+  parents, respondents, lastSyncLabel, filterSummary, syncedAt, syncing,
 }: {
   parents: Row[];
   respondents: Row[];
   lastSyncLabel?: string;
   filterSummary?: string;
-  /** Timestamp of the last Kobo sync (drives the cadence countdown). */
+  /** Timestamp of the last shared Kobo sync. */
   syncedAt?: string | number;
   onRefresh?: () => void;
   syncing?: boolean;
 }) {
+  const [activeTab, setActiveTab] = useState("a");
   const cov = useMemo(() => coverage(respondents), [respondents]);
-  const points = useMemo(() => mapPoints(respondents), [respondents]);
+  const points = useMemo(() => activeTab === "a" ? mapPoints(respondents) : [], [respondents, activeTab]);
   const spots = useMemo(() => buildColdspots(parents, respondents), [parents, respondents]);
-  const { topics, analysed } = useMemo(() => refusalTopics(respondents), [respondents]);
-  const wards = useMemo(() => wardRefusalTopics(respondents), [respondents]);
+  const { topics, analysed } = useMemo(
+    () => activeTab === "b" ? refusalTopics(respondents) : { topics: [], analysed: 0 },
+    [respondents, activeTab],
+  );
+  const wards = useMemo(() => activeTab === "b" ? wardRefusalTopics(respondents) : [], [respondents, activeTab]);
   const sae = useMemo(() => saeStream(parents), [parents]);
-  const matrix = useMemo(() => washMatrix(respondents), [respondents]);
-  const hotspots = useMemo(() => washHotspots(respondents), [respondents]);
+  const matrix = useMemo(
+    () => activeTab === "d" ? washMatrix(respondents) : { columns: [], rows: [] },
+    [respondents, activeTab],
+  );
+  const hotspots = useMemo(() => activeTab === "d" ? washHotspots(respondents) : [], [respondents, activeTab]);
   const anomalyRows = useMemo(() => buildAnomalies(parents, respondents), [parents, respondents]);
 
   const [decisions, setDecisions] = useState<Record<string, "Approved" | "Quarantined">>({});
@@ -563,21 +586,10 @@ export default function MlIntelligenceHub({
     });
   };
 
-  // ── Real-time refresh cadence (same tempo as the dashboard above) ────────
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, []);
-  useEffect(() => {
-    if (!onRefresh) return;
-    const t = setInterval(() => onRefresh(), ML_HUB_REFRESH_MS);
-    return () => clearInterval(t);
-  }, [onRefresh]);
-
+  // The parent dashboard owns the single shared refresh schedule. Keeping a
+  // second timer here caused duplicate requests and a full-hub render each second.
   const syncedMs = syncedAt ? new Date(syncedAt).getTime() : 0;
-  const ageSec = syncedMs ? Math.max(0, Math.round((now - syncedMs) / 1000)) : null;
-  const nextIn = Math.max(0, Math.ceil((ML_HUB_REFRESH_MS - ((now - syncedMs) % ML_HUB_REFRESH_MS)) / 1000));
+  const syncLabel = syncedMs ? new Date(syncedMs).toLocaleTimeString() : null;
 
   return (
     <div className="rounded-2xl p-4 text-slate-100" style={{ background: NAVY }}>
@@ -600,13 +612,11 @@ export default function MlIntelligenceHub({
             title={`Charts re-compute on every Kobo event and auto-refresh every ${ML_HUB_REFRESH_MS / 1000}s`}
           >
             <Radio className={`h-3.5 w-3.5 ${syncing ? "animate-pulse" : ""}`} />
-            {syncing
-              ? "Refreshing…"
-              : `Live · auto-refresh ${ML_HUB_REFRESH_MS / 1000}s · next in ${nextIn}s`}
+            {syncing ? "Refreshing…" : `Live · shared refresh every ${ML_HUB_REFRESH_MS / 1000}s`}
           </span>
           <p className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-right text-[11px] text-slate-300">
             Reads the same live, filtered dataset as the dashboard above{filterSummary ? ` · ${filterSummary}` : ""}
-            {ageSec != null ? ` · data ${ageSec}s old` : ""}.
+            {syncLabel ? ` · synced ${syncLabel}` : ""}.
           </p>
         </div>
       </div>
@@ -640,7 +650,7 @@ export default function MlIntelligenceHub({
       </div>
 
       {/* Modules */}
-      <Tabs defaultValue="a" className="mt-4">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-4">
         <TabsList className="h-auto flex-wrap border border-white/10 bg-white/5">
           <TabsTrigger value="a" className={tabClass}><MapPin className="mr-1 h-3.5 w-3.5" /> A · Spatial &amp; Routing</TabsTrigger>
           <TabsTrigger value="b" className={tabClass}><Bot className="mr-1 h-3.5 w-3.5" /> B · Refusal NLP</TabsTrigger>

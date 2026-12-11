@@ -20,14 +20,11 @@ import {
   Droplets, HeartPulse, Home, Info, Search, Sigma, Siren, XCircle,
 } from "lucide-react";
 import {
-  Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis,
-} from "recharts";
-import {
   COVERAGE_INDICATORS, pct,
   type CoverageEstimate, type CoverageLevel, type IndicatorDef, type Row,
 } from "@/lib/isc/householdCoverage";
 import { resolveChecklistValue } from "./checklistSchema";
-import { InfoBarH } from "./charts/InfographicCharts";
+import { ChecklistBarH } from "./charts/ChecklistCharts";
 import ChartRecordsDialog, { type ChartDrillSpec } from "./ChartRecordsDialog";
 import { useKoboCoverageAnalytics, type AdminUnitRow, type WashRisk } from "@/hooks/useKoboCoverageAnalytics";
 import { useTablePagination } from "@/hooks/useTablePagination";
@@ -510,7 +507,7 @@ export default function HouseholdCoverageAnalysis({
                   <XCircle className="h-3.5 w-3.5 text-rose-600" /> Reasons for NOT swallowing
                 </p>
                 {refusalReasons.length === 0 ? <Empty label="No refusals recorded" /> : (
-                  <InfoBarH
+                  <ChecklistBarH
                     data={refusalReasons}
                     color={BAD}
                     axisLabel="Number of respondents"
@@ -524,7 +521,7 @@ export default function HouseholdCoverageAnalysis({
                   <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> Reasons for swallowing
                 </p>
                 {acceptReasons.length === 0 ? <Empty label="No acceptance reasons recorded" /> : (
-                  <InfoBarH
+                  <ChecklistBarH
                     data={acceptReasons}
                     color={INFO}
                     axisLabel="Number of respondents"

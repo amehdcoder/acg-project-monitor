@@ -17,7 +17,7 @@ export default function DeferredSection({
     if (!el || typeof IntersectionObserver === "undefined") { setVisible(true); return; }
     const io = new IntersectionObserver(
       (entries) => { if (entries.some((e) => e.isIntersecting)) { setVisible(true); io.disconnect(); } },
-      { rootMargin: "600px 0px" },
+      { rootMargin: "240px 0px" },
     );
     io.observe(el);
     return () => io.disconnect();
@@ -32,7 +32,11 @@ export default function DeferredSection({
     </div>
   );
   return (
-    <div ref={ref} data-section={label}>
+    <div
+      ref={ref}
+      data-section={label}
+      className="[content-visibility:auto] [contain-intrinsic-size:auto_360px]"
+    >
       {visible ? (
         <SectionErrorBoundary label={label}>
           <Suspense fallback={placeholder}>{children}</Suspense>
