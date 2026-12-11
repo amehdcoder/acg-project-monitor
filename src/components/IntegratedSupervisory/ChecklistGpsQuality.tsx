@@ -4,8 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Crosshair, Download, ExternalLink, Loader2, MapPinOff, Search, ShieldCheck, Users } from "lucide-react";
-import { loadNigeriaAdminBoundaries } from "@/lib/microplanning/nigeriaAdminBoundaries";
-import { analyseChecklistGps, sharedCommunityPoints, GPS_FLAG_ORDER, LOW_ACCURACY_M, type GpsFlag, type GpsInput, type GpsQualitySummary, type GpsSource } from "@/lib/isc/checklistGpsQuality";
+import { GPS_FLAG_ORDER, LOW_ACCURACY_M, type GpsFlag, type GpsInput, type GpsQualitySummary, type GpsSource, type SharedCommunityPoint } from "@/lib/isc/checklistGpsQuality";
 import { collector } from "./ChecklistMaps";
 import { TablePagination, usePagedRows } from "./tablePagination";
 
@@ -43,7 +42,8 @@ export default function ChecklistGpsQuality({ parents, respondents }: { parents:
   const [flag, setFlag] = useState<GpsFlag | "all">("all");
   const [source, setSource] = useState<GpsSource | "all">("all");
   const [query, setQuery] = useState("");
-  const sharedPoints = useMemo(() => sharedCommunityPoints(buildInputs(parents, [])), [parents]);
+  const [sharedPoints, setSharedPoints] = useState<SharedCommunityPoint[]>([]);
+  const [retry, setRetry] = useState(0);
   const sharedFiltered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return sharedPoints.filter((p) => !q || p.communities.some((c) => `${c.name} ${c.state} ${c.lga} ${c.ward}`.toLowerCase().includes(q)));
@@ -52,13 +52,30 @@ export default function ChecklistGpsQuality({ parents, respondents }: { parents:
 
   useEffect(() => {
     let live = true;
-    setReport(null); setError(null);
-    loadNigeriaAdminBoundaries().then((b) => {
-      // Yield one frame so the "checking" state paints before the boundary test runs.
-      setTimeout(() => { if (live) setReport(analyseChecklistGps(buildInputs(parents, respondents), b.lgas.features)); }, 30);
-    }).catch((e) => live && setError(e instanceof Error ? e.message : "Boundaries unavailable"));
-    return () => { live = false; };
-  }, [parents, respondents]);
+    let worker: Worker | undefined;
+    setReport(null); setSharedPoints([]); setError(null);
+    try {
+      worker = new Worker(new URL("./checklistGpsQuality.worker.ts", import.meta.url), { type: "module" });
+      worker.onmessage = (event: MessageEvent<{ report?: GpsQualitySummary; sharedPoints?: SharedCommunityPoint[]; error?: string }>) => {
+        if (!live) return;
+        if (event.data.report) {
+          setReport(event.data.report);
+          setSharedPoints(event.data.sharedPoints ?? []);
+        } else setError(event.data.error || "Unable to check GPS data. Try again.");
+        worker?.terminate();
+      };
+      worker.onerror = (event) => {
+        event.preventDefault();
+        if (live) setError("GPS checks could not start. Try again or reopen this page after reconnecting.");
+        worker?.terminate();
+      };
+      worker.postMessage(buildInputs(parents, respondents));
+    } catch {
+      setError("GPS checks could not start. Try again or reopen this page after reconnecting.");
+      worker?.terminate();
+    }
+    return () => { live = false; worker?.terminate(); };
+  }, [parents, respondents, retry]);
 
   const filtered = useMemo(() => {
     if (!report) return [];
@@ -95,7 +112,7 @@ export default function ChecklistGpsQuality({ parents, respondents }: { parents:
         </div>
       </CardHeader>
       <CardContent className="space-y-4 p-4">
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        {error && <div role="alert" className="flex flex-wrap items-center gap-3"><p className="text-sm text-destructive">{error}</p><Button variant="outline" size="sm" onClick={() => setRetry((n) => n + 1)}>Retry GPS checks</Button></div>}
         {!report && !error && <div className="flex items-center gap-2 py-10 text-sm text-muted-foreground justify-center"><Loader2 className="h-4 w-4 animate-spin" /> Checking GPS against State and LGA boundaries…</div>}
         {report && <>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">

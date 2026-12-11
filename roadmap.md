@@ -1,5 +1,10 @@
 # Roadmap
 
+## Checklist loading regression review
+- [x] Move newly added GPS boundary checks and shared-community grouping off the rendering thread; cancel stale work and isolate retryable failures.
+- [x] Verify GPS lifecycle and existing Checklist regressions: 81 tests passed.
+- [ ] Verify Integrated Supervisory navigation, complete dashboard scrolling, GPS checks, maps and phone rendering in Chromium; check the latest build report.
+
 ## Checklist map boundaries
 - [x] Add shared real State/LGA/Ward outlines and zoom-dependent labels to both coverage maps and the household treatment map.
 - [x] Verify sourced ward loading, State→LGA→Ward zoom transitions, buttons/wheel/reset, desktop/390px phone and teardown in Chromium using the actual served map components with representative local records and live GRID3 Dala polygons. All 79 Checklist tests passed. Full live-project dataset and installed-device behavior were not rechecked; ward loading requires connectivity and shows sourced availability, never invented boundaries.
