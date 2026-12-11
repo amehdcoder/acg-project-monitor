@@ -220,7 +220,7 @@ function StateMap({ group, lgas, states, espen }: { group: StateGroup; lgas: Adm
           return <div key={category.key} className="flex items-center gap-1.5 text-[10px]"><span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/40" /><span className="flex-1">{category.label}</span><b>{count}</b></div>;
         })}
       </div>}
-      <p className="text-[9px] leading-snug text-muted-foreground">{THEMES[view].heatNote}. Smoothed over a {HEAT_SUPPORT_RADIUS_KM} km neighbourhood and clipped to each LGA.</p>
+      <p className="text-[9px] leading-snug text-muted-foreground">{view === "access_pop" ? "Heat = hard-to-reach communities weighted by population density" : THEMES[view].heatNote}. Smoothed over a {HEAT_SUPPORT_RADIUS_KM} km neighbourhood and clipped to each LGA.</p>
     </div>
   );
 
