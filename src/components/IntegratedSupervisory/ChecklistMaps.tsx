@@ -1,4 +1,3 @@
-import { escapeHtmlText } from "@/lib/security/escapeHtml";
 /**
  * Geospatial panels for the Integrated Supervisory Checklist.
  *
@@ -21,7 +20,8 @@ import { LocateFixed, MapPin, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { addChecklistBasemap } from "./checklistBasemap";
 import "./ChecklistMaps.css";
-import { loadNigeriaGeo, lgaKey } from "@/components/Dashboard/ops/lgaGeo";
+import { loadNigeriaAdminBoundaries, adminStateKey, type NigeriaAdminBoundaries } from "@/lib/microplanning/nigeriaAdminBoundaries";
+import { attachChecklistBoundaries } from "./checklistBoundaries";
 import { resolveChecklistValue } from "./checklistSchema";
 import type { ChecklistFilterState } from "./ChecklistFilters";
 import { clusterByGrid } from "@/lib/isc/presentationClusters";
@@ -92,7 +92,7 @@ function isOffered(raw: unknown, label: string): boolean {
   return /^(yes|y|true|1)\b/.test(s(raw).toLowerCase()) || /^yes/.test(label.toLowerCase());
 }
 
-interface Pt {
+export interface ChecklistMapPoint {
   lat: number; lng: number;
   color: string;
   kind: "dot" | "tick" | "cross";
@@ -132,7 +132,7 @@ function clusterIcon(cluster: any): L.DivIcon {
 }
 
 
-function markerIcon(p: Pt): L.DivIcon {
+function markerIcon(p: ChecklistMapPoint): L.DivIcon {
   const count = Math.max(1, p.count ?? 1);
   if (p.kind === "dot") {
     return L.divIcon({
@@ -165,30 +165,21 @@ function markerIcon(p: Pt): L.DivIcon {
 
 /* --------------------------------------------------------------------- map */
 
-/** Loose state-name equivalence (handles Nasarawa/Nassarawa, FCT variants, …). */
-const sameState = (a: string, b: string) => {
-  if (!a || !b) return false;
-  if (a === b) return true;
-  if (a.startsWith(b) || b.startsWith(a)) return true;
-  const strip = (v: string) => v.replace(/state$/, "").replace(/s{2,}/g, "s");
-  return strip(a) === strip(b);
-};
-
-function GeoMap({
+export function GeoMap({
   points, filters, dataStates, height = 460, recordCount,
-}: { points: Pt[]; filters: ChecklistFilterState; dataStates: string[]; height?: number; recordCount?: number }) {
+}: { points: ChecklistMapPoint[]; filters: ChecklistFilterState; dataStates: string[]; height?: number; recordCount?: number }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
-  const boundaryRef = useRef<L.GeoJSON | null>(null);
   const markerRef = useRef<L.LayerGroup | null>(null);
   const viewBoundsRef = useRef<L.LatLngBounds | null>(null);
   const basemapCleanupRef = useRef<(() => void) | null>(null);
-  const [geo, setGeo] = useState<any | null>(null);
+  const [geo, setGeo] = useState<NigeriaAdminBoundaries | null>(null);
+  const [boundaryStatus, setBoundaryStatus] = useState("Loading boundaries…");
   const [ready, setReady] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
-    loadNigeriaGeo().then((d) => { if (!cancelled) setGeo(d); }).catch(() => { /* boundaries optional */ });
+    loadNigeriaAdminBoundaries().then((d) => { if (!cancelled) setGeo(d); }).catch(() => { /* boundaries optional */ });
     return () => { cancelled = true; };
   }, []);
 
@@ -229,67 +220,34 @@ function GeoMap({
 
   const statesKey = dataStates.join("|");
 
-  // Administrative boundaries — only the State(s) that actually have synced data.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    return attachChecklistBoundaries(map, {
+      states: filters.state ? [filters.state] : dataStates,
+      lga: filters.lga, ward: filters.ward,
+    }, setBoundaryStatus);
+  }, [ready, filters.state, filters.lga, filters.ward, statesKey]);
+
+  // Frame the selected public geography without changing any captured coordinates.
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !geo) return;
-    if (boundaryRef.current) { try { map.removeLayer(boundaryRef.current); } catch { /* noop */ } }
-
-    const wantState = clean(filters.state);
-    const wantLga = clean(filters.lga);
-    const syncStates = dataStates.map(clean).filter(Boolean);
-
-    const inScope = (f: any) => {
-      const st = clean(f?.properties?.state);
-      const lg = clean(f?.properties?.lga);
-      if (wantState) {
-        if (!sameState(st, wantState)) return false;
-        if (wantLga && !(lg === wantLga || lg.startsWith(wantLga) || wantLga.startsWith(lg))) return false;
-        return true;
-      }
-      // No explicit filter → restrict the canvas to States with synced data.
-      if (!syncStates.length) return false;
-      return syncStates.some((x) => sameState(st, x));
-    };
-
-    const bounds = L.latLngBounds([]);
-    const scoped = !!wantState;
-    const layer = L.geoJSON(geo, {
-      filter: inScope,
-      style: () => ({
-        fillColor: "#eff6ff",
-        fillOpacity: scoped ? 0.16 : 0.1,
-        color: "#1e3a8a",
-        weight: scoped ? 1.4 : 0.9,
-        opacity: 0.85,
-      }) as L.PathOptions,
-      onEachFeature: (f: any, lyr: L.Layer) => {
-        const st = s(f?.properties?.state), lg = s(f?.properties?.lga);
-        (lyr as L.Path).bindTooltip(`${escapeHtmlText(lg)}${escapeHtmlText(st ? `, ${st}` : "")}`, { sticky: true, direction: "top" });
-        (lyr as L.Path).on("mouseover", () => (lyr as L.Path).setStyle({ fillOpacity: 0.28, weight: 2 }));
-        (lyr as L.Path).on("mouseout", () => (lyr as L.Path).setStyle({ fillOpacity: scoped ? 0.16 : 0.1, weight: scoped ? 1.4 : 0.9 }));
-        try { bounds.extend((lyr as any).getBounds()); } catch { /* noop */ }
-      },
+    const states = new Set((filters.state ? [filters.state] : dataStates).map(adminStateKey));
+    const features = (filters.lga ? geo.lgas : geo.states).features.filter((f) =>
+      (!states.size || states.has(adminStateKey(f.properties.state))) &&
+      (!filters.lga || clean(f.properties.lga) === clean(filters.lga)));
+    const bounds = L.geoJSON({ type: "FeatureCollection", features } as GeoJSON.GeoJsonObject).getBounds();
+    const frame = requestAnimationFrame(() => {
+      map.invalidateSize();
+      const pointBounds = L.latLngBounds(points.map((p) => [p.lat, p.lng] as [number, number]));
+      const target = filters.ward && pointBounds.isValid() ? pointBounds : bounds.isValid() ? bounds : pointBounds;
+      viewBoundsRef.current = target.isValid() ? target : null;
+      if (target.isValid()) map.fitBounds(target, { padding: [32, 32], maxZoom: 15 });
+      else map.setView([9.082, 8.6753], 6);
     });
-    layer.addTo(map);
-    layer.bringToBack();
-    boundaryRef.current = layer;
-
-    requestAnimationFrame(() => {
-      try {
-        map.invalidateSize();
-        const ptBounds = L.latLngBounds(points.map((p) => [p.lat, p.lng] as [number, number]));
-        // Ward filter has no boundary file — zoom to the ward's points instead.
-        const target = filters.ward && ptBounds.isValid()
-          ? ptBounds
-          : bounds.isValid() ? bounds : ptBounds;
-        viewBoundsRef.current = target.isValid() ? target : null;
-        if (target.isValid()) map.fitBounds(target, { padding: [32, 32], maxZoom: 15 });
-        else map.setView([9.082, 8.6753], 6);
-      } catch { /* noop */ }
-    });
-  }, [geo, ready, filters.state, filters.lga, filters.ward, points, statesKey, dataStates]);
-
+    return () => cancelAnimationFrame(frame);
+  }, [geo, ready, filters.state, filters.lga, filters.ward, points, statesKey]);
 
   // Data markers — clustered so thousands of points stay smooth.
   useEffect(() => {
@@ -327,7 +285,7 @@ function GeoMap({
   }, [geo]);
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-muted/20">
+    <div className="overflow-hidden rounded-xl border border-border bg-muted/20 text-foreground">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-3 py-2">
         <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><MapPin className="h-3.5 w-3.5 text-primary" />{(recordCount ?? points.length).toLocaleString()} mapped locations{recordCount != null && recordCount !== points.length ? ` · ${points.length.toLocaleString()} overview clusters` : ""}</span>
         <Button variant="ghost" size="sm" className="h-9 gap-1.5 text-xs" onClick={() => {
@@ -346,6 +304,10 @@ function GeoMap({
           </span>
         </div>
       )}
+      </div>
+      <div className="space-y-1 border-t bg-card px-3 py-2 text-[10px] text-muted-foreground">
+        <div className="flex flex-wrap gap-x-4 gap-y-1"><span className="checklist-boundary-key checklist-boundary-key-state">State outline</span><span className="checklist-boundary-key checklist-boundary-key-lga">LGA outline</span><span className="checklist-boundary-key checklist-boundary-key-ward">Ward outline (zoom in)</span></div>
+        <p role="status">{boundaryStatus}</p>
       </div>
     </div>
   );
@@ -370,8 +332,8 @@ const Legend = ({ items }: { items: { color: string; label: string; glyph?: stri
 export default function ChecklistMaps({
   parents, respondents, filters,
 }: { parents: Row[]; respondents: Row[]; filters: ChecklistFilterState }) {
-  const communityPoints = useMemo<Pt[]>(() => {
-    const out: Pt[] = [];
+  const communityPoints = useMemo<ChecklistMapPoint[]>(() => {
+    const out: ChecklistMapPoint[] = [];
     const seen = new Set<string>();
     for (const p of parents) {
       const g = parsePoint(p.GPS ?? p._geolocation);
@@ -396,8 +358,8 @@ export default function ChecklistMaps({
     return out;
   }, [parents]);
 
-  const householdPoints = useMemo<Pt[]>(() => {
-    const out: Pt[] = [];
+  const householdPoints = useMemo<ChecklistMapPoint[]>(() => {
+    const out: ChecklistMapPoint[] = [];
     for (const r of respondents) {
       const g = parsePoint(r.GPS_of_Household);
       if (!g) continue;
@@ -428,7 +390,7 @@ export default function ChecklistMaps({
 
   // Roughly 2 km overview cells keep 80,000+ household records responsive.
   // Counts and offered/not-offered breakdowns still include every source point.
-  const householdClusters = useMemo<Pt[]>(() => clusterByGrid(
+  const householdClusters = useMemo<ChecklistMapPoint[]>(() => clusterByGrid(
     householdPoints,
     (point) => ({ lat: point.lat, long: point.lng }),
     0.02,

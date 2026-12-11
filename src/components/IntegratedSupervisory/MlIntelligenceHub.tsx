@@ -20,6 +20,9 @@ import {
   refusalTopics, saeStream, wardRefusalTopics, washHotspots, washMatrix,
   type AnomalyRow, type Coldspot, type Row,
 } from "@/lib/isc/mlHubAnalytics";
+import { GeoMap, type ChecklistMapPoint } from "./ChecklistMaps";
+import { EMPTY_FILTERS } from "./ChecklistFilters";
+import { escapeHtmlText } from "@/lib/security/escapeHtml";
 import { clusterByGrid } from "@/lib/isc/presentationClusters";
 
 /* Palette */
@@ -70,26 +73,17 @@ function KpiCard({
 function SpatialModule({
   points, spots, onDispatch,
 }: { points: ReturnType<typeof mapPoints>; spots: Coldspot[]; onDispatch: () => void }) {
-  const pts = useMemo(() => {
-    if (points.length === 0) return [];
-    const lats = points.map((r) => r.lat), lngs = points.map((r) => r.long);
-    const [minLa, maxLa] = [Math.min(...lats), Math.max(...lats)];
-    const [minLo, maxLo] = [Math.min(...lngs), Math.max(...lngs)];
-    return clusterByGrid(points, (r) => r, 0.05).map((cluster) => {
-      const r = cluster.rows[0];
-      const offered = cluster.rows.filter((row) => row.offered).length;
-      const swallowed = cluster.rows.filter((row) => row.swallowed).length;
-      return {
-        r,
-        count: cluster.count,
-        offered,
-        swallowed,
-        communities: [...new Set(cluster.rows.map((row) => row.community))],
-        x: ((cluster.long - minLo) / (maxLo - minLo || 1)) * 86 + 7,
-        y: 93 - ((cluster.lat - minLa) / (maxLa - minLa || 1)) * 86,
-      };
-    });
-  }, [points]);
+  const pts = useMemo<ChecklistMapPoint[]>(() => clusterByGrid(points, (r) => r, 0.05).map((cluster) => {
+    const offered = cluster.rows.filter((r) => r.offered).length;
+    const swallowed = cluster.rows.filter((r) => r.swallowed).length;
+    const communities = [...new Set(cluster.rows.map((r) => r.community))];
+    return {
+      lat: cluster.lat, lng: cluster.long, count: cluster.count, kind: "tick",
+      color: swallowed > cluster.count / 2 ? EMERALD : offered > cluster.count / 2 ? AMBER : CRIMSON,
+      popup: `<strong>${cluster.count.toLocaleString()} households</strong><br/>${offered.toLocaleString()} offered · ${swallowed.toLocaleString()} swallowed<br/>${escapeHtmlText(communities.slice(0, 5).join(", "))}<br/><small>Overview cluster centre, not an individual GPS fix.</small>`,
+    };
+  }), [points]);
+  const dataStates = useMemo(() => [...new Set(points.map((r) => r.state).filter((s) => s && s !== "—"))], [points]);
 
   return (
     <div className="grid gap-4 xl:grid-cols-[1.15fr_1fr]">
@@ -106,43 +100,7 @@ function SpatialModule({
             ))}
           </div>
         </div>
-        <div className="relative h-[320px]" style={{
-          background:
-            `radial-gradient(circle at 30% 25%, #1B2A44 0%, ${NAVY} 70%),` +
-            "repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,transparent 1px 40px)," +
-            "repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 1px,transparent 1px 40px)",
-        }}>
-          {pts.length === 0 && (
-            <div className="flex h-full items-center justify-center px-6 text-center text-xs text-slate-400">
-              No geotagged household records in the current filter selection.
-            </div>
-          )}
-          {pts.map(({ r, x, y, count, offered, swallowed, communities }) => {
-            const size = count >= 100 ? 28 : count >= 20 ? 22 : count > 1 ? 17 : 12;
-            const dominant = swallowed > count / 2 ? EMERALD : offered > count / 2 ? AMBER : CRIMSON;
-            return (
-            <button
-              key={`${r.key}-${x}-${y}`}
-              className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-[9px] font-bold text-primary-foreground ring-2 ring-background/40 transition-transform hover:scale-125"
-              style={{
-                left: `${x}%`, top: `${y}%`, width: size, height: size,
-                background: dominant,
-              }}
-              title={`${count} household${count === 1 ? "" : "s"} · ${communities.slice(0, 3).join(", ")}`}
-              aria-label={`${count} households near ${communities[0] ?? r.ward}`}
-              onClick={() => toast({
-                title: `${count} household${count === 1 ? "" : "s"} · ${r.ward}`,
-                description: `${offered.toLocaleString()} offered · ${swallowed.toLocaleString()} swallowed${communities.length ? ` · ${communities.slice(0, 4).join(", ")}${communities.length > 4 ? "…" : ""}` : ""}`,
-              })}
-            >{count > 1 ? count.toLocaleString() : ""}</button>
-            );
-          })}
-          {pts.length > 0 && (
-            <span className="absolute bottom-2 right-3 rounded bg-background/70 px-2 py-1 text-[10px] text-slate-300">
-              {points.length.toLocaleString()} geotagged households · {pts.length.toLocaleString()} overview clusters
-            </span>
-          )}
-        </div>
+        <GeoMap points={pts} filters={EMPTY_FILTERS} dataStates={dataStates} recordCount={points.length} height={360} />
       </div>
 
       <div className={`${surface} flex flex-col`}>

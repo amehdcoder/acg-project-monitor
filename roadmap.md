@@ -1,5 +1,9 @@
 # Roadmap
 
+## Checklist map boundaries
+- [x] Add shared real State/LGA/Ward outlines and zoom-dependent labels to both coverage maps and the household treatment map.
+- [x] Verify sourced ward loading, State→LGA→Ward zoom transitions, buttons/wheel/reset, desktop/390px phone and teardown in Chromium using the actual served map components with representative local records and live GRID3 Dala polygons. All 79 Checklist tests passed. Full live-project dataset and installed-device behavior were not rechecked; ward loading requires connectivity and shows sourced availability, never invented boundaries.
+
 ## Checklist dashboard performance
 - [x] Normalize the full live payload off the interaction thread and keep below-fold charts/tables from mounting prematurely.
 - [x] Page large checklist tables, reuse fuzzy name indexes, and fix chart animation/label rendering.

@@ -38,3 +38,19 @@
   font: 700 12px/1.4 system-ui;
   box-shadow: 0 4px 18px hsl(var(--foreground) / .1);
 }
+.checklist-admin-label-anchor { background: transparent; border: 0; }
+.checklist-admin-label {
+  display: inline-block;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  font: 700 11px/1.2 system-ui;
+  color: hsl(var(--map-admin-lga));
+  text-shadow: 0 0 3px hsl(var(--map-admin-casing)), 1px 1px 2px hsl(var(--map-admin-casing)), -1px -1px 2px hsl(var(--map-admin-casing));
+  pointer-events: none;
+}
+.checklist-admin-label-state { color: hsl(var(--map-admin-state)); font-size: 14px; letter-spacing: .06em; text-transform: uppercase; }
+.checklist-admin-label-ward { font-size: 10px; background: hsl(var(--card)/.9); border: 1px solid hsl(var(--border)); border-radius: 4px; padding: 2px 5px; }
+.checklist-boundary-key { display: inline-flex; align-items: center; gap: 6px; }
+.checklist-boundary-key::before { content: ""; display: inline-block; width: 22px; border-top: 2px solid hsl(var(--map-admin-lga)); }
+.checklist-boundary-key-state::before { border-width: 3px; border-color: hsl(var(--map-admin-state)); }
+.checklist-boundary-key-ward::before { border-top-style: dashed; border-width: 1px; }
