@@ -1,5 +1,10 @@
 # Roadmap
 
+## Checklist dashboard performance
+- [ ] Normalize the full live payload off the interaction thread and keep below-fold charts/tables from mounting prematurely.
+- [ ] Page large checklist tables, reuse fuzzy name indexes, and fix chart animation/label rendering.
+- [ ] Verify all 11,220 live submissions and 83,782 respondent interviews, interactions, focused tests and build.
+
 ## Certificate email delivery
 - [x] Connect event-driven certificate emails to authorized participant addresses: native scoring wrapper, verified Kobo events/replay, external sync/import and address-save trigger; shared PDF renderer, private seven-day links, current threshold/latest-result checks and managed event-key deduplication. All six affected functions deployed.
 - [ ] Send the branded account test to amehjoey1@gmail.com and verify real certificate delivery — notify.amehnities.org is Verifying DNS (2026-12-08); 0 templates/settings/contacts are saved, so real delivery also needs the owner’s artwork and confirmed recipient addresses. No email has been sent this turn; once Active, use More → Emails → Auth emails → Send test and the quiz Email recipients button for existing results.

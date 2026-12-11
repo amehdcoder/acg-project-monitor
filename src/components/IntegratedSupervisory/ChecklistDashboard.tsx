@@ -14,15 +14,16 @@ import {
 } from "lucide-react";
 
 import {
-  Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart,
-  ResponsiveContainer, Tooltip, XAxis, YAxis,
+  CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
 import DeferredSection from "./DeferredSection";
 import { getActiveConnectionId, type KoboCache } from "./koboClient";
 import {
-  buildChecklistDataset, resolveChecklistValue, splitMulti,
+  resolveChecklistValue, splitMulti, type ChecklistDataset,
 } from "./checklistSchema";
+import { useChecklistDataset } from "./useChecklistDataset";
+import { TablePagination, usePagedRows } from "./tablePagination";
 import ChecklistFilters, {
   applyChecklistFilters, EMPTY_FILTERS, type ChecklistFilterState,
 } from "./ChecklistFilters";
@@ -40,7 +41,6 @@ import { validate } from "@/lib/isc/chartValidation";
 const MlIntelligenceHub = lazyWithRetry(() => import("./MlIntelligenceHub"));
 import ChecklistPresetBar from "./ChecklistPresetBar";
 import CommunityVisitedTable, { buildCommunityVisits } from "./CommunityVisitedTable";
-import { BRIGHT_CHART_PALETTE } from "@/lib/charts/brightPalette";
 import { InfoDonut, InfoBarH, InfoBarV } from "./charts/InfographicCharts";
 import ChartRecordsDialog, { type ChartDrillSpec } from "./ChartRecordsDialog";
 const MedicineOfferedGeo = lazyWithRetry(() => import("./MedicineOfferedGeo"));
@@ -205,6 +205,7 @@ function PerformanceTable({
   /** Show the "configured on the form but silent" caption + counter. */
   rosterNote?: boolean;
 }) {
+  const { page, pageRows, setPage } = usePagedRows(rows);
   if (rows.length === 0) return <Empty />;
   const totals = rows.reduce(
     (a, r) => ({ s: a.s + r.submissions, r: a.r + r.respondents, d: a.d + r.days }),
@@ -231,7 +232,7 @@ function PerformanceTable({
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => {
+          {pageRows.map((r) => {
             const active = !!selected && selected === r.name;
             const idle = !!r.noSubmissions;
             return (
@@ -272,6 +273,7 @@ function PerformanceTable({
 
       </table>
       </div>
+      <TablePagination page={page} pageSize={100} total={rows.length} onPage={setPage} />
     </div>
 
   );
@@ -354,8 +356,9 @@ function performanceBy(
   parents: Record<string, unknown>[],
   field: string,
   personNames = false,
+  resolver?: (p: Record<string, unknown>) => string,
 ): PerfRow[] {
-  const nameOf = makeNameResolver(parents, field, personNames);
+  const nameOf = resolver ?? makeNameResolver(parents, field, personNames);
 
 
   const m = new Map<string, { subs: number; resp: number; days: Set<string> }>();
@@ -475,10 +478,39 @@ function CoverageTargetDialog({
 export default function ChecklistDashboard({
   cache, onRefresh, syncing,
 }: { cache: KoboCache | null; onRefresh?: () => void; syncing?: boolean }) {
-  const { parents: allParents, respondents: allRespondents } = useMemo(
-    () => buildChecklistDataset(cache?.results ?? []),
-    [cache],
-  );
+  const { dataset, loading, error } = useChecklistDataset(cache?.results);
+  if (!dataset) {
+    return (
+      <div className="space-y-4" aria-busy="true" aria-label="Preparing checklist dashboard">
+        <Card className="border-primary/20 bg-muted/20">
+          <CardContent className="flex items-center gap-3 p-5 text-sm">
+            <Loader2 className="h-5 w-5 shrink-0 animate-spin text-primary" />
+            <div>
+              <p className="font-semibold">Preparing {cache?.count?.toLocaleString() ?? "your"} checklist submissions…</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">The page will stay responsive while household interviews are organized.</p>
+              {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
+            </div>
+          </CardContent>
+        </Card>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
+          {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-28 rounded-xl border bg-muted/40" />)}
+        </div>
+      </div>
+    );
+  }
+  return <ChecklistDashboardContent cache={cache} onRefresh={onRefresh} syncing={syncing} dataset={dataset} preparing={loading} />;
+}
+
+function ChecklistDashboardContent({
+  cache, onRefresh, syncing, dataset, preparing,
+}: {
+  cache: KoboCache | null;
+  onRefresh?: () => void;
+  syncing?: boolean;
+  dataset: ChecklistDataset;
+  preparing: boolean;
+}) {
+  const { parents: allParents, respondents: allRespondents } = dataset;
 
   const [filters, setFilters] = useState<ChecklistFilterState>({ ...EMPTY_FILTERS });
   // Selects/inputs update instantly; the (expensive) analytics recompute runs
@@ -562,25 +594,32 @@ export default function ChecklistDashboard({
     () => rosterFromSchema(cache?.survey ?? [], cache?.choices ?? [], "Independent_Monitor_s_Name"),
     [cache],
   );
+  const monitorName = useMemo(
+    () => makeNameResolver(parents, "Independent_Monitor_s_Name", true),
+    [parents],
+  );
+  const supervisorName = useMemo(
+    () => makeNameResolver(parents, "Name_of_Supervisor", true),
+    [parents],
+  );
   const monitorPerf = useMemo(
-    () => mergeRoster(performanceBy(parents, "Independent_Monitor_s_Name", true), monitorRoster) as PerfRow[],
-    [parents, monitorRoster],
+    () => mergeRoster(performanceBy(parents, "Independent_Monitor_s_Name", true, monitorName), monitorRoster) as PerfRow[],
+    [parents, monitorRoster, monitorName],
   );
 
   const designationPerf = useMemo(() => performanceBy(parents, "Designation"), [parents]);
   const supervisorPerf = useMemo(
-    () => performanceBy(parents, "Name_of_Supervisor", true),
-    [parents],
+    () => performanceBy(parents, "Name_of_Supervisor", true, supervisorName),
+    [parents, supervisorName],
   );
 
   /* Community Visited register — filtered instantly by the monitor/supervisor
      selected in either performance table. */
   const [visitPerson, setVisitPerson] = useState<string | null>(null);
-  const communityVisits = useMemo(() => {
-    const monitorName = makeNameResolver(parents, "Independent_Monitor_s_Name", true);
-    const supervisorName = makeNameResolver(parents, "Name_of_Supervisor", true);
-    return buildCommunityVisits(parents, (p) => monitorName(p) || supervisorName(p) || "");
-  }, [parents]);
+  const communityVisits = useMemo(
+    () => buildCommunityVisits(parents, (p) => monitorName(p) || supervisorName(p) || ""),
+    [parents, monitorName, supervisorName],
+  );
   const toggleVisitPerson = (name: string) =>
     setVisitPerson((cur) => (cur === name ? null : name));
 
@@ -683,6 +722,7 @@ export default function ChecklistDashboard({
     () => parents.filter((p) => yes(p.Any_SAE_Complain)),
     [parents],
   );
+  const saePager = usePagedRows(saeRows);
 
   const trend = useMemo(() => {
     const m = new Map<string, number>();
@@ -778,7 +818,7 @@ export default function ChecklistDashboard({
 
 
       {/* KPI cards */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
         <Kpi icon={ClipboardCheck} label="Total Submissions" value={kpi.total.toLocaleString()} sub="Supervisory checklists" tone="bg-[hsl(214,80%,40%)]" />
         <Kpi
           icon={Home}
@@ -819,13 +859,13 @@ export default function ChecklistDashboard({
           tone="bg-[hsl(265,50%,48%)]"
         />
         <Kpi icon={PlayCircle} label="Treatment Commenced" value={kpi.started.toLocaleString()} sub={`${kpi.notStarted.toLocaleString()} not started`} tone="bg-[hsl(35,85%,45%)]" />
-        <Kpi icon={ShieldAlert} label="SAE Alerts" value={kpi.sae.toLocaleString()} sub={kpi.sae > 0 ? "Requires review" : "None reported"} tone={kpi.sae > 0 ? "bg-[hsl(350,70%,45%)] animate-pulse" : "bg-[hsl(215,15%,45%)]"} />
+        <Kpi icon={ShieldAlert} label="SAE Alerts" value={kpi.sae.toLocaleString()} sub={kpi.sae > 0 ? "Requires review" : "None reported"} tone={kpi.sae > 0 ? "bg-[hsl(350,70%,45%)]" : "bg-[hsl(215,15%,45%)]"} />
       </div>
 
 
       <div className="flex items-center justify-between">
         <p className="text-xs text-muted-foreground">
-          {cache ? `Synced ${new Date(cache.fetchedAt).toLocaleString()} · ${kpi.total} submissions · ${kpi.respondents} flattened respondent records` : "No Kobo data cached yet — run a sync."}
+          {preparing ? "Updating charts in the background…" : cache ? `Synced ${new Date(cache.fetchedAt).toLocaleString()} · ${kpi.total.toLocaleString()} submissions · ${kpi.respondents.toLocaleString()} flattened respondent records` : "No Kobo data cached yet — run a sync."}
         </p>
         <div className="flex items-center gap-2">
           <DataIntegrityBadge report={integrity} label="Dashboard data integrity" />
@@ -865,7 +905,7 @@ export default function ChecklistDashboard({
                   </tr>
                 </thead>
                 <tbody>
-                  {saeRows.map((p, i) => (
+                  {saePager.pageRows.map((p, i) => (
                     <tr key={i} className="border-t">
                       <td className="px-2 py-1.5 align-top whitespace-normal break-words">{String(p.COMMUNITIES ?? "—")}</td>
                       <td className="px-2 py-1.5 align-top whitespace-normal break-words">{String(p.LGA ?? "—")}</td>
@@ -877,9 +917,14 @@ export default function ChecklistDashboard({
               </table>
             )}
           </div>
+          <div className="md:col-span-2">
+            <TablePagination page={saePager.page} pageSize={100} total={saeRows.length} onPage={saePager.setPage} />
+          </div>
         </CardContent>
       </Card>
 
+      <DeferredSection label="Campaign and treatment charts" minHeight={420}>
+      <div className="space-y-4">
       {/* Campaign & inventory */}
       <div className="grid gap-4 lg:grid-cols-3">
         <Panel title="MDA Campaign Type" icon={Activity}><DonutChart data={campaign} onSelect={(n) => openFieldDrill("MDA Campaign Type", "MDA_Campaign_Type", n)} /></Panel>
@@ -924,6 +969,8 @@ export default function ChecklistDashboard({
           <InfoBarH data={swallowReasons} color="#1668DC" axisLabel="Number of responses" onSelect={(n) => openFieldDrill("Reasons for swallowing", "Reason_respondent_SWALLOWED_th", n, { source: "respondents", color: "#1668DC" })} />
         </Panel>
       </div>
+      </div>
+      </DeferredSection>
 
       {/* Medicine offered — geography breakdown (State & LGA) */}
       <DeferredSection label="Medicine offered by geography"><MedicineOfferedGeo respondents={respondents} /></DeferredSection>
@@ -949,6 +996,7 @@ export default function ChecklistDashboard({
       {/* Community status registers */}
       <DeferredSection label="Community status registers"><StatusCommunityTables parents={parents} /></DeferredSection>
 
+      <DeferredSection label="Field-worker accountability" minHeight={420}>
       {/* Field-worker accountability */}
       <div className="grid gap-4 xl:grid-cols-2">
         <Panel title="Independent Monitor Performance" icon={UserCheck}>
@@ -979,10 +1027,13 @@ export default function ChecklistDashboard({
           />
         </Panel>
       </div>
+      </DeferredSection>
 
 
 
 
+      <DeferredSection label="Supervision and CDD engagement" minHeight={360}>
+      <div className="space-y-4">
       {/* Supervision & CDD engagement */}
       <div className="grid gap-4">
         <Panel title="Supervision Visit Trend" icon={Activity}>
@@ -1010,7 +1061,11 @@ export default function ChecklistDashboard({
       <div className="grid gap-4">
         <Panel title="NTD Posters Displayed" icon={ClipboardCheck}><DonutChart data={posters} onSelect={(n) => openFieldDrill("NTD Posters Displayed", "Are_any_NTD_posters_the_School_Community", n)} /></Panel>
       </div>
+      </div>
+      </DeferredSection>
 
+      <DeferredSection label="WASH and geographic rankings" minHeight={360}>
+      <div className="space-y-4">
       {/* WASH */}
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Latrine Type (Households)" icon={Droplets}><HBarChart data={latrine} color={PALETTE[1]} onSelect={(n) => openFieldDrill("Latrine Type (Households)", "What_type_of_Laterin_our_school_household", n, { source: "respondents", color: PALETTE[1] })} /></Panel>
@@ -1024,6 +1079,8 @@ export default function ChecklistDashboard({
       <div className="grid gap-4">
         <Panel title="Top LGAs by Supervision Volume" icon={MapPin}><HBarChart data={topLgas} axisLabel="Number of checklists" onSelect={(n) => openFieldDrill("Top LGAs by Supervision Volume", "LGA", n)} /></Panel>
       </div>
+      </div>
+      </DeferredSection>
 
       <DeferredSection label="Machine-learning intelligence">
       <MlIntelligenceHub
