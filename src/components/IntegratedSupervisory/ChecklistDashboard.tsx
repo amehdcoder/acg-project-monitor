@@ -509,7 +509,8 @@ function CoverageTargetDialog({
 export default function ChecklistDashboard({
   cache, onRefresh, syncing,
 }: { cache: KoboCache | null; onRefresh?: () => void; syncing?: boolean }) {
-  const { dataset, loading, error } = useChecklistDataset(cache?.results);
+  const { dataset, loading, error, retry } = useChecklistDataset(cache?.results);
+  if (error) return <Card role="alert" className="border-destructive/30"><CardContent className="space-y-3 p-5"><p className="font-semibold">Checklist data couldn’t be prepared</p><p className="text-sm text-muted-foreground">{error}</p><Button variant="outline" onClick={retry}>Retry checklist preparation</Button></CardContent></Card>;
   if (!dataset) {
     return (
       <div className="space-y-4" aria-busy="true" aria-label="Preparing checklist dashboard">

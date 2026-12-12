@@ -23,3 +23,34 @@ it('reuses completed normalization on raw-tab remount and terminates stale worke
  await waitFor(()=>expect(again.result.current.dataset).toBe(dataset));
  expect(WorkerStub.instances).toHaveLength(1);expect(WorkerStub.instances[0].terminate).toHaveBeenCalled();
 });
+it('recovers from a silent worker with bounded fallback and cancels late replies',async()=>{
+ vi.useFakeTimers();
+ class WorkerStub {static instance:WorkerStub;onmessage:any;onerror:any;terminate=vi.fn();postMessage=vi.fn();constructor(){WorkerStub.instance=this;}}
+ vi.stubGlobal('Worker',WorkerStub);
+ const input=[{_id:456,COMMUNITIES:'Silent worker'}];const view=renderHook(()=>useChecklistDataset(input));
+ const late=WorkerStub.instance.onmessage;
+ await act(async()=>{await vi.advanceTimersByTimeAsync(45001);await vi.runAllTimersAsync();});
+ expect(view.result.current.dataset).toEqual(buildChecklistDataset(input));expect(view.result.current.loading).toBe(false);
+ expect(WorkerStub.instance.terminate).toHaveBeenCalled();
+ await act(async()=>late({data:{dataset:{parents:[],respondents:[]}}}));
+ expect(view.result.current.dataset?.parents).toHaveLength(1);
+});
+it('terminates a worker whose post fails before yielding fallback',async()=>{
+ vi.useFakeTimers();const terminate=vi.fn();
+ vi.stubGlobal('Worker',class {terminate=terminate;postMessage(){throw new Error('clone failed');}});
+ const input=[{_id:789}];const view=renderHook(()=>useChecklistDataset(input));
+ await act(async()=>{await vi.runAllTimersAsync();});
+ expect(terminate).toHaveBeenCalled();expect(view.result.current.dataset).toEqual(buildChecklistDataset(input));
+});
+it('stops loading on preparation failure and retries without refetching records',async()=>{
+ vi.useFakeTimers();vi.stubGlobal('Worker',class {constructor(){throw new Error('unavailable');}});
+ const input=[{_id:999}];const realSlice=input.slice.bind(input);
+ const slice=vi.spyOn(input,'slice').mockImplementation(()=>{throw new Error('Preparation interrupted');});
+ const view=renderHook(()=>useChecklistDataset(input));
+ await act(async()=>{await vi.runAllTimersAsync();});
+ expect(view.result.current.error).toBe('Preparation interrupted');expect(view.result.current.loading).toBe(false);
+ slice.mockImplementation(realSlice);
+ await act(async()=>view.result.current.retry());
+ await act(async()=>{await vi.runAllTimersAsync();});
+ expect(view.result.current.error).toBeNull();expect(view.result.current.dataset).toEqual(buildChecklistDataset(input));
+});

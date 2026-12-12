@@ -4,9 +4,11 @@ export async function prepareKoboRecords(results:any[],survey:any[]):Promise<{fl
     try {
       return await new Promise((resolve,reject)=>{
         const worker=new Worker(new URL('./koboPreparation.worker.ts',import.meta.url),{type:'module'});
-        worker.onmessage=e=>{worker.terminate();if(e.data.error)reject(new Error(e.data.error));else resolve(e.data);};
-        worker.onerror=e=>{e.preventDefault();worker.terminate();reject(new Error('Worker unavailable'));};
-        try {worker.postMessage({results,survey});} catch(error) {worker.terminate();reject(error);}
+        const stop=()=>{clearTimeout(watchdog);worker.onmessage=null;worker.onerror=null;worker.terminate();};
+        const watchdog=setTimeout(()=>{stop();reject(new Error('Worker unavailable'));},45000);
+        worker.onmessage=e=>{stop();if(e.data?.error)reject(new Error(e.data.error));else if(e.data?.flatResults && e.data?.columns)resolve(e.data);else reject(new Error('Worker unavailable'));};
+        worker.onerror=e=>{e.preventDefault();stop();reject(new Error('Worker unavailable'));};
+        try {worker.postMessage({results,survey});} catch(error) {stop();reject(error);}
       });
     } catch { /* Older field devices still get a yielding fallback. */ }
   }

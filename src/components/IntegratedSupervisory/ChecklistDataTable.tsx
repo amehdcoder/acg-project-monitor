@@ -52,7 +52,7 @@ export default function ChecklistDataTable({ cache }: { cache: KoboCache | null 
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
 
-  const { dataset, loading, error } = useChecklistDataset(cache?.results);
+  const { dataset, loading, error, retry } = useChecklistDataset(cache?.results);
   const parents = dataset?.parents ?? EMPTY_ROWS;
   const respondents = dataset?.respondents ?? EMPTY_ROWS;
 
@@ -148,7 +148,7 @@ export default function ChecklistDataTable({ cache }: { cache: KoboCache | null 
       </div>
 
       {loading && <p role="status" className="p-3 text-sm text-muted-foreground">Preparing checklist records…</p>}
-      {error && <p role="alert" className="p-3 text-sm text-destructive">{error}</p>}
+      {error && <div role="alert" className="flex flex-wrap items-center gap-3 p-3 text-sm text-destructive"><p>{error}</p><Button variant="outline" onClick={retry}>Retry checklist preparation</Button></div>}
       {/* Controls */}
       <div className="p-3">
         <div className="bg-background rounded-lg p-3 shadow-sm flex flex-wrap items-end gap-3">

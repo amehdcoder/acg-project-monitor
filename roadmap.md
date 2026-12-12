@@ -1,5 +1,9 @@
 # Roadmap
 
+## Remaining Checklist loading recovery
+- [x] Bound silent-worker preparation, terminate failed/stale workers, fall back to yielding batches and expose dashboard/raw retry actions; prepare community CSV only on explicit download.
+- [ ] Run regression tests and the full-data desktop/phone rendering walkthrough.
+
 ## Daily LGA medicine-gap charts
 - [x] Replace the primary community table with separate colourful daily LGA trend panels; remove monthly selection and retain downloadable reports/questionnaire access.
 - [x] 130 Checklist tests passed; actual served charts verified on desktop/390px phone with representative records: daily counts, separate LGA panels, shared axes, missing-evidence breaks, six-panel paging, search, all-page/filtered CSV downloads, questionnaire review and no overflow/page errors. Build OK. Full signed-in live dataset and physical devices not rechecked.

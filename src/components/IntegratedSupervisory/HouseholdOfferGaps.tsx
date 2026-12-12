@@ -23,8 +23,8 @@ export default function HouseholdOfferGaps({ respondents }: { respondents: House
   const sort=useTableSort(filtered,[{key:'count',label:'Not offered',value:g=>g.rows.length},{key:'lga',label:'LGA / State',value:g=>g.scope[1]+' '+g.scope[0]},{key:'ward',label:'Ward',value:g=>g.scope[2]},{key:'flhf',label:'FLHF',value:g=>g.scope[3]},{key:'community',label:'Community',value:g=>g.scope[4]},{key:'answered',label:'Answered',value:g=>g.answered},{key:'total',label:'Interviewed',value:g=>g.total},{key:'unknown',label:'Unknown',value:g=>g.unknown},{key:'gap',label:'Gap percentage',value:g=>g.percent}], 'community-gaps','count','desc');
   const pager=usePagedRows(sort.rows,20); const active=groups.find(g=>g.key===selected);
   const total=groups.reduce((s,g)=>s+g.rows.length,0);
-  const report=useMemo(()=>new Blob([householdOfferGapCsv(filtered)],{type:'text/csv;charset=utf-8'}),[filtered]);
   const downloadReport=()=>{
+    const report=new Blob([householdOfferGapCsv(filtered)],{type:'text/csv;charset=utf-8'});
     const url=URL.createObjectURL(report); const link=document.createElement('a');
     link.href=url; link.download=`community-household-medicine-gaps-${new Date().toISOString().slice(0,10)}.csv`;
     document.body.appendChild(link); link.click(); link.remove();
