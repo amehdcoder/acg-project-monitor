@@ -1,5 +1,9 @@
 # Roadmap
 
+## Checklist duplicate-community review
+- [x] Add scoped fuzzy community/FLHF matching, monitor comparison and Haversine distances without changing source records or initial dashboard loading.
+- [ ] Verify matching rules, multiple-visit distances, cancellation, desktop/phone rendering and latest build checks.
+
 ## Checklist loading regression review
 - [x] Move newly added GPS boundary checks and shared-community grouping off the rendering thread; cancel stale work and isolate retryable failures.
 - [x] Verify GPS lifecycle and existing Checklist regressions: 81 tests passed.
