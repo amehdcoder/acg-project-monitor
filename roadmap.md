@@ -2,7 +2,8 @@
 
 ## Remaining Checklist loading recovery
 - [x] Bound silent-worker preparation, terminate failed/stale workers, fall back to yielding batches and expose dashboard/raw retry actions; prepare community CSV only on explicit download.
-- [ ] Run regression tests and the full-data desktop/phone rendering walkthrough.
+- [x] 137 tests passed and build OK. Full saved live-feed replay (11,220 submissions / 83,782 interviews) rendered every deferred section and page tab; raw tab 0.36 s, first snapshot 20.6 s, 15,887 DOM elements. Phone sorting/width checks completed. Actual dashboard interrupted-preparation → Retry → restored snapshot verified on desktop/phone without page errors. Final saved-cache reopening was not certified: the walkthrough remained on Forms after navigation, so it does not establish a cache failure. Direct live connectivity and physical devices remain unverified.
+- [x] Keep the previous dataset visible during refresh while correctly marking it as preparing; reject malformed worker datasets before they reach rendering.
 
 ## Daily LGA medicine-gap charts
 - [x] Replace the primary community table with separate colourful daily LGA trend panels; remove monthly selection and retain downloadable reports/questionnaire access.

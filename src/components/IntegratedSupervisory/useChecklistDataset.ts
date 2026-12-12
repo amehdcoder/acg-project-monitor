@@ -8,6 +8,7 @@ interface DatasetState {
   input: any[] | null;
   dataset: ChecklistDataset | null;
   error: string | null;
+  preparing: boolean;
 }
 
 /**
@@ -16,7 +17,7 @@ interface DatasetState {
  */
 export function useChecklistDataset(rawResults?: any[] | null) {
   const input = rawResults ?? EMPTY_RESULTS;
-  const [state, setState] = useState<DatasetState>({ input: null, dataset: null, error: null });
+  const [state, setState] = useState<DatasetState>({ input: null, dataset: null, error: null, preparing: true });
   const lastDataset = useRef<ChecklistDataset | null>(null);
   const [attempt, setAttempt] = useState(0);
 
@@ -35,31 +36,31 @@ export function useChecklistDataset(rawResults?: any[] | null) {
     const cached = datasetCache.get(input);
     if (cached) {
       lastDataset.current = cached;
-      setState({ input, dataset: cached, error: null });
+      setState({ input, dataset: cached, error: null, preparing: false });
       return;
     }
     if (!input.length) {
       const empty = { parents: [], respondents: [] };
       datasetCache.set(input, empty);
       lastDataset.current = empty;
-      setState({ input, dataset: empty, error: null });
+      setState({ input, dataset: empty, error: null, preparing: false });
       return;
     }
 
-    setState((current) => ({ input, dataset: current.dataset, error: null }));
+    setState((current) => ({ input, dataset: current.dataset, error: null, preparing: true }));
     const complete = (dataset: ChecklistDataset) => {
       if (cancelled || settled) return;
       settled = true;
       stopWorker();
       datasetCache.set(input, dataset);
       lastDataset.current = dataset;
-      setState({ input, dataset, error: null });
+      setState({ input, dataset, error: null, preparing: false });
     };
     const fail = (message: string) => {
       if (!cancelled && !settled) {
         settled = true;
         stopWorker();
-        setState((current) => ({ input, dataset: current.dataset, error: message }));
+        setState((current) => ({ input, dataset: current.dataset, error: message, preparing: false }));
       }
     };
     const fallback = () => {
@@ -85,7 +86,7 @@ export function useChecklistDataset(rawResults?: any[] | null) {
     try {
       worker = new Worker(new URL("./checklistDataset.worker.ts", import.meta.url), { type: "module" });
       worker.onmessage = (event: MessageEvent<{ dataset?: ChecklistDataset; error?: string }>) => {
-        if (event.data?.dataset) complete(event.data.dataset);
+        if (Array.isArray(event.data?.dataset?.parents) && Array.isArray(event.data?.dataset?.respondents)) complete(event.data.dataset);
         else fallback();
       };
       worker.onerror = (event) => { event.preventDefault(); fallback(); };
@@ -105,7 +106,7 @@ export function useChecklistDataset(rawResults?: any[] | null) {
   const current = state.input === input ? state.dataset : datasetCache.get(input) ?? lastDataset.current;
   return {
     dataset: current,
-    loading: state.input !== input || (!state.dataset && !state.error),
+    loading: state.input !== input || state.preparing,
     error: state.input === input ? state.error : null,
     retry: () => setAttempt(value => value + 1),
   };

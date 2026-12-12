@@ -54,3 +54,15 @@ it('stops loading on preparation failure and retries without refetching records'
  await act(async()=>{await vi.runAllTimersAsync();});
  expect(view.result.current.error).toBeNull();expect(view.result.current.dataset).toEqual(buildChecklistDataset(input));
 });
+it('retains prior data but marks refresh preparation busy until the new dataset arrives',async()=>{
+ class WorkerStub {static instances:WorkerStub[]=[];onmessage:any;onerror:any;terminate=vi.fn();postMessage=vi.fn();constructor(){WorkerStub.instances.push(this);}}
+ vi.stubGlobal('Worker',WorkerStub);
+ const first=[{_id:111}];const second=[{_id:111},{_id:222}];
+ const view=renderHook(({input})=>useChecklistDataset(input),{initialProps:{input:first}});
+ await act(async()=>WorkerStub.instances[0].onmessage({data:{dataset:buildChecklistDataset(first)}}));
+ const old=view.result.current.dataset;
+ view.rerender({input:second});
+ expect(view.result.current.dataset).toBe(old);expect(view.result.current.loading).toBe(true);
+ await act(async()=>WorkerStub.instances[1].onmessage({data:{dataset:buildChecklistDataset(second)}}));
+ expect(view.result.current.loading).toBe(false);expect(view.result.current.dataset?.parents).toHaveLength(2);
+});
