@@ -1,3 +1,4 @@
+import { useTableSort } from './tableSort';
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -234,7 +235,8 @@ function PerformanceTable({
   /** Show the "configured on the form but silent" caption + counter. */
   rosterNote?: boolean;
 }) {
-  const { page, pageRows, setPage } = usePagedRows(rows);
+  const sort = useTableSort(rows, [{key:'name',label:headLabel,value:r=>r.name},{key:'submissions',label:'Checklists',value:r=>r.submissions},{key:'respondents',label:'Respondents',value:r=>r.respondents},{key:'avg',label:'Average / checklist',value:r=>r.avgRespondents},{key:'days',label:'Days worked',value:r=>r.days}], `performance-${headLabel.replace(/[^a-z]/gi,'').toLowerCase()}`);
+  const { page, pageRows, setPage } = usePagedRows(sort.rows);
   if (rows.length === 0) return <Empty />;
   const totals = rows.reduce(
     (a, r) => ({ s: a.s + r.submissions, r: a.r + r.respondents, d: a.d + r.days }),
@@ -249,7 +251,7 @@ function PerformanceTable({
           KoboToolbox form have <strong>not submitted any checklist yet</strong> — listed below with zero values.
         </p>
       )}
-      <div className="max-h-[340px] overflow-auto rounded-md border">
+      {sort.controls}<div className="max-h-[340px] overflow-auto rounded-md border">
       <table className="w-full min-w-[620px] text-xs">
         <thead className="bg-muted/60 sticky top-0 z-10">
           <tr>
@@ -753,7 +755,8 @@ function ChecklistDashboardContent({
     () => parents.filter((p) => yes(p.Any_SAE_Complain)),
     [parents],
   );
-  const saePager = usePagedRows(saeRows);
+  const saeSort = useTableSort(saeRows, ['COMMUNITIES','LGA','If_YES_what_type_of_SAE','Specify_the_OTHER_type_of_SAE'].map(key=>({key,label:({COMMUNITIES:'Community',LGA:'LGA',If_YES_what_type_of_SAE:'Type(s)',Specify_the_OTHER_type_of_SAE:'Other'})[key],value:(r:typeof saeRows[number])=>String(resolveChecklistValue(key,r[key])||r[key]||'')})), 'sae-alerts');
+  const saePager = usePagedRows(saeSort.rows);
 
   const trend = useMemo(() => {
     const m = new Map<string, number>();
@@ -1022,7 +1025,7 @@ function ChecklistDashboardContent({
             {saeRows.length === 0 ? (
               <div className="p-6 text-center text-xs text-muted-foreground">No SAE complaints reported.</div>
             ) : (
-              <table className="w-full min-w-[520px] text-xs">
+              <>{saeSort.controls}<table className="w-full min-w-[520px] text-xs">
                 <thead className="bg-muted/60 sticky top-0">
                   <tr>
                     <th className="text-left px-2 py-1.5 font-semibold whitespace-nowrap">Community</th>
@@ -1041,7 +1044,7 @@ function ChecklistDashboardContent({
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></>
             )}
           </div>
           <div className="md:col-span-2">

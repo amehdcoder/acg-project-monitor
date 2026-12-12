@@ -1,3 +1,4 @@
+import { useTableSort } from './tableSort';
 import { useEffect, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -73,6 +74,7 @@ function KpiCard({
 function SpatialModule({
   points, spots, onDispatch,
 }: { points: ReturnType<typeof mapPoints>; spots: Coldspot[]; onDispatch: () => void }) {
+  const spotSort = useTableSort(spots, ['lga','ward','state','progress','households','teams','risk'].map(key=>({key,label:({lga:'LGA',ward:'Ward',state:'State',progress:'Swallow %',households:'Households',teams:'Teams',risk:'Risk'})[key],value:(r:typeof spots[number])=>r[key]})), 'ward-cold-spots');
   const pts = useMemo<ChecklistMapPoint[]>(() => clusterByGrid(points, (r) => r, 0.05).map((cluster) => {
     const offered = cluster.rows.filter((r) => r.offered).length;
     const swallowed = cluster.rows.filter((r) => r.swallowed).length;
@@ -109,7 +111,7 @@ function SpatialModule({
             <Brain className="h-4 w-4" style={{ color: AMBER }} /> Ward coverage cold-spots
           </p>
         </div>
-        <div className="max-h-[300px] flex-1 overflow-auto">
+        {spotSort.controls}<div className="max-h-[300px] flex-1 overflow-auto">
           {spots.length === 0 ? <EmptyBlock label="No ward-level respondent data yet." /> : (
             <table className="w-full min-w-[640px] text-xs">
               <thead className="bg-white/5 text-slate-300">
@@ -122,7 +124,7 @@ function SpatialModule({
                 </tr>
               </thead>
               <tbody>
-                {spots.slice(0, 12).map((c) => (
+                {spotSort.rows.slice(0, 12).map((c) => (
                   <tr key={c.key} className="border-t border-white/5 text-slate-100">
                     <td className="px-3 py-2">
                       <span className="font-medium">{c.lga}</span>
@@ -315,13 +317,15 @@ function WashModule({
   hotspots: ReturnType<typeof washHotspots>;
   onExport: () => void;
 }) {
+  const matrixSort = useTableSort(matrix.rows, [{key:'source',label:'Water source',value:r=>r.source},...matrix.columns.map(c=>({key:c,label:c+' swallowing %',value:(r:typeof matrix.rows[number])=>r.cells.find(v=>v.latrine===c)?.pct}))], 'wash-risk-grid');
+  const hotspotSort = useTableSort(hotspots, ['lga','ward','state','community','water','latrine','compliance','households'].map(key=>({key,label:({lga:'LGA',ward:'Ward',state:'State',community:'Community',water:'Water',latrine:'Latrine',compliance:'Compliance %',households:'Households'})[key],value:(r:typeof hotspots[number])=>r[key]})), 'wash-hotspots');
   return (
     <div className="grid gap-4 xl:grid-cols-[1fr_1fr]">
       <div className={`${surface} p-4`}>
         <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-50">
           <Droplets className="h-4 w-4" style={{ color: EMERALD }} /> WASH × swallowing-compliance risk grid
         </p>
-        {matrix.rows.length === 0 ? <EmptyBlock label="No respondent WASH answers in the current selection." /> : (
+        {matrixSort.controls}{matrix.rows.length === 0 ? <EmptyBlock label="No respondent WASH answers in the current selection." /> : (
           <div className="overflow-auto">
             <table className="w-full min-w-[640px] text-xs">
               <thead>
@@ -333,7 +337,7 @@ function WashModule({
                 </tr>
               </thead>
               <tbody>
-                {matrix.rows.map((row) => (
+                {matrixSort.rows.map((row) => (
                   <tr key={row.source}>
                     <td className="px-2 py-1.5 text-slate-100">{row.source}</td>
                     {row.cells.map((cell) => (
@@ -362,7 +366,7 @@ function WashModule({
         <div className="border-b border-white/10 px-4 py-2.5">
           <p className="text-sm font-semibold text-slate-50">Re-infection hotspots (lowest compliance)</p>
         </div>
-        <div className="max-h-[320px] flex-1 overflow-auto">
+        {hotspotSort.controls}<div className="max-h-[320px] flex-1 overflow-auto">
           {hotspots.length === 0 ? <EmptyBlock label="No community-level WASH data yet." /> : (
             <table className="w-full min-w-[640px] text-xs">
               <thead className="bg-white/5 text-slate-300">
@@ -374,7 +378,7 @@ function WashModule({
                 </tr>
               </thead>
               <tbody>
-                {hotspots.map((h) => (
+                {hotspotSort.rows.map((h) => (
                   <tr key={`${h.lga}-${h.ward}-${h.community}`} className="border-t border-white/5 text-slate-100">
                     <td className="px-3 py-2">
                       {h.lga} → {h.community}
@@ -410,6 +414,7 @@ function IntegrityModule({
   decisions: Record<string, "Approved" | "Quarantined">;
   onDecide: (id: string, status: "Approved" | "Quarantined") => void;
 }) {
+  const sort = useTableSort(rows,['submission','enumerator','ward','reason','score'].map(key=>({key,label:({submission:'Submission',enumerator:'Monitor',ward:'Ward',reason:'Anomaly reason',score:'Score'})[key],value:(r:AnomalyRow)=>r[key]})), 'anomaly-log');
   const pending = rows.filter((r) => !decisions[r.id]).length;
   return (
     <div className={`${surface} overflow-hidden`}>
@@ -419,7 +424,7 @@ function IntegrityModule({
         </p>
         <span className="text-[11px] text-slate-300">{pending} awaiting supervisor validation</span>
       </div>
-      <div className="max-h-[420px] overflow-auto">
+      {sort.controls}<div className="max-h-[420px] overflow-auto">
         {rows.length === 0 ? <EmptyBlock label="No anomalies detected in the current selection." /> : (
           <table className="w-full min-w-[640px] text-xs">
             <thead className="bg-white/5 text-slate-300">
@@ -434,7 +439,7 @@ function IntegrityModule({
               </tr>
             </thead>
             <tbody>
-              {rows.map((a) => {
+              {sort.rows.map((a) => {
                 const status = decisions[a.id] ?? "Pending";
                 const c = status === "Approved" ? EMERALD : status === "Quarantined" ? CRIMSON : AMBER;
                 return (

@@ -1,3 +1,4 @@
+import { useTableSort } from './tableSort';
 /**
  * Household Survey Coverage & Administrative Level Analytics.
  *
@@ -175,7 +176,6 @@ export default function HouseholdCoverageAnalysis({
 }: { respondents: Row[]; campaignFilter?: string | null }) {
   const [level, setLevel] = useState<CoverageLevel>("Ward");
   const [search, setSearch] = useState("");
-  const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({ key: "households", dir: "desc" });
   const debouncedSearch = useDebouncedValue(search, 300);
 
   const analytics = useKoboCoverageAnalytics(respondents, { campaign: campaignFilter ?? null });
@@ -200,39 +200,23 @@ export default function HouseholdCoverageAnalysis({
     const base = q
       ? levelRows.filter((r) => `${r.name} ${r.parentPath}`.toLowerCase().includes(q))
       : levelRows;
-    const dir = sort.dir === "asc" ? 1 : -1;
-    const val = (r: AdminUnitRow) => {
-      switch (sort.key) {
-        case "name": return r.name.toLowerCase();
-        case "clusters": return r.clusters;
-        case "coverage": return r.coveragePct ?? -1;
-        case "gap": return (r.coveragePct ?? 0) - 80;
-        default: return r.households;
-      }
-    };
-    return [...base].sort((a, b) => {
-      const x = val(a), y = val(b);
-      if (typeof x === "string" || typeof y === "string") return String(x).localeCompare(String(y)) * dir;
-      return (Number(x) - Number(y)) * dir;
-    });
-  }, [levelRows, debouncedSearch, sort]);
+    return base;
+  }, [levelRows, debouncedSearch]);
+  const tableSort = useTableSort(filteredRows,[{key:'name',label:'Administrative unit',value:r=>r.name},{key:'parent',label:'Located within',value:r=>r.parentPath},{key:'clusters',label:'Communities sampled',value:r=>r.clusters},{key:'households',label:'Households interviewed',value:r=>r.households},{key:'coverage',label:'Epidemiological coverage',value:r=>r.coveragePct},{key:'target',label:'Programme target',value:r=>r.targetPct},{key:'gap',label:'Distance to target',value:r=>r.coveragePct==null?null:r.coveragePct-r.targetPct},{key:'wash',label:'WASH risk',value:r=>r.washRisk},{key:'quality',label:'Data quality',value:r=>r.lowPower?'Indicative / Low Power':'Generalisable'}], 'household-coverage', 'households', 'desc');
 
-  const page = useTablePagination(filteredRows, 15);
+  const page = useTablePagination(tableSort.rows, 15);
   // Keep the table anchored when the level or query changes (no layout jump).
-  useEffect(() => { page.resetPage(); }, [level, debouncedSearch]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { page.resetPage(); }, [level, debouncedSearch, tableSort.key, tableSort.direction]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const medicine = COVERAGE_INDICATORS.filter((i) => i.group === "medicine");
   const wash = COVERAGE_INDICATORS.filter((i) => i.group === "wash");
   const epi = overall.epi_coverage;
 
-  const toggleSort = (key: SortKey) =>
-    setSort((s) => ({ key, dir: s.key === key && s.dir === "desc" ? "asc" : "desc" }));
-
   const SortHead = ({ k, children, className = "" }: { k: SortKey; children: React.ReactNode; className?: string }) => (
-    <th className={`px-2 py-2 font-semibold align-bottom whitespace-nowrap ${className}`}>
-      <button type="button" className="inline-flex items-center gap-1 hover:text-primary" onClick={() => toggleSort(k)}>
+    <th aria-sort={tableSort.key === k ? (tableSort.direction === "asc" ? "ascending" : "descending") : "none"} className={`px-2 py-2 font-semibold align-bottom whitespace-nowrap ${className}`}>
+      <button type="button" className="inline-flex items-center gap-1 hover:text-primary" onClick={() => tableSort.toggle(k)}>
         {children}
-        {sort.key === k && (sort.dir === "asc" ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />)}
+        {tableSort.key === k && (tableSort.direction === "asc" ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />)}
       </button>
     </th>
   );
@@ -348,7 +332,7 @@ export default function HouseholdCoverageAnalysis({
                 </div>
               </div>
 
-              <div className="min-h-[240px]">
+              {tableSort.controls}<div className="min-h-[240px]">
                 {filteredRows.length === 0 ? (
                   <Empty label="No units match this level / search" />
                 ) : (

@@ -1,5 +1,10 @@
 # Roadmap
 
+## Checklist table sorting
+- [x] Default community medicine gaps to largest not-offered count first.
+- [x] Add consistent full-selection sorting to dashboard tables and detail views, retaining bounded paging.
+- [x] 118 Checklist tests pass; actual served dashboard checked on desktop/390px phone with representative records: ranking, full-selection sort, paging, reset/reload, independent tables, questionnaire review, filtered CSV, safety/performance/register/GPS/duplicate/pair and analytical sorting; no page errors or phone overflow. Build OK. Full signed-in live dataset and physical devices not rechecked.
+
 ## Medicine-offer gaps over time
 - [x] Add daily/monthly LGA/Ward/FLHF reports, explicit dated evidence and calendar-period comparisons with downloadable CSV.
 - [x] 112 Checklist tests passed, including five new trend/date/export rules; actual desktop/390px phone downloads parsed and verified monthly/daily changes, administrative grouping, search scope, undated/unknown evidence and empty-download guards. No page errors/phone overflow; build OK. Full live-project dataset and physical devices not rechecked.

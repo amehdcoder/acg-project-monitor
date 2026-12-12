@@ -1,3 +1,4 @@
+import { useTableSort } from './tableSort';
 import { useEffect, useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -48,7 +49,8 @@ export default function ChecklistGpsQuality({ parents, respondents }: { parents:
     const q = query.trim().toLowerCase();
     return sharedPoints.filter((p) => !q || p.communities.some((c) => `${c.name} ${c.state} ${c.lga} ${c.ward}`.toLowerCase().includes(q)));
   }, [sharedPoints, query]);
-  const sharedPages = usePagedRows(sharedFiltered, 10);
+  const sharedSort = useTableSort(sharedFiltered,[{key:'lat',label:'Latitude',value:p=>p.lat},{key:'lng',label:'Longitude',value:p=>p.lng},{key:'communities',label:'Distinct communities',value:p=>p.communities.length},{key:'names',label:'Community names',value:p=>p.communities.map(c=>c.name).join(' ')},{key:'visits',label:'Visits',value:p=>p.visits}], 'shared-gps');
+  const sharedPages = usePagedRows(sharedSort.rows, 10);
 
   useEffect(() => {
     let live = true;
@@ -83,7 +85,8 @@ export default function ChecklistGpsQuality({ parents, respondents }: { parents:
     return report.rows.filter((r) => (flag === "all" || r.flags.includes(flag)) && (source === "all" || r.source === source)
       && (!q || `${r.name} ${r.lga} ${r.state} ${r.ward} ${r.collector}`.toLowerCase().includes(q)));
   }, [report, flag, source, query]);
-  const { page, pageRows, setPage, pageSize } = usePagedRows(filtered, 50);
+  const sort = useTableSort(filtered,[{key:'issue',label:'Issue',value:r=>FLAG_META[r.primary].label},...['name','state','lga','ward','foundState','foundLga','lat','lng','accuracy','samePointCount','collector','date'].map(key=>({key,label:({name:'Place',state:'Recorded State',lga:'Recorded LGA',ward:'Ward',foundState:'GPS State',foundLga:'GPS LGA',lat:'Latitude',lng:'Longitude',accuracy:'Accuracy (m)',samePointCount:'Same-point records',collector:'Collector',date:'Date'})[key],value:(r:typeof filtered[number])=>r[key]}))], 'gps-quality');
+  const { page, pageRows, setPage, pageSize } = usePagedRows(sort.rows, 50);
 
   const exportCsv = () => {
     const head = ["Issue", "All issues", "Source", "Name", "Recorded State", "Recorded LGA", "Ward", "GPS falls in State", "GPS falls in LGA", "Latitude", "Longitude", "Accuracy (m)", "Records at this point", "Collector", "Date"];
@@ -149,7 +152,7 @@ export default function ChecklistGpsQuality({ parents, respondents }: { parents:
             <Button type="button" variant="outline" size="sm" className="h-9 text-xs" onClick={exportCsv} disabled={!filtered.length}><Download className="mr-1.5 h-3.5 w-3.5" /> Export CSV</Button>
           </div>
 
-          {filtered.length === 0 ? (
+          {sort.controls}{filtered.length === 0 ? (
             <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed py-10 text-sm text-muted-foreground"><MapPinOff className="h-6 w-6" /> No GPS issues match this view.</div>
           ) : (
             <div className="overflow-x-auto rounded-lg border">
@@ -188,7 +191,7 @@ export default function ChecklistGpsQuality({ parents, respondents }: { parents:
               <Badge variant="secondary">{sharedPoints.length.toLocaleString()} shared {sharedPoints.length === 1 ? "location" : "locations"}</Badge>
             </div>
             {sharedFiltered.length === 0 ? <p className="p-4 text-xs text-muted-foreground">{sharedPoints.length ? "No shared locations match your search." : "No distinct named communities share a captured GPS point."}</p> : <>
-              <div className="overflow-x-auto">
+              {sharedSort.controls}<div className="overflow-x-auto">
                 <table className="w-full min-w-[600px] text-xs">
                   <thead className="bg-muted/40 text-left text-[10px] uppercase tracking-wide text-muted-foreground"><tr><th className="px-4 py-3">Shared GPS location</th><th className="px-4 py-3">Communities involved</th><th className="px-4 py-3 text-right">Visits</th></tr></thead>
                   <tbody>{sharedPages.pageRows.map((p) => <tr key={`${p.lat}|${p.lng}`} className="border-t align-top even:bg-muted/20">

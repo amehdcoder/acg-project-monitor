@@ -1,3 +1,4 @@
+import { useTableSort } from './tableSort';
 /**
  * Medicine Offered — by State & by LGA.
  *
@@ -116,10 +117,11 @@ function GeoChart({ rows, level }: { rows: GeoRow[]; level: "State" | "LGA" }) {
   );
 }
 
-function GeoTable({ rows }: { rows: GeoRow[] }) {
+function GeoTable({ rows, id }: { rows: GeoRow[]; id: string }) {
+  const sort = useTableSort(rows, [{key:'area',label:'Area',value:r=>r.name+' '+r.parent},{key:'total',label:'Interviewed',value:r=>r.total},{key:'offered',label:'Offered',value:r=>r.offered},{key:'offeredPct',label:'% Offered',value:r=>r.offeredPct},{key:'swallowPct',label:'% Swallowed',value:r=>r.swallowPct},{key:'gap',label:'Gap to 100%',value:r=>r.notOffered}], id);
   if (!rows.length) return null;
   return (
-    <div className="max-h-[300px] overflow-auto rounded-md border">
+    <>{sort.controls}<div className="max-h-[300px] overflow-auto rounded-md border">
       <table className="w-full min-w-[560px] text-xs">
         <thead className="sticky top-0 bg-muted/60">
           <tr>
@@ -132,7 +134,7 @@ function GeoTable({ rows }: { rows: GeoRow[] }) {
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => (
+          {sort.rows.map((r) => (
             <tr key={r.key} className="border-t">
               <td className="px-2 py-1.5">
                 <span className="font-medium">{r.name}</span>
@@ -149,7 +151,7 @@ function GeoTable({ rows }: { rows: GeoRow[] }) {
           ))}
         </tbody>
       </table>
-    </div>
+    </div></>
   );
 }
 
@@ -227,11 +229,11 @@ export default function MedicineOfferedGeo({ respondents }: { respondents: Respo
 
           <TabsContent value="State" className="mt-3 space-y-3">
             <GeoChart rows={byState} level="State" />
-            <GeoTable rows={byState} />
+            <GeoTable rows={byState} id="medicine-state" />
           </TabsContent>
           <TabsContent value="LGA" className="mt-3 space-y-3">
             <GeoChart rows={byLga} level="LGA" />
-            <GeoTable rows={byLga} />
+            <GeoTable rows={byLga} id="medicine-lga" />
           </TabsContent>
         </Tabs>
 

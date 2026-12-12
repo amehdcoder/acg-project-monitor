@@ -1,3 +1,4 @@
+import { useTableSort } from './tableSort';
 /**
  * Community Visited register — every community captured on the Integrated MDA
  * Supervisory Checklist with the KoboToolbox device metadata timestamps
@@ -94,7 +95,8 @@ export default function CommunityVisitedTable({
     const k = selected.trim().toLowerCase();
     return rows.filter((r) => r.person.trim().toLowerCase() === k);
   }, [rows, selected]);
-  const pager = usePagedRows(filtered);
+  const sort = useTableSort(filtered, ['community','state','lga','ward','flhf','person','start','end','respondents'].map(key=>({key,label:({community:'Community',state:'State',lga:'LGA',ward:'Ward',flhf:'FLHF',person:'Monitor / Supervisor',start:'Start time',end:'End time',respondents:'Respondents'})[key],value:(r:CommunityVisitRow)=>r[key]})), 'community-visits');
+  const pager = usePagedRows(sort.rows);
 
   return (
     <div className="space-y-2">
@@ -122,7 +124,7 @@ export default function CommunityVisitedTable({
         </div>
       ) : (
         <>
-        <div className="max-h-[340px] overflow-auto rounded-md border">
+        {sort.controls}<div className="max-h-[340px] overflow-auto rounded-md border">
           <table className="w-full min-w-[820px] text-xs">
             <thead className="bg-muted/60 sticky top-0 z-10">
               <tr>

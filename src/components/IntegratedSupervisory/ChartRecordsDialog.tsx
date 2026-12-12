@@ -1,3 +1,4 @@
+import { useTableSort } from './tableSort';
 /**
  * Poster-style record drill-down for every chart on the Integrated MDA
  * Supervisory Checklist dashboard.
@@ -67,7 +68,8 @@ export default function ChartRecordsDialog({
     [rows],
   );
   const hasDate = useMemo(() => rows.some((r) => dateOf(r)), [rows]);
-  const pager = usePagedRows(rows);
+  const sort = useTableSort(rows, [...columns.map(c=>({key:c.key,label:c.label,value:(r:Record<string,unknown>)=>cellOf(r,c.key)})),...(hasDate?[{key:'date',label:'Date',value:dateOf}]:[])], 'chart-records');
+  const pager = usePagedRows(sort.rows);
 
   const download = () => {
     const heads = [...columns.map((c) => c.label), ...(hasDate ? ["Date"] : [])];
@@ -115,7 +117,7 @@ export default function ChartRecordsDialog({
           </Button>
         </div>
 
-        <div className="max-h-[68vh] overflow-auto">
+        {sort.controls}<div className="max-h-[68vh] overflow-auto">
           {rows.length === 0 ? (
             <p className="p-8 text-center text-xs text-muted-foreground">No records for this segment.</p>
           ) : (

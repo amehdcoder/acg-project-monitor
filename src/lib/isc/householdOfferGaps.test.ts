@@ -18,6 +18,12 @@ describe('household medicine offer gaps', () => {
     expect(buildHouseholdOfferGaps([row('Not offered any required'),row('Not offered any required')])[0].rows).toHaveLength(2);
     expect(offerStatus('no')).toBe('unknown');
   });
+  it('places communities with the highest not-offered count first, not the highest percentage', () => {
+    const groups=buildHouseholdOfferGaps([row('Not offered any required',{COMMUNITIES:'A'}),...Array.from({length:3},()=>row('Not offered any required',{COMMUNITIES:'Z'})),...Array.from({length:7},()=>row('Offered all required',{COMMUNITIES:'Z'}))]);
+    expect(groups.map(g=>g.scope[4])).toEqual(['Z','A']);
+    expect(groups.map(g=>g.rows.length)).toEqual([3,1]);
+    expect(groups.map(g=>g.percent)).toEqual([30,100]);
+  });
   it('uses explicit display bands at 25 and 50 percent', () => {
     expect(gapBand(24.9)).toBe('Lower gap'); expect(gapBand(25)).toBe('Moderate gap'); expect(gapBand(50)).toBe('Higher gap');
   });

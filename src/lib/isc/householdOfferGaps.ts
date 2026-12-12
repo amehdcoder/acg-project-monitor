@@ -27,7 +27,7 @@ export function buildHouseholdOfferGaps(rows: HouseholdRow[]): OfferGapGroup[] {
     if (status === 'not-offered') g.rows.push(row);
   }
   return [...groups.values()].filter(g => g.rows.length).map(g => ({...g, percent: 100 * g.rows.length / g.answered}))
-    .sort((a,b) => a.scope.join('\0').localeCompare(b.scope.join('\0')));
+    .sort((a,b) => b.rows.length - a.rows.length || a.scope.join('\0').localeCompare(b.scope.join('\0')));
 }
 
 /** One community per row, ordered by administrative hierarchy; no household identities. */

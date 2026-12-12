@@ -1,3 +1,4 @@
+import { useTableSort } from './tableSort';
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -68,7 +69,8 @@ export interface StatusRecord extends Record<string, unknown> {
 export function StatusRecordsTable({
   rows, dense,
 }: { rows: StatusRecord[]; dense?: boolean }) {
-  const pager = usePagedRows(rows);
+  const sort = useTableSort(rows, ['State','LGA','Ward','FLHF','COMMUNITIES','Independent_Monitor_s_Name','Designation','respondent_count','_submission_time'].map(key=>({key,label:({COMMUNITIES:'Community',Independent_Monitor_s_Name:'Independent Monitor',respondent_count:'Respondents',_submission_time:'Date'})[key]||key,value:(r:StatusRecord)=>key==='respondent_count'?Number(r[key]??0):String(resolveChecklistValue(key,r[key])||r[key]||'')})), `status-${dense?'register':'details'}-${statusKey(rows[0]?.Status_of_MDA)}`);
+  const pager = usePagedRows(sort.rows);
   if (rows.length === 0) {
     return (
       <div className="h-[120px] flex items-center justify-center text-xs text-muted-foreground">
@@ -78,7 +80,7 @@ export function StatusRecordsTable({
   }
   return (
     <div className="space-y-2">
-    <div className={`overflow-auto rounded-md border ${dense ? "max-h-[300px]" : "max-h-[420px]"}`}>
+    {sort.controls}<div className={`overflow-auto rounded-md border ${dense ? "max-h-[300px]" : "max-h-[420px]"}`}>
       <table className="w-full min-w-[980px] text-xs">
         <thead className="bg-muted/60 sticky top-0 z-10">
           <tr>
