@@ -1,5 +1,9 @@
 # Roadmap
 
+## Campaign chapter colour coding
+- [x] Coordinate chapter links and headings with distinct semantic light/dark palettes and selected-link styling.
+- [x] Chromium desktop/390px phone checks passed: eight distinct colours, matching section headings, selected-link state, chapter jumps and chart expansion; adapted dark palette verified, no overflow/page errors. Selected-state text contrast ≥4.8:1 light and ≥6.2:1 dark; build OK. Representative data only, full signed-in live dataset not rechecked.
+
 ## Household medicine-offer gap review
 - [x] Add scoped colour-coded community counts and full household questionnaire drill-down with bounded tables.
 - [x] 105 Checklist tests passed, including five new counting/band tests; Chromium desktop/390px phone checks verified explicit no-offer counts, denominator/unknowns, geography search, full questionnaire paging/open/close and dashboard placement. Build OK; full signed-in live dataset and physical devices not rechecked.

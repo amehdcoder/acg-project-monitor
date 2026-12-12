@@ -60,9 +60,9 @@ const STORY_CHAPTERS = [
 function StoryChapter({ index, children }: { index: number; children: React.ReactNode }) {
   const chapter = STORY_CHAPTERS[index];
   return (
-    <section id={`checklist-${chapter.id}`} aria-labelledby={`checklist-${chapter.id}-title`} className="min-w-0 scroll-mt-4 space-y-4 border-t border-border pt-6">
-      <div className="flex items-start gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 font-display text-sm font-bold text-primary">{String(index + 1).padStart(2, "0")}</span>
+    <section id={`checklist-${chapter.id}`} aria-labelledby={`checklist-${chapter.id}-title`} data-story={chapter.id} className="checklist-story-section min-w-0 scroll-mt-4 space-y-4 border-t border-border pt-6">
+      <div className="checklist-story-heading flex items-start gap-3 rounded-xl border p-4">
+        <span className="checklist-story-number flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border font-display text-sm font-bold">{String(index + 1).padStart(2, "0")}</span>
         <div className="min-w-0">
           <h2 id={`checklist-${chapter.id}-title`} className="font-display text-lg font-semibold tracking-tight text-foreground">{chapter.title}</h2>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{chapter.question}</p>
@@ -541,6 +541,7 @@ function ChecklistDashboardContent({
 }) {
   const { parents: allParents, respondents: allRespondents } = dataset;
 
+  const [selectedChapter, setSelectedChapter] = useState("snapshot");
   const [filters, setFilters] = useState<ChecklistFilterState>({ ...EMPTY_FILTERS });
   // Selects/inputs update instantly; the (expensive) analytics recompute runs
   // at a lower priority so the filter bar never feels frozen.
@@ -843,14 +844,14 @@ function ChecklistDashboardContent({
       </div>
 
 
-      <div id="checklist-snapshot" className="scroll-mt-4 rounded-xl border border-primary/15 bg-gradient-to-r from-primary/5 via-background to-accent/10 p-4 sm:p-5">
+      <div id="checklist-snapshot" data-story="snapshot" className="checklist-story-snapshot scroll-mt-4 rounded-xl border p-4 sm:p-5">
         <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">Campaign monitoring & supervision</p>
         <h2 className="mt-1 font-display text-xl font-bold tracking-tight text-foreground sm:text-2xl">The campaign at a glance</h2>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">Follow the story from monitoring reach and delivery readiness to treatment results, safety, field accountability and evidence-led priorities.</p>
         <nav aria-label="Campaign story navigation" className="mt-4 flex flex-wrap gap-2">
           {[{ id: "snapshot", title: "Snapshot" }, ...STORY_CHAPTERS].map((chapter, index) => (
-            <Button key={chapter.id} variant="outline" size="sm" className="h-auto min-h-9 whitespace-normal text-left text-xs" onClick={() => document.getElementById(`checklist-${chapter.id}`)?.scrollIntoView({ block: "start", behavior: "instant" })}>
-              {index > 0 && <span className="mr-1.5 text-primary">{String(index).padStart(2, "0")}</span>}{chapter.title}
+            <Button key={chapter.id} variant="outline" size="sm" data-story={chapter.id} aria-pressed={selectedChapter === chapter.id} className="checklist-story-link h-auto min-h-11 whitespace-normal text-left text-xs" onClick={() => { setSelectedChapter(chapter.id); document.getElementById(`checklist-${chapter.id}`)?.scrollIntoView({ block: "start", behavior: "instant" }); }}>
+              {index > 0 && <span className="checklist-story-link-number mr-1.5">{String(index).padStart(2, "0")}</span>}{chapter.title}
             </Button>
           ))}
         </nav>

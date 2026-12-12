@@ -13,3 +13,4 @@
 - Group Checklist dashboard panels in numbered campaign-story chapters with direct section navigation; keep heavy children individually deferred and shared drill-down dialogs outside deferred sections — why: logical reading must preserve progressive loading and cross-section interactions.
 
 - Household offer gaps use filtered respondent rows, exact explicit no-offer categories, full State/LGA/Ward/FLHF/community keys and paged schema-labelled questionnaire evidence; distinguish interview counts from unique households — why: missing/partial answers and repeat visits must not inflate claims.
+- Campaign-story colours use scoped semantic HSL tokens with separate light/dark values; links and section headings share chapter identity, while pressed styling marks the last chosen jump, never data performance — why: readable navigation without misleading status colours or chart changes.
