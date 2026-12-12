@@ -1,5 +1,9 @@
 # Roadmap
 
+## Medicine-offer gaps over time
+- [x] Add daily/monthly LGA/Ward/FLHF reports, explicit dated evidence and calendar-period comparisons with downloadable CSV.
+- [x] 112 Checklist tests passed, including five new trend/date/export rules; actual desktop/390px phone downloads parsed and verified monthly/daily changes, administrative grouping, search scope, undated/unknown evidence and empty-download guards. No page errors/phone overflow; build OK. Full live-project dataset and physical devices not rechecked.
+
 ## Downloadable community medicine-gap report
 - [x] Add Excel-compatible CSV of all matching community counts grouped by LGA/Ward/FLHF, excluding household identities.
 - [x] Seven counting/report tests passed; actual Chromium desktop and 390px phone CSV downloads parsed with matching geography, exact counts/denominator/unknowns and no household identities. Search-empty download disabled; questionnaire interactions retained. Build OK. Full signed-in live dataset and physical Safari/iOS not rechecked.
