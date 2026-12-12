@@ -42,6 +42,7 @@ import ChecklistPresetBar from "./ChecklistPresetBar";
 import CommunityVisitedTable, { buildCommunityVisits } from "./CommunityVisitedTable";
 import { ChecklistDonut, ChecklistBarH, ChecklistBarV, ChecklistTrend } from "./charts/ChecklistCharts";
 import ChartRecordsDialog, { type ChartDrillSpec } from "./ChartRecordsDialog";
+const HouseholdOfferGaps = lazyWithRetry(() => import("./HouseholdOfferGaps"));
 const MedicineOfferedGeo = lazyWithRetry(() => import("./MedicineOfferedGeo"));
 
 
@@ -986,6 +987,7 @@ function ChecklistDashboardContent({
         </DeferredSection>
         <DeferredSection label="Household coverage"><HouseholdCoverageAnalysis respondents={respondents} campaignFilter={appliedFilters.campaign || null} /></DeferredSection>
         <DeferredSection label="Medicine offered by geography"><MedicineOfferedGeo respondents={respondents} /></DeferredSection>
+        <DeferredSection label="Household medicine gaps"><HouseholdOfferGaps respondents={respondents} /></DeferredSection>
         <DeferredSection label="Treatment uptake reasons" minHeight={420}>
       {/* Supervisory insight bars — swallowing behaviour drivers */}
       <div className="grid gap-4 lg:grid-cols-2">

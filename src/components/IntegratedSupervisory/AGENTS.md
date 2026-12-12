@@ -11,3 +11,5 @@
 - Duplicate-community review runs independently in a cancellable worker on scoped community visits; complete State/LGA/Ward keys, complete-link community/FLHF spelling matching, explicit missing evidence and paged visit/pair distances never mutate records — why: explainable monitor comparisons without false certainty, boundary dependencies or loading regressions.
 
 - Group Checklist dashboard panels in numbered campaign-story chapters with direct section navigation; keep heavy children individually deferred and shared drill-down dialogs outside deferred sections — why: logical reading must preserve progressive loading and cross-section interactions.
+
+- Household offer gaps use filtered respondent rows, exact explicit no-offer categories, full State/LGA/Ward/FLHF/community keys and paged schema-labelled questionnaire evidence; distinguish interview counts from unique households — why: missing/partial answers and repeat visits must not inflate claims.

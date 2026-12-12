@@ -1,5 +1,9 @@
 # Roadmap
 
+## Household medicine-offer gap review
+- [x] Add scoped colour-coded community counts and full household questionnaire drill-down with bounded tables.
+- [x] 105 Checklist tests passed, including five new counting/band tests; Chromium desktop/390px phone checks verified explicit no-offer counts, denominator/unknowns, geography search, full questionnaire paging/open/close and dashboard placement. Build OK; full signed-in live dataset and physical devices not rechecked.
+
 ## Treatment results reading order
 - [x] Reorder existing panels: treatment status, household uptake, geographic gaps, reasons, detailed registers; retain individually deferred loading and calculations.
 - [x] Verified exact panel order at 1280px desktop and 390px phone, treatment chart expand/close, chapter navigation and no phone overflow/page errors with 240 representative submissions; build OK. Full signed-in live dataset not rechecked.
