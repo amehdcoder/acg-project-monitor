@@ -46,6 +46,32 @@ const MedicineOfferedGeo = lazyWithRetry(() => import("./MedicineOfferedGeo"));
 
 
 
+const STORY_CHAPTERS = [
+  { id: "reach", title: "Monitoring reach", question: "Where have teams monitored, and how is supervision progressing?" },
+  { id: "readiness", title: "Delivery readiness", question: "Do teams have the medicines, tools and preparation needed to deliver?" },
+  { id: "treatment", title: "Treatment results", question: "What has been delivered, who was reached, and what is holding uptake back?" },
+  { id: "safety", title: "Safety & community context", question: "Which reported safety concerns and household conditions need attention?" },
+  { id: "accountability", title: "Field accountability", question: "Who is submitting, where have they visited, and who needs follow-up?" },
+  { id: "evidence", title: "Evidence quality", question: "How reliable are recorded locations, and which repeated visits need review?" },
+  { id: "outlook", title: "Outlook & priorities", question: "What do the available evidence and models suggest for the next supervision decisions?" },
+];
+
+function StoryChapter({ index, children }: { index: number; children: React.ReactNode }) {
+  const chapter = STORY_CHAPTERS[index];
+  return (
+    <section id={`checklist-${chapter.id}`} aria-labelledby={`checklist-${chapter.id}-title`} className="min-w-0 scroll-mt-4 space-y-4 border-t border-border pt-6">
+      <div className="flex items-start gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 font-display text-sm font-bold text-primary">{String(index + 1).padStart(2, "0")}</span>
+        <div className="min-w-0">
+          <h2 id={`checklist-${chapter.id}-title`} className="font-display text-lg font-semibold tracking-tight text-foreground">{chapter.title}</h2>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{chapter.question}</p>
+        </div>
+      </div>
+      {children}
+    </section>
+  );
+}
+
 const PALETTE = [
   "hsl(var(--chart-primary))", "hsl(var(--chart-secondary))",
   "hsl(var(--chart-highlight))", "hsl(var(--chart-danger))",
@@ -816,6 +842,19 @@ function ChecklistDashboardContent({
       </div>
 
 
+      <div id="checklist-snapshot" className="scroll-mt-4 rounded-xl border border-primary/15 bg-gradient-to-r from-primary/5 via-background to-accent/10 p-4 sm:p-5">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">Campaign monitoring & supervision</p>
+        <h2 className="mt-1 font-display text-xl font-bold tracking-tight text-foreground sm:text-2xl">The campaign at a glance</h2>
+        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">Follow the story from monitoring reach and delivery readiness to treatment results, safety, field accountability and evidence-led priorities.</p>
+        <nav aria-label="Campaign story navigation" className="mt-4 flex flex-wrap gap-2">
+          {[{ id: "snapshot", title: "Snapshot" }, ...STORY_CHAPTERS].map((chapter, index) => (
+            <Button key={chapter.id} variant="outline" size="sm" className="h-auto min-h-9 whitespace-normal text-left text-xs" onClick={() => document.getElementById(`checklist-${chapter.id}`)?.scrollIntoView({ block: "start", behavior: "instant" })}>
+              {index > 0 && <span className="mr-1.5 text-primary">{String(index).padStart(2, "0")}</span>}{chapter.title}
+            </Button>
+          ))}
+        </nav>
+      </div>
+
       {/* KPI cards */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
         <Kpi icon={ClipboardCheck} label="Total Submissions" value={kpi.total.toLocaleString()} sub="Supervisory checklists" tone="--chart-primary" />
@@ -862,7 +901,7 @@ function ChecklistDashboardContent({
       </div>
 
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-muted-foreground">
           {preparing ? "Updating charts in the background…" : cache ? `Synced ${new Date(cache.fetchedAt).toLocaleString()} · ${kpi.total.toLocaleString()} submissions · ${kpi.respondents.toLocaleString()} flattened respondent records` : "No Kobo data cached yet — run a sync."}
         </p>
@@ -876,6 +915,90 @@ function ChecklistDashboardContent({
         </div>
       </div>
 
+      <StoryChapter index={0}>
+        <DeferredSection label="Monitoring reach charts" minHeight={420}>
+          <div className="space-y-4">
+      <Panel title="MDA Campaign Type" icon={Activity}><DonutChart data={campaign} onSelect={(n) => openFieldDrill("MDA Campaign Type", "MDA_Campaign_Type", n)} /></Panel>
+      <div className="grid gap-4">
+        <Panel title="Supervision Visit Trend" icon={Activity}>
+          <ChecklistTrend data={trend} />
+        </Panel>
+      </div>
+
+      <div className="grid gap-4">
+        <Panel title="Top LGAs by Supervision Volume" icon={MapPin}><HBarChart data={topLgas} axisLabel="Number of checklists" onSelect={(n) => openFieldDrill("Top LGAs by Supervision Volume", "LGA", n)} /></Panel>
+      </div>
+          </div>
+        </DeferredSection>
+        <DeferredSection label="Maps"><ChecklistMaps parents={parents} respondents={respondents} filters={appliedFilters} /></DeferredSection>
+      </StoryChapter>
+
+      <StoryChapter index={1}>
+        <DeferredSection label="Delivery readiness" minHeight={420}>
+          <div className="space-y-4">
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Panel title="Medicine Inventory Available" icon={ClipboardCheck}><DonutChart data={inventory} onSelect={(n) => openFieldDrill("Medicine Inventory Available", "Is_Medicine_Inventory_Availabl", n)} /></Panel>
+        <Panel title="Medicine Sufficiency" icon={ClipboardCheck}><DonutChart data={sufficiency} onSelect={(n) => openFieldDrill("Medicine Sufficiency", "Does_CDI_CDD_have_sufficient_d", n)} /></Panel>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Panel title="Treatment Register Available" icon={ClipboardCheck}><DonutChart data={register} onSelect={(n) => openFieldDrill("Treatment Register Available", "Is_Treatment_Register_Availabl", n)} /></Panel>
+        <Panel title="Register Entries Correct" icon={ClipboardCheck}><DonutChart data={registerCorrect} onSelect={(n) => openFieldDrill("Register Entries Correct", "Are_entries_in_Register_CORRECT", n)} /></Panel>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-4">
+        <Panel title="CDDs Trained" icon={Users}><DonutChart data={cddTrained} onSelect={(n) => openFieldDrill("CDDs Trained", "Has_CDI_CDD_been_trained", n)} /></Panel>
+        <Panel title="CDD Stipends Received" icon={Users}><DonutChart data={stipends} onSelect={(n) => openFieldDrill("CDD Stipends Received", "Did_CDI_CDD_receive_stipends", n)} /></Panel>
+        <Panel title="Dose Pole Available" icon={ClipboardCheck}><DonutChart data={dosePole} onSelect={(n) => openFieldDrill("Dose Pole Available", "Is_Dose_Pole_Available", n)} /></Panel>
+        <Panel title="CDD Knows Dose Pole Use" icon={ClipboardCheck}><DonutChart data={dosePoleKnow} onSelect={(n) => openFieldDrill("CDD Knows Dose Pole Use", "Does_CDI_CDD_Know_how_to_use_Dose_Pole", n)} /></Panel>
+      </div>
+
+      <div className="grid gap-4">
+        <Panel title="NTD Posters Displayed" icon={ClipboardCheck}><DonutChart data={posters} onSelect={(n) => openFieldDrill("NTD Posters Displayed", "Are_any_NTD_posters_the_School_Community", n)} /></Panel>
+      </div>
+          </div>
+        </DeferredSection>
+      </StoryChapter>
+
+      <StoryChapter index={2}>
+        <DeferredSection label="Treatment progress and barriers" minHeight={420}>
+          <div className="space-y-4">
+      <Panel
+        title="Status of MDA"
+        icon={Activity}
+        right={
+          <div className="flex items-center gap-2.5 text-[10px] font-medium text-muted-foreground">
+            {[["Completed", "hsl(var(--chart-secondary))"], ["Ongoing", "hsl(var(--chart-primary))"], ["Halted", "hsl(var(--chart-highlight))"], ["Not Started", "hsl(var(--chart-danger))"]].map(([l, c]) => (
+              <span key={l} className="flex items-center gap-1">
+                <span className="h-2.5 w-2.5 rounded-sm" style={{ background: c }} /> {l}
+              </span>
+            ))}
+          </div>
+        }
+      >
+        <StatusBarChart data={mdaStatus} onSelect={(n) => n && drill.open(n)} />
+        <p className="mt-1 text-[11px] text-muted-foreground">
+          Tip: click any bar to drill down into the exact checklist records behind that status.
+        </p>
+      </Panel>
+
+      {/* Supervisory insight bars — swallowing behaviour drivers */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Panel title="Reasons for NOT swallowing" icon={AlertTriangle}>
+          <ChecklistBarH data={noSwallowReasons} color="hsl(var(--chart-danger))" axisLabel="Number of responses" onSelect={(n) => openFieldDrill("Reasons for NOT swallowing", "Reason_respondent_DID_NOT_SWAL", n, { source: "respondents", color: "hsl(var(--chart-danger))" })} />
+        </Panel>
+        <Panel title="Reasons for swallowing" icon={ClipboardCheck}>
+          <ChecklistBarH data={swallowReasons} color="hsl(var(--chart-primary))" axisLabel="Number of responses" onSelect={(n) => openFieldDrill("Reasons for swallowing", "Reason_respondent_SWALLOWED_th", n, { source: "respondents", color: "hsl(var(--chart-primary))" })} />
+        </Panel>
+      </div>
+          </div>
+        </DeferredSection>
+        <DeferredSection label="Community status registers"><StatusCommunityTables parents={parents} /></DeferredSection>
+        <DeferredSection label="Household coverage"><HouseholdCoverageAnalysis respondents={respondents} campaignFilter={appliedFilters.campaign || null} /></DeferredSection>
+        <DeferredSection label="Medicine offered by geography"><MedicineOfferedGeo respondents={respondents} /></DeferredSection>
+      </StoryChapter>
+
+      <StoryChapter index={3}>
       {/* SAE monitor */}
       <Card className={saeRows.length > 0 ? "border-rose-300 bg-rose-50/60" : ""}>
         <CardHeader className="py-3 px-4 border-b flex-row items-center justify-between space-y-0">
@@ -922,81 +1045,23 @@ function ChecklistDashboardContent({
         </CardContent>
       </Card>
 
-      <DeferredSection label="Campaign and treatment charts" minHeight={420}>
-      <div className="space-y-4">
-      {/* Campaign & inventory */}
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Panel title="MDA Campaign Type" icon={Activity}><DonutChart data={campaign} onSelect={(n) => openFieldDrill("MDA Campaign Type", "MDA_Campaign_Type", n)} /></Panel>
-        <Panel title="Medicine Inventory Available" icon={ClipboardCheck}><DonutChart data={inventory} onSelect={(n) => openFieldDrill("Medicine Inventory Available", "Is_Medicine_Inventory_Availabl", n)} /></Panel>
-        <Panel title="Medicine Sufficiency" icon={ClipboardCheck}><DonutChart data={sufficiency} onSelect={(n) => openFieldDrill("Medicine Sufficiency", "Does_CDI_CDD_have_sufficient_d", n)} /></Panel>
-      </div>
-
+        <DeferredSection label="Household WASH context" minHeight={360}>
+          <div className="space-y-4">
+      {/* WASH */}
       <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Treatment Register Available" icon={ClipboardCheck}><DonutChart data={register} onSelect={(n) => openFieldDrill("Treatment Register Available", "Is_Treatment_Register_Availabl", n)} /></Panel>
-        <Panel title="Register Entries Correct" icon={ClipboardCheck}><DonutChart data={registerCorrect} onSelect={(n) => openFieldDrill("Register Entries Correct", "Are_entries_in_Register_CORRECT", n)} /></Panel>
+        <Panel title="Latrine Type (Households)" icon={Droplets}><HBarChart data={latrine} color={PALETTE[1]} onSelect={(n) => openFieldDrill("Latrine Type (Households)", "What_type_of_Laterin_our_school_household", n, { source: "respondents", color: PALETTE[1] })} /></Panel>
+        <Panel title="Household Water Sources" icon={Droplets}><HBarChart data={waterHh} color={PALETTE[5]} onSelect={(n) => openFieldDrill("Household Water Sources", "What_water_source_i_your_class_household", n, { source: "respondents", multi: true, color: PALETTE[5] })} /></Panel>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Panel title="Domestic Dirty-Water Disposal" icon={Droplets}><HBarChart data={waste} color={PALETTE[2]} onSelect={(n) => openFieldDrill("Domestic Dirty-Water Disposal", "How_do_you_Dispose_D_your_class_household", n, { source: "respondents", multi: true, color: PALETTE[2] })} /></Panel>
+        <Panel title="Community Water Source Proximity" icon={Droplets}><DonutChart data={waterWithin} onSelect={(n) => openFieldDrill("Community Water Source Proximity", "Are_all_sources_of_water_used_", n)} /></Panel>
       </div>
 
-      <Panel
-        title="Status of MDA"
-        icon={Activity}
-        right={
-          <div className="flex items-center gap-2.5 text-[10px] font-medium text-muted-foreground">
-            {[["Completed", "hsl(var(--chart-secondary))"], ["Ongoing", "hsl(var(--chart-primary))"], ["Halted", "hsl(var(--chart-highlight))"], ["Not Started", "hsl(var(--chart-danger))"]].map(([l, c]) => (
-              <span key={l} className="flex items-center gap-1">
-                <span className="h-2.5 w-2.5 rounded-sm" style={{ background: c }} /> {l}
-              </span>
-            ))}
           </div>
-        }
-      >
-        <StatusBarChart data={mdaStatus} onSelect={(n) => n && drill.open(n)} />
-        <p className="mt-1 text-[11px] text-muted-foreground">
-          Tip: click any bar to drill down into the exact checklist records behind that status.
-        </p>
-      </Panel>
+        </DeferredSection>
+      </StoryChapter>
 
-      <StatusDrilldownDialog statusLabel={drill.status} rows={drillRows} onClose={drill.close} />
-
-      <ChartRecordsDialog spec={chartDrill} onClose={() => setChartDrill(null)} />
-
-      {/* Supervisory insight bars — swallowing behaviour drivers */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Reasons for NOT swallowing" icon={AlertTriangle}>
-          <ChecklistBarH data={noSwallowReasons} color="hsl(var(--chart-danger))" axisLabel="Number of responses" onSelect={(n) => openFieldDrill("Reasons for NOT swallowing", "Reason_respondent_DID_NOT_SWAL", n, { source: "respondents", color: "hsl(var(--chart-danger))" })} />
-        </Panel>
-        <Panel title="Reasons for swallowing" icon={ClipboardCheck}>
-          <ChecklistBarH data={swallowReasons} color="hsl(var(--chart-primary))" axisLabel="Number of responses" onSelect={(n) => openFieldDrill("Reasons for swallowing", "Reason_respondent_SWALLOWED_th", n, { source: "respondents", color: "hsl(var(--chart-primary))" })} />
-        </Panel>
-      </div>
-      </div>
-      </DeferredSection>
-
-      {/* Medicine offered — geography breakdown (State & LGA) */}
-      <DeferredSection label="Medicine offered by geography"><MedicineOfferedGeo respondents={respondents} /></DeferredSection>
-
-
-
-      {/* Geospatial: community status + household medicine-offer maps */}
-      <DeferredSection label="Maps"><ChecklistMaps parents={parents} respondents={respondents} filters={appliedFilters} /></DeferredSection>
-      <DeferredSection label="GPS data quality"><ChecklistGpsQuality parents={parents} respondents={respondents} /></DeferredSection>
-      <DeferredSection label="Duplicate community review"><ChecklistDuplicateCommunities parents={parents} /></DeferredSection>
-
-
-
-
-      {/* Household survey coverage generalised to Community → Ward → LGA → State */}
-      <DeferredSection label="Household coverage"><HouseholdCoverageAnalysis respondents={respondents} campaignFilter={appliedFilters.campaign || null} /></DeferredSection>
-
-
-
-      {/* Predictive modelling: completion timeline */}
-      <DeferredSection label="Predictive modelling"><ChecklistPredictive parents={parents} respondents={respondents} geoTarget={geoCoverage?.target ?? null} /></DeferredSection>
-
-
-
-      {/* Community status registers */}
-      <DeferredSection label="Community status registers"><StatusCommunityTables parents={parents} /></DeferredSection>
-
+      <StoryChapter index={4}>
       <DeferredSection label="Field-worker accountability" minHeight={420}>
       {/* Field-worker accountability */}
       <div className="grid gap-4 xl:grid-cols-2">
@@ -1033,46 +1098,15 @@ function ChecklistDashboardContent({
 
 
 
-      <DeferredSection label="Supervision and CDD engagement" minHeight={360}>
-      <div className="space-y-4">
-      {/* Supervision & CDD engagement */}
-      <div className="grid gap-4">
-        <Panel title="Supervision Visit Trend" icon={Activity}>
-          <ChecklistTrend data={trend} />
-        </Panel>
-      </div>
+      </StoryChapter>
 
-      <div className="grid gap-4 lg:grid-cols-4">
-        <Panel title="CDDs Trained" icon={Users}><DonutChart data={cddTrained} onSelect={(n) => openFieldDrill("CDDs Trained", "Has_CDI_CDD_been_trained", n)} /></Panel>
-        <Panel title="CDD Stipends Received" icon={Users}><DonutChart data={stipends} onSelect={(n) => openFieldDrill("CDD Stipends Received", "Did_CDI_CDD_receive_stipends", n)} /></Panel>
-        <Panel title="Dose Pole Available" icon={ClipboardCheck}><DonutChart data={dosePole} onSelect={(n) => openFieldDrill("Dose Pole Available", "Is_Dose_Pole_Available", n)} /></Panel>
-        <Panel title="CDD Knows Dose Pole Use" icon={ClipboardCheck}><DonutChart data={dosePoleKnow} onSelect={(n) => openFieldDrill("CDD Knows Dose Pole Use", "Does_CDI_CDD_Know_how_to_use_Dose_Pole", n)} /></Panel>
-      </div>
+      <StoryChapter index={5}>
+        <DeferredSection label="GPS data quality"><ChecklistGpsQuality parents={parents} respondents={respondents} /></DeferredSection>
+        <DeferredSection label="Duplicate community review"><ChecklistDuplicateCommunities parents={parents} /></DeferredSection>
+      </StoryChapter>
 
-      <div className="grid gap-4">
-        <Panel title="NTD Posters Displayed" icon={ClipboardCheck}><DonutChart data={posters} onSelect={(n) => openFieldDrill("NTD Posters Displayed", "Are_any_NTD_posters_the_School_Community", n)} /></Panel>
-      </div>
-      </div>
-      </DeferredSection>
-
-      <DeferredSection label="WASH and geographic rankings" minHeight={360}>
-      <div className="space-y-4">
-      {/* WASH */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Latrine Type (Households)" icon={Droplets}><HBarChart data={latrine} color={PALETTE[1]} onSelect={(n) => openFieldDrill("Latrine Type (Households)", "What_type_of_Laterin_our_school_household", n, { source: "respondents", color: PALETTE[1] })} /></Panel>
-        <Panel title="Household Water Sources" icon={Droplets}><HBarChart data={waterHh} color={PALETTE[5]} onSelect={(n) => openFieldDrill("Household Water Sources", "What_water_source_i_your_class_household", n, { source: "respondents", multi: true, color: PALETTE[5] })} /></Panel>
-      </div>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Domestic Dirty-Water Disposal" icon={Droplets}><HBarChart data={waste} color={PALETTE[2]} onSelect={(n) => openFieldDrill("Domestic Dirty-Water Disposal", "How_do_you_Dispose_D_your_class_household", n, { source: "respondents", multi: true, color: PALETTE[2] })} /></Panel>
-        <Panel title="Community Water Source Proximity" icon={Droplets}><DonutChart data={waterWithin} onSelect={(n) => openFieldDrill("Community Water Source Proximity", "Are_all_sources_of_water_used_", n)} /></Panel>
-      </div>
-
-      <div className="grid gap-4">
-        <Panel title="Top LGAs by Supervision Volume" icon={MapPin}><HBarChart data={topLgas} axisLabel="Number of checklists" onSelect={(n) => openFieldDrill("Top LGAs by Supervision Volume", "LGA", n)} /></Panel>
-      </div>
-      </div>
-      </DeferredSection>
-
+      <StoryChapter index={6}>
+        <DeferredSection label="Predictive modelling"><ChecklistPredictive parents={parents} respondents={respondents} geoTarget={geoCoverage?.target ?? null} /></DeferredSection>
       <DeferredSection label="Machine-learning intelligence">
       <MlIntelligenceHub
         parents={parents}
@@ -1088,6 +1122,10 @@ function ChecklistDashboardContent({
         }
       />
       </DeferredSection>
+      </StoryChapter>
+
+      <StatusDrilldownDialog statusLabel={drill.status} rows={drillRows} onClose={drill.close} />
+      <ChartRecordsDialog spec={chartDrill} onClose={() => setChartDrill(null)} />
 
 
     </div>

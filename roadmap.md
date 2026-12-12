@@ -1,5 +1,9 @@
 # Roadmap
 
+## Checklist campaign-story arrangement
+- [x] Group all existing dashboard panels into logical campaign chapters with clear questions and direct navigation, preserving calculations and progressive loading.
+- [x] Verify all seven chapter jumps, snapshot navigation, chart expand/close and 390px phone width in Chromium with 240 representative parent submissions; all existing panel titles retained exactly once, 100 Checklist tests passed and build OK. Full signed-in live-project dataset and physical devices were not rechecked for this presentation-only change.
+
 ## Checklist duplicate-community review
 - [x] Add scoped fuzzy community/FLHF matching, monitor comparison and Haversine distances without changing source records or initial dashboard loading.
 - [x] Restrict results to repeated parent checklist submissions by Independent Monitors, exclude household interviews and other designations, and show monitor names clearly.
