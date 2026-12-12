@@ -961,7 +961,7 @@ function ChecklistDashboardContent({
       </StoryChapter>
 
       <StoryChapter index={2}>
-        <DeferredSection label="Treatment progress and barriers" minHeight={420}>
+        <DeferredSection label="Treatment status" minHeight={420}>
           <div className="space-y-4">
       <Panel
         title="Status of MDA"
@@ -982,6 +982,11 @@ function ChecklistDashboardContent({
         </p>
       </Panel>
 
+          </div>
+        </DeferredSection>
+        <DeferredSection label="Household coverage"><HouseholdCoverageAnalysis respondents={respondents} campaignFilter={appliedFilters.campaign || null} /></DeferredSection>
+        <DeferredSection label="Medicine offered by geography"><MedicineOfferedGeo respondents={respondents} /></DeferredSection>
+        <DeferredSection label="Treatment uptake reasons" minHeight={420}>
       {/* Supervisory insight bars — swallowing behaviour drivers */}
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Reasons for NOT swallowing" icon={AlertTriangle}>
@@ -991,11 +996,8 @@ function ChecklistDashboardContent({
           <ChecklistBarH data={swallowReasons} color="hsl(var(--chart-primary))" axisLabel="Number of responses" onSelect={(n) => openFieldDrill("Reasons for swallowing", "Reason_respondent_SWALLOWED_th", n, { source: "respondents", color: "hsl(var(--chart-primary))" })} />
         </Panel>
       </div>
-          </div>
         </DeferredSection>
         <DeferredSection label="Community status registers"><StatusCommunityTables parents={parents} /></DeferredSection>
-        <DeferredSection label="Household coverage"><HouseholdCoverageAnalysis respondents={respondents} campaignFilter={appliedFilters.campaign || null} /></DeferredSection>
-        <DeferredSection label="Medicine offered by geography"><MedicineOfferedGeo respondents={respondents} /></DeferredSection>
       </StoryChapter>
 
       <StoryChapter index={3}>

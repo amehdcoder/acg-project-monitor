@@ -1,5 +1,9 @@
 # Roadmap
 
+## Treatment results reading order
+- [x] Reorder existing panels: treatment status, household uptake, geographic gaps, reasons, detailed registers; retain individually deferred loading and calculations.
+- [x] Verified exact panel order at 1280px desktop and 390px phone, treatment chart expand/close, chapter navigation and no phone overflow/page errors with 240 representative submissions; build OK. Full signed-in live dataset not rechecked.
+
 ## Checklist campaign-story arrangement
 - [x] Group all existing dashboard panels into logical campaign chapters with clear questions and direct navigation, preserving calculations and progressive loading.
 - [x] Verify all seven chapter jumps, snapshot navigation, chart expand/close and 390px phone width in Chromium with 240 representative parent submissions; all existing panel titles retained exactly once, 100 Checklist tests passed and build OK. Full signed-in live-project dataset and physical devices were not rechecked for this presentation-only change.
