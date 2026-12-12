@@ -49,10 +49,20 @@ export function useChecklistDataset(rawResults?: any[] | null) {
       if (!cancelled) setState((current) => ({ input, dataset: current.dataset, error: message }));
     };
     const fallback = () => {
-      fallbackTimer = setTimeout(() => {
-        try { complete(buildChecklistDataset(input)); }
-        catch (error) { fail(error instanceof Error ? error.message : "Unable to prepare checklist data"); }
-      }, 0);
+      const combined: ChecklistDataset = { parents: [], respondents: [] };
+      let offset = 0;
+      const step = () => {
+        if (cancelled) return;
+        try {
+          const part = buildChecklistDataset(input.slice(offset, offset + 50));
+          for (const row of part.parents) combined.parents.push(row);
+          for (const row of part.respondents) combined.respondents.push(row);
+          offset += 50;
+          if (offset < input.length) fallbackTimer = setTimeout(step, 0);
+          else complete(combined);
+        } catch (error) { fail(error instanceof Error ? error.message : "Unable to prepare checklist data"); }
+      };
+      fallbackTimer = setTimeout(step, 0);
     };
 
     try {
@@ -62,7 +72,7 @@ export function useChecklistDataset(rawResults?: any[] | null) {
         else fail(event.data?.error || "Unable to prepare checklist data");
         worker?.terminate();
       };
-      worker.onerror = () => { worker?.terminate(); fallback(); };
+      worker.onerror = (event) => { event.preventDefault(); worker?.terminate(); fallback(); };
       worker.postMessage(input);
     } catch {
       fallback();

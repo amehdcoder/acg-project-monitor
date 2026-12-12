@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
+import { useChecklistDataset } from "./useChecklistDataset";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -12,10 +14,10 @@ import { useChecklistPermissions } from "@/hooks/useChecklistPermissions";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import type { KoboCache } from "./koboClient";
 import {
-  buildChecklistDataset, displayCell, FLAT_COLUMNS, RAW_COLUMNS, type GridColumn,
+  displayCell, FLAT_COLUMNS, RAW_COLUMNS, type GridColumn,
 } from "./checklistSchema";
-import { exportCsv, exportXlsx } from "./exportKoboData";
 
+const EMPTY_ROWS: Record<string, unknown>[] = [];
 type ViewMode = "flat" | "raw";
 
 const uniqVals = (rows: Record<string, unknown>[], key: string) =>
@@ -50,10 +52,9 @@ export default function ChecklistDataTable({ cache }: { cache: KoboCache | null 
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
 
-  const { parents, respondents } = useMemo(
-    () => buildChecklistDataset(cache?.results ?? []),
-    [cache],
-  );
+  const { dataset, loading, error } = useChecklistDataset(cache?.results);
+  const parents = dataset?.parents ?? EMPTY_ROWS;
+  const respondents = dataset?.respondents ?? EMPTY_ROWS;
 
   const columns: GridColumn[] = mode === "flat" ? FLAT_COLUMNS : RAW_COLUMNS;
   const rows = mode === "flat" ? respondents : parents;
@@ -96,14 +97,22 @@ export default function ChecklistDataTable({ cache }: { cache: KoboCache | null 
   const safePage = Math.min(page, totalPages - 1);
   const slice = filtered.slice(safePage * pageSize, safePage * pageSize + pageSize);
 
-  const exportRows = useMemo(
-    () => filtered.map((r) => {
-      const o: Record<string, unknown> = {};
-      for (const c of visibleColumns) o[c.key] = displayCell(c, r) === "—" ? "" : displayCell(c, r);
-      return o;
-    }),
-    [filtered, visibleColumns],
-  );
+  const prepareExportRows = () => filtered.map((r) => {
+    const out: Record<string, unknown> = {};
+    for (const c of visibleColumns) { const value = displayCell(c, r); out[c.key] = value === '—' ? '' : value; }
+    return out;
+  });
+  const [exporting, setExporting] = useState(false);
+  const download = async (kind: 'csv' | 'xlsx') => {
+    if (!canExport || exporting) return;
+    setExporting(true);
+    try {
+      const exporter = await import('./exportKoboData');
+      const data = prepareExportRows();
+      if (kind === 'xlsx') await exporter.exportXlsx(data, exportCols, null, `${base}_${stamp}.xlsx`);
+      else exporter.exportCsv(data, exportCols, null, `${base}_${stamp}.csv`);
+    } catch { toast.error("The report could not be downloaded. Please try again."); } finally { setExporting(false); }
+  };
   const exportCols = visibleColumns.map((c) => ({ key: c.key, label: c.label }));
   const stamp = new Date().toISOString().slice(0, 10);
   const base = mode === "flat" ? "Supervisory_Checklist_Flattened" : "Supervisory_Checklist_Raw";
@@ -129,15 +138,17 @@ export default function ChecklistDataTable({ cache }: { cache: KoboCache | null 
               className={`px-3 h-9 text-xs font-semibold ${mode === "raw" ? "bg-white text-slate-900" : "text-white/85 hover:bg-white/10"}`}
             >Raw Submission View</button>
           </div>
-          {canExport && <><Button className="h-9 bg-emerald-500 hover:bg-emerald-600 text-white" onClick={() => exportXlsx(exportRows, exportCols, null, `${base}_${stamp}.xlsx`)}>
+          {canExport && <><Button className="h-9 bg-emerald-500 hover:bg-emerald-600 text-white" disabled={exporting || loading} onClick={() => void download("xlsx")}>
             <FileSpreadsheet className="h-4 w-4 mr-2" /> Excel
           </Button>
-          <Button className="h-9 bg-sky-500 hover:bg-sky-600 text-white" onClick={() => exportCsv(exportRows, exportCols, null, `${base}_${stamp}.csv`)}>
+          <Button className="h-9 bg-sky-500 hover:bg-sky-600 text-white" disabled={exporting || loading} onClick={() => void download("csv")}>
             <Download className="h-4 w-4 mr-2" /> CSV
           </Button></>}
         </div>
       </div>
 
+      {loading && <p role="status" className="p-3 text-sm text-muted-foreground">Preparing checklist records…</p>}
+      {error && <p role="alert" className="p-3 text-sm text-destructive">{error}</p>}
       {/* Controls */}
       <div className="p-3">
         <div className="bg-background rounded-lg p-3 shadow-sm flex flex-wrap items-end gap-3">

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useTableSort } from './tableSort';
 import { TablePagination, usePagedRows } from './tablePagination';
@@ -28,4 +28,12 @@ it('keeps table choices independent and restores them after remount',()=>{
  expect(screen.getByTestId('other').textContent).toBe('25,24,23,22,21,20,19,18,17,16');
  view.unmount();render(<Example/>);
  expect(screen.getByTestId('example').textContent).toBe('1,2,3,4,5,6,7,8,9,10');
+});
+
+it('does not rerender an unrelated table when another sort changes',()=>{
+ const draws=vi.fn();
+ function Other(){draws();const sort=useTableSort(rows,[{key:'n',label:'Count',value:r=>r.n}],'untouched');return <>{sort.controls}</>;}
+ render(<><Example/><Other/></>);const before=draws.mock.calls.length;
+ fireEvent.change(screen.getByLabelText('Sort example direction'),{target:{value:'asc'}});
+ expect(draws.mock.calls.length).toBe(before);
 });

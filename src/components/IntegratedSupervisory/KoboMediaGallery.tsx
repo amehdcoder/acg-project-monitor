@@ -1,3 +1,4 @@
+import { TablePagination, usePagedRows } from './tablePagination';
 /**
  * Photo & signature gallery for a linked KoboToolbox form.
  * Renders every image attachment across submissions with geography filters and
@@ -53,6 +54,7 @@ export default function KoboMediaGallery({
     });
   }, [items, dq, state, lga]);
 
+  const pager = usePagedRows(filtered, 48);
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-end gap-3 rounded-lg border bg-background p-3">
@@ -87,10 +89,10 @@ export default function KoboMediaGallery({
         </div>
       ) : (
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6 xl:grid-cols-8">
-          {filtered.map((item: GalleryItem, i) => (
+          {pager.pageRows.map((item: GalleryItem, i) => (
             <figure key={`${item.submissionId}-${item.basename}-${i}`} className="overflow-hidden rounded-lg border bg-background">
               <div className="flex items-center justify-center bg-muted p-1">
-                <KoboThumb cfg={cfg} attachment={item} size={104} onOpen={() => setIdx(i)} />
+                <KoboThumb cfg={cfg} attachment={item} size={104} onOpen={() => setIdx((pager.page - 1) * pager.pageSize + i)} />
               </div>
               <figcaption className="space-y-0.5 px-2 py-1.5">
                 <div className="truncate text-[11px] font-medium" title={item.questionXpath || item.basename}>
@@ -105,6 +107,7 @@ export default function KoboMediaGallery({
         </div>
       )}
 
+      <TablePagination page={pager.page} pageSize={pager.pageSize} total={filtered.length} onPage={pager.setPage} />
       <KoboLightbox cfg={cfg} items={filtered} index={idx} onIndexChange={setIdx} onClose={() => setIdx(-1)} />
     </div>
   );

@@ -1,5 +1,10 @@
 # Roadmap
 
+## Checklist full-page rendering review
+- [x] Exercise signed-in page using an authorized live-feed replay: all 11,220 submissions/83,782 interviews, every deferred panel, GPS/maps, raw-data/Studio/Medicine Accountability tabs, phone sorting and widths; no page errors. Latest full-data run: first KPI 14.53 s, raw tab 0.38 s, saved-cache reload with unavailable fresh feed 11.14 s; 15,760 DOM elements after all panels. No page errors or phone overflow. Unmodified live browser connectivity is not certified; physical devices and mobile cold reopening remain unverified.
+- [x] Remove unnecessary raw-data normalization/export preparation, isolate sort updates, page photo thumbnails, bound cache mirrors and prepare full-feed/saved-cache records in workers with yielding fallbacks.
+- [x] 128 Checklist tests passed and latest build OK.
+
 ## Checklist table sorting
 - [x] Default community medicine gaps to largest not-offered count first.
 - [x] Add consistent full-selection sorting to dashboard tables and detail views, retaining bounded paging.
@@ -37,7 +42,7 @@
 ## Checklist loading regression review
 - [x] Move newly added GPS boundary checks and shared-community grouping off the rendering thread; cancel stale work and isolate retryable failures.
 - [x] Verify GPS lifecycle and existing Checklist regressions: 81 tests passed.
-- [ ] Verify Integrated Supervisory navigation, complete dashboard scrolling, GPS checks, maps and phone rendering in Chromium; check the latest build report.
+- [x] Full-size signed-in page walkthrough completed during the current review: all 11,220 live submissions/83,782 interviews, every deferred section, GPS/maps, page tabs and phone rendering; no page errors. Authorized live feed was replayed through the browser network for isolation; direct generated-client connectivity is not certified.
 
 ## Checklist map boundaries
 - [x] Add shared real State/LGA/Ward outlines and zoom-dependent labels to both coverage maps and the household treatment map.

@@ -5,9 +5,9 @@ export type { SortColumn } from './tableSortValues';
 const subscribe = (fn: () => void) => { window.addEventListener('popstate', fn); window.addEventListener('checklist-sort', fn); return () => { window.removeEventListener('popstate', fn); window.removeEventListener('checklist-sort', fn); }; };
 /** URL stores field identifiers only, never names, coordinates or record values. */
 export function useTableSort<T>(rows: T[], columns: SortColumn<T>[], id: string, defaultKey = '', defaultDirection: 'asc' | 'desc' = 'asc') {
-  const query = useSyncExternalStore(subscribe, () => window.location.search, () => '');
   const param = `isc-sort-${id}`;
-  const raw = new URLSearchParams(query).get(param)?.split(':');
+  const query = useSyncExternalStore(subscribe, () => new URLSearchParams(window.location.search).get(param), () => null);
+  const raw = query?.split(':');
   const key = raw?.[0] === '' || columns.some(c => c.key === raw?.[0]) ? raw![0] : defaultKey;
   const direction = raw?.[1] === 'asc' || raw?.[1] === 'desc' ? raw[1] : defaultDirection;
   const column = columns.find(c => c.key === key);

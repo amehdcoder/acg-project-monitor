@@ -7,6 +7,8 @@
  * truncated, then normalizes rows via the schema helper into a flat dictionary
  * that the Looker-style dashboard uses natively.
  */
+import { prepareKoboRecords } from './prepareKoboRecords';
+import { smallCacheMirror } from './cacheMirror';
 import { supabase } from "@/integrations/supabase/client";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { mergeDeltaRows, sortNewestFirst, whenIdle } from "./deltaMerge";
@@ -265,7 +267,10 @@ export async function loadKoboCacheAsync(connectionId?: string | null): Promise<
     } catch { resolve(null); }
   });
   if (!stored) return null;
-  const c = hydrate(stored);
+  // Large saved forms need the same background preparation as a full download.
+  const c = !stored.flatResults && (stored.results?.length ?? 0) >= 500
+    ? { ...stored, ...await prepareKoboRecords(stored.results, stored.survey ?? []) }
+    : hydrate(stored);
   memCache.set(key, c);
   return c;
 }
@@ -286,8 +291,8 @@ function persistLean(key: string, lean: any) {
     try { db.transaction(IDB_STORE, "readwrite").objectStore(IDB_STORE).put(lean, key); } catch { /* ignore */ }
   });
   try {
-    const json = JSON.stringify(lean);
-    if (json.length < 1_500_000) localStorage.setItem(key, json);
+    const json = smallCacheMirror(lean);
+    if (json !== null) localStorage.setItem(key, json);
     else localStorage.removeItem(key); // stale small copy must not shadow IndexedDB
   } catch { try { localStorage.removeItem(key); } catch { /* ignore */ } }
 }
@@ -405,15 +410,17 @@ export async function fetchSubmissions(
   const flatSchema = survey.length ? survey : fields;
   let results: any[];
   let flatResults: Record<string, unknown>[];
+  let prepared: Awaited<ReturnType<typeof prepareKoboRecords>> | undefined;
   if (since && prev) {
     ({ results, flatResults } = mergeDeltaRows({
       prevResults: prev.results ?? [], prevFlat: prev.flatResults, fresh, survey: flatSchema, reuseFlat: schemaSame,
     }));
   } else {
     results = sortNewestFirst(fresh);
-    flatResults = flattenAll(results, flatSchema);
+    prepared = await prepareKoboRecords(results, flatSchema);
+    flatResults = prepared.flatResults;
   }
-  const columns = buildDataDictionary(flatResults, flatSchema);
+  const columns = prepared?.columns ?? buildDataDictionary(flatResults, flatSchema);
   const validation = validateDataDictionary(columns, fields);
   if (!validation.ok || validation.warnings.length > 0) {
     console.warn("[Kobo] schema validation issues:", validation.issues);

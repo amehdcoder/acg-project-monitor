@@ -19,7 +19,7 @@ import { validateCache, type KoboCache, type KoboConfig } from "./koboClient";
 import { buildDataDictionary, typeIcon, type KoboColumn } from "./koboSchema";
 import { getResolver } from "./koboLabelResolver";
 import RecordPreviewDrawer from "./RecordPreviewDrawer";
-import { exportXlsx, exportCsv } from "./exportKoboData";
+
 import { listAttachments, looksLikeMedia, matchAttachment, type KoboAttachment } from "./koboMedia";
 import { KoboLightbox, KoboThumb } from "./KoboMediaViewer";
 
@@ -206,6 +206,7 @@ export default function RawKoboDataTable({
       });
     }
     const exportCols = columns.map((c) => ({ key: c.key, label: resolver.resolveHeader(c.key) || c.label }));
+    const { exportXlsx, exportCsv } = await import("./exportKoboData");
     if (kind === "xlsx") await exportXlsx(filtered, exportCols, resolver);
     else exportCsv(filtered, exportCols, resolver);
   };
@@ -264,7 +265,7 @@ export default function RawKoboDataTable({
   return (
     <div className="rounded-xl overflow-hidden shadow-lg bg-[#EAEEF3]">
       {/* Header */}
-      <div className="bg-gradient-to-r from-[#0B1E3F] to-[#12315F] text-white px-6 py-4 flex items-center justify-between gap-4">
+      <div className="bg-gradient-to-r from-[#0B1E3F] to-[#12315F] text-white px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="h-11 w-11 rounded-lg bg-white/10 flex items-center justify-center">
             <Database className="h-6 w-6 text-white" />
@@ -275,7 +276,7 @@ export default function RawKoboDataTable({
 
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button onClick={onRefresh} className="bg-blue-500 hover:bg-blue-600 text-white h-9"><RefreshCw className="h-4 w-4 mr-2" /> Refresh Data</Button>
           {canExport && <><Button onClick={() => doExport("xlsx")} className="bg-emerald-500 hover:bg-emerald-600 text-white h-9"><FileSpreadsheet className="h-4 w-4 mr-2" /> Export Excel</Button>
           <Button onClick={() => doExport("csv")} className="bg-sky-500 hover:bg-sky-600 text-white h-9"><Download className="h-4 w-4 mr-2" /> Export CSV</Button></>}

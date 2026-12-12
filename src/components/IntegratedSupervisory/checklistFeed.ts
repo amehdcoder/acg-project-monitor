@@ -6,6 +6,7 @@
  * through the `checklist-feed` edge function, filtered server-side to the
  * State(s) their grant allows. The Kobo API token never reaches the browser.
  */
+import { prepareKoboRecords } from './prepareKoboRecords';
 import { supabase } from "@/integrations/supabase/client";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { buildDataDictionary, flattenAll, validateDataDictionary } from "./koboSchema";
@@ -199,15 +200,17 @@ export async function fetchScopedSubmissions(
 
   let results: any[];
   let flatResults: Record<string, unknown>[];
+  let prepared: Awaited<ReturnType<typeof prepareKoboRecords>> | undefined;
   if (isDelta) {
     ({ results, flatResults } = mergeDeltaRows({
       prevResults: prev!.results ?? [], prevFlat: prev!.flatResults, fresh, survey, reuseFlat: schemaSame,
     }));
   } else {
     results = sortNewestFirst(fresh);
-    flatResults = flattenAll(results, survey);
+    prepared = await prepareKoboRecords(results, survey);
+    flatResults = prepared.flatResults;
   }
-  const columns = buildDataDictionary(flatResults, survey);
+  const columns = prepared?.columns ?? buildDataDictionary(flatResults, survey);
 
   const gotSchema = Array.isArray(d?.survey) && d.survey.length > 0;
   const schema = gotSchema
@@ -226,7 +229,7 @@ export async function fetchScopedSubmissions(
     flatResults,
     fields: [],
     columns,
-    validation: validateDataDictionary(columns, []),
+    validation: prepared?.validation ?? validateDataDictionary(columns, []),
     survey,
     choices,
     formUid: d?.feed?.form_uid ?? prev?.formUid,
