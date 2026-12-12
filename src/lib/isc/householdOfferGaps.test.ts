@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildHouseholdOfferGaps, offerStatus, gapBand } from './householdOfferGaps';
+import { buildHouseholdOfferGaps, offerStatus, gapBand, householdOfferGapCsv } from './householdOfferGaps';
 const row = (answer: string, patch = {}) => ({State:'Kano', LGA:'Dala', Ward:'A', FLHF:'PHC', COMMUNITIES:'Village', Were_you_OFFERED_the_medicine_s:answer, ...patch});
 describe('household medicine offer gaps', () => {
   it('counts explicit not-offered interviews only, not partial offers or missing answers', () => {
@@ -20,5 +20,22 @@ describe('household medicine offer gaps', () => {
   });
   it('uses explicit display bands at 25 and 50 percent', () => {
     expect(gapBand(24.9)).toBe('Lower gap'); expect(gapBand(25)).toBe('Moderate gap'); expect(gapBand(50)).toBe('Higher gap');
+  });
+});
+
+describe('community gap report', () => {
+  it('exports every supplied community in administrative order with exact counts, excluding household identities', () => {
+    const groups=buildHouseholdOfferGaps([row('Not offered any required',{COMMUNITIES:'Z',Name_of_Respondent:'Private name'}), row('Not offered any required',{COMMUNITIES:'A'}),row('',{COMMUNITIES:'A'})]);
+    const csv=householdOfferGapCsv(groups.reverse());
+    expect(csv.charCodeAt(0)).toBe(0xfeff);
+    const lines=csv.split('\r\n'); expect(lines).toHaveLength(3);
+    expect(lines[1]).toContain('"A","1","1","2","1","100.0"');
+    expect(lines[2]).toContain('"Z","1","1","1","0","100.0"');
+    expect(csv).not.toContain('Private name');
+    expect(householdOfferGapCsv(groups.filter(g=>g.scope[4]==='Z')).split('\r\n')).toHaveLength(2);
+  });
+  it('quotes punctuation and neutralises spreadsheet formulas', () => {
+    const csv=householdOfferGapCsv(buildHouseholdOfferGaps([row('Not offered any required',{COMMUNITIES:'=HYPERLINK("unsafe")',FLHF:'Clinic, A'})]));
+    expect(csv).toContain('"Clinic, A"'); expect(csv).toContain('"\'=HYPERLINK(""unsafe"")"');
   });
 });

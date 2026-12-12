@@ -1,3 +1,4 @@
+import { csvCell } from '@/lib/security/csvSafe';
 export type HouseholdRow = Record<string, unknown>;
 export const OFFER_FIELD = 'Were_you_OFFERED_the_medicine_s';
 const normalize = (v: unknown) => String(v ?? '').trim().toLowerCase().replace(/[_\s]+/g, ' ');
@@ -27,4 +28,14 @@ export function buildHouseholdOfferGaps(rows: HouseholdRow[]): OfferGapGroup[] {
   }
   return [...groups.values()].filter(g => g.rows.length).map(g => ({...g, percent: 100 * g.rows.length / g.answered}))
     .sort((a,b) => a.scope.join('\0').localeCompare(b.scope.join('\0')));
+}
+
+/** One community per row, ordered by administrative hierarchy; no household identities. */
+export function householdOfferGapCsv(groups: OfferGapGroup[]): string {
+  const headers = ['State', 'LGA', 'Ward', 'FLHF', 'Community', 'Not-offered household interviews', 'Answered offer questions', 'Total household interviews', 'Unknown or missing offer answers', 'Not-offered percentage of answered questions', 'Gap band (display only)', 'Count basis'];
+  const rows = [...groups].sort((a,b) => a.scope.join('\0').localeCompare(b.scope.join('\0'))).map(g => [
+    ...g.scope, g.rows.length, g.answered, g.total, g.unknown, g.percent.toFixed(1), gapBand(g.percent),
+    'Recorded interviews; repeat visits remain separate; not unique households or a census',
+  ]);
+  return '\ufeff' + [headers, ...rows].map(row => row.map(csvCell).join(',')).join('\r\n');
 }

@@ -14,3 +14,4 @@
 
 - Household offer gaps use filtered respondent rows, exact explicit no-offer categories, full State/LGA/Ward/FLHF/community keys and paged schema-labelled questionnaire evidence; distinguish interview counts from unique households — why: missing/partial answers and repeat visits must not inflate claims.
 - Campaign-story colours use scoped semantic HSL tokens with separate light/dark values; links and section headings share chapter identity, while pressed styling marks the last chosen jump, never data performance — why: readable navigation without misleading status colours or chart changes.
+- Community medicine-gap CSV reports use all filtered groups, safe CSV cells and delayed object-URL cleanup; export aggregate counts without household identities — why: report matches the visible scope across pages without leaking questionnaire details.
