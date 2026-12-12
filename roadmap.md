@@ -1,5 +1,9 @@
 # Roadmap
 
+## Daily LGA medicine-gap charts
+- [x] Replace the primary community table with separate colourful daily LGA trend panels; remove monthly selection and retain downloadable reports/questionnaire access.
+- [x] 130 Checklist tests passed; actual served charts verified on desktop/390px phone with representative records: daily counts, separate LGA panels, shared axes, missing-evidence breaks, six-panel paging, search, all-page/filtered CSV downloads, questionnaire review and no overflow/page errors. Build OK. Full signed-in live dataset and physical devices not rechecked.
+
 ## Checklist full-page rendering review
 - [x] Exercise signed-in page using an authorized live-feed replay: all 11,220 submissions/83,782 interviews, every deferred panel, GPS/maps, raw-data/Studio/Medicine Accountability tabs, phone sorting and widths; no page errors. Latest full-data run: first KPI 14.53 s, raw tab 0.38 s, saved-cache reload with unavailable fresh feed 11.14 s; 15,760 DOM elements after all panels. No page errors or phone overflow. Unmodified live browser connectivity is not certified; physical devices and mobile cold reopening remain unverified.
 - [x] Remove unnecessary raw-data normalization/export preparation, isolate sort updates, page photo thumbnails, bound cache mirrors and prepare full-feed/saved-cache records in workers with yielding fallbacks.

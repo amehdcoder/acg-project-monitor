@@ -1,22 +1,64 @@
-import {useTableSort} from './tableSort';
-import {useMemo,useState} from 'react';
-import {CalendarDays,Download} from 'lucide-react';
-import {Button} from '@/components/ui/button';
-import {Input} from '@/components/ui/input';
-import {buildOfferTimeline,timelineCsv,type GapLevel,type GapPeriod} from '@/lib/isc/householdOfferTimeline';
-import type {HouseholdRow} from '@/lib/isc/householdOfferGaps';
-import {TablePagination,usePagedRows} from './tablePagination';
-export default function HouseholdOfferTimeline({respondents}:{respondents:HouseholdRow[]}) {
- const [unit,setUnit]=useState<GapPeriod>('month');const [level,setLevel]=useState<GapLevel>('FLHF');const [search,setSearch]=useState('');
- const timeline=useMemo(()=>buildOfferTimeline(respondents,unit,level),[respondents,unit,level]);
- const rows=useMemo(()=>timeline.rows.filter(g=>`${g.period} ${g.scope.join(' ')}`.toLowerCase().includes(search.toLowerCase())),[timeline,search]);
- const sort=useTableSort(rows,[{key:'period',label:'Period',value:g=>g.period},...['State','LGA',...(level!=='LGA'?['Ward']:[]),...(level==='FLHF'?['FLHF']:[])].map((label,i)=>({key:label,label,value:(g:typeof rows[number])=>g.scope[i]})),{key:'count',label:'Not offered',value:g=>g.notOffered},{key:'answered',label:'Answered',value:g=>g.answered},{key:'total',label:'Interviews',value:g=>g.total},{key:'unknown',label:'Unknown',value:g=>g.unknown},{key:'gap',label:'Gap percentage',value:g=>g.percent},{key:'previous',label:'Previous period gap',value:g=>g.previousPercent},{key:'change',label:'Change (percentage points)',value:g=>g.change}], 'offer-timeline');
- const pager=usePagedRows(sort.rows,20);
- const blob=useMemo(()=>new Blob([timelineCsv(rows,unit,level,timeline.undated)],{type:'text/csv;charset=utf-8'}),[rows,unit,level,timeline.undated]);
- const download=()=>{const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`medicine-offer-trends-${level.toLowerCase()}-${unit}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);};
- const heads=['Period','State','LGA',...(level!=='LGA'?['Ward']:[]),...(level==='FLHF'?['FLHF']:[]),'Not offered','Answered / interviews','Unknown','Gap','Previous period','Change'];
- return <section aria-labelledby="offer-timeline-title" className="min-w-0 space-y-4 border-t pt-5"><div className="flex flex-wrap items-center justify-between gap-3"><h3 id="offer-timeline-title" className="flex items-center gap-2 font-display text-lg font-semibold"><CalendarDays className="h-5 w-5 text-primary"/>Medicine-offer gaps over time</h3><Button variant="outline" onClick={download} disabled={!rows.length}><Download className="mr-2 h-4 w-4"/>Download time report (CSV)</Button></div>
- <div className="flex flex-wrap items-end gap-3"><label className="text-xs font-medium">Report period<select aria-label="Report period" className="mt-1 block rounded-md border bg-background p-2 text-foreground" value={unit} onChange={e=>setUnit(e.target.value as GapPeriod)}><option value="month">Monthly</option><option value="day">Daily</option></select></label><label className="text-xs font-medium">Group report by<select aria-label="Group report by" className="mt-1 block rounded-md border bg-background p-2 text-foreground" value={level} onChange={e=>setLevel(e.target.value as GapLevel)}>{['LGA','Ward','FLHF'].map(l=><option key={l}>{l}</option>)}</select></label><Input className="min-w-0 flex-1 basis-48" aria-label="Search time report" placeholder="Search period or administrative area…" value={search} onChange={e=>setSearch(e.target.value)}/></div>
- <p className="text-xs leading-relaxed text-muted-foreground">Based on recorded submission dates, not assumed treatment dates. Change is against the immediately preceding calendar {unit==='month'?'month':'day'} in the same area, using answered offer questions. {timeline.undated.toLocaleString()} interviews with missing/invalid dates excluded. Dashboard filters apply; missing comparison evidence is never zero.</p>
- {sort.controls}<div className="overflow-x-auto rounded-lg border"><table className="w-full min-w-[850px] text-xs"><caption className="sr-only">Medicine offer gap timeline</caption><thead className="bg-primary text-primary-foreground"><tr>{heads.map(h=><th key={h} className="p-3 text-left">{h}</th>)}</tr></thead><tbody>{pager.pageRows.map(g=><tr key={g.key} className="border-t even:bg-muted/30"><td className="whitespace-nowrap p-3 font-medium">{g.period}</td>{g.scope.map((s,i)=><td key={i} className="p-3">{s}</td>)}<td className="p-3 font-bold">{g.notOffered}</td><td className="p-3">{g.answered} / {g.total}</td><td className="p-3">{g.unknown}</td><td className="p-3 font-semibold">{g.percent===null?'No answered evidence':`${g.percent.toFixed(1)}%`}</td><td className="p-3">{g.previousPercent===null?'No comparison':`${g.previousPercent.toFixed(1)}%`}</td><td className="p-3"><span className={g.change===null?'text-muted-foreground':g.change>0?'text-destructive':g.change<0?'text-primary':'text-muted-foreground'}>{g.change===null?'Not comparable':`${g.change>0?'+':''}${g.change.toFixed(1)} pp · ${g.change>0?'Gap increased':g.change<0?'Gap decreased':'Unchanged'}`}</span></td></tr>)}</tbody></table>{!rows.length&&<p className="p-6 text-center text-sm text-muted-foreground">No dated household evidence matches this report.</p>}</div><TablePagination page={pager.page} pageSize={20} total={rows.length} onPage={pager.setPage}/><p className="text-xs text-muted-foreground">Includes zero-gap periods and unknown responses. Sample composition can change: observed differences do not prove campaign improvement or deterioration. Downloads include all matching rows, without household names.</p></section>;
+import { useMemo, useState } from 'react';
+import { CalendarDays, Download, TrendingUp } from 'lucide-react';
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { buildOfferTimeline, dailyLgaSeries, timelineCsv } from '@/lib/isc/householdOfferTimeline';
+import type { HouseholdRow } from '@/lib/isc/householdOfferGaps';
+import { TablePagination, usePagedRows } from './tablePagination';
+import { CHECKLIST_COLORS, CHECKLIST_TOOLTIP_STYLE } from './charts/ChecklistCharts';
+const dayLabel = (timestamp: number) => new Date(timestamp).toISOString().slice(0, 10).split('-').reverse().slice(0, 2).join('/');
+
+export default function HouseholdOfferTimeline({ respondents }: { respondents: HouseholdRow[] }) {
+  const [search, setSearch] = useState('');
+  const timeline = useMemo(() => buildOfferTimeline(respondents, 'day', 'LGA'), [respondents]);
+  const series = useMemo(() => dailyLgaSeries(timeline.rows), [timeline]);
+  const filtered = useMemo(() => series.filter(g => g.scope.join(' ').toLowerCase().includes(search.toLowerCase())), [series, search]);
+  const pager = usePagedRows(filtered, 6);
+  const reportRows = useMemo(() => filtered.flatMap(g => g.rows), [filtered]);
+  const domain = useMemo(() => {
+    let min = Infinity, max = -Infinity, count = 1;
+    for (const row of timeline.rows) {
+      const time = Date.parse(`${row.period}T00:00:00Z`);
+      min = Math.min(min, time); max = Math.max(max, time); count = Math.max(count, row.notOffered);
+    }
+    if (!Number.isFinite(min)) min = max = Date.UTC(2026, 0, 1);
+    return { dates: [min === max ? min - 43200000 : min, min === max ? max + 43200000 : max] as [number, number], count: Math.ceil(count * 1.15) };
+  }, [timeline]);
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([timelineCsv(reportRows, 'day', 'LGA', timeline.undated)], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a'); a.href = url; a.download = 'medicine-offer-trends-lga-day.csv';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000);
+  };
+  return <section aria-labelledby="offer-timeline-title" className="min-w-0 space-y-4">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div><h3 id="offer-timeline-title" className="flex items-center gap-2 font-display text-lg font-semibold"><CalendarDays className="h-5 w-5 text-primary"/>Daily medicine-offer gaps by LGA</h3><p className="mt-1 text-xs text-muted-foreground">One LGA. One clear trendline. Shared dates and count scales for fair comparison.</p></div>
+      <Button variant="outline" onClick={download} disabled={!reportRows.length}><Download className="mr-2 h-4 w-4"/>Download daily LGA report (CSV)</Button>
+    </div>
+    <Input aria-label="Search LGA trends" placeholder="Find an LGA or State…" value={search} onChange={e => setSearch(e.target.value)}/>
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-muted/30 px-4 py-3 text-xs text-muted-foreground"><span><strong className="text-foreground">{filtered.length.toLocaleString()} LGAs</strong> · largest total not-offered counts first</span><span>Daily dates · DD/MM · {timeline.rows.length ? `${timeline.rows.reduce((a,r)=>r.period<a?r.period:a,timeline.rows[0].period)} → ${timeline.rows.reduce((a,r)=>r.period>a?r.period:a,timeline.rows[0].period)}` : 'No dated evidence'}</span></div>
+    <div className="grid min-w-0 gap-4 xl:grid-cols-2">
+      {pager.pageRows.map(g => {
+        const color = CHECKLIST_COLORS[series.indexOf(g) % CHECKLIST_COLORS.length];
+        return <article key={g.key} aria-label={`Daily medicine gaps for ${g.scope[1]}, ${g.scope[0]}`} className="min-w-0 overflow-hidden rounded-2xl border bg-card shadow-sm" style={{ borderTop: `4px solid ${color}` }}>
+          <div className="flex items-start justify-between gap-3 p-4"><div className="min-w-0"><h4 className="break-words font-display text-base font-bold">{g.scope[1]}</h4><p className="mt-1 text-xs text-muted-foreground">{g.scope[0]} State · {g.rows.length} recorded days</p></div><div className="shrink-0 text-right"><p className="text-2xl font-bold tabular-nums" style={{ color }}>{g.total.toLocaleString()}</p><p className="text-[10px] text-muted-foreground">not-offered interviews</p></div></div>
+          <div className="px-2" role="img" aria-label={`${g.scope[1]} daily trend: ${g.rows.map(r=>`${r.period}: ${r.answered?r.notOffered:'no answered evidence'}`).join('; ')}`}>
+            <ResponsiveContainer width="100%" height={235}>
+              <LineChart data={g.points} margin={{ top: 12, right: 18, bottom: 18, left: 0 }}>
+                <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeDasharray="3 5"/>
+                <XAxis dataKey="timestamp" type="number" scale="time" domain={domain.dates} ticks={g.rows.length<=5?g.rows.map(r=>Date.parse(`${r.period}T00:00:00Z`)):undefined} tickFormatter={dayLabel} minTickGap={32} tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }} tickLine={false} axisLine={{stroke:'hsl(var(--border))'}} label={{value:'Submission date (day)',position:'insideBottom',offset:-10,fontSize:10,fill:'hsl(var(--muted-foreground))'}}/>
+                <YAxis domain={[0, domain.count]} allowDecimals={false} width={42} tick={{fontSize:10,fill:'hsl(var(--muted-foreground))'}} tickLine={false} axisLine={false}/>
+                <Tooltip contentStyle={CHECKLIST_TOOLTIP_STYLE} labelFormatter={v=>new Date(Number(v)).toISOString().slice(0,10)} formatter={(v:any)=>[Number(v).toLocaleString(),'Not-offered interviews']}/>
+                <Line type="linear" dataKey="count" stroke={color} strokeWidth={3} dot={{r:3,fill:color,stroke:'hsl(var(--card))',strokeWidth:1.5}} activeDot={{r:5}} connectNulls={false} isAnimationActive={false}/>
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+          <div className="flex items-center gap-2 border-t bg-muted/20 px-4 py-3 text-[11px] text-muted-foreground"><TrendingUp className="h-3.5 w-3.5 shrink-0" style={{color}}/>Daily counts, not cumulative · gaps in the line mean missing answered evidence.</div>
+        </article>;
+      })}
+    </div>
+    {!filtered.length && <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">No dated household evidence matches this LGA selection.</p>}
+    <TablePagination page={pager.page} pageSize={6} total={filtered.length} onPage={pager.setPage}/>
+    <p className="text-xs leading-relaxed text-muted-foreground">Recorded submission dates—not assumed treatment dates. {timeline.undated.toLocaleString()} interviews with missing/invalid dates excluded. Zero counts are shown only when offer questions were answered. Repeat interviews remain separate; sample sizes can change. Dashboard filters apply. Downloads include every matching LGA across all pages, without household names.</p>
+  </section>;
 }

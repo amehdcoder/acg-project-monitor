@@ -41,3 +41,27 @@ export function timelineCsv(rows: TimeGap[], unit: GapPeriod, level: GapLevel, u
   const values=rows.map(g=>[g.period,...g.scope,g.notOffered,g.answered,g.total,g.unknown,g.percent?.toFixed(1)??'',g.previousPercent?.toFixed(1)??'',g.change?.toFixed(1)??'',unit,undated,'Recorded interviews; not a census. Missing prior-period evidence is not zero.']);
   return '\ufeff'+[head,...values].map(r=>r.map(csvCell).join(',')).join('\r\n');
 }
+
+/** Separate series retain real calendar spacing and gaps, never invent daily zeros. */
+export function dailyLgaSeries(rows: TimeGap[]) {
+  const groups = new Map<string, { key: string; scope: string[]; rows: TimeGap[]; total: number }>();
+  for (const row of rows) {
+    const key = JSON.stringify(row.scope.map(s => s.toLowerCase()));
+    let group = groups.get(key);
+    if (!group) { group = { key, scope: row.scope, rows: [], total: 0 }; groups.set(key, group); }
+    group.rows.push(row); group.total += row.notOffered;
+  }
+  return [...groups.values()].map(group => {
+    const ordered = [...group.rows].sort((a, b) => a.period.localeCompare(b.period));
+    const points: { timestamp: number; count: number | null; evidence?: TimeGap }[] = [];
+    for (const row of ordered) {
+      const timestamp = Date.parse(`${row.period}T00:00:00Z`);
+      const last = points[points.length - 1];
+      if (last && timestamp - last.timestamp > 86400000) {
+        points.push({ timestamp: last.timestamp + 86400000, count: null });
+      }
+      points.push({ timestamp, count: row.answered ? row.notOffered : null, evidence: row });
+    }
+    return { ...group, rows: ordered, points };
+  }).sort((a, b) => b.total - a.total || a.key.localeCompare(b.key));
+}
