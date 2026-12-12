@@ -2,7 +2,8 @@
 
 ## Checklist duplicate-community review
 - [x] Add scoped fuzzy community/FLHF matching, monitor comparison and Haversine distances without changing source records or initial dashboard loading.
-- [ ] Verify matching rules, multiple-visit distances, cancellation, desktop/phone rendering and latest build checks.
+- [x] Restrict results to repeated parent checklist submissions by Independent Monitors, exclude household interviews and other designations, and show monitor names clearly.
+- [x] Verify matching rules, multiple-visit distances, cancellation, desktop/phone rendering and latest build checks: 100 Checklist tests passed; actual-worker Chromium checks covered strict exclusions, monitor filters/search, Haversine distances, internal phone table scrolling, 62.9 million paged pairs and clean teardown without page errors.
 
 ## Checklist loading regression review
 - [x] Move newly added GPS boundary checks and shared-community grouping off the rendering thread; cancel stale work and isolate retryable failures.

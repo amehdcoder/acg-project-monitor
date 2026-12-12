@@ -2,6 +2,15 @@ import { describe, expect, it } from "vitest";
 import { analyseDuplicateCommunities, communityDistancePage, formatCommunityDistance, type CommunityVisit } from "./duplicateCommunities";
 const visit = (id: string, patch: Partial<CommunityVisit> = {}): CommunityVisit => ({ id, name: "Gwammaja", facility: "Gwammaja PHC", state: "Kano", lga: "Dala", ward: "Gwammaja", monitor: "Amina", date: "2026-12-12", gps: "12 8 0 10", ...patch });
 describe("same-community review", () => {
+  it("displays only communities submitted more than once", () => {
+    const r = analyseDuplicateCommunities([
+      visit("repeat-a"), visit("repeat-b", { monitor: "Joseph" }),
+      visit("single", { name: "Once Only", facility: "Once Only PHC" }),
+    ]);
+    expect(r.groups).toHaveLength(1);
+    expect(r.groups[0].visits.map((v) => v.id)).toEqual(["repeat-a", "repeat-b"]);
+    expect(r.groups[0].monitors).toEqual(["Amina", "Joseph"]);
+  });
   it("groups community and facility spelling variants in the same ward", () => {
     const r = analyseDuplicateCommunities([visit("a"), visit("b", { name: "Gwammajah", facility: "Gwammajah PHC" }), visit("c", { facility: "Gwammaja Primary Health Centre" })]);
     expect(r.groups).toHaveLength(1); expect(r.groups[0].visits).toHaveLength(3); expect(r.groups[0].match).toBe("fuzzy");
