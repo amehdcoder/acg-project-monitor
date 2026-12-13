@@ -6,6 +6,7 @@
  * dashboard filter bar) — there is no static or seeded data in this module.
  */
 import { resolveChecklistValue, splitMulti } from "@/components/IntegratedSupervisory/checklistSchema";
+import { explicitNotOffered } from "./checklistMapPresentation";
 
 export type Row = Record<string, unknown>;
 
@@ -65,8 +66,9 @@ export function parseGps(v: unknown): Gps | null {
 
 export interface MapPointRow {
   key: string; lat: number; long: number; accuracy: number;
-  community: string; ward: string; lga: string; state: string;
-  campaign: string; offered: boolean; swallowed: boolean;
+  community: string; ward: string; lga: string; state: string; flhf: string;
+  campaign: string; offered: boolean; notOffered: boolean; swallowed: boolean;
+  designation: string; monitor: string; supervisor: string; submitted: string;
 }
 
 export function mapPoints(respondents: Row[]): MapPointRow[] {
@@ -78,10 +80,15 @@ export function mapPoints(respondents: Row[]): MapPointRow[] {
       key: `${s(r.parent_uuid)}-${r.respondent_index ?? i}`,
       lat: g.lat, long: g.long, accuracy: g.accuracy,
       community: s(r.COMMUNITIES) || "—", ward: s(r.Ward) || "—",
-      lga: s(r.LGA) || "—", state: s(r.State) || "—",
+      lga: s(r.LGA) || "—", state: s(r.State) || "—", flhf: s(r.FLHF) || "—",
       campaign: lbl("MDA_Campaign_Type", r.MDA_Campaign_Type) || "—",
       offered: wasOffered(r),
+      notOffered: explicitNotOffered(r.Were_you_OFFERED_the_medicine_s, lbl("Were_you_OFFERED_the_medicine_s", r.Were_you_OFFERED_the_medicine_s)),
       swallowed: didSwallow(r),
+      designation: lbl("Designation", r.Designation) || "—",
+      monitor: lbl("Independent_Monitor_s_Name", r.Independent_Monitor_s_Name) || "—",
+      supervisor: lbl("Name_of_Supervisor", r.Name_of_Supervisor) || "—",
+      submitted: s(r._submission_time).slice(0, 10) || "—",
     });
   });
   return out;

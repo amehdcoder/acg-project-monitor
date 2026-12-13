@@ -25,6 +25,14 @@ import { attachChecklistBoundaries } from "./checklistBoundaries";
 import { resolveChecklistValue } from "./checklistSchema";
 import type { ChecklistFilterState } from "./ChecklistFilters";
 import { clusterByGrid } from "@/lib/isc/presentationClusters";
+import {
+  checklistMapPopup,
+  checklistPeople,
+  checklistRowDetails,
+  explicitNotOffered,
+  statusAttention,
+  type ChecklistMapAttention,
+} from "@/lib/isc/checklistMapPresentation";
 
 
 type Row = Record<string, unknown>;
@@ -65,12 +73,12 @@ export const STATUS_COLORS: { match: RegExp; color: string; label: string }[] = 
 const statusColor = (name: string) =>
   STATUS_COLORS.find((c) => c.match.test(name))?.color ?? "#64748b";
 
-/** Independent monitor name when available, otherwise the designation. */
+/** Best available field-team identity for compact registers. */
 export function collector(row: Row): { label: string; value: string } {
-  const monitor = lbl("Independent_Monitor_s_Name", row.Independent_Monitor_s_Name);
-  if (monitor && !/^n\/?a$/i.test(monitor)) return { label: "Independent Monitor", value: monitor };
-  const desig = lbl("Designation", row.Designation);
-  return { label: "Designation", value: desig || "—" };
+  const people = checklistPeople(row);
+  if (people.monitor && !/^n\/?a$/i.test(people.monitor)) return { label: "Independent Monitor", value: people.monitor };
+  if (people.supervisor && !/^n\/?a$/i.test(people.supervisor)) return { label: "Supervisor", value: people.supervisor };
+  return { label: "Designation", value: people.designation || "—" };
 }
 
 /* ------------------------------------------------------------------ marker */
@@ -101,6 +109,8 @@ export interface ChecklistMapPoint {
   offered?: boolean;
   community?: string;
   lga?: string;
+  attention?: ChecklistMapAttention;
+  people?: string[];
 }
 
 /** Cluster badge coloured by the dominant marker colour it aggregates. */
@@ -190,6 +200,8 @@ export function GeoMap({
       if (mapRef.current) return;
       const map = L.map(el, { zoomControl: true, attributionControl: true, minZoom: 3, maxZoom: 18, scrollWheelZoom: true, wheelPxPerZoomLevel: 120 });
       map.setView([9.082, 8.6753], 6);
+      map.createPane("checklist-attention");
+      if (map.getPane("checklist-attention")) map.getPane("checklist-attention")!.style.zIndex = "650";
       basemapCleanupRef.current = addChecklistBasemap(map);
       L.control.scale({ imperial: false, position: "bottomleft" }).addTo(map);
       // Simple north arrow — standard cartographic furniture for field maps.
@@ -249,7 +261,8 @@ export function GeoMap({
     return () => cancelAnimationFrame(frame);
   }, [geo, ready, filters.state, filters.lga, filters.ward, points, statesKey]);
 
-  // Data markers — clustered so thousands of points stay smooth.
+  // Ordinary markers cluster for speed. Priority evidence uses one canvas layer,
+  // above every cluster, so a red/amber point is never averaged out of sight.
   useEffect(() => {
     const map = mapRef.current;
     const group = markerRef.current;
@@ -257,23 +270,49 @@ export function GeoMap({
     group.clearLayers();
     if (!points.length) return;
 
-    const cluster = (L as any).markerClusterGroup
-      ? (L as any).markerClusterGroup({
-          chunkedLoading: true,
-          showCoverageOnHover: false,
-          maxClusterRadius: 48,
-          iconCreateFunction: clusterIcon,
+    const ordinaryPoints = points.filter((p) => !p.attention);
+    if (ordinaryPoints.length) {
+      const cluster = (L as any).markerClusterGroup
+        ? (L as any).markerClusterGroup({
+            chunkedLoading: true,
+            showCoverageOnHover: false,
+            maxClusterRadius: 48,
+            iconCreateFunction: clusterIcon,
+          })
+        : L.layerGroup();
+
+      const markers = ordinaryPoints.map((p) =>
+        L.marker([p.lat, p.lng], { icon: markerIcon(p), ptKind: p.kind, ptColor: p.color, ptCount: p.count ?? 1 } as any)
+          .bindPopup(p.popup, { maxWidth: 360, className: "checklist-detail-popup" }),
+      );
+      if ((cluster as any).addLayers) (cluster as any).addLayers(markers);
+      else markers.forEach((m) => m.addTo(cluster as L.LayerGroup));
+      group.addLayer(cluster as L.Layer);
+    }
+
+    const attentionPoints = points.filter((p) => p.attention);
+    if (attentionPoints.length) {
+      const renderer = L.canvas({ pane: "checklist-attention", padding: 0.5 });
+      group.addLayer(renderer);
+      const attentionLayer = L.layerGroup();
+      for (const p of attentionPoints) {
+        const attentionLabel = p.attention === "not-started" ? "Not Started" : p.attention === "halted" ? "Halted" : "Not offered";
+        L.circleMarker([p.lat, p.lng], {
+          renderer,
+          radius: p.attention === "not-offered" ? 6 : 7,
+          color: "#ffffff",
+          weight: 2.5,
+          opacity: 1,
+          fillColor: p.color,
+          fillOpacity: 0.96,
+          bubblingMouseEvents: false,
         })
-      : L.layerGroup();
-
-    const markers = points.map((p) =>
-      L.marker([p.lat, p.lng], { icon: markerIcon(p), ptKind: p.kind, ptColor: p.color, ptCount: p.count ?? 1 } as any)
-        .bindPopup(p.popup, { maxWidth: 300 }),
-    );
-    if ((cluster as any).addLayers) (cluster as any).addLayers(markers);
-    else markers.forEach((m) => m.addTo(cluster as L.LayerGroup));
-
-    group.addLayer(cluster as L.Layer);
+          .bindPopup(p.popup, { maxWidth: 360, className: "checklist-detail-popup", autoPanPadding: [24, 24] })
+          .bindTooltip(`${esc(p.community) || "Field record"} · ${attentionLabel}`, { direction: "top", opacity: 0.96 })
+          .addTo(attentionLayer);
+      }
+      group.addLayer(attentionLayer);
+    }
   }, [points, ready]);
 
 
@@ -308,6 +347,9 @@ export function GeoMap({
       <div className="space-y-1 border-t bg-card px-3 py-2 text-[10px] text-muted-foreground">
         <div className="flex flex-wrap gap-x-4 gap-y-1"><span className="checklist-boundary-key checklist-boundary-key-state">State outline</span><span className="checklist-boundary-key checklist-boundary-key-lga">LGA outline</span><span className="checklist-boundary-key checklist-boundary-key-ward">Ward outline (zoom in)</span></div>
         <p role="status">{boundaryStatus}</p>
+        {points.some((point) => point.attention) && (
+          <p className="font-medium text-foreground">Priority points stay visible above clusters at every zoom. Select a point for field-team and location details.</p>
+        )}
       </div>
     </div>
   );
@@ -339,20 +381,19 @@ export default function ChecklistMaps({
       const g = parsePoint(p.GPS ?? p._geolocation);
       if (!g) continue;
       const status = lbl("Status_of_MDA", p.Status_of_MDA) || "Unspecified";
-      const key = `${clean(p.State)}|${clean(p.LGA)}|${clean(p.Ward)}|${clean(p.COMMUNITIES)}`;
+      const attention = statusAttention(status);
+      const key = `${clean(p.State)}|${clean(p.LGA)}|${clean(p.Ward)}|${clean(p.COMMUNITIES)}|${attention ?? "ordinary"}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      const who = collector(p);
       out.push({
-        lat: g.lat, lng: g.lng, kind: "dot", color: statusColor(status),
-        popup: `<div style="font-size:12px;line-height:1.5">
-          <strong>${esc(p.COMMUNITIES) || "—"}</strong><br/>
-          <span style="color:${statusColor(status)};font-weight:600">${esc(status)}</span><br/>
-          State: ${esc(p.State) || "—"}<br/>LGA: ${esc(p.LGA) || "—"}<br/>
-          Ward: ${esc(p.Ward) || "—"}<br/>FLHF: ${esc(p.FLHF) || "—"}<br/>
-          ${esc(who.label)}: <strong>${esc(who.value)}</strong><br/>
-          Visited: ${esc(s(p._submission_time).slice(0, 10)) || "—"}
-        </div>`,
+        lat: g.lat, lng: g.lng, kind: "dot", color: statusColor(status), attention,
+        community: s(p.COMMUNITIES) || "Community",
+        popup: checklistMapPopup({
+          title: s(p.COMMUNITIES) || "Community",
+          status,
+          attention,
+          details: checklistRowDetails(p),
+        }),
       });
     }
     return out;
@@ -366,23 +407,29 @@ export default function ChecklistMaps({
       const raw = r.Were_you_OFFERED_the_medicine_s;
       const offeredLabel = lbl("Were_you_OFFERED_the_medicine_s", raw);
       const offered = isOffered(raw, offeredLabel);
-      const who = collector(r);
+      const attention = explicitNotOffered(raw, offeredLabel) ? "not-offered" as const : undefined;
+      const people = checklistPeople(r);
       out.push({
         lat: g.lat, lng: g.lng,
         kind: offered ? "tick" : "cross",
         color: offered ? OFFERED_COLOR : NOT_OFFERED_COLOR,
         offered,
+        attention,
         community: s(r.COMMUNITIES) || "Household",
         lga: s(r.LGA),
-
-        popup: `<div style="font-size:12px;line-height:1.5">
-          <strong>${esc(r.COMMUNITIES) || "Household"}</strong><br/>
-          Offered medicine(s): <strong style="color:${offered ? "#16a34a" : "#dc2626"}">${esc(offeredLabel) || "—"}</strong><br/>
-          Swallowed: ${esc(lbl("swallow", r.swallow)) || "—"}<br/>
-          State: ${esc(r.State) || "—"}<br/>LGA: ${esc(r.LGA) || "—"}<br/>
-          Ward: ${esc(r.Ward) || "—"}<br/>FLHF: ${esc(r.FLHF) || "—"}<br/>
-          ${esc(who.label)}: <strong>${esc(who.value)}</strong>
-        </div>`,
+        people: [
+          people.monitor ? `Independent Monitor: ${people.monitor}` : "",
+          people.supervisor ? `Supervisor: ${people.supervisor}` : "",
+        ].filter(Boolean),
+        popup: checklistMapPopup({
+          title: s(r.COMMUNITIES) || "Household / class",
+          status: `Medicine offer: ${offeredLabel || "Not recorded"}`,
+          attention,
+          details: [
+            { label: "Swallowed", value: lbl("swallow", r.swallow) },
+            ...checklistRowDetails(r),
+          ],
+        }),
       });
     }
     return out;
@@ -391,7 +438,7 @@ export default function ChecklistMaps({
   // Roughly 2 km overview cells keep 80,000+ household records responsive.
   // Counts and offered/not-offered breakdowns still include every source point.
   const householdClusters = useMemo<ChecklistMapPoint[]>(() => clusterByGrid(
-    householdPoints,
+    householdPoints.filter((point) => !point.attention),
     (point) => ({ lat: point.lat, long: point.lng }),
     0.02,
   ).map((cluster) => {
@@ -400,6 +447,7 @@ export default function ChecklistMaps({
     const mostlyOffered = offered >= notOffered;
     const communities = [...new Set(cluster.rows.map((point) => point.community).filter(Boolean))];
     const lgas = [...new Set(cluster.rows.map((point) => point.lga).filter(Boolean))];
+    const team = [...new Set(cluster.rows.flatMap((point) => point.people ?? []))];
     return {
       lat: cluster.lat,
       lng: cluster.long,
@@ -412,10 +460,15 @@ export default function ChecklistMaps({
         Offered: <strong style="color:${OFFERED_COLOR}">${offered.toLocaleString()}</strong> · Not offered: <strong style="color:${NOT_OFFERED_COLOR}">${notOffered.toLocaleString()}</strong><br/>
         LGA: ${esc(lgas.join(", ")) || "—"}<br/>
         ${communities.length ? `Communities: ${esc(communities.slice(0, 5).join(", "))}${communities.length > 5 ? "…" : ""}<br/>` : ""}
+        ${team.length ? `Monitoring team: ${esc(team.slice(0, 4).join(" · "))}${team.length > 4 ? " …" : ""}<br/>` : ""}
         <span style="color:#64748b">Overview cluster centre; select a nearby point for this combined total.</span>
       </div>`,
     };
   }), [householdPoints]);
+  const householdMapPoints = useMemo(() => [
+    ...householdClusters,
+    ...householdPoints.filter((point) => point.attention),
+  ], [householdClusters, householdPoints]);
 
   // Only the State(s) that actually carry synced records are drawn.
   const dataStates = useMemo(() => {
@@ -466,7 +519,7 @@ export default function ChecklistMaps({
           <Badge variant="outline" className="shrink-0 text-[10px]">{householdPoints.length} point(s) · {scope}</Badge>
         </CardHeader>
         <CardContent className="min-w-0 space-y-2 p-4">
-          <GeoMap points={householdClusters} filters={filters} dataStates={dataStates} recordCount={householdPoints.length} />
+          <GeoMap points={householdMapPoints} filters={filters} dataStates={dataStates} recordCount={householdPoints.length} />
           <Legend items={[
             { color: OFFERED_COLOR, label: "Offered the medicine(s)", glyph: "✓" },
             { color: NOT_OFFERED_COLOR, label: "Not offered", glyph: "✕" },

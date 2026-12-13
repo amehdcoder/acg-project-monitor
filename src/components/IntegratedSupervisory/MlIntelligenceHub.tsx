@@ -25,6 +25,7 @@ import { GeoMap, type ChecklistMapPoint } from "./ChecklistMaps";
 import { EMPTY_FILTERS } from "./ChecklistFilters";
 import { escapeHtmlText } from "@/lib/security/escapeHtml";
 import { clusterByGrid } from "@/lib/isc/presentationClusters";
+import { checklistMapPopup } from "@/lib/isc/checklistMapPresentation";
 
 /* Palette */
 const NAVY = "#0F172A";
@@ -75,16 +76,41 @@ function SpatialModule({
   points, spots, onDispatch,
 }: { points: ReturnType<typeof mapPoints>; spots: Coldspot[]; onDispatch: () => void }) {
   const spotSort = useTableSort(spots, ['lga','ward','state','progress','households','teams','risk'].map(key=>({key,label:({lga:'LGA',ward:'Ward',state:'State',progress:'Swallow %',households:'Households',teams:'Teams',risk:'Risk'})[key],value:(r:typeof spots[number])=>r[key]})), 'ward-cold-spots');
-  const pts = useMemo<ChecklistMapPoint[]>(() => clusterByGrid(points, (r) => r, 0.05).map((cluster) => {
-    const offered = cluster.rows.filter((r) => r.offered).length;
-    const swallowed = cluster.rows.filter((r) => r.swallowed).length;
-    const communities = [...new Set(cluster.rows.map((r) => r.community))];
-    return {
-      lat: cluster.lat, lng: cluster.long, count: cluster.count, kind: "tick",
-      color: swallowed > cluster.count / 2 ? EMERALD : offered > cluster.count / 2 ? AMBER : CRIMSON,
-      popup: `<strong>${cluster.count.toLocaleString()} households</strong><br/>${offered.toLocaleString()} offered · ${swallowed.toLocaleString()} swallowed<br/>${escapeHtmlText(communities.slice(0, 5).join(", "))}<br/><small>Overview cluster centre, not an individual GPS fix.</small>`,
-    };
-  }), [points]);
+  const pts = useMemo<ChecklistMapPoint[]>(() => {
+    const clusters = clusterByGrid(points.filter((r) => !r.notOffered), (r) => r, 0.05).map((cluster) => {
+      const offered = cluster.rows.filter((r) => r.offered).length;
+      const swallowed = cluster.rows.filter((r) => r.swallowed).length;
+      const communities = [...new Set(cluster.rows.map((r) => r.community))];
+      const team = [...new Set(cluster.rows.flatMap((r) => [
+        r.monitor !== "—" ? `Independent Monitor: ${r.monitor}` : "",
+        r.supervisor !== "—" ? `Supervisor: ${r.supervisor}` : "",
+      ].filter(Boolean)))];
+      return {
+        lat: cluster.lat, lng: cluster.long, count: cluster.count, kind: "tick" as const,
+        color: swallowed > cluster.count / 2 ? EMERALD : offered > cluster.count / 2 ? AMBER : CRIMSON,
+        popup: `<strong>${cluster.count.toLocaleString()} households</strong><br/>${offered.toLocaleString()} offered · ${swallowed.toLocaleString()} swallowed<br/>${escapeHtmlText(communities.slice(0, 5).join(", "))}<br/>${team.length ? `Monitoring team: ${escapeHtmlText(team.slice(0, 4).join(" · "))}${team.length > 4 ? " …" : ""}<br/>` : ""}<small>Overview cluster centre, not an individual GPS fix.</small>`,
+      };
+    });
+    const priority = points.filter((r) => r.notOffered).map((r): ChecklistMapPoint => ({
+      lat: r.lat, lng: r.long, count: 1, kind: "cross", color: CRIMSON,
+      attention: "not-offered", community: r.community,
+      popup: checklistMapPopup({
+        title: r.community,
+        status: "Medicine not offered",
+        attention: "not-offered",
+        details: [
+          { label: "State", value: r.state }, { label: "LGA", value: r.lga },
+          { label: "Ward", value: r.ward }, { label: "FLHF", value: r.flhf },
+          { label: "Campaign", value: r.campaign }, { label: "Designation", value: r.designation },
+          { label: "Independent Monitor", value: r.monitor }, { label: "Supervisor", value: r.supervisor },
+          { label: "Submitted", value: r.submitted },
+          { label: "GPS accuracy", value: r.accuracy ? `${Math.round(r.accuracy)} m` : "Not recorded" },
+        ],
+        note: "Individual household/class GPS, retained outside overview clusters.",
+      }),
+    }));
+    return [...clusters, ...priority];
+  }, [points]);
   const dataStates = useMemo(() => [...new Set(points.map((r) => r.state).filter((s) => s && s !== "—"))], [points]);
 
   return (
