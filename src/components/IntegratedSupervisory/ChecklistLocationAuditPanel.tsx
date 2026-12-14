@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { LOCATION_INTENT_VERDICT, type ChecklistLocationAuditFinding } from "@/lib/isc/checklistLocationAudit";
 import { downloadChecklistLocationAuditCsv } from "@/lib/isc/checklistLocationAuditExport";
 import type { useChecklistLocationAudit } from "./useChecklistLocationAudit";
+import { AUDIT_WARD_REFERENCE_URL } from "@/lib/isc/checklistWardEvidence";
 
 const place = (state: string | null, lga: string | null, ward: string | null, community: string | null) =>
   [state || "State not established", lga || "LGA not established", ward || "Ward not established", community || "No reliable nearby community"].join(" → ");
@@ -21,17 +22,21 @@ function Finding({ finding }: { finding: ChecklistLocationAuditFinding }) {
     <li className="rounded-lg border bg-background p-3 text-xs">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="font-semibold text-foreground">{finding.monitor || finding.supervisor || finding.designation || "Monitoring staff not recorded"}</p>
+          <p className="font-semibold text-foreground">{finding.monitor || finding.supervisor || `Location finding ${finding.id}`}</p>
           <p className="mt-0.5 text-muted-foreground">
-            {finding.monitor ? `Independent Monitor: ${finding.monitor}` : "Independent Monitor not recorded"}
-            {" · "}{finding.supervisor ? `Supervisor: ${finding.supervisor}` : "Supervisor not recorded"}
+            {[finding.monitor && `Independent Monitor: ${finding.monitor}`, finding.supervisor && `Supervisor: ${finding.supervisor}`].filter(Boolean).join(" · ")}
           </p>
         </div>
-        <Badge variant={finding.verdict === "repeated-investigate" ? "destructive" : "secondary"}>{finding.verdictLabel}</Badge>
+        <Badge variant={["repeated-investigate", "location-discrepancy-investigate"].includes(finding.verdict) ? "destructive" : "secondary"}>{finding.verdictLabel}</Badge>
       </div>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
         <div className="rounded-md bg-muted/40 p-2"><span className="font-semibold">Reported:</span> {place(finding.reportedState, finding.reportedLga, finding.reportedWard, finding.reportedCommunity)}</div>
-        <div className="rounded-md bg-muted/40 p-2"><span className="font-semibold">Boundary / nearest-registry evidence:</span> {place(finding.actualState, finding.actualLga, finding.actualWard, finding.actualCommunity)}</div>
+        <div className="rounded-md bg-muted/40 p-2"><span className="font-semibold">GPS polygon evidence:</span> {[finding.actualState, finding.actualLga, finding.actualWard].filter(Boolean).join(" → ") || "Location unresolved"}</div>
+      </div>
+      <div className="mt-2 rounded-md border p-2 text-[11px] text-muted-foreground">
+        <p><span className="font-semibold text-foreground">Ward verification:</span> {finding.wardEvidence?.status === "contained" ? "Coordinate contained in one GRID3 ward polygon" : finding.wardEvidence?.status === "boundary-uncertain" ? "Coordinate contained; accuracy/boundary tolerance may cross the ward edge" : finding.wardEvidence?.status === "reference-conflict" ? "Conflicting polygons — ward withheld pending review" : "Online ward reference unavailable — ward not confirmed"}.</p>
+        {finding.actualCommunity && <p className="mt-1"><span className="font-semibold text-foreground">Nearest named community:</span> {finding.actualCommunity}{finding.registryWard ? ` (${finding.registryWard} registry ward)` : ""} · {finding.nearestSettlementM?.toLocaleString()} m from GPS. Proximity does not establish the community visited.</p>}
+        {finding.wardEvidence?.featureId && <p className="mt-1">GRID3 feature {finding.wardEvidence.featureId} · retrieved {finding.wardEvidence.retrievedAt}{finding.wardEvidence.sourceDate ? ` · source date ${finding.wardEvidence.sourceDate}` : ""}.</p>}
       </div>
       <p className="mt-2 leading-relaxed text-muted-foreground">{finding.explanation}</p>
       <dl className="mt-2 grid gap-x-4 gap-y-1 text-[11px] text-muted-foreground sm:grid-cols-2">
@@ -55,7 +60,7 @@ function Finding({ finding }: { finding: ChecklistLocationAuditFinding }) {
 export default function ChecklistLocationAuditPanel({ audit }: { audit: ReturnType<typeof useChecklistLocationAudit> }) {
   if (audit.status === "idle") return null;
   const count = audit.report.findings.length;
-  const repeated = audit.report.findings.filter((finding) => finding.verdict === "repeated-investigate").length;
+  const repeated = audit.report.findings.filter((finding) => ["repeated-investigate", "location-discrepancy-investigate"].includes(finding.verdict)).length;
   const plausible = audit.report.findings.filter((finding) => finding.verdict === "accuracy-plausible").length;
   const unresolved = audit.report.findings.filter((finding) => finding.verdict === "source-geography-unresolved").length;
   return (
@@ -63,7 +68,7 @@ export default function ChecklistLocationAuditPanel({ audit }: { audit: ReturnTy
       <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/30 px-4 py-3">
         <div>
           <h3 className="flex items-center gap-2 text-sm font-bold"><ShieldAlert className="h-4 w-4 text-primary" /> Out-of-State GPS audit</h3>
-          <p className="mt-1 text-[11px] text-muted-foreground">Reported geography versus official State/LGA polygons and nearest GRID3 Ward/community evidence.</p>
+          <p className="mt-1 text-[11px] text-muted-foreground">Reported geography versus COD State/LGA and online GRID3 ward polygons; community proximity is shown separately.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {audit.status === "loading" && <Badge variant="secondary"><Loader2 className="mr-1 h-3 w-3 animate-spin" /> Auditing map locations</Badge>}
@@ -86,12 +91,12 @@ export default function ChecklistLocationAuditPanel({ audit }: { audit: ReturnTy
         <div className="space-y-3 p-4">
           <div className="flex flex-wrap gap-2 text-[11px]">
             <Badge variant="outline">{plausible} accuracy/boundary plausible</Badge>
-            <Badge variant="outline">{repeated} statistically unusual repetitions</Badge>
+            <Badge variant="outline">{repeated} investigation recommendations</Badge>
             {unresolved > 0 && <Badge variant="outline">{unresolved} unresolved source geography</Badge>}
             <Badge variant="outline">{audit.report.clusters.length} shared-point clusters</Badge>
           </div>
           <div className="rounded-md border bg-muted/20 p-2.5 text-[11px] leading-relaxed text-muted-foreground">
-            <p><span className="font-semibold text-foreground">Verification basis:</span> {audit.report.meta.inputCount.toLocaleString()} mapped inputs · {audit.report.meta.boundaryReference} · {audit.report.meta.settlementReference}.</p>
+            <p><span className="font-semibold text-foreground">Verification basis:</span> {audit.report.meta.inputCount.toLocaleString()} mapped inputs · {audit.report.meta.boundaryReference} · {audit.report.meta.settlementReference} · <a href={AUDIT_WARD_REFERENCE_URL} target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline">GRID3 ward reference and limitations</a>.</p>
             <p className="mt-1 break-all"><span className="font-semibold text-foreground">SHA-256 input fingerprint:</span> {audit.report.meta.evidenceHash || "Unavailable in this browser"}. Use the download to compare the exact inputs and every derived field.</p>
           </div>
           <p className="rounded-md border border-primary/20 bg-primary/5 p-2.5 text-[11px] leading-relaxed text-muted-foreground">{LOCATION_INTENT_VERDICT}</p>
@@ -105,12 +110,12 @@ export default function ChecklistLocationAuditPanel({ audit }: { audit: ReturnTy
               <div className="mt-3 rounded-lg border p-3">
                 <p className="flex items-center gap-2 text-xs font-semibold"><MapPin className="h-3.5 w-3.5" />Shared capture spots</p>
                 <ul className="mt-2 space-y-1 text-[11px] text-muted-foreground">
-                  {audit.report.clusters.slice(0, 6).map((cluster) => <li key={cluster.key}>{cluster.count} records at {cluster.lat.toFixed(5)}, {cluster.lng.toFixed(5)} · {cluster.monitors.join(", ") || cluster.supervisors.join(", ") || "staff not recorded"}</li>)}
+                  {audit.report.clusters.slice(0, 6).map((cluster) => <li key={cluster.key}>{cluster.count} records at {cluster.lat.toFixed(5)}, {cluster.lng.toFixed(5)} · {[cluster.monitors.join(", "), cluster.supervisors.join(", ")].filter(Boolean).join(" / ")}</li>)}
                 </ul>
               </div>
             )}
           </details>
-          <p className="text-[10px] leading-relaxed text-muted-foreground">The p-value screens distinct capture spots against a 5% location-error benchmark at 1% significance. The benchmark is not a measured team error rate, independence is not guaranteed, and the result is not a probability of innocence or guilt. Coordinate/polygon results are reproducible; they do not certify device integrity, field attendance or intent. Ward/community names are nearest-registry evidence, not proof that the named place was visited.</p>
+          <p className="text-[10px] leading-relaxed text-muted-foreground">The p-value screens distinct capture spots against a 5% location-error benchmark at 1% significance. The benchmark is not a measured team error rate, independence is not guaranteed, and the result is not a probability of innocence or guilt. Coordinate/polygon results are reproducible; they do not certify device integrity, field attendance or intent. Ward names use polygon containment when available. Community names remain nearest-registry evidence, not proof of a visit. GRID3 v4.0 has documented gaps and known errors; conflicting or near-boundary results require review.</p>
         </div>
       )}
     </section>

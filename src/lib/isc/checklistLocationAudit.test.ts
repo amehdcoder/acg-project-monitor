@@ -4,6 +4,7 @@ import {
   finalizeChecklistLocationAudit,
   LOCATION_INTENT_VERDICT,
   outOfStateUpperTail,
+  recordedChecklistAccuracy,
   type ChecklistLocationAuditInput,
 } from "./checklistLocationAudit";
 import type { AdminBoundary } from "@/lib/microplanning/nigeriaAdminBoundaries";
@@ -24,6 +25,11 @@ const input = (id: string, lat = 12.25, lng = 9.25, accuracy: number | null = 10
 });
 
 describe("Checklist out-of-State location audit", () => {
+  it("keeps absent or invalid device accuracy unknown rather than converting it to zero", () => {
+    for (const missing of [null, undefined, "", " ", -1, Infinity, "invalid"]) expect(recordedChecklistAccuracy(missing)).toBeNull();
+    expect(recordedChecklistAccuracy(0)).toBe(0);
+    expect(recordedChecklistAccuracy("12")).toBe(12);
+  });
   it("keeps points inside the reported State out of the findings and identifies the actual State/LGA", () => {
     const report = analyseChecklistLocations([
       { ...input("inside"), lat: 12.25, lng: 8.25 },
@@ -34,7 +40,7 @@ describe("Checklist out-of-State location audit", () => {
       id: "outside", actualState: "Jigawa", actualLga: "Dutse",
       monitor: "Amina Bello", supervisor: "Joseph Ameh",
       reportedWard: "Gwammaja", reportedCommunity: "Kofar Arewa",
-      verdict: "isolated-inconclusive", reportedStateResolved: true, actualAdminResolved: true,
+      verdict: "location-discrepancy-investigate", reportedStateResolved: true, actualAdminResolved: true,
       teamCaptureSpots: 2, teamOutsideCaptureSpots: 1,
     });
     expect(report.meta.inputCount).toBe(2);
@@ -71,7 +77,7 @@ describe("Checklist out-of-State location audit", () => {
     ], lgas, states);
     expect(report.findings).toHaveLength(3);
     expect(report.findings[0]).toMatchObject({
-      verdict: "isolated-inconclusive", teamChecked: 8, teamOutsideState: 3,
+      verdict: "location-discrepancy-investigate", teamChecked: 8, teamOutsideState: 3,
       teamCaptureSpots: 6, teamOutsideCaptureSpots: 1,
     });
     expect(report.findings[0].pValue).toBeGreaterThan(0.01);
@@ -98,10 +104,29 @@ describe("Checklist out-of-State location audit", () => {
     expect(report.findings).toHaveLength(0);
   });
 
+  it("does not pool unnamed personnel into a fictional monitoring team", () => {
+    const report = analyseChecklistLocations([input("a"), input("b", 12.25, 9.26), input("c", 12.25, 9.27)].map(row => ({ ...row, monitor: "", supervisor: "", accuracy: null })), lgas, states);
+    expect(report.findings.every(f => f.teamOutsideCaptureSpots === 1 && f.verdict !== "repeated-investigate")).toBe(true);
+  });
+
+  it("excludes accuracy-plausible spots from the unexplained repetition count", () => {
+    const report = analyseChecklistLocations([input("far"), input("near", 12.25, 8.5004, 100)], lgas, states);
+    expect(report.findings.find(f => f.id === "far")?.teamOutsideCaptureSpots).toBe(1);
+    expect(report.findings.find(f => f.id === "near")?.verdict).toBe("accuracy-plausible");
+  });
+
+  it("recommends investigation when recorded GPS uncertainty cannot reach the reported State", () => {
+    const finding = analyseChecklistLocations([input("far")], lgas, states).findings[0];
+    expect(finding.verdict).toBe("location-discrepancy-investigate");
+    expect(finding.explanation).toContain("requires corroboration");
+    expect(analyseChecklistLocations([input("unknown-accuracy", 12.25, 9.25, null)], lgas, states).findings[0].verdict).toBe("isolated-inconclusive");
+  });
+
   it("groups identical capture spots as audit clusters without losing their source IDs", () => {
     const report = analyseChecklistLocations([input("a"), input("b")], lgas, states);
     expect(report.clusters).toHaveLength(1);
     expect(report.clusters[0]).toMatchObject({ count: 2, findingIds: ["a", "b"], actualState: "Jigawa" });
+    expect(report.clusters[0].verdict).toBe("location-discrepancy-investigate");
   });
 
   it("computes an exact upper-tail screening probability and handles an empty event set", () => {

@@ -6,6 +6,7 @@ import {
   type AdminBoundary,
 } from "@/lib/microplanning/nigeriaAdminBoundaries";
 import { nearestGrid3Settlement } from "./grid3Nearest";
+import { fetchAuditWardCell, resolveAuditWard, unavailableWardEvidence, type WardEvidence } from "./checklistWardEvidence";
 
 /**
  * Explainable out-of-State screening for Checklist map evidence.
@@ -18,9 +19,16 @@ import { nearestGrid3Settlement } from "./grid3Nearest";
 export const OUT_OF_STATE_SCREENING_RATE = 0.05;
 export const OUT_OF_STATE_SIGNIFICANCE = 0.01;
 export const BOUNDARY_TOLERANCE_M = 100;
-export const CHECKLIST_LOCATION_AUDIT_METHOD = "checklist-location-audit-v2";
+export const CHECKLIST_LOCATION_AUDIT_METHOD = "checklist-location-audit-v3";
 export const CHECKLIST_BOUNDARY_REFERENCE = "OSGOF · OCHA COD-AB v01";
 export const CHECKLIST_SETTLEMENT_REFERENCE = "Bundled GRID3 settlement registry";
+
+/** Missing values are unknown, never a fabricated zero-metre GPS fix. */
+export function recordedChecklistAccuracy(value: unknown): number | null {
+  if (value == null || String(value).trim() === "") return null;
+  const accuracy = Number(value);
+  return Number.isFinite(accuracy) && accuracy >= 0 ? accuracy : null;
+}
 
 export interface ChecklistLocationAuditInput {
   /** Stable internal map-point key. */
@@ -45,6 +53,7 @@ export type LocationAuditVerdict =
   | "accuracy-plausible"
   | "isolated-inconclusive"
   | "repeated-investigate"
+  | "location-discrepancy-investigate"
   | "source-geography-unresolved"
   | "insufficient-evidence";
 
@@ -54,6 +63,8 @@ export interface ChecklistLocationAuditFinding extends ChecklistLocationAuditInp
   actualWard: string | null;
   actualCommunity: string | null;
   nearestSettlementM: number | null;
+  registryWard?: string | null;
+  wardEvidence?: WardEvidence;
   distanceToReportedStateM: number | null;
   reportedStateResolved: boolean;
   actualAdminResolved: boolean;
@@ -117,7 +128,9 @@ export function emptyChecklistLocationAuditReport(): ChecklistLocationAuditRepor
 }
 
 const teamKey = (row: ChecklistLocationAuditInput) =>
-  `${row.monitor.trim().toLowerCase()}|${row.supervisor.trim().toLowerCase()}|${row.designation?.trim().toLowerCase() ?? ""}`;
+  row.monitor.trim() || row.supervisor.trim()
+    ? `${row.monitor.trim().toLowerCase()}|${row.supervisor.trim().toLowerCase()}|${row.designation?.trim().toLowerCase() ?? ""}`
+    : `unattributed:${row.id}`;
 
 // About 11 m at Nigeria's latitudes. This is a duplicate-spot screen, not a
 // claim that two nearby submissions are necessarily the same field visit.
@@ -163,6 +176,7 @@ function verdictFor(
     reportedStateResolved: boolean;
     accuracyPlausible: boolean;
     accuracyRecorded: boolean;
+    actualAdminResolved: boolean;
     outsideCaptureSpots: number;
     pValue: number;
   },
@@ -188,6 +202,13 @@ function verdictFor(
       verdict: "repeated-investigate",
       verdictLabel: "Statistically unusual repetition — investigate",
       explanation: `This monitoring team has ${candidate.outsideCaptureSpots} distinct out-of-State capture spots; the exact binomial screening p-value is below 1% under the stated 5% benchmark. This supports field verification, not a conclusion about motive or honesty.`,
+    };
+  }
+  if (candidate.accuracyRecorded && candidate.actualAdminResolved) {
+    return {
+      verdict: "location-discrepancy-investigate",
+      verdictLabel: "Outside recorded GPS uncertainty — investigate",
+      explanation: "The coordinate resolves to a different State and its recorded accuracy radius plus the 100 m screening tolerance does not reach the reported State. Recorded accuracy alone does not explain this discrepancy. Verify the original GPS fix, device logs, assignment and field attendance; possible evasion or false reporting requires corroboration, not an automatic finding of dishonesty.",
     };
   }
   if (candidate.outsideCaptureSpots === 1) {
@@ -226,6 +247,8 @@ function clusterFindings(findings: ChecklistLocationAuditFinding[]): ChecklistLo
     actualLga: rows[0].actualLga,
     verdict: rows.some((row) => row.verdict === "repeated-investigate")
       ? "repeated-investigate"
+      : rows.some((row) => row.verdict === "location-discrepancy-investigate")
+        ? "location-discrepancy-investigate"
       : rows.every((row) => row.verdict === "accuracy-plausible")
         ? "accuracy-plausible"
         : "insufficient-evidence",
@@ -273,16 +296,14 @@ export function analyseChecklistLocations(
     if (!reported && !found) return null;
 
     const spot = captureSpotKey(input);
-    if (reported) {
-      team.outside++;
-      team.outsideCaptureSpots.add(spot);
-    }
+    if (reported) team.outside++;
     const distanceToReportedStateM = reported
       ? Math.round(kmToPolygon(reported.geometry, input.lat, input.lng) * 1000)
       : null;
     const accuracyAllowance = input.accuracy == null ? 0 : Math.max(0, input.accuracy);
     const accuracyPlausible = distanceToReportedStateM != null
       && distanceToReportedStateM <= accuracyAllowance + BOUNDARY_TOLERANCE_M;
+    if (reported && !accuracyPlausible) team.outsideCaptureSpots.add(spot);
     return { input, found, reportedStateResolved: !!reported, distanceToReportedStateM, accuracyPlausible };
   });
 
@@ -313,6 +334,7 @@ export function analyseChecklistLocations(
         reportedStateResolved,
         accuracyPlausible,
         accuracyRecorded: input.accuracy != null,
+        actualAdminResolved: !!found,
         outsideCaptureSpots,
         pValue,
       }),
@@ -336,6 +358,27 @@ export async function enrichChecklistLocationAudit(
   report: ChecklistLocationAuditReport,
 ): Promise<ChecklistLocationAuditReport> {
   const cache = new Map<string, Awaited<ReturnType<typeof nearestGrid3Settlement>>>();
+  const wardCells = new Map<string, ReturnType<typeof fetchAuditWardCell>>();
+  const signal = AbortSignal.timeout(12000);
+  let cursor = 0;
+  const verifyWard = async () => {
+    while (cursor < report.findings.length) {
+      const finding = report.findings[cursor++];
+      finding.wardEvidence = unavailableWardEvidence();
+      const key = `${Math.floor(finding.lat * 10)}|${Math.floor(finding.lng * 10)}`;
+      // At most 48 public cells per run, with four concurrent workers and a
+      // single deadline. Unavailable enrichment must never fail ordinary maps.
+      if (signal.aborted || (!wardCells.has(key) && wardCells.size >= 48)) continue;
+      try {
+        if (!wardCells.has(key)) wardCells.set(key, fetchAuditWardCell(finding.lat, finding.lng, signal));
+        const features = await wardCells.get(key)!;
+        const evidence = resolveAuditWard(finding.lat, finding.lng, finding.accuracy, finding.actualState, finding.actualLga, features);
+        finding.wardEvidence = { ...evidence, retrievedAt: new Date().toISOString() };
+        finding.actualWard = evidence.ward;
+      } catch { /* retain qualified offline evidence */ }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(4, report.findings.length) }, verifyWard));
   for (const finding of report.findings) {
     const key = `${finding.lat.toFixed(5)}|${finding.lng.toFixed(5)}`;
     if (!cache.has(key)) cache.set(key, await nearestGrid3Settlement(finding.lat, finding.lng, 25000));
@@ -344,7 +387,7 @@ export async function enrichChecklistLocationAudit(
     // Never borrow a place name from a different boundary-derived admin area.
     if (finding.actualState && normState(nearest.state) !== normState(finding.actualState)) continue;
     if (finding.actualLga && normLga(nearest.lga) !== normLga(finding.actualLga)) continue;
-    finding.actualWard = nearest.ward || null;
+    finding.registryWard = nearest.ward || null;
     finding.actualCommunity = nearest.settlement || null;
     finding.nearestSettlementM = nearest.distanceM;
   }

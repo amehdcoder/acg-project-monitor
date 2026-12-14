@@ -36,6 +36,7 @@ import {
   type ChecklistMapAttention,
 } from "@/lib/isc/checklistMapPresentation";
 import type { ChecklistLocationAuditFinding, ChecklistLocationAuditInput } from "@/lib/isc/checklistLocationAudit";
+import { recordedChecklistAccuracy } from "@/lib/isc/checklistLocationAudit";
 import { useChecklistLocationAudit } from "./useChecklistLocationAudit";
 import ChecklistLocationAuditPanel from "./ChecklistLocationAuditPanel";
 
@@ -59,8 +60,7 @@ function parsePoint(v: unknown): { lat: number; lng: number; accuracy: number | 
     const o = v as Record<string, unknown>;
     lat = Number(o.lat ?? o.latitude);
     lng = Number(o.long ?? o.lon ?? o.longitude);
-    const rawAccuracy = Number(o.accuracy);
-    accuracy = Number.isFinite(rawAccuracy) && rawAccuracy >= 0 ? rawAccuracy : null;
+    accuracy = recordedChecklistAccuracy(o.accuracy);
   } else {
     const p = s(v).split(/[\s,]+/).map(Number);
     if (p.length < 2) return null;

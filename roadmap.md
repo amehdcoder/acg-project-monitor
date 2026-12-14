@@ -1,5 +1,9 @@
 # Roadmap
 
+## Verified Checklist ward investigation
+- [x] Add bounded online GRID3 polygon-containment evidence with source IDs, uncertainty and offline fallback; distinguish community proximity from confirmed ward location.
+- [x] Clean empty staff fields, add actionable evidence-based investigation recommendations, and verify rules, downloads and desktop/phone presentation. Live GRID3 resolved representative GPS to Taura ward (feature 4270, source date 2026-10-16) with an explicit near-edge qualification. Desktop/390px phone, all-evidence CSV and controlled polygon containment checks passed; full live Checklist records and physical devices were not rechecked.
+
 ## Checklist map field details and priority visibility
 - [ ] Add click popups with Independent Monitor/Supervisor names and relevant field details on every Checklist dashboard map.
 - [ ] Keep Not Started, Halted and explicit Not offered points visible above ordinary clusters at every zoom without unbounded DOM markers; verify desktop/phone interactions and regressions.

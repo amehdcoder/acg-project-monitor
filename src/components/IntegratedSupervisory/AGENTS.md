@@ -27,3 +27,5 @@
 - Track preparation independently from the retained dataset and validate worker array outputs before publishing them — why: refreshes must not look complete while old data remains visible or allow malformed output to crash the dashboard.
 
 - Medicine gaps present bounded daily LGA small-multiple charts on shared calendar/count axes, with no monthly selector; break lines over absent/unknown evidence and retain community questionnaire review in a disclosure — why: readable comparisons without overlapping lines, invented zeros or lost evidence.
+
+- Checklist audit ward evidence uses bounded coarse-cell unsimplified GRID3 polygon requests in the worker, withholding conflicting/near-edge certainty; nearest community evidence stays separate and empty staff fields are omitted — why: no fabricated ward assignment, leaked field identities, automatic dishonesty findings or offline map failure.

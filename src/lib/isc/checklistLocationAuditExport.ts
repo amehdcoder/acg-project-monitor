@@ -1,4 +1,5 @@
 import { csvCell } from "@/lib/security/csvSafe";
+import { AUDIT_WARD_REFERENCE_URL, AUDIT_WARD_QUERY_URL } from "./checklistWardEvidence";
 import {
   LOCATION_INTENT_VERDICT,
   OUT_OF_STATE_SCREENING_RATE,
@@ -23,14 +24,15 @@ export function buildChecklistLocationAuditCsv(report: ChecklistLocationAuditRep
     "Team records checked", "Team records outside State", "Team distinct capture spots",
     "Team distinct out-of-State capture spots", "One-sided binomial screening p-value",
     "Verdict", "Explanation", "Boundary reference", "Boundary source URL", "Settlement reference",
-    "Screening assumptions", "Conduct limitation",
+    "Screening assumptions", "Conduct limitation", "GPS polygon Ward", "Ward verification status",
+    "GRID3 Ward feature ID", "Ward source date", "Ward retrieved UTC", "Approx. distance to ward edge (m)", "Ward reference URL", "Ward query service", "Community evidence limitation",
   ];
   const rows = report.findings.map((finding) => [
     report.meta.methodologyVersion, report.meta.generatedAt, report.meta.evidenceHash || "Unavailable", report.meta.inputCount,
     finding.id, finding.sourceRecordId || "Not recorded", finding.submitted || "Not recorded", exactCoordinate(finding.lat), exactCoordinate(finding.lng),
-    finding.accuracy ?? "Not recorded", finding.monitor || "Not recorded", finding.supervisor || "Not recorded", finding.designation || "Not recorded",
+    finding.accuracy ?? "Not recorded", finding.monitor || "", finding.supervisor || "", finding.designation || "",
     finding.reportedState || "Not recorded", finding.reportedLga || "Not recorded", finding.reportedWard || "Not recorded", finding.reportedCommunity || "Not recorded",
-    finding.actualState || "Not established", finding.actualLga || "Not established", finding.actualWard || "Not established", finding.actualCommunity || "Not established",
+    finding.actualState || "Not established", finding.actualLga || "Not established", finding.registryWard || "", finding.actualCommunity || "Not established",
     finding.nearestSettlementM ?? "Not established", finding.distanceToReportedStateM ?? "Not measurable",
     finding.reportedStateResolved ? "Yes" : "No", finding.actualAdminResolved ? "Yes" : "No", finding.accuracyPlausible ? "Yes" : "No",
     finding.teamChecked, finding.teamOutsideState, finding.teamCaptureSpots, finding.teamOutsideCaptureSpots,
@@ -38,6 +40,9 @@ export function buildChecklistLocationAuditCsv(report: ChecklistLocationAuditRep
     report.meta.boundaryReference, report.meta.boundarySourceUrl, report.meta.settlementReference,
     `Exploratory one-sided binomial screen; benchmark ${OUT_OF_STATE_SCREENING_RATE * 100}%; significance ${OUT_OF_STATE_SIGNIFICANCE * 100}%; distinct capture spots rounded to 4 decimal degrees; boundary screening tolerance ${BOUNDARY_TOLERANCE_M} m. The benchmark is not a measured team error rate and independence is not guaranteed.`,
     LOCATION_INTENT_VERDICT,
+    finding.actualWard || "", finding.wardEvidence?.status || "unavailable", finding.wardEvidence?.featureId || "",
+    finding.wardEvidence?.sourceDate || "", finding.wardEvidence?.retrievedAt || "", finding.wardEvidence?.boundaryDistanceM ?? "",
+    AUDIT_WARD_REFERENCE_URL, AUDIT_WARD_QUERY_URL, "Nearest named settlement only; not a verified community visit. Ward polygons may contain known gaps/errors; check original reference and field evidence.",
   ]);
   return [headings, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n");
 }

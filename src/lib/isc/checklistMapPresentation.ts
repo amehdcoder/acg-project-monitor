@@ -74,11 +74,13 @@ const auditPlace = (state: string | null, lga: string | null, ward: string | nul
 /** Safe, compact hover/tap comparison for an audited point. */
 export function checklistLocationAuditTooltip(audit: ChecklistLocationAuditFinding): string {
   return `<div class="checklist-audit-tooltip">
-    <strong>${escapeHtmlText(audit.monitor || audit.supervisor || audit.designation || "Monitoring staff not recorded")}</strong>
+    <strong>${escapeHtmlText(audit.monitor || audit.supervisor || `Location finding ${audit.id}`)}</strong>
     ${audit.monitor ? `<span>Independent Monitor: ${escapeHtmlText(audit.monitor)}</span>` : ""}
     ${audit.supervisor ? `<span>Supervisor: ${escapeHtmlText(audit.supervisor)}</span>` : ""}
     <span><b>Reported:</b> ${escapeHtmlText(auditPlace(audit.reportedState, audit.reportedLga, audit.reportedWard, audit.reportedCommunity))}</span>
-    <span><b>GPS State/LGA + nearest Ward/community:</b> ${escapeHtmlText(auditPlace(audit.actualState, audit.actualLga, audit.actualWard, audit.actualCommunity))}</span>
+    <span><b>GPS polygon State/LGA/Ward:</b> ${escapeHtmlText([audit.actualState, audit.actualLga, audit.actualWard].filter(Boolean).join(" → ") || "Location unresolved")}</span>
+    <span><b>Ward evidence:</b> ${audit.wardEvidence?.status === "contained" ? "Unique polygon containment" : audit.wardEvidence?.status === "boundary-uncertain" ? "Near ward edge — location uncertainty remains" : audit.wardEvidence?.status === "reference-conflict" ? "Conflicting references — ward withheld" : "Ward not confirmed"}</span>
+    ${audit.actualCommunity ? `<span><b>Nearest community (not confirmed visit):</b> ${escapeHtmlText(audit.actualCommunity)}${audit.nearestSettlementM != null ? ` · ${audit.nearestSettlementM} m away` : ""}</span>` : ""}
     <span><b>Observed GPS:</b> ${audit.lat.toFixed(6)}, ${audit.lng.toFixed(6)}</span>
     <span><b>Source submission ID:</b> ${escapeHtmlText(audit.sourceRecordId || "Not recorded")}</span>
     <span><b>Map point ID:</b> ${escapeHtmlText(audit.id)}</span>
@@ -89,12 +91,15 @@ export function checklistLocationAuditTooltip(audit: ChecklistLocationAuditFindi
 /** Full evidence block appended to the existing record popup, preserving its details. */
 export function checklistLocationAuditPopup(audit: ChecklistLocationAuditFinding): string {
   const details = [
-    { label: "Independent Monitor", value: audit.monitor || "Not recorded" },
-    { label: "Supervisor", value: audit.supervisor || "Not recorded" },
+    ...(audit.monitor ? [{ label: "Independent Monitor", value: audit.monitor }] : []),
+    ...(audit.supervisor ? [{ label: "Supervisor", value: audit.supervisor }] : []),
     { label: "Reported State / LGA", value: `${audit.reportedState || "—"} / ${audit.reportedLga || "—"}` },
     { label: "Reported Ward / community", value: `${audit.reportedWard || "—"} / ${audit.reportedCommunity || "—"}` },
     { label: "GPS State / LGA", value: `${audit.actualState || "Not established"} / ${audit.actualLga || "Not established"}` },
-    { label: "Nearest Ward / community", value: `${audit.actualWard || "Not established"} / ${audit.actualCommunity || "Not established"}` },
+    { label: "GPS polygon Ward", value: audit.actualWard || "Not confirmed" },
+    { label: "Ward verification", value: audit.wardEvidence?.status || "unavailable" },
+    ...(audit.wardEvidence?.featureId ? [{ label: "GRID3 ward feature / retrieval UTC", value: `${audit.wardEvidence.featureId} / ${audit.wardEvidence.retrievedAt}` }] : []),
+    ...(audit.actualCommunity ? [{ label: "Nearest community (not confirmed visit)", value: `${audit.actualCommunity}${audit.registryWard ? ` / ${audit.registryWard} registry ward` : ""}` }] : []),
     { label: "Approx. distance to reported State", value: audit.distanceToReportedStateM == null ? "Not measurable" : audit.distanceToReportedStateM >= 1000 ? `${(audit.distanceToReportedStateM / 1000).toFixed(1)} km` : `${audit.distanceToReportedStateM} m` },
     { label: "Source submission ID", value: audit.sourceRecordId || "Not recorded" },
     { label: "Map point ID", value: audit.id },
@@ -111,6 +116,6 @@ export function checklistLocationAuditPopup(audit: ChecklistLocationAuditFinding
     <span class="checklist-popup-audit-verdict">${escapeHtmlText(audit.verdictLabel)}</span>
     <dl class="checklist-popup-details">${rows}</dl>
     <small class="checklist-popup-note">${escapeHtmlText(audit.explanation)}</small>
-    <small class="checklist-popup-note">State/LGA use OSGOF · OCHA COD-AB v01 polygons. Nearest Ward/community evidence comes from GRID3${audit.nearestSettlementM == null ? "" : ` (${audit.nearestSettlementM.toLocaleString()} m away)`}; it is not proof of a visit. The repetition screen uses distinct capture spots and a 5% benchmark, not a measured team error rate. GPS alone does not establish device integrity, attendance, evasion or dishonesty.</small>
+    <small class="checklist-popup-note">State/LGA use OSGOF · OCHA COD-AB v01 polygons; Ward uses unsimplified GRID3 v4.0 polygons when available. Near-edge or conflicting references require review. Nearest community evidence comes from GRID3${audit.nearestSettlementM == null ? "" : ` (${audit.nearestSettlementM.toLocaleString()} m away)`}; it is not proof of a visit. The repetition screen uses distinct capture spots and a 5% benchmark, not a measured team error rate. GPS alone does not establish device integrity, attendance, evasion or dishonesty.</small>
   </section>`;
 }
