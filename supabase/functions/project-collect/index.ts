@@ -116,6 +116,10 @@ Deno.serve(async (req) => {
             created_by: ctx.collectorUserId, device_id: ctx.deviceId, collector_label: ctx.label,
           };
         });
+        const ids = rows.map((r: { id: string }) => r.id);
+        const { data: priors, error: priorErr } = await db.from('eye_daily_patients').select('id, project_id, device_id').in('id', ids);
+        if (priorErr) throw new Error('write_failed');
+        if ((priors ?? []).some((x: any) => x.project_id !== ctx.projectId || x.device_id !== ctx.deviceId)) throw new Error('record_id_conflict');
         const { error } = await db.from('eye_daily_patients').upsert(rows, { onConflict: 'id' });
         if (error) throw new Error(error.message);
         accepted.push(record.id);

@@ -1,3 +1,4 @@
+import { neutralizeFormula } from "@/lib/security/csvSafe";
 import { useTableSort } from './tableSort';
 import { useEffect, useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -90,7 +91,7 @@ export default function ChecklistGpsQuality({ parents, respondents }: { parents:
 
   const exportCsv = () => {
     const head = ["Issue", "All issues", "Source", "Name", "Recorded State", "Recorded LGA", "Ward", "GPS falls in State", "GPS falls in LGA", "Latitude", "Longitude", "Accuracy (m)", "Records at this point", "Collector", "Date"];
-    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const esc = (v: unknown) => `"${neutralizeFormula(v ?? "").replace(/"/g, '""')}"`;
     const lines = filtered.map((r) => [FLAG_META[r.primary].label, r.flags.map((f) => FLAG_META[f].label).join("; "), r.source, r.name, r.state, r.lga, r.ward,
       r.foundState ?? "Outside Nigeria", r.foundLga ?? "—", r.lat, r.lng, r.accuracy ?? "", r.samePointCount, r.collector, r.date].map(esc).join(","));
     const url = URL.createObjectURL(new Blob([[head.map(esc).join(","), ...lines].join("\n")], { type: "text/csv" }));

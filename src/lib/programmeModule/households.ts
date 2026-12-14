@@ -1,3 +1,4 @@
+import { neutralizeFormula } from "@/lib/security/csvSafe";
 // Household & community cluster grouping.
 //
 // Individual beneficiaries are grouped into household units so NTD programmes
@@ -409,7 +410,7 @@ export const roundsCsv = (
     "Supervisor", "Household", "Community", "Ward", "LGA", "Eligible", "Treated",
     "Absent", "Refused", "Coverage %", "Side effects", "Serious",
   ];
-  const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const esc = (v: unknown) => `"${neutralizeFormula(v ?? "").replace(/"/g, '""')}"`;
   const lines = rounds.map((r) => {
     const h = households.find((x) => x.id === r.household_id);
     const rows = treatments.filter((t) => t.round_id === r.id);

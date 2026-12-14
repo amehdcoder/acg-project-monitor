@@ -36,8 +36,6 @@ serve(async (req) => {
     }
   }
 
-  // Log for debugging
-  console.log("Detected IP:", ip, "| Headers checked:", headerNames.map(h => `${h}=${req.headers.get(h) || "null"}`).join(", "));
 
   return new Response(JSON.stringify({ ip }), {
     headers: { ...corsHeaders, "Content-Type": "application/json" },

@@ -25,15 +25,15 @@ const SOURCES = {
     state: "state",
     lga: "lga",
     ward: "ward",
-    project: null,
-    campaign: null,
+    project: "project_id",
+    campaign: "campaign_type",
   },
   microplan_coverage: {
     table: "microplan_coverage",
     state: "state",
     lga: "lga",
     ward: "ward",
-    project: null,
+    project: "project_id",
     campaign: null,
   },
 } as const;

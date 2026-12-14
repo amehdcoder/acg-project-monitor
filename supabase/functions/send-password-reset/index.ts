@@ -10,11 +10,27 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
+const RESET_HOSTS = new Set([
+  "www.[REDACTED].org", "[REDACTED].org", "handscollect.lovable.app",
+  "id-preview--3cf5b833-9847-4cc6-b352-a232878cbaf9.lovable.app",
+  "3cf5b833-9847-4cc6-b352-a232878cbaf9.lovableproject.com",
+]);
+const DEFAULT_RESET = "https://www.[REDACTED].org/reset-password";
+// Only send recovery links back to this app's own sites, never a caller-chosen origin.
+function safeRedirect(raw: unknown): string {
+  try {
+    const u = new URL(String(raw ?? ""));
+    if (u.protocol === "https:" && RESET_HOSTS.has(u.hostname)) return u.toString();
+  } catch { /* fall through */ }
+  return DEFAULT_RESET;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   try {
-    const { email, redirectTo } = await req.json();
-    if (!email) {
+    const body = await req.json().catch(() => ({}));
+    const email = typeof body?.email === "string" ? body.email.trim().toLowerCase().slice(0, 254) : "";
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return new Response(JSON.stringify({ error: "email is required" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -74,7 +90,7 @@ Deno.serve(async (req) => {
     });
   } catch (err) {
     console.error("send-password-reset error:", err);
-    return new Response(JSON.stringify({ error: (err as Error).message }), {
+    return new Response(JSON.stringify({ error: "Could not send reset email" }), {
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }

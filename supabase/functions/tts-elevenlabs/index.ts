@@ -41,10 +41,13 @@ Deno.serve(async (req) => {
       );
     }
 
-    const voiceId = String(body?.voiceId || DEFAULT_VOICE);
+    const requestedVoice = String(body?.voiceId || DEFAULT_VOICE);
+    const voiceId = /^[A-Za-z0-9]{16,32}$/.test(requestedVoice) ? requestedVoice : DEFAULT_VOICE;
     // For English we can use turbo (lower latency); for other locales use multilingual.
     const langCode = String(body?.languageCode || "en").toLowerCase().slice(0, 2);
-    const modelId = String(body?.modelId || (langCode === "en" ? TURBO_MODEL : DEFAULT_MODEL));
+    const allowedModels = new Set([DEFAULT_MODEL, TURBO_MODEL]);
+    const requestedModel = String(body?.modelId || (langCode === "en" ? TURBO_MODEL : DEFAULT_MODEL));
+    const modelId = allowedModels.has(requestedModel) ? requestedModel : DEFAULT_MODEL;
     // Output format: default to 64 kbps MP3 (~50% smaller than 128 kbps, still
     // intelligible for speech). Caller may request opus_48000_64 etc.
     const allowedFormats = new Set([
@@ -58,7 +61,7 @@ Deno.serve(async (req) => {
     const enableSsmlParsing = body?.ssml === true;
 
     const url =
-      `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}/stream?output_format=${outputFormat}`;
+      `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}/stream?output_format=${outputFormat}`;
 
     const acceptHeader = outputFormat.startsWith("opus")
       ? "audio/ogg"

@@ -38,7 +38,7 @@ import { parseSpecial } from "./specialMessages";
 import { PollMessage } from "./PollMessage";
 import { LocationMessage } from "./LocationMessage";
 import { EventMessage } from "./EventMessage";
-import { getChatAttachmentSignedUrl } from "@/lib/chatAttachmentUrl";
+import { getChatAttachmentObjectUrl } from "@/lib/chatAttachmentUrl";
 
 interface ChatMessageProps {
   message: ChatMessageType;
@@ -90,14 +90,18 @@ export function ChatMessage({
   const [attachmentSrc, setAttachmentSrc] = useState<string | null>(null);
   useEffect(() => {
     let cancelled = false;
+    let objectUrl: string | null = null;
     setAttachmentSrc(null);
     if (message.attachment_url) {
-      void getChatAttachmentSignedUrl(message.attachment_url).then((url) => {
-        if (!cancelled) setAttachmentSrc(url);
+      void getChatAttachmentObjectUrl(message.attachment_url).then((url) => {
+        if (cancelled) { if (url) URL.revokeObjectURL(url); return; }
+        objectUrl = url;
+        setAttachmentSrc(url);
       });
     }
     return () => {
       cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [message.attachment_url]);
 

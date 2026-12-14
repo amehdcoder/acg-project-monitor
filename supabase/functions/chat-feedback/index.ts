@@ -345,7 +345,7 @@ Deno.serve(async (req) => {
       }).eq("id", reviewQueueId);
     }
 
-    return json({ ok: true, reward, learned, queued, route: { tier, questionClass } });
+    return json({ ok: true, reward, learned, queued: canTrain === true ? queued : (queued ? { reason: "review", severity: queued.severity } : null), route: { tier, questionClass } });
   } catch (e) {
     return json({ error: e instanceof Error ? e.message : "Unexpected error" }, 500);
   }

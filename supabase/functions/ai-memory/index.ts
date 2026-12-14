@@ -137,6 +137,14 @@ Deno.serve(async (req) => {
         await admin.from("ai_memory_embeddings").delete().in("source_id", sourceIds).eq("created_by", userId);
       }
 
+      const projectIds = [...new Set(rows.map((r) => r.project_id).filter(Boolean))] as string[];
+      if (projectIds.length) {
+        const { data: allowed, error: accessErr } = await admin.rpc("accessible_project_ids", { _user_id: userId });
+        if (accessErr) return json({ error: "Could not verify project access" }, 500);
+        const allowedSet = new Set(((allowed ?? []) as string[]).map(String));
+        if (projectIds.some((id) => !allowedSet.has(id))) return json({ error: "Not a member of that project" }, 403);
+      }
+
       const { error } = await admin.from("ai_memory_embeddings").insert(rows);
       if (error) return json({ error: error.message }, 400);
 

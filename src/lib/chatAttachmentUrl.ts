@@ -53,3 +53,17 @@ export async function getChatAttachmentSignedUrl(stored: string): Promise<string
   });
   return data.signedUrl;
 }
+
+/**
+ * Download a chat attachment through the signed-in session (storage policies
+ * re-check membership on every request) and return a page-local object URL.
+ * No reusable bearer link is ever created, so removed members lose access
+ * immediately. Callers must URL.revokeObjectURL the result when done.
+ */
+export async function getChatAttachmentObjectUrl(stored: string): Promise<string | null> {
+  const path = canonicalAttachmentPath(stored);
+  if (!path) return null;
+  const { data, error } = await supabase.storage.from(BUCKET).download(path);
+  if (error || !data) return null;
+  return URL.createObjectURL(data);
+}

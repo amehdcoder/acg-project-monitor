@@ -37,20 +37,27 @@ Deno.serve(async (req) => {
       const isAdmin = !!prof?.is_owner || !!prof?.is_co_owner ||
         (roles ?? []).some((r: { role: string }) => r.role === "super_admin" || r.role === "systems_admin");
       const sameEmail = (prof?.email ?? "").trim().toLowerCase() === String(email).trim().toLowerCase();
-      if (!isAdmin && !sameEmail) {
+      let knownAccount = sameEmail;
+      if (isAdmin && !sameEmail) {
+        const { data: target } = await authz.from("profiles").select("user_id")
+          .ilike("email", String(email).trim()).limit(1).maybeSingle();
+        knownAccount = !!target;
+      }
+      if (!knownAccount) {
         return new Response(JSON.stringify({ error: "Forbidden" }), {
           status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
     }
 
-    const name = (firstName ?? "").trim() || "there";
-    const role = designationLabel ? ` as <b>${designationLabel}</b>` : "";
+    const h = (v: unknown) => String(v ?? "").slice(0, 200).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
+    const name = h(String(firstName ?? "").trim()) || "there";
+    const role = designationLabel ? ` as <b>${h(designationLabel)}</b>` : "";
     const credsBlock = (username || password) ? `
       <p>For your records, here are your sign-in credentials:</p>
       <table cellpadding="8" cellspacing="0" style="border:1px solid #e5e7eb;border-radius:8px;background:#f9fafb;font-size:14px;margin:8px 0 16px;">
-        <tr><td style="color:#6b7280;">Username</td><td style="font-weight:600;color:#111827;">${username ?? email}</td></tr>
-        <tr><td style="color:#6b7280;">Password</td><td style="font-weight:600;color:#111827;">${password ?? ""}</td></tr>
+        <tr><td style="color:#6b7280;">Username</td><td style="font-weight:600;color:#111827;">${h(username ?? email)}</td></tr>
+        <tr><td style="color:#6b7280;">Password</td><td style="font-weight:600;color:#111827;">${h(password ?? "")}</td></tr>
       </table>
       <p style="font-size:13px;color:#6b7280;">For your security, please sign in and change your password at your earliest convenience.</p>
     ` : "";

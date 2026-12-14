@@ -163,6 +163,16 @@ const SHARED_READ_TABLES = new Set<string>([
   "mda_tile_icons",
 ]);
 
+// Each share may read only the tables its own dashboard renders, so a link for
+// one dashboard can never be used to browse another dashboard's data.
+const COMMON_SHARE_TABLES = ["profiles", "projects", "user_project_assignments"];
+const DASHBOARD_TABLES: Record<string, Set<string>> = {
+  sairf: new Set([...COMMON_SHARE_TABLES, "irf_reports", "acsm_reports", "sbc_reports", "seeclear_monitoring"]),
+  mda_supervisory: new Set([...COMMON_SHARE_TABLES, "forms", "form_submissions", "household_coverage_surveys", "ces_household_visits", "ces_surveys", "mda_tile_icons"]),
+  sarmaan_supervisory: new Set([...COMMON_SHARE_TABLES, "forms", "form_submissions", "sarmaan_acsm_archived_submissions"]),
+  sarmaan_acsm: new Set([...COMMON_SHARE_TABLES, "forms", "form_submissions", "sarmaan_acsm_archived_submissions"]),
+};
+
 // PostgREST query-builder methods a shared viewer may chain. Read-only filters
 // and ordering only — never insert/update/delete/rpc.
 const SHARED_FILTER_METHODS = new Set<string>([
@@ -366,7 +376,7 @@ Deno.serve(async (req) => {
     if (!granted) return json({ error: "Forbidden", data: null }, 403);
 
     const table = String(body?.table ?? "");
-    if (!SHARED_READ_TABLES.has(table)) {
+    if (!SHARED_READ_TABLES.has(table) || !DASHBOARD_TABLES[String(share.dashboard_id)]?.has(table)) {
       return json({ error: `Table "${table}" is not shareable`, data: null }, 403);
     }
 

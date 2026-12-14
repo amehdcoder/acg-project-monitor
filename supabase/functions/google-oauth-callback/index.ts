@@ -11,11 +11,11 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
-const ALLOWED_RETURN_HOSTS = new Set(["handscollect.lovable.app", "www.amehnities.org", "amehnities.org", "localhost"]);
+const ALLOWED_RETURN_HOSTS = new Set(["id-preview--3cf5b833-9847-4cc6-b352-a232878cbaf9.lovable.app", "3cf5b833-9847-4cc6-b352-a232878cbaf9.lovableproject.com", "handscollect.lovable.app", "www.amehnities.org", "amehnities.org", "localhost"]);
 function safeReturnUrl(raw: string): string {
   try {
     const u = new URL(raw);
-    const hostOk = ALLOWED_RETURN_HOSTS.has(u.hostname) || /^[a-z0-9-]+\.lovable\.app$/i.test(u.hostname) || /^[a-z0-9-]+\.lovableproject\.com$/i.test(u.hostname);
+    const hostOk = ALLOWED_RETURN_HOSTS.has(u.hostname);
     const protoOk = u.protocol === "https:" || (u.protocol === "http:" && u.hostname === "localhost");
     return hostOk && protoOk ? u.toString() : "";
   } catch {
@@ -69,12 +69,12 @@ serve(async (req) => {
   } catch {}
 
   if (errorParam) {
-    return new Response(htmlPage("error", `Google returned: ${errorParam}`, returnTo), {
+    return new Response(htmlPage("error", `Google returned: ${errorParam}`, ""), {
       headers: { "Content-Type": "text/html" },
     });
   }
   if (!code || !userId || !nonce) {
-    return new Response(htmlPage("error", "Missing code or state.", returnTo), {
+    return new Response(htmlPage("error", "Missing code or state.", ""), {
       headers: { "Content-Type": "text/html" },
     });
   }
@@ -86,7 +86,7 @@ serve(async (req) => {
 
   if (!clientId || !clientSecret) {
     return new Response(
-      htmlPage("error", "Google OAuth credentials are not configured on the server.", returnTo),
+      htmlPage("error", "Google OAuth credentials are not configured on the server.", ""),
       { headers: { "Content-Type": "text/html" } },
     );
   }
@@ -106,7 +106,7 @@ serve(async (req) => {
   if (nonceLookupErr || !nonceRow || nonceRow.user_id !== userId ||
       new Date(nonceRow.expires_at).getTime() < Date.now()) {
     return new Response(
-      htmlPage("error", "Invalid or expired sign-in request. Please try connecting again.", returnTo),
+      htmlPage("error", "Invalid or expired sign-in request. Please try connecting again.", ""),
       { headers: { "Content-Type": "text/html" } },
     );
   }
