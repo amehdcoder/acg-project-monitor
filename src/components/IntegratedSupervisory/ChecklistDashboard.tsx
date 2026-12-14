@@ -852,9 +852,9 @@ function ChecklistDashboardContent({
         <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">Campaign monitoring & supervision</p>
         <h2 className="mt-1 font-display text-xl font-bold tracking-tight text-foreground sm:text-2xl">The campaign at a glance</h2>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">Follow the story from monitoring reach and delivery readiness to treatment results, safety, field accountability and evidence-led priorities.</p>
-        <nav aria-label="Campaign story navigation" className="checklist-story-nav mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-8">
+        <nav aria-label="Campaign story navigation" className="checklist-story-nav mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4 2xl:grid-cols-8">
           {[{ id: "snapshot", title: "Snapshot" }, ...STORY_CHAPTERS].map((chapter, index) => (
-            <Button key={chapter.id} variant="outline" size="sm" data-story={chapter.id} aria-pressed={selectedChapter === chapter.id} className="checklist-story-link h-full min-h-[64px] w-full flex-col items-start justify-start gap-1.5 whitespace-normal px-3 py-2.5 text-left text-xs leading-snug" onClick={() => { setSelectedChapter(chapter.id); document.getElementById(`checklist-${chapter.id}`)?.scrollIntoView({ block: "start", behavior: "instant" }); }}>
+            <Button key={chapter.id} variant="outline" size="sm" data-story={chapter.id} aria-pressed={selectedChapter === chapter.id} className="checklist-story-link h-full min-h-[68px] w-full flex-col items-center justify-center gap-1 whitespace-normal break-words px-4 py-3 text-center text-xs leading-snug" onClick={() => { setSelectedChapter(chapter.id); document.getElementById(`checklist-${chapter.id}`)?.scrollIntoView({ block: "start", behavior: "instant" }); }}>
               <span className="checklist-story-link-number">{index > 0 ? `Chapter ${String(index).padStart(2, "0")}` : "Overview"}</span><span className="checklist-story-link-title">{chapter.title}</span>
             </Button>
           ))}
