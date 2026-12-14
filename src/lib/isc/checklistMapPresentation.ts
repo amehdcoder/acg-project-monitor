@@ -1,5 +1,6 @@
 import { resolveChecklistValue } from "@/components/IntegratedSupervisory/checklistSchema";
 import { escapeHtmlText } from "@/lib/security/escapeHtml";
+import type { ChecklistLocationAuditFinding } from "./checklistLocationAudit";
 
 export type ChecklistMapAttention = "not-started" | "halted" | "not-offered";
 export type ChecklistRow = Record<string, unknown>;
@@ -65,4 +66,40 @@ export function checklistMapPopup({
     <dl class="checklist-popup-details">${rows}</dl>
     ${note ? `<small class="checklist-popup-note">${escapeHtmlText(note)}</small>` : ""}
   </div>`;
+}
+
+const auditPlace = (state: string | null, lga: string | null, ward: string | null, community: string | null) =>
+  [state || "State not established", lga || "LGA not established", ward || "Ward not established", community || "No reliable nearby community"].join(" → ");
+
+/** Safe, compact hover/tap comparison for an audited point. */
+export function checklistLocationAuditTooltip(audit: ChecklistLocationAuditFinding): string {
+  return `<div class="checklist-audit-tooltip">
+    <strong>${escapeHtmlText(audit.monitor || audit.supervisor || audit.designation || "Monitoring staff not recorded")}</strong>
+    ${audit.monitor ? `<span>Independent Monitor: ${escapeHtmlText(audit.monitor)}</span>` : ""}
+    ${audit.supervisor ? `<span>Supervisor: ${escapeHtmlText(audit.supervisor)}</span>` : ""}
+    <span><b>Reported:</b> ${escapeHtmlText(auditPlace(audit.reportedState, audit.reportedLga, audit.reportedWard, audit.reportedCommunity))}</span>
+    <span><b>GPS-derived:</b> ${escapeHtmlText(auditPlace(audit.actualState, audit.actualLga, audit.actualWard, audit.actualCommunity))}</span>
+    <em>${escapeHtmlText(audit.verdictLabel)}</em>
+  </div>`;
+}
+
+/** Full evidence block appended to the existing record popup, preserving its details. */
+export function checklistLocationAuditPopup(audit: ChecklistLocationAuditFinding): string {
+  const details = [
+    { label: "Reported State / LGA", value: `${audit.reportedState || "—"} / ${audit.reportedLga || "—"}` },
+    { label: "Reported Ward / community", value: `${audit.reportedWard || "—"} / ${audit.reportedCommunity || "—"}` },
+    { label: "GPS State / LGA", value: `${audit.actualState || "Not established"} / ${audit.actualLga || "Not established"}` },
+    { label: "Nearest Ward / community", value: `${audit.actualWard || "Not established"} / ${audit.actualCommunity || "Not established"}` },
+    { label: "Distance to reported State", value: audit.distanceToReportedStateM == null ? "Not measurable" : audit.distanceToReportedStateM >= 1000 ? `${(audit.distanceToReportedStateM / 1000).toFixed(1)} km` : `${audit.distanceToReportedStateM} m` },
+    { label: "Device accuracy", value: audit.accuracy == null ? "Not recorded" : `± ${Math.round(audit.accuracy)} m` },
+    { label: "Team mismatch screen", value: `${audit.teamOutsideState} of ${audit.teamChecked}; p=${audit.pValue < 0.001 ? "<0.001" : audit.pValue.toFixed(3)}` },
+  ];
+  const rows = details.map((detail) => `<div class="checklist-popup-detail"><dt>${escapeHtmlText(detail.label)}</dt><dd>${escapeHtmlText(detail.value)}</dd></div>`).join("");
+  return `<section class="checklist-popup-audit">
+    <strong class="checklist-popup-audit-heading">Out-of-State location audit</strong>
+    <span class="checklist-popup-audit-verdict">${escapeHtmlText(audit.verdictLabel)}</span>
+    <dl class="checklist-popup-details">${rows}</dl>
+    <small class="checklist-popup-note">${escapeHtmlText(audit.explanation)}</small>
+    <small class="checklist-popup-note">Nearest Ward/community evidence comes from GRID3${audit.nearestSettlementM == null ? "" : ` (${audit.nearestSettlementM.toLocaleString()} m away)`}; it is not proof of a visit. GPS alone does not establish evasion or dishonesty.</small>
+  </section>`;
 }

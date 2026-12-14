@@ -375,3 +375,8 @@
 - [ ] Connect automatic pass-triggered certificate emails and delivery tracking — blocked until a sender domain is configured; emails will contain a private download link because attachments are unsupported.
 
 - [x] Add scoped duplicate-settlement KPI and confirmed, server-validated safe cleanup within the same FLHF/community; counts, evidence preservation and signed-in flow verified. Cleanup implementation saved; all six focused regression tests pass and preview build is clean.
+
+## Checklist map location audit
+- [ ] Add out-of-State point/cluster findings with monitoring-team names, reported versus GPS-derived geography, accuracy evidence and statistically qualified verdicts.
+- [ ] Keep audited points visible outside ordinary clusters and preserve all existing map filters, priority points and popup details.
+- [ ] Run focused regression tests and desktop/phone map checks, including audit failure recovery.

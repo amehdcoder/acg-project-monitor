@@ -68,3 +68,11 @@
 .checklist-popup-note { display: block; margin-top: 8px; color: hsl(var(--muted-foreground)); }
 .checklist-map .leaflet-tooltip { border: 1px solid hsl(var(--border)); border-radius: 8px; background: hsl(var(--card)); color: hsl(var(--foreground)); box-shadow: 0 4px 16px hsl(var(--foreground) / .14); font-size: 11px; font-weight: 650; }
 .checklist-map .leaflet-tooltip-top::before { border-top-color: hsl(var(--card)); }
+.checklist-map .leaflet-tooltip.checklist-location-tooltip { max-width: min(360px, calc(100vw - 48px)); white-space: normal; }
+.checklist-audit-tooltip { display: grid; gap: 5px; max-width: 320px; line-height: 1.4; }
+.checklist-audit-tooltip span { display: block; overflow-wrap: anywhere; }
+.checklist-audit-tooltip em { color: hsl(var(--destructive)); font-style: normal; font-weight: 750; }
+.checklist-popup-stack .checklist-popup-card { padding-bottom: 8px; }
+.checklist-popup-audit { padding: 0 16px 16px; font-size: 12px; }
+.checklist-popup-audit-heading { display: block; border-top: 2px solid hsl(var(--destructive) / .45); padding-top: 10px; color: hsl(var(--foreground)); }
+.checklist-popup-audit-verdict { display: block; margin-top: 6px; color: hsl(var(--destructive)); font-size: 11px; font-weight: 750; }

@@ -26,6 +26,8 @@ import { resolveChecklistValue } from "./checklistSchema";
 import type { ChecklistFilterState } from "./ChecklistFilters";
 import { clusterByGrid } from "@/lib/isc/presentationClusters";
 import {
+  checklistLocationAuditPopup,
+  checklistLocationAuditTooltip,
   checklistMapPopup,
   checklistPeople,
   checklistRowDetails,
@@ -33,6 +35,9 @@ import {
   statusAttention,
   type ChecklistMapAttention,
 } from "@/lib/isc/checklistMapPresentation";
+import type { ChecklistLocationAuditFinding, ChecklistLocationAuditInput } from "@/lib/isc/checklistLocationAudit";
+import { useChecklistLocationAudit } from "./useChecklistLocationAudit";
+import ChecklistLocationAuditPanel from "./ChecklistLocationAuditPanel";
 
 
 type Row = Record<string, unknown>;
@@ -47,19 +52,33 @@ const esc = (v: unknown) =>
 
 /* --------------------------------------------------------------------- GPS */
 
-function parsePoint(v: unknown): { lat: number; lng: number } | null {
+function parsePoint(v: unknown): { lat: number; lng: number; accuracy: number | null } | null {
+  let lat: number, lng: number, accuracy: number | null = null;
   if (!v) return null;
   if (typeof v === "object") {
     const o = v as Record<string, unknown>;
-    const lat = Number(o.lat ?? o.latitude);
-    const lng = Number(o.long ?? o.lon ?? o.longitude);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
-    return { lat, lng };
+    lat = Number(o.lat ?? o.latitude);
+    lng = Number(o.long ?? o.lon ?? o.longitude);
+    const rawAccuracy = Number(o.accuracy);
+    accuracy = Number.isFinite(rawAccuracy) && rawAccuracy >= 0 ? rawAccuracy : null;
+  } else {
+    const p = s(v).split(/[\s,]+/).map(Number);
+    if (p.length < 2) return null;
+    [lat, lng] = p;
+    accuracy = p.length >= 4 && Number.isFinite(p[3]) && p[3] >= 0 ? p[3] : null;
   }
-  const p = s(v).split(/[\s,]+/).map(Number);
-  if (p.length < 2 || !Number.isFinite(p[0]) || !Number.isFinite(p[1])) return null;
-  if (p[0] === 0 && p[1] === 0) return null;
-  return { lat: p[0], lng: p[1] };
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0)) return null;
+  return { lat, lng, accuracy };
+}
+
+function auditInput(id: string, row: Row, gps: { lat: number; lng: number; accuracy: number | null }): ChecklistLocationAuditInput {
+  const people = checklistPeople(row);
+  return {
+    id, lat: gps.lat, lng: gps.lng, accuracy: gps.accuracy,
+    reportedState: s(row.State), reportedLga: s(row.LGA), reportedWard: s(row.Ward),
+    reportedCommunity: s(row.COMMUNITIES), monitor: people.monitor, supervisor: people.supervisor,
+    designation: people.designation, submitted: s(row._submission_time),
+  };
 }
 
 /* ------------------------------------------------------------- status hues */
@@ -111,6 +130,8 @@ export interface ChecklistMapPoint {
   lga?: string;
   attention?: ChecklistMapAttention;
   people?: string[];
+  auditInput?: ChecklistLocationAuditInput;
+  audit?: ChecklistLocationAuditFinding;
 }
 
 /** Cluster badge coloured by the dominant marker colour it aggregates. */
@@ -270,7 +291,10 @@ export function GeoMap({
     group.clearLayers();
     if (!points.length) return;
 
-    const ordinaryPoints = points.filter((p) => !p.attention);
+    const popupHtml = (p: ChecklistMapPoint) => p.audit
+      ? `<div class="checklist-popup-stack">${p.popup}${checklistLocationAuditPopup(p.audit)}</div>`
+      : p.popup;
+    const ordinaryPoints = points.filter((p) => !p.attention && !p.audit);
     if (ordinaryPoints.length) {
       const cluster = (L as any).markerClusterGroup
         ? (L as any).markerClusterGroup({
@@ -283,23 +307,33 @@ export function GeoMap({
 
       const markers = ordinaryPoints.map((p) =>
         L.marker([p.lat, p.lng], { icon: markerIcon(p), ptKind: p.kind, ptColor: p.color, ptCount: p.count ?? 1 } as any)
-          .bindPopup(p.popup, { maxWidth: 360, className: "checklist-detail-popup" }),
+          .bindPopup(popupHtml(p), { maxWidth: 360, className: "checklist-detail-popup" }),
       );
       if ((cluster as any).addLayers) (cluster as any).addLayers(markers);
       else markers.forEach((m) => m.addTo(cluster as L.LayerGroup));
       group.addLayer(cluster as L.Layer);
     }
 
-    const attentionPoints = points.filter((p) => p.attention);
-    if (attentionPoints.length) {
+    // Priority and audited points share the bounded canvas layer. Audited
+    // records receive an outer alert ring and a full reported/GPS comparison.
+    const priorityPoints = points.filter((p) => p.attention || p.audit);
+    if (priorityPoints.length) {
       const renderer = L.canvas({ pane: "checklist-attention", padding: 0.5 });
       group.addLayer(renderer);
-      const attentionLayer = L.layerGroup();
-      for (const p of attentionPoints) {
-        const attentionLabel = p.attention === "not-started" ? "Not Started" : p.attention === "halted" ? "Halted" : "Not offered";
+      const priorityLayer = L.layerGroup();
+      for (const p of priorityPoints) {
+        const attentionLabel = p.audit
+          ? "Outside reported State"
+          : p.attention === "not-started" ? "Not Started" : p.attention === "halted" ? "Halted" : "Not offered";
+        if (p.audit) {
+          L.circleMarker([p.lat, p.lng], {
+            renderer, radius: 10, color: NOT_OFFERED_COLOR, weight: 3,
+            opacity: 0.9, fill: false, interactive: false, bubblingMouseEvents: false,
+          }).addTo(priorityLayer);
+        }
         L.circleMarker([p.lat, p.lng], {
           renderer,
-          radius: p.attention === "not-offered" ? 6 : 7,
+          radius: p.audit ? 6 : p.attention === "not-offered" ? 6 : 7,
           color: "#ffffff",
           weight: 2.5,
           opacity: 1,
@@ -307,11 +341,13 @@ export function GeoMap({
           fillOpacity: 0.96,
           bubblingMouseEvents: false,
         })
-          .bindPopup(p.popup, { maxWidth: 360, className: "checklist-detail-popup", autoPanPadding: [24, 24] })
-          .bindTooltip(`${esc(p.community) || "Field record"} · ${attentionLabel}`, { direction: "top", opacity: 0.96 })
-          .addTo(attentionLayer);
+          .bindPopup(popupHtml(p), { maxWidth: 360, className: "checklist-detail-popup", autoPanPadding: [24, 24] })
+          .bindTooltip(p.audit ? checklistLocationAuditTooltip(p.audit) : `${esc(p.community) || "Field record"} · ${attentionLabel}`, {
+            direction: "top", opacity: 0.96, className: p.audit ? "checklist-location-tooltip" : "",
+          })
+          .addTo(priorityLayer);
       }
-      group.addLayer(attentionLayer);
+      group.addLayer(priorityLayer);
     }
   }, [points, ready]);
 
@@ -347,8 +383,8 @@ export function GeoMap({
       <div className="space-y-1 border-t bg-card px-3 py-2 text-[10px] text-muted-foreground">
         <div className="flex flex-wrap gap-x-4 gap-y-1"><span className="checklist-boundary-key checklist-boundary-key-state">State outline</span><span className="checklist-boundary-key checklist-boundary-key-lga">LGA outline</span><span className="checklist-boundary-key checklist-boundary-key-ward">Ward outline (zoom in)</span></div>
         <p role="status">{boundaryStatus}</p>
-        {points.some((point) => point.attention) && (
-          <p className="font-medium text-foreground">Priority points stay visible above clusters at every zoom. Select a point for field-team and location details.</p>
+        {points.some((point) => point.attention || point.audit) && (
+          <p className="font-medium text-foreground">Priority and out-of-State points stay visible above clusters at every zoom. Hover or select an audited point for reported versus GPS-derived geography.</p>
         )}
       </div>
     </div>
@@ -374,20 +410,18 @@ const Legend = ({ items }: { items: { color: string; label: string; glyph?: stri
 export default function ChecklistMaps({
   parents, respondents, filters,
 }: { parents: Row[]; respondents: Row[]; filters: ChecklistFilterState }) {
-  const communityPoints = useMemo<ChecklistMapPoint[]>(() => {
+  const communitySourcePoints = useMemo<ChecklistMapPoint[]>(() => {
     const out: ChecklistMapPoint[] = [];
-    const seen = new Set<string>();
-    for (const p of parents) {
+    parents.forEach((p, index) => {
       const g = parsePoint(p.GPS ?? p._geolocation);
-      if (!g) continue;
+      if (!g) return;
       const status = lbl("Status_of_MDA", p.Status_of_MDA) || "Unspecified";
       const attention = statusAttention(status);
-      const key = `${clean(p.State)}|${clean(p.LGA)}|${clean(p.Ward)}|${clean(p.COMMUNITIES)}|${attention ?? "ordinary"}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
+      const id = `community:${s(p._id) || s(p._uuid) || index}`;
       out.push({
         lat: g.lat, lng: g.lng, kind: "dot", color: statusColor(status), attention,
         community: s(p.COMMUNITIES) || "Community",
+        auditInput: auditInput(id, p, g),
         popup: checklistMapPopup({
           title: s(p.COMMUNITIES) || "Community",
           status,
@@ -395,20 +429,21 @@ export default function ChecklistMaps({
           details: checklistRowDetails(p),
         }),
       });
-    }
+    });
     return out;
   }, [parents]);
 
-  const householdPoints = useMemo<ChecklistMapPoint[]>(() => {
+  const householdSourcePoints = useMemo<ChecklistMapPoint[]>(() => {
     const out: ChecklistMapPoint[] = [];
-    for (const r of respondents) {
+    respondents.forEach((r, index) => {
       const g = parsePoint(r.GPS_of_Household);
-      if (!g) continue;
+      if (!g) return;
       const raw = r.Were_you_OFFERED_the_medicine_s;
       const offeredLabel = lbl("Were_you_OFFERED_the_medicine_s", raw);
       const offered = isOffered(raw, offeredLabel);
       const attention = explicitNotOffered(raw, offeredLabel) ? "not-offered" as const : undefined;
       const people = checklistPeople(r);
+      const id = `household:${s(r._id) || s(r._uuid) || `${s(r.parent_uuid)}-${r.respondent_index ?? index}`}`;
       out.push({
         lat: g.lat, lng: g.lng,
         kind: offered ? "tick" : "cross",
@@ -417,6 +452,7 @@ export default function ChecklistMaps({
         attention,
         community: s(r.COMMUNITIES) || "Household",
         lga: s(r.LGA),
+        auditInput: auditInput(id, r, g),
         people: [
           people.monitor ? `Independent Monitor: ${people.monitor}` : "",
           people.supervisor ? `Supervisor: ${people.supervisor}` : "",
@@ -431,14 +467,41 @@ export default function ChecklistMaps({
           ],
         }),
       });
-    }
+    });
     return out;
   }, [respondents]);
+
+  const locationAuditInputs = useMemo(() => [
+    ...communitySourcePoints, ...householdSourcePoints,
+  ].flatMap((point) => point.auditInput ? [point.auditInput] : []), [communitySourcePoints, householdSourcePoints]);
+  const locationAudit = useChecklistLocationAudit(locationAuditInputs);
+
+  // Preserve the original one-point-per-community overview only for ordinary
+  // records. Every audited visit remains independently selectable.
+  const communityPoints = useMemo<ChecklistMapPoint[]>(() => {
+    const out: ChecklistMapPoint[] = [];
+    const seen = new Set<string>();
+    for (const point of communitySourcePoints) {
+      const audit = point.auditInput ? locationAudit.byId[point.auditInput.id] : undefined;
+      const key = audit
+        ? `audit|${point.auditInput!.id}`
+        : `${clean(point.auditInput?.reportedState)}|${clean(point.auditInput?.reportedLga)}|${clean(point.auditInput?.reportedWard)}|${clean(point.community)}|${point.attention ?? "ordinary"}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ ...point, audit });
+    }
+    return out;
+  }, [communitySourcePoints, locationAudit.byId]);
+
+  const householdPoints = useMemo(() => householdSourcePoints.map((point) => ({
+    ...point,
+    audit: point.auditInput ? locationAudit.byId[point.auditInput.id] : undefined,
+  })), [householdSourcePoints, locationAudit.byId]);
 
   // Roughly 2 km overview cells keep 80,000+ household records responsive.
   // Counts and offered/not-offered breakdowns still include every source point.
   const householdClusters = useMemo<ChecklistMapPoint[]>(() => clusterByGrid(
-    householdPoints.filter((point) => !point.attention),
+    householdPoints.filter((point) => !point.attention && !point.audit),
     (point) => ({ lat: point.lat, long: point.lng }),
     0.02,
   ).map((cluster) => {
@@ -467,7 +530,7 @@ export default function ChecklistMaps({
   }), [householdPoints]);
   const householdMapPoints = useMemo(() => [
     ...householdClusters,
-    ...householdPoints.filter((point) => point.attention),
+    ...householdPoints.filter((point) => point.attention || point.audit),
   ], [householdClusters, householdPoints]);
 
   // Only the State(s) that actually carry synced records are drawn.
@@ -494,7 +557,9 @@ export default function ChecklistMaps({
   );
 
   return (
-    <div className="grid gap-4 xl:grid-cols-2">
+    <div className="space-y-4">
+      <ChecklistLocationAuditPanel audit={locationAudit} />
+      <div className="grid gap-4 xl:grid-cols-2">
       <Card className="flex min-w-0 flex-col overflow-hidden rounded-2xl border-border/70 shadow-sm">
         <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b bg-gradient-to-r from-primary/10 to-card px-4 py-4">
           <CardTitle className="flex min-w-0 items-center gap-2">
@@ -527,6 +592,7 @@ export default function ChecklistMaps({
           {caption("households / classes surveyed", householdPoints.length)}
         </CardContent>
       </Card>
+      </div>
     </div>
   );
 }

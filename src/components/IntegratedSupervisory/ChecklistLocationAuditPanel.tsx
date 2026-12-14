@@ -1,0 +1,93 @@
+import { AlertTriangle, CheckCircle2, Loader2, MapPin, RefreshCw, ShieldAlert } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { LOCATION_INTENT_VERDICT, type ChecklistLocationAuditFinding } from "@/lib/isc/checklistLocationAudit";
+import type { useChecklistLocationAudit } from "./useChecklistLocationAudit";
+
+const place = (state: string | null, lga: string | null, ward: string | null, community: string | null) =>
+  [state || "State not established", lga || "LGA not established", ward || "Ward not established", community || "No reliable nearby community"].join(" → ");
+
+const distance = (metres: number | null) => metres == null
+  ? "distance unavailable"
+  : metres >= 1000 ? `${(metres / 1000).toFixed(1)} km to reported State` : `${metres} m to reported State`;
+
+function Finding({ finding }: { finding: ChecklistLocationAuditFinding }) {
+  return (
+    <li className="rounded-lg border bg-background p-3 text-xs">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <p className="font-semibold text-foreground">{finding.monitor || finding.supervisor || finding.designation || "Monitoring staff not recorded"}</p>
+          <p className="mt-0.5 text-muted-foreground">
+            {finding.monitor ? `Independent Monitor: ${finding.monitor}` : "Independent Monitor not recorded"}
+            {" · "}{finding.supervisor ? `Supervisor: ${finding.supervisor}` : "Supervisor not recorded"}
+          </p>
+        </div>
+        <Badge variant={finding.verdict === "repeated-investigate" ? "destructive" : "secondary"}>{finding.verdictLabel}</Badge>
+      </div>
+      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        <div className="rounded-md bg-muted/40 p-2"><span className="font-semibold">Reported:</span> {place(finding.reportedState, finding.reportedLga, finding.reportedWard, finding.reportedCommunity)}</div>
+        <div className="rounded-md bg-muted/40 p-2"><span className="font-semibold">GPS-derived:</span> {place(finding.actualState, finding.actualLga, finding.actualWard, finding.actualCommunity)}</div>
+      </div>
+      <p className="mt-2 leading-relaxed text-muted-foreground">{finding.explanation}</p>
+      <p className="mt-1 text-[11px] text-muted-foreground">
+        {distance(finding.distanceToReportedStateM)}
+        {" · "}{finding.accuracy == null ? "device accuracy not recorded" : `reported accuracy ±${Math.round(finding.accuracy)} m`}
+        {" · "}{finding.teamOutsideState} of {finding.teamChecked} team records outside State
+        {" · "}screening p={finding.pValue < 0.001 ? "<0.001" : finding.pValue.toFixed(3)}
+        {finding.nearestSettlementM != null ? ` · nearest named community ${finding.nearestSettlementM.toLocaleString()} m away` : ""}
+      </p>
+    </li>
+  );
+}
+
+export default function ChecklistLocationAuditPanel({ audit }: { audit: ReturnType<typeof useChecklistLocationAudit> }) {
+  if (audit.status === "idle") return null;
+  const count = audit.report.findings.length;
+  const repeated = audit.report.findings.filter((finding) => finding.verdict === "repeated-investigate").length;
+  const plausible = audit.report.findings.filter((finding) => finding.verdict === "accuracy-plausible").length;
+  return (
+    <section className="overflow-hidden rounded-xl border bg-card" aria-label="Out-of-State GPS audit">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/30 px-4 py-3">
+        <div>
+          <h3 className="flex items-center gap-2 text-sm font-bold"><ShieldAlert className="h-4 w-4 text-primary" /> Out-of-State GPS audit</h3>
+          <p className="mt-1 text-[11px] text-muted-foreground">Reported geography versus official State/LGA polygons and nearest GRID3 Ward/community evidence.</p>
+        </div>
+        {audit.status === "loading" && <Badge variant="secondary"><Loader2 className="mr-1 h-3 w-3 animate-spin" /> Auditing map locations</Badge>}
+        {audit.status === "ready" && <Badge variant={count ? "destructive" : "secondary"}>{count.toLocaleString()} finding{count === 1 ? "" : "s"}</Badge>}
+      </div>
+      {audit.status === "error" && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 p-4 text-xs">
+          <p className="flex items-center gap-2 text-destructive"><AlertTriangle className="h-4 w-4" />{audit.error}</p>
+          <Button type="button" variant="outline" size="sm" onClick={audit.retry}><RefreshCw className="mr-1 h-3.5 w-3.5" />Retry location audit</Button>
+        </div>
+      )}
+      {audit.status === "ready" && !count && <p className="flex items-center gap-2 p-4 text-xs text-muted-foreground"><CheckCircle2 className="h-4 w-4" />No mapped GPS point falls outside its reported State.</p>}
+      {count > 0 && (
+        <div className="space-y-3 p-4">
+          <div className="flex flex-wrap gap-2 text-[11px]">
+            <Badge variant="outline">{plausible} accuracy/boundary plausible</Badge>
+            <Badge variant="outline">{repeated} statistically unusual repetitions</Badge>
+            <Badge variant="outline">{audit.report.clusters.length} shared-point clusters</Badge>
+          </div>
+          <p className="rounded-md border border-primary/20 bg-primary/5 p-2.5 text-[11px] leading-relaxed text-muted-foreground">{LOCATION_INTENT_VERDICT}</p>
+          <details className="group">
+            <summary className="cursor-pointer text-xs font-semibold text-primary">Review point and shared-point cluster findings</summary>
+            <ul className="mt-3 space-y-2">
+              {audit.report.findings.slice(0, 12).map((finding) => <Finding key={finding.id} finding={finding} />)}
+            </ul>
+            {count > 12 && <p className="mt-2 text-[11px] text-muted-foreground">Showing the 12 highest-priority findings. Every flagged point remains selectable on the maps.</p>}
+            {audit.report.clusters.length > 0 && (
+              <div className="mt-3 rounded-lg border p-3">
+                <p className="flex items-center gap-2 text-xs font-semibold"><MapPin className="h-3.5 w-3.5" />Shared capture spots</p>
+                <ul className="mt-2 space-y-1 text-[11px] text-muted-foreground">
+                  {audit.report.clusters.slice(0, 6).map((cluster) => <li key={cluster.key}>{cluster.count} records at {cluster.lat.toFixed(5)}, {cluster.lng.toFixed(5)} · {cluster.monitors.join(", ") || cluster.supervisors.join(", ") || "staff not recorded"}</li>)}
+                </ul>
+              </div>
+            )}
+          </details>
+          <p className="text-[10px] leading-relaxed text-muted-foreground">The p-value screens repetition against a 5% location-error benchmark; it is not a probability of innocence or guilt. Ward/community names are nearest-registry evidence, not proof that the named place was visited.</p>
+        </div>
+      )}
+    </section>
+  );
+}

@@ -26,6 +26,8 @@ import { EMPTY_FILTERS } from "./ChecklistFilters";
 import { escapeHtmlText } from "@/lib/security/escapeHtml";
 import { clusterByGrid } from "@/lib/isc/presentationClusters";
 import { checklistMapPopup } from "@/lib/isc/checklistMapPresentation";
+import { useChecklistLocationAudit } from "./useChecklistLocationAudit";
+import ChecklistLocationAuditPanel from "./ChecklistLocationAuditPanel";
 
 /* Palette */
 const NAVY = "#0F172A";
