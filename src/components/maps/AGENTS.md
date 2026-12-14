@@ -1,2 +1,2 @@
-- Use the shared StreetViewPanorama with one 50m outdoor nearest lookup, native full-width/DPI rendering and cancellable status-based readiness; HD means detail zoom, never fabricated source resolution — why: Google does not expose tile-completion, forced renderer or native-quality options.
+- Preserve the original shared Pegman viewer and streetViewCoverageSearches sequence (official then contributed); retain managed Google authorization and distance/date disclosure — why: a narrow outdoor-only search excluded previously viewable locations; the owner rejected the quality upgrade.
 - Keep map markers and surrounding map UI untouched when upgrading Street View — why: viewer changes must not alter collection or inspection interactions.

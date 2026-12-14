@@ -1,4 +1,3 @@
-// Source: Google Maps Platform Code Assist
 /// <reference types="google.maps" />
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -11,7 +10,7 @@ import {
   googleMapsAuthFailed,
   GOOGLE_MAPS_AUTH_FAILED_EVENT,
 } from "@/lib/maps/googleMapsLoader";
-import { streetViewLookup, streetViewQualityOptions, streetViewDetailZoom, queueStreetViewReveal } from "@/lib/maps/streetViewQuality";
+import { streetViewCoverageSearches } from "@/lib/maps/streetViewCoverage";
 
 interface Props {
   open: boolean;
@@ -25,8 +24,8 @@ interface Props {
 /**
  * Unified, beautiful Street View panel used across every satellite map.
  *
- * Primary provider: Google Street View (nearest outdoor panorama within 50m).
- * If the Google Maps key is rejected (billing disabled, referrer
+ * Primary provider: Google Street View (searches up to 5km for the nearest
+ * panorama). If the Google Maps key is rejected (billing disabled, referrer
  * not allowed, API not enabled) or no panorama exists nearby, the panel
  * automatically and seamlessly falls back to Mapillary community street
  * imagery — so users NEVER see Google's broken "development purposes only"
@@ -42,9 +41,6 @@ export default function GoogleStreetViewPanel({
   const [panoDate, setPanoDate] = useState("");
   const [panoDistance, setPanoDistance] = useState<number | null>(null);
   const [panoId, setPanoId] = useState("");
-  const [hd, setHd] = useState(false);
-  const onOpenChangeRef = useRef(onOpenChange);
-  onOpenChangeRef.current = onOpenChange;
   // When true, we render Mapillary instead of Google (auth/billing failure or no coverage).
   const [useMapillary, setUseMapillary] = useState(false);
   const [mapillaryLoading, setMapillaryLoading] = useState(true);
@@ -77,14 +73,12 @@ export default function GoogleStreetViewPanel({
   }, []);
 
   const init = useCallback(async (signal: AbortSignal) => {
-    if (!hasCoords) { setIsLoading(false); return; }
-    if (!viewRef.current) return;
+    if (!viewRef.current || !hasCoords) return;
     setIsLoading(true);
     setPanoLocation("");
     setPanoDate("");
     setPanoDistance(null);
     setPanoId("");
-    setHd(false);
 
     // Short-circuit straight to Mapillary if we already know Google's key is bad.
     if (googleMapsAuthFailed) {
@@ -106,16 +100,13 @@ export default function GoogleStreetViewPanel({
       }
 
       const sv = new google.maps.StreetViewService();
-      const find = () =>
+      const find = (radius: number, source: google.maps.StreetViewSourceString) =>
         new Promise<google.maps.StreetViewPanoramaData>((resolve, reject) => {
-          const cancel = () => { clearTimeout(timer); reject(new Error("cancelled")); };
-          const timer = window.setTimeout(() => { signal.removeEventListener("abort", cancel); reject(new Error("Street View search timed out")); }, 5000);
-          signal.addEventListener("abort", cancel, { once: true });
+          const timer=window.setTimeout(()=>reject(new Error("Street View search timed out")),1800);
           sv.getPanorama(
-            streetViewLookup(lat as number, lng as number),
+            { location: { lat: lat as number, lng: lng as number }, radius, preference: google.maps.StreetViewPreference.NEAREST, source },
             (data, status) => {
               clearTimeout(timer);
-              signal.removeEventListener("abort", cancel);
               if(signal.aborted){reject(new Error("cancelled"));return;}
               if (status === google.maps.StreetViewStatus.OK && data) resolve(data);
               else reject(new Error("none"));
@@ -123,7 +114,19 @@ export default function GoogleStreetViewPanel({
           );
         });
 
-      const panoData = await find();
+      let panoData: google.maps.StreetViewPanoramaData | null = null;
+      const searches = streetViewCoverageSearches();
+      for (const [radius, source] of searches) {
+        if(signal.aborted)return;
+        try {
+          panoData = await find(radius, source);
+          break;
+        } catch {
+          if (signal.aborted) return;
+          if (googleMapsAuthFailed) throw new Error("Google Maps access rejected");
+          // Continue through progressively wider official and contributed coverage.
+        }
+      }
       if (!panoData) throw new Error("No nearby street-level panorama");
 
       if (signal.aborted || !viewRef.current) return;
@@ -150,50 +153,43 @@ export default function GoogleStreetViewPanel({
       }
 
       const panorama = new google.maps.StreetViewPanorama(viewRef.current, {
-        ...streetViewQualityOptions(initialHeading),
+        pano: initialPanoId,
+        pov: { heading: initialHeading, pitch: 0 },
+        zoom: 1.2,
+        addressControl: true,
+        addressControlOptions: { position: google.maps.ControlPosition.BOTTOM_CENTER },
+        enableCloseButton: false,
+        fullscreenControl: false,
+        imageDateControl: true,
+        linksControl: true,
+        motionTracking: true,
+        motionTrackingControl: true,
+        panControl: true,
+        scrollwheel: true,
+        zoomControl: true,
         zoomControlOptions: { position: google.maps.ControlPosition.RIGHT_CENTER },
+        visible: true,
+        showRoadLabels: true,
       });
       panoramaRef.current = panorama;
-      // Google has no documented StreetViewPanorama tilesloaded event. Keep the
-      // lookup covered until OK, then give its renderer two animation frames;
-      // this is readiness, not a guarantee that all progressive tiles are sharp.
-      let cancelReveal = () => {}, renderDeadline = 0;
-      let resolveReady: () => void;
-      const ready = new Promise<void>(resolve => { resolveReady = resolve; });
-      const stop = () => { cancelReveal(); clearTimeout(renderDeadline); resolveReady(); };
-      signal.addEventListener("abort", stop, { once: true });
-      const fallback = () => {
-        if (signal.aborted) return;
-        setUseMapillary(true); setIsLoading(false); stop();
-      };
-      const reveal = () => {
-        cancelReveal();
-        if (signal.aborted || googleMapsAuthFailed) return;
-        cancelReveal = queueStreetViewReveal(signal,
-          () => !googleMapsAuthFailed && panorama.getStatus() === google.maps.StreetViewStatus.OK,
-          () => { clearTimeout(renderDeadline); setIsLoading(false); resolveReady(); },
-        );
-      };
-      const prepare = () => {
-        if (signal.aborted) return;
-        setIsLoading(true); clearTimeout(renderDeadline);
-        renderDeadline = window.setTimeout(fallback, 10000);
-        if (panorama.getStatus() === google.maps.StreetViewStatus.OK) reveal();
-      };
       panorama.addListener("pov_changed", () => setHeading(Math.round(panorama.getPov().heading)));
       panorama.addListener("pano_changed", () => {
         setPanoId(panorama.getPano());
-        prepare();
+        if (!googleMapsAuthFailed && panorama.getStatus() === google.maps.StreetViewStatus.OK) setIsLoading(false);
       });
-      panorama.addListener("zoom_changed", prepare);
       panorama.addListener("status_changed", () => {
-        if (panorama.getStatus() === google.maps.StreetViewStatus.OK && !googleMapsAuthFailed) reveal();
-        else fallback();
+        if (panorama.getStatus() === google.maps.StreetViewStatus.OK && !googleMapsAuthFailed) setIsLoading(false);
+        else if (panorama.getStatus() !== google.maps.StreetViewStatus.OK) { setUseMapillary(true); setIsLoading(false); }
       });
-      prepare();
-      panorama.setPano(initialPanoId);
-      google.maps.event.trigger(panorama, "resize");
-      await ready;
+      // Final safety net: if Google still hasn't rendered, fall back to Mapillary.
+      setTimeout(() => {
+        if(signal.aborted)return;
+        if (googleMapsAuthFailed) {
+          setUseMapillary(true);
+          setIsLoading(false);
+        } else if (panorama.getStatus() === google.maps.StreetViewStatus.OK) setIsLoading(false);
+        else { setUseMapillary(true); setIsLoading(false); }
+      }, 3000);
     } catch (e: unknown) {
       if(signal.aborted)return;
       // No panorama nearby, key unavailable, or load failure → Mapillary fallback.
@@ -213,7 +209,7 @@ export default function GoogleStreetViewPanel({
     },15000);
     void init(controller.signal).finally(()=>clearTimeout(deadline));
     const fallbackDeadline=window.setTimeout(()=>setMapillaryLoading(false),23000);
-    const onKey=(event:KeyboardEvent)=>{if(event.key==='Escape'){event.stopPropagation();onOpenChangeRef.current(false);}};
+    const onKey=(event:KeyboardEvent)=>{if(event.key==='Escape'){event.stopPropagation();onOpenChange(false);}};
     window.addEventListener('keydown',onKey);
 
     // React to async auth failures that arrive after init().
@@ -253,30 +249,6 @@ export default function GoogleStreetViewPanel({
     }
   }, [isFullscreen]);
 
-  useEffect(() => {
-    const element = viewRef.current;
-    if (!open || useMapillary || !element) return;
-    let frame = 0;
-    const resize = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        if (panoramaRef.current && window.google?.maps) google.maps.event.trigger(panoramaRef.current, "resize");
-      });
-    };
-    const observer = new ResizeObserver(resize);
-    observer.observe(element);
-    // Let Google's renderer use its own native high-DPI backing store. Never
-    // multiply CSS dimensions or modify the SDK's private canvas/tile elements.
-    let dpi: MediaQueryList;
-    const watchDpi = () => {
-      dpi?.removeEventListener("change", watchDpi);
-      dpi = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
-      dpi.addEventListener("change", watchDpi); resize();
-    };
-    watchDpi();
-    return () => { observer.disconnect(); dpi.removeEventListener("change", watchDpi); cancelAnimationFrame(frame); };
-  }, [open, useMapillary]);
-
   // Reset fullscreen on close.
   useEffect(() => { if (!open) setIsFullscreen(false); }, [open]);
 
@@ -284,7 +256,6 @@ export default function GoogleStreetViewPanel({
     if (panoramaRef.current) {
       panoramaRef.current.setPov({ heading: 0, pitch: 0 });
       panoramaRef.current.setZoom(1);
-      setHd(false);
     }
   };
 
@@ -311,7 +282,7 @@ export default function GoogleStreetViewPanel({
     <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-background/90 backdrop-blur-sm p-0 sm:p-4 animate-in fade-in duration-200">
       <div
         className={`flex flex-col overflow-hidden bg-background shadow-2xl ring-1 ring-border ${
-          isFullscreen ? "fixed inset-0 rounded-none" : "h-full w-full sm:h-[88vh] sm:rounded-lg"
+          isFullscreen ? "fixed inset-0 rounded-none" : "h-full w-full sm:h-[88vh] sm:max-w-4xl sm:rounded-lg"
         }`}
       >
         {/* Header */}
@@ -356,8 +327,8 @@ export default function GoogleStreetViewPanel({
         {/* Body */}
         {useMapillary && hasCoords && <p role="status" className="shrink-0 border-b bg-muted px-3 py-2 text-xs text-foreground">Google street imagery is unavailable here. Showing Mapillary community imagery where coverage exists; check the photo location and date. Satellite imagery remains available.</p>}
         <div className="relative flex-1 min-h-0 bg-background">
-          {/* Retain the empty target on fallback so reopening can initialize safely. */}
-          <div ref={viewRef} hidden={useMapillary} aria-label="Interactive Google Street View" aria-busy={isLoading} className="h-full w-full" />
+          {/* Google Street View target (kept mounted only when not using Mapillary) */}
+          {!useMapillary && <div ref={viewRef} className="h-full w-full" />}
 
           {/* Mapillary fallback */}
           {useMapillary && hasCoords && (
@@ -382,10 +353,10 @@ export default function GoogleStreetViewPanel({
 
           {/* Loading (Google search phase) */}
           {isLoading && !useMapillary && (
-            <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background text-foreground">
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background text-foreground">
               <Loader2 className="h-8 w-8 animate-spin text-status-warning" />
-              <p className="text-sm text-muted-foreground">Preparing Street View…</p>
-              <p className="text-xs text-muted-foreground">Nearest outdoor panorama within 50 m · Google progressively refines imagery</p>
+              <p className="text-sm text-muted-foreground">Finding nearest Street View…</p>
+              <p className="text-xs text-muted-foreground">Searching nearby official and contributed panoramas</p>
             </div>
           )}
 
@@ -416,13 +387,9 @@ export default function GoogleStreetViewPanel({
                 </a>
               </div>
             ) : (
-              <div className="flex flex-wrap items-center gap-3">
-              <Button type="button" variant="ghost" size="sm" disabled={isLoading || !panoId} aria-label="HD detail view" aria-pressed={hd} title="Detail zoom 4; Google controls native image resolution and supported zoom" className="h-8 text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground" onClick={() => { if (panoramaRef.current) { setHd(!hd); panoramaRef.current.setZoom(streetViewDetailZoom(!hd)); } }}>HD{hd ? " · On" : ""}</Button>
               <a href={gmapsLink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary-foreground hover:underline">
                 <ExternalLink className="h-3 w-3" /> Open in Google Maps
               </a>
-              <span className="text-[10px] text-primary-foreground/80">HD = detail zoom, not added source resolution</span>
-              </div>
             )
           ) : <span />}
           <span className="text-[10px] text-muted-foreground">

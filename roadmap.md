@@ -1,6 +1,11 @@
 # Roadmap
 
+## Restore previous Pegman viewer
+- [x] Restore the pre-quality-upgrade viewer, wider official/contributed coverage search, original controls/layout and loading behavior; remove HD/detail changes while retaining authorized Google loading and Checklist satellite actions.
+- [x] 185 related tests passed; build OK. Ordinary/priority/overview captured-point satellite, zoom/return, Pegman entry controls, close/reset and phone checks passed. Live Google Street View is not testable from localhost; the user must confirm restored panorama coverage in preview.
+
 ## Shared Street View quality
+- Superseded by the owner's request to restore the earlier Pegman viewer; do not reintroduce the rejected 50m outdoor-only search or HD controls.
 - [x] Apply supported 50m outdoor nearest lookup, full-width native rendering, zoom 1, disabled address/road labels/motion tracking and HD/detail zoom 4→1 without changing map markers. Google controls native tiles, renderer, supported zoom and date selection; no forced WebGL, resampling or false newest/max-resolution promise.
 - [x] Add cancellable, bounded lookup/status readiness with two renderer frames and native-DPI/size resize notifications. 189 related tests passed; build OK. Desktop DPR2/390px phone viewer shell, fullscreen/close/reopen/Escape and ordinary/priority/overview satellite map interactions passed. No documented panorama tile-completion event exists; progressive refinement remains Google-controlled. Live Google panorama quality, HD rendering and physical devices remain unverified in the sandbox.
 
