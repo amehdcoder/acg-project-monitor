@@ -1,5 +1,6 @@
 import { csvCell } from "@/lib/security/csvSafe";
 import { AUDIT_WARD_REFERENCE_URL, AUDIT_WARD_QUERY_URL } from "./checklistWardEvidence";
+import { COMMUNITY_EVIDENCE_LIMITATION } from "./checklistCommunityEvidence";
 import {
   LOCATION_INTENT_VERDICT,
   OUT_OF_STATE_SCREENING_RATE,
@@ -26,6 +27,8 @@ export function buildChecklistLocationAuditCsv(report: ChecklistLocationAuditRep
     "Verdict", "Explanation", "Boundary reference", "Boundary source URL", "Settlement reference",
     "Screening assumptions", "Conduct limitation", "GPS polygon Ward", "Ward verification status",
     "GRID3 Ward feature ID", "Ward source date", "Ward retrieved UTC", "Approx. distance to ward edge (m)", "Ward reference URL", "Ward query service", "Community evidence limitation",
+    "OSM community evidence status", "OSM mapped community (subject to corroboration)", "OSM versus GRID3 name comparison", "OSM candidates and evidence links", "OSM data timestamp", "OSM retrieved UTC", "Reproducible OSM query", "OSM query endpoint", "OSM verification limitation",
+    "OSM generated-area timestamp",
   ];
   const rows = report.findings.map((finding) => [
     report.meta.methodologyVersion, report.meta.generatedAt, report.meta.evidenceHash || "Unavailable", report.meta.inputCount,
@@ -43,6 +46,10 @@ export function buildChecklistLocationAuditCsv(report: ChecklistLocationAuditRep
     finding.actualWard || "", finding.wardEvidence?.status || "unavailable", finding.wardEvidence?.featureId || "",
     finding.wardEvidence?.sourceDate || "", finding.wardEvidence?.retrievedAt || "", finding.wardEvidence?.boundaryDistanceM ?? "",
     AUDIT_WARD_REFERENCE_URL, AUDIT_WARD_QUERY_URL, "Nearest named settlement only; not a verified community visit. Ward polygons may contain known gaps/errors; check original reference and field evidence.",
+    finding.communityEvidence?.status || "Not requested", finding.communityEvidence?.suggestedCommunity || "",
+    finding.communityEvidence?.grid3Agreement || "", finding.communityEvidence?.candidates.map(c => `${c.name} [${c.kind}; ${c.basis}${c.distanceM == null ? "" : `; ${c.distanceM} m`}${c.editedAt ? `; edited ${c.editedAt}` : ""}] ${c.sourceUrl}`).join(" | ") || "",
+    finding.communityEvidence?.osmDataAt || "", finding.communityEvidence?.retrievedAt || "", finding.communityEvidence?.query || "", finding.communityEvidence?.endpoint || "", COMMUNITY_EVIDENCE_LIMITATION,
+    finding.communityEvidence?.osmAreaDataAt || "",
   ]);
   return [headings, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n");
 }

@@ -7,6 +7,7 @@ import {
 } from "@/lib/microplanning/nigeriaAdminBoundaries";
 import { nearestGrid3Settlement } from "./grid3Nearest";
 import { fetchAuditWardCell, resolveAuditWard, unavailableWardEvidence, type WardEvidence } from "./checklistWardEvidence";
+import type { CommunityEvidence } from "./checklistCommunityEvidence";
 
 /**
  * Explainable out-of-State screening for Checklist map evidence.
@@ -65,6 +66,8 @@ export interface ChecklistLocationAuditFinding extends ChecklistLocationAuditInp
   nearestSettlementM: number | null;
   registryWard?: string | null;
   wardEvidence?: WardEvidence;
+  /** Optional, explicitly requested corroboration; never alters the GPS verdict. */
+  communityEvidence?: CommunityEvidence;
   distanceToReportedStateM: number | null;
   reportedStateResolved: boolean;
   actualAdminResolved: boolean;

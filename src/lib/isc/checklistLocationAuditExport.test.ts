@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { analyseChecklistLocations, finalizeChecklistLocationAudit, type ChecklistLocationAuditInput } from "./checklistLocationAudit";
 import { buildChecklistLocationAuditCsv } from "./checklistLocationAuditExport";
 import type { AdminBoundary } from "@/lib/microplanning/nigeriaAdminBoundaries";
+import { resolveCommunityEvidence } from "./checklistCommunityEvidence";
 
 const box = (state: string, lga: string, west: number, east: number) => ({
   type: "Feature",
@@ -43,5 +44,15 @@ describe("Checklist location-audit evidence CSV", () => {
     const csv = buildChecklistLocationAuditCsv(report);
     expect(csv.split("\r\n")).toHaveLength(1);
     expect(csv).toContain("Source submission ID");
+  });
+  it("exports completed OSM checks and marks unchecked findings without upgrading verdicts", () => {
+    const report = analyseChecklistLocations([row(0), row(1)], lgas, states);
+    report.findings[0].communityEvidence = resolveCommunityEvidence({ elements: [{ type: "area", id: 3600000042, tags: { place: "village", name: "Evidence village" } }] }, 12.25, 9.2, null);
+    const csv = buildChecklistLocationAuditCsv(report);
+    expect(csv).toContain('"Evidence village"');
+    expect(csv).toContain("https://www.openstreetmap.org/relation/42");
+    expect(csv).toContain('"Not requested"');
+    expect(csv).toContain("not the device uncertainty radius");
+    expect(csv).toContain(report.findings[0].verdictLabel);
   });
 });

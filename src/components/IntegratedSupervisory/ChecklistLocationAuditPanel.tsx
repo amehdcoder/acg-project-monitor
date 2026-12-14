@@ -5,6 +5,11 @@ import { LOCATION_INTENT_VERDICT, type ChecklistLocationAuditFinding } from "@/l
 import { downloadChecklistLocationAuditCsv } from "@/lib/isc/checklistLocationAuditExport";
 import type { useChecklistLocationAudit } from "./useChecklistLocationAudit";
 import { AUDIT_WARD_REFERENCE_URL } from "@/lib/isc/checklistWardEvidence";
+import { lazy, Suspense, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import ChecklistAuditCommunity, { communityEvidenceKey } from "./ChecklistAuditCommunity";
+import type { CommunityEvidence } from "@/lib/isc/checklistCommunityEvidence";
+const AuditImagery = lazy(() => import("./ChecklistAuditImagery"));
 
 const place = (state: string | null, lga: string | null, ward: string | null, community: string | null) =>
   [state || "State not established", lga || "LGA not established", ward || "Ward not established", community || "No reliable nearby community"].join(" → ");
@@ -17,7 +22,7 @@ const screeningProbability = (finding: ChecklistLocationAuditFinding) => !findin
   ? "repetition screen not applicable"
   : `screening p=${finding.pValue < 0.001 ? "<0.001" : finding.pValue.toFixed(3)}`;
 
-function Finding({ finding }: { finding: ChecklistLocationAuditFinding }) {
+function Finding({ finding, scope, onInspect }: { finding: ChecklistLocationAuditFinding; scope: string; onInspect: () => void }) {
   return (
     <li className="rounded-lg border bg-background p-3 text-xs">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -53,11 +58,20 @@ function Finding({ finding }: { finding: ChecklistLocationAuditFinding }) {
         {" · "}{screeningProbability(finding)}
         {finding.nearestSettlementM != null ? ` · nearest named community ${finding.nearestSettlementM.toLocaleString()} m away` : ""}
       </p>
+      <ChecklistAuditCommunity finding={finding} scope={scope} />
+      <Button type="button" size="sm" variant="outline" className="mt-3" onClick={onInspect}>Inspect satellite and pegman</Button>
     </li>
   );
 }
 
 export default function ChecklistLocationAuditPanel({ audit }: { audit: ReturnType<typeof useChecklistLocationAudit> }) {
+  const queryClient = useQueryClient();
+  const [sessionScope] = useState(() => crypto.randomUUID());
+  const [page, setPage] = useState(0);
+  const [selected, setSelected] = useState<ChecklistLocationAuditFinding | null>(null);
+  const scope = `${sessionScope}:${audit.report.meta.evidenceHash || audit.report.meta.generatedAt}`;
+  const currentPage = Math.min(page, Math.max(0, Math.ceil(audit.report.findings.length / 12) - 1));
+  const exportEvidence = () => downloadChecklistLocationAuditCsv({ ...audit.report, findings: audit.report.findings.map(finding => ({ ...finding, communityEvidence: queryClient.getQueryData<CommunityEvidence>(communityEvidenceKey(scope, finding)) })) });
   if (audit.status === "idle") return null;
   const count = audit.report.findings.length;
   const repeated = audit.report.findings.filter((finding) => ["repeated-investigate", "location-discrepancy-investigate"].includes(finding.verdict)).length;
@@ -68,13 +82,13 @@ export default function ChecklistLocationAuditPanel({ audit }: { audit: ReturnTy
       <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/30 px-4 py-3">
         <div>
           <h3 className="flex items-center gap-2 text-sm font-bold"><ShieldAlert className="h-4 w-4 text-primary" /> Out-of-State GPS audit</h3>
-          <p className="mt-1 text-[11px] text-muted-foreground">Reported geography versus COD State/LGA and online GRID3 ward polygons; community proximity is shown separately.</p>
+          <p className="mt-1 text-[11px] text-muted-foreground">COD State/LGA and GRID3 ward evidence, with optional OpenStreetMap community corroboration and satellite inspection.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {audit.status === "loading" && <Badge variant="secondary"><Loader2 className="mr-1 h-3 w-3 animate-spin" /> Auditing map locations</Badge>}
           {audit.status === "ready" && <Badge variant={count ? "destructive" : "secondary"}>{count.toLocaleString()} finding{count === 1 ? "" : "s"}</Badge>}
           {audit.status === "ready" && count > 0 && (
-            <Button type="button" variant="outline" size="sm" onClick={() => downloadChecklistLocationAuditCsv(audit.report)}>
+            <Button type="button" variant="outline" size="sm" onClick={exportEvidence}>
               <Download className="mr-1.5 h-3.5 w-3.5" />Download all evidence (CSV)
             </Button>
           )}
@@ -103,9 +117,9 @@ export default function ChecklistLocationAuditPanel({ audit }: { audit: ReturnTy
           <details className="group">
             <summary className="cursor-pointer text-xs font-semibold text-primary">Review point and shared-point cluster findings</summary>
             <ul className="mt-3 space-y-2">
-              {audit.report.findings.slice(0, 12).map((finding) => <Finding key={finding.id} finding={finding} />)}
+              {audit.report.findings.slice(currentPage * 12, (currentPage + 1) * 12).map((finding) => <Finding key={`${scope}:${finding.id}`} finding={finding} scope={scope} onInspect={() => setSelected(finding)} />)}
             </ul>
-            {count > 12 && <p className="mt-2 text-[11px] text-muted-foreground">Showing the 12 highest-priority findings. Download all evidence for the complete register; every flagged point remains selectable on the maps.</p>}
+            {count > 12 && <div className="mt-3 flex flex-wrap items-center gap-2 text-xs"><Button type="button" size="sm" variant="outline" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>Previous findings</Button><span>Findings {currentPage * 12 + 1}–{Math.min(count, (currentPage + 1) * 12)} of {count}</span><Button type="button" size="sm" variant="outline" disabled={(currentPage + 1) * 12 >= count} onClick={() => setPage(currentPage + 1)}>Next findings</Button><span>Download includes all findings and completed community checks.</span></div>}
             {audit.report.clusters.length > 0 && (
               <div className="mt-3 rounded-lg border p-3">
                 <p className="flex items-center gap-2 text-xs font-semibold"><MapPin className="h-3.5 w-3.5" />Shared capture spots</p>
@@ -115,9 +129,10 @@ export default function ChecklistLocationAuditPanel({ audit }: { audit: ReturnTy
               </div>
             )}
           </details>
-          <p className="text-[10px] leading-relaxed text-muted-foreground">The p-value screens distinct capture spots against a 5% location-error benchmark at 1% significance. The benchmark is not a measured team error rate, independence is not guaranteed, and the result is not a probability of innocence or guilt. Coordinate/polygon results are reproducible; they do not certify device integrity, field attendance or intent. Ward names use polygon containment when available. Community names remain nearest-registry evidence, not proof of a visit. GRID3 v4.0 has documented gaps and known errors; conflicting or near-boundary results require review.</p>
+          <p className="text-[10px] leading-relaxed text-muted-foreground">The p-value screens distinct capture spots against a 5% location-error benchmark at 1% significance. The benchmark is not a measured team error rate, independence is not guaranteed, and the result is not a probability of innocence or guilt. Coordinate/polygon results are reproducible; they do not certify device integrity, field attendance or intent. Ward names use polygon containment when available. GRID3 community names are nearest-registry evidence; optional OSM mapped-area evidence is qualified separately. Neither proves a visit. GRID3 v4.0 has documented gaps and known errors; conflicting or near-boundary results require review.</p>
         </div>
       )}
+      {selected && audit.report.findings.includes(selected) && <Suspense fallback={<p role="status" className="p-4 text-xs">Opening satellite inspector…</p>}><AuditImagery finding={selected} onClose={() => setSelected(null)} /></Suspense>}
     </section>
   );
 }

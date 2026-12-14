@@ -1,5 +1,10 @@
 # Roadmap
 
+## Checklist community corroboration and imagery
+- [x] Add explicit, bounded OpenStreetMap community checks with evidence links, ambiguity and source timestamps; include checked evidence in complete CSV.
+- [x] Add lazy satellite/pegman inspection, current imagery metadata and refresh without dashboard-loading requests.
+- [x] Verify rules, failure handling, downloads and desktop/phone presentation; preserve existing Checklist maps. 177 Checklist tests passed, with the latest evidence changes rechecked in 12 focused tests. Representative 13-finding paging, CSV, OSM containment/failure, live satellite metadata/tiles, zoom 18–23, refresh, desktop/390px phone and existing map/ward-worker checks passed. No automatic community/imagery requests on opening the audit. Live OSM was rejected from the sandbox; controlled responses verified behavior, not live community coverage. Google Street View was not exercised in the sandbox, and full live-record/physical-device performance remains unverified.
+
 ## Verified Checklist ward investigation
 - [x] Add bounded online GRID3 polygon-containment evidence with source IDs, uncertainty and offline fallback; distinguish community proximity from confirmed ward location.
 - [x] Clean empty staff fields, add actionable evidence-based investigation recommendations, and verify rules, downloads and desktop/phone presentation. Live GRID3 resolved representative GPS to Taura ward (feature 4270, source date 2026-10-16) with an explicit near-edge qualification. Desktop/390px phone, all-evidence CSV and controlled polygon containment checks passed; full live Checklist records and physical devices were not rechecked.
