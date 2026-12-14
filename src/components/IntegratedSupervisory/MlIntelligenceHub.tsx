@@ -79,7 +79,7 @@ function SpatialModule({
 }: { points: ReturnType<typeof mapPoints>; spots: Coldspot[]; onDispatch: () => void }) {
   const spotSort = useTableSort(spots, ['lga','ward','state','progress','households','teams','risk'].map(key=>({key,label:({lga:'LGA',ward:'Ward',state:'State',progress:'Swallow %',households:'Households',teams:'Teams',risk:'Risk'})[key],value:(r:typeof spots[number])=>r[key]})), 'ward-cold-spots');
   const locationAuditInputs = useMemo(() => points.map((r) => ({
-    id: `intelligence:${r.key}`, lat: r.lat, lng: r.long, accuracy: r.accuracy > 0 ? r.accuracy : null,
+    id: `intelligence:${r.key}`, sourceRecordId: r.sourceId, lat: r.lat, lng: r.long, accuracy: r.accuracy > 0 ? r.accuracy : null,
     reportedState: r.state === "—" ? "" : r.state, reportedLga: r.lga === "—" ? "" : r.lga,
     reportedWard: r.ward === "—" ? "" : r.ward, reportedCommunity: r.community === "—" ? "" : r.community,
     monitor: r.monitor === "—" ? "" : r.monitor, supervisor: r.supervisor === "—" ? "" : r.supervisor,

@@ -1,21 +1,32 @@
 import { geometryContains, normState } from "@/lib/microplanning/heatmaps";
 import { kmToPolygon, normLga } from "@/lib/microplanning/gpsQuality";
-import type { AdminBoundary } from "@/lib/microplanning/nigeriaAdminBoundaries";
+import {
+  adminStateKey,
+  NIGERIA_ADMIN_SOURCE_URL,
+  type AdminBoundary,
+} from "@/lib/microplanning/nigeriaAdminBoundaries";
 import { nearestGrid3Settlement } from "./grid3Nearest";
 
 /**
  * Explainable out-of-State screening for Checklist map evidence.
  *
  * The statistical test answers only whether a team's number of mismatches is
- * unusual under a 5% location-error screening benchmark. It is not a model of
- * honesty and must never be presented as proof of intent or misconduct.
+ * unusual under a 5% location-error screening benchmark. Distinct rounded
+ * capture spots are used so repeated submissions at one GPS fix do not inflate
+ * the sample. The test is not a model of honesty, device integrity or attendance.
  */
 export const OUT_OF_STATE_SCREENING_RATE = 0.05;
 export const OUT_OF_STATE_SIGNIFICANCE = 0.01;
 export const BOUNDARY_TOLERANCE_M = 100;
+export const CHECKLIST_LOCATION_AUDIT_METHOD = "checklist-location-audit-v2";
+export const CHECKLIST_BOUNDARY_REFERENCE = "OSGOF · OCHA COD-AB v01";
+export const CHECKLIST_SETTLEMENT_REFERENCE = "Bundled GRID3 settlement registry";
 
 export interface ChecklistLocationAuditInput {
+  /** Stable internal map-point key. */
   id: string;
+  /** Genuine source UUID/ID, or blank when the source supplied neither. */
+  sourceRecordId: string;
   lat: number;
   lng: number;
   accuracy: number | null;
@@ -26,6 +37,7 @@ export interface ChecklistLocationAuditInput {
   monitor: string;
   supervisor: string;
   designation?: string;
+  /** Source submission time; it is not represented as the GPS fix time. */
   submitted?: string;
 }
 
@@ -33,6 +45,7 @@ export type LocationAuditVerdict =
   | "accuracy-plausible"
   | "isolated-inconclusive"
   | "repeated-investigate"
+  | "source-geography-unresolved"
   | "insufficient-evidence";
 
 export interface ChecklistLocationAuditFinding extends ChecklistLocationAuditInput {
@@ -42,8 +55,13 @@ export interface ChecklistLocationAuditFinding extends ChecklistLocationAuditInp
   actualCommunity: string | null;
   nearestSettlementM: number | null;
   distanceToReportedStateM: number | null;
+  reportedStateResolved: boolean;
+  actualAdminResolved: boolean;
+  accuracyPlausible: boolean;
   teamChecked: number;
   teamOutsideState: number;
+  teamCaptureSpots: number;
+  teamOutsideCaptureSpots: number;
   pValue: number;
   verdict: LocationAuditVerdict;
   verdictLabel: string;
@@ -64,13 +82,47 @@ export interface ChecklistLocationAuditCluster {
   verdict: LocationAuditVerdict;
 }
 
+export interface ChecklistLocationAuditMetadata {
+  methodologyVersion: string;
+  generatedAt: string;
+  inputCount: number;
+  evidenceHash: string | null;
+  hashAlgorithm: "SHA-256" | null;
+  boundaryReference: string;
+  boundarySourceUrl: string;
+  settlementReference: string;
+}
+
 export interface ChecklistLocationAuditReport {
   findings: ChecklistLocationAuditFinding[];
   clusters: ChecklistLocationAuditCluster[];
+  meta: ChecklistLocationAuditMetadata;
+}
+
+export function emptyChecklistLocationAuditReport(): ChecklistLocationAuditReport {
+  return {
+    findings: [],
+    clusters: [],
+    meta: {
+      methodologyVersion: CHECKLIST_LOCATION_AUDIT_METHOD,
+      generatedAt: "",
+      inputCount: 0,
+      evidenceHash: null,
+      hashAlgorithm: null,
+      boundaryReference: CHECKLIST_BOUNDARY_REFERENCE,
+      boundarySourceUrl: NIGERIA_ADMIN_SOURCE_URL,
+      settlementReference: CHECKLIST_SETTLEMENT_REFERENCE,
+    },
+  };
 }
 
 const teamKey = (row: ChecklistLocationAuditInput) =>
   `${row.monitor.trim().toLowerCase()}|${row.supervisor.trim().toLowerCase()}|${row.designation?.trim().toLowerCase() ?? ""}`;
+
+// About 11 m at Nigeria's latitudes. This is a duplicate-spot screen, not a
+// claim that two nearby submissions are necessarily the same field visit.
+const captureSpotKey = (row: ChecklistLocationAuditInput) =>
+  `${row.lat.toFixed(4)}|${row.lng.toFixed(4)}`;
 
 // Lanczos approximation keeps the exact binomial tail stable for large teams.
 function logGamma(value: number): number {
@@ -107,47 +159,55 @@ export function outOfStateUpperTail(
 }
 
 function verdictFor(
-  accuracyPlausible: boolean,
-  outsideCount: number,
-  pValue: number,
-  accuracyRecorded: boolean,
+  candidate: {
+    reportedStateResolved: boolean;
+    accuracyPlausible: boolean;
+    accuracyRecorded: boolean;
+    outsideCaptureSpots: number;
+    pValue: number;
+  },
 ): Pick<ChecklistLocationAuditFinding, "verdict" | "verdictLabel" | "explanation"> {
-  if (accuracyPlausible) {
+  if (!candidate.reportedStateResolved) {
+    return {
+      verdict: "source-geography-unresolved",
+      verdictLabel: "Reported State unresolved — verify source geography",
+      explanation: "The recorded State name could not be matched to the official boundary register. This is a source-geography review, not a verified State mismatch or evidence of misconduct.",
+    };
+  }
+  if (candidate.accuracyPlausible) {
     return {
       verdict: "accuracy-plausible",
       verdictLabel: "Accuracy or boundary explanation plausible",
-      explanation: accuracyRecorded
-        ? "The device accuracy radius and the 100 m boundary tolerance can reach the reported State. Treat this as location uncertainty, not evidence of misconduct."
+      explanation: candidate.accuracyRecorded
+        ? "The recorded device accuracy radius and the 100 m screening tolerance can reach the reported State. Treat this as location uncertainty, not evidence of misconduct."
         : "The point is within 100 m of the reported State boundary, but device accuracy was not recorded. Boundary precision remains plausible; no misconduct inference is supported.",
     };
   }
-  if (outsideCount >= 3 && pValue < OUT_OF_STATE_SIGNIFICANCE) {
+  if (candidate.outsideCaptureSpots >= 3 && candidate.pValue < OUT_OF_STATE_SIGNIFICANCE) {
     return {
       verdict: "repeated-investigate",
       verdictLabel: "Statistically unusual repetition — investigate",
-      explanation: `This monitoring team has ${outsideCount} out-of-State records; the exact binomial screening p-value is below 1%. This supports field verification, not a conclusion about motive or honesty.`,
+      explanation: `This monitoring team has ${candidate.outsideCaptureSpots} distinct out-of-State capture spots; the exact binomial screening p-value is below 1% under the stated 5% benchmark. This supports field verification, not a conclusion about motive or honesty.`,
     };
   }
-  if (outsideCount === 1) {
+  if (candidate.outsideCaptureSpots === 1) {
     return {
       verdict: "isolated-inconclusive",
       verdictLabel: "Isolated mismatch — inconclusive",
-      explanation: "One out-of-State capture does not pass the repeated-mismatch screening rule. Recheck the source form, device accuracy and field itinerary.",
+      explanation: "One distinct out-of-State capture spot does not pass the repeated-mismatch screening rule. Recheck the source form, device accuracy and field itinerary.",
     };
   }
   return {
     verdict: "insufficient-evidence",
     verdictLabel: "Repeated mismatch — statistically inconclusive",
-    explanation: "The mismatches do not pass the 1% repeated-mismatch screening threshold. This is neither proof of an accuracy problem nor proof of misconduct.",
+    explanation: "The distinct capture spots do not pass the 1% repeated-mismatch screening threshold. This is neither proof of an accuracy problem nor proof of misconduct.",
   };
 }
 
 function clusterFindings(findings: ChecklistLocationAuditFinding[]): ChecklistLocationAuditCluster[] {
   const groups = new Map<string, ChecklistLocationAuditFinding[]>();
   for (const finding of findings) {
-    // About 11 m at Nigeria's latitudes; this identifies shared capture spots,
-    // not arbitrary geographic clusters whose centres could mislead reviewers.
-    const key = `${finding.lat.toFixed(4)}|${finding.lng.toFixed(4)}`;
+    const key = captureSpotKey(finding);
     const group = groups.get(key) ?? [];
     group.push(finding);
     groups.set(key, group);
@@ -172,43 +232,67 @@ function clusterFindings(findings: ChecklistLocationAuditFinding[]): ChecklistLo
   })).sort((a, b) => b.count - a.count);
 }
 
+interface TeamEvidence {
+  checked: number;
+  outside: number;
+  captureSpots: Set<string>;
+  outsideCaptureSpots: Set<string>;
+}
+
 export function analyseChecklistLocations(
   inputs: readonly ChecklistLocationAuditInput[],
   lgas: readonly AdminBoundary[],
   states: readonly AdminBoundary[],
 ): ChecklistLocationAuditReport {
-  const teams = new Map<string, { checked: number; outside: number }>();
-  for (const input of inputs) {
+  const teams = new Map<string, TeamEvidence>();
+  const teamFor = (input: ChecklistLocationAuditInput) => {
     const key = teamKey(input);
-    const team = teams.get(key) ?? { checked: 0, outside: 0 };
-    team.checked++;
+    const team = teams.get(key) ?? { checked: 0, outside: 0, captureSpots: new Set<string>(), outsideCaptureSpots: new Set<string>() };
     teams.set(key, team);
-  }
+    return team;
+  };
 
   const located = inputs.map((input) => {
     const found = lgas.find((feature) => geometryContains(feature.geometry as never, input.lat, input.lng)) ?? null;
-    const reported = states.find((feature) => normState(feature.properties.state) === normState(input.reportedState)) ?? null;
+    const reported = states.find((feature) => adminStateKey(feature.properties.state) === adminStateKey(input.reportedState)) ?? null;
+    const sameResolvedState = !!found && adminStateKey(found.properties.state) === adminStateKey(input.reportedState);
     const insideReported = reported
       ? geometryContains(reported.geometry as never, input.lat, input.lng)
-      : !!found && normState(found.properties.state) === normState(input.reportedState);
-    if (insideReported || !input.reportedState.trim()) return null;
-    if (found && normState(found.properties.state) === normState(input.reportedState)) return null;
-    const key = teamKey(input);
-    teams.get(key)!.outside++;
+      : sameResolvedState;
+    const team = teamFor(input);
+
+    // Only a recognized reported-State polygon contributes to the binomial
+    // denominator. Unresolved or blank labels cannot create a verified mismatch.
+    if (reported) {
+      team.checked++;
+      team.captureSpots.add(captureSpotKey(input));
+    }
+    if (insideReported || sameResolvedState || !input.reportedState.trim()) return null;
+    // With neither a recognized reported polygon nor a located GPS polygon,
+    // there is not enough geographic evidence to call this out-of-State.
+    if (!reported && !found) return null;
+
+    const spot = captureSpotKey(input);
+    if (reported) {
+      team.outside++;
+      team.outsideCaptureSpots.add(spot);
+    }
     const distanceToReportedStateM = reported
       ? Math.round(kmToPolygon(reported.geometry, input.lat, input.lng) * 1000)
       : null;
     const accuracyAllowance = input.accuracy == null ? 0 : Math.max(0, input.accuracy);
     const accuracyPlausible = distanceToReportedStateM != null
       && distanceToReportedStateM <= accuracyAllowance + BOUNDARY_TOLERANCE_M;
-    return { input, found, distanceToReportedStateM, accuracyPlausible };
+    return { input, found, reportedStateResolved: !!reported, distanceToReportedStateM, accuracyPlausible };
   });
 
   const findings = located.flatMap((item) => {
     if (!item) return [];
-    const { input, found, distanceToReportedStateM, accuracyPlausible } = item;
+    const { input, found, reportedStateResolved, distanceToReportedStateM, accuracyPlausible } = item;
     const team = teams.get(teamKey(input))!;
-    const pValue = outOfStateUpperTail(team.outside, team.checked);
+    const outsideCaptureSpots = team.outsideCaptureSpots.size;
+    const captureSpots = team.captureSpots.size;
+    const pValue = reportedStateResolved ? outOfStateUpperTail(outsideCaptureSpots, captureSpots) : 1;
     return [{
       ...input,
       actualState: found?.properties.state ?? null,
@@ -217,14 +301,34 @@ export function analyseChecklistLocations(
       actualCommunity: null,
       nearestSettlementM: null,
       distanceToReportedStateM,
+      reportedStateResolved,
+      actualAdminResolved: !!found,
+      accuracyPlausible,
       teamChecked: team.checked,
       teamOutsideState: team.outside,
+      teamCaptureSpots: captureSpots,
+      teamOutsideCaptureSpots: outsideCaptureSpots,
       pValue,
-      ...verdictFor(accuracyPlausible, team.outside, pValue, input.accuracy != null),
+      ...verdictFor({
+        reportedStateResolved,
+        accuracyPlausible,
+        accuracyRecorded: input.accuracy != null,
+        outsideCaptureSpots,
+        pValue,
+      }),
     }];
-  }).sort((a, b) => a.pValue - b.pValue || b.teamOutsideState - a.teamOutsideState || a.id.localeCompare(b.id));
+  }).sort((a, b) => a.pValue - b.pValue || b.teamOutsideCaptureSpots - a.teamOutsideCaptureSpots || a.id.localeCompare(b.id));
 
-  return { findings, clusters: clusterFindings(findings) };
+  return {
+    ...emptyChecklistLocationAuditReport(),
+    findings,
+    clusters: clusterFindings(findings),
+    meta: {
+      ...emptyChecklistLocationAuditReport().meta,
+      generatedAt: new Date().toISOString(),
+      inputCount: inputs.length,
+    },
+  };
 }
 
 /** Add Ward/community evidence without confusing a nearest settlement with an exact observation. */
@@ -244,7 +348,38 @@ export async function enrichChecklistLocationAudit(
     finding.actualCommunity = nearest.settlement || null;
     finding.nearestSettlementM = nearest.distanceM;
   }
-  return { findings: report.findings, clusters: clusterFindings(report.findings) };
+  return { ...report, findings: report.findings, clusters: clusterFindings(report.findings) };
+}
+
+function canonicalAuditInputs(inputs: readonly ChecklistLocationAuditInput[]): string {
+  const rows = inputs.map((row) => ({
+    id: row.id,
+    sourceRecordId: row.sourceRecordId,
+    lat: row.lat,
+    lng: row.lng,
+    accuracy: row.accuracy,
+    reportedState: row.reportedState,
+    reportedLga: row.reportedLga,
+    reportedWard: row.reportedWard,
+    reportedCommunity: row.reportedCommunity,
+    monitor: row.monitor,
+    supervisor: row.supervisor,
+    designation: row.designation ?? "",
+    submitted: row.submitted ?? "",
+  })).map((row) => JSON.stringify(row)).sort();
+  return JSON.stringify({ methodologyVersion: CHECKLIST_LOCATION_AUDIT_METHOD, inputs: rows });
+}
+
+/** A repeatable fingerprint of the exact audit inputs, not a claim of source authenticity. */
+export async function finalizeChecklistLocationAudit(
+  report: ChecklistLocationAuditReport,
+  inputs: readonly ChecklistLocationAuditInput[],
+): Promise<ChecklistLocationAuditReport> {
+  if (!globalThis.crypto?.subtle) return report;
+  const bytes = new TextEncoder().encode(canonicalAuditInputs(inputs));
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
+  const evidenceHash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return { ...report, meta: { ...report.meta, evidenceHash, hashAlgorithm: "SHA-256" } };
 }
 
 export const LOCATION_INTENT_VERDICT =

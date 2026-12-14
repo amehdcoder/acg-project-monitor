@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { mapPoints } from "./mlHubAnalytics";
 
 const respondent = (patch = {}) => ({
-  parent_uuid: "parent-1", respondent_index: 1,
+  _uuid: "respondent-uuid-1", parent_uuid: "parent-1", respondent_index: 1,
   GPS_of_Household: "12.002 8.516 0 18",
   State: "Kano", LGA: "Dala", Ward: "Gwammaja", FLHF: "Gwammaja PHC", COMMUNITIES: "Gwammaja",
   Designation: "Independent_Monitor", Independent_Monitor_s_Name: "Amina Bello", Name_of_Supervisor: "Joseph Ameh",
@@ -17,7 +17,7 @@ describe("household treatment map source points", () => {
     expect(point.notOffered).toBe(true);
     expect(point).toMatchObject({
       monitor: "Amina Bello", supervisor: "Joseph Ameh", flhf: "Gwammaja PHC",
-      ward: "Gwammaja", lga: "Dala", state: "Kano", accuracy: 18,
+      ward: "Gwammaja", lga: "Dala", state: "Kano", accuracy: 18, sourceId: "respondent-uuid-1",
     });
   });
 

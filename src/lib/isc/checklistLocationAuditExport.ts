@@ -1,0 +1,56 @@
+import { csvCell } from "@/lib/security/csvSafe";
+import {
+  LOCATION_INTENT_VERDICT,
+  OUT_OF_STATE_SCREENING_RATE,
+  OUT_OF_STATE_SIGNIFICANCE,
+  BOUNDARY_TOLERANCE_M,
+  type ChecklistLocationAuditReport,
+} from "./checklistLocationAudit";
+
+const exactCoordinate = (value: number) => value.toFixed(6);
+const probability = (value: number) => value.toPrecision(6);
+
+/** Every finding, including those beyond the panel's visible twelve-row preview. */
+export function buildChecklistLocationAuditCsv(report: ChecklistLocationAuditReport): string {
+  const headings = [
+    "Audit methodology", "Audit generated UTC", "SHA-256 input fingerprint", "Mapped inputs checked",
+    "Map point ID", "Source submission ID", "Submission timestamp (not GPS fix time)", "GPS latitude", "GPS longitude",
+    "Recorded device accuracy (m)", "Independent Monitor", "Supervisor", "Designation",
+    "Reported State", "Reported LGA", "Reported Ward", "Reported community",
+    "GPS-derived State", "GPS-derived LGA", "Nearest GRID3 Ward", "Nearest GRID3 community",
+    "Nearest community distance (m)", "Approx. distance to reported State boundary (m)",
+    "Reported State boundary matched", "GPS State/LGA resolved", "Accuracy/boundary explanation plausible",
+    "Team records checked", "Team records outside State", "Team distinct capture spots",
+    "Team distinct out-of-State capture spots", "One-sided binomial screening p-value",
+    "Verdict", "Explanation", "Boundary reference", "Boundary source URL", "Settlement reference",
+    "Screening assumptions", "Conduct limitation",
+  ];
+  const rows = report.findings.map((finding) => [
+    report.meta.methodologyVersion, report.meta.generatedAt, report.meta.evidenceHash || "Unavailable", report.meta.inputCount,
+    finding.id, finding.sourceRecordId || "Not recorded", finding.submitted || "Not recorded", exactCoordinate(finding.lat), exactCoordinate(finding.lng),
+    finding.accuracy ?? "Not recorded", finding.monitor || "Not recorded", finding.supervisor || "Not recorded", finding.designation || "Not recorded",
+    finding.reportedState || "Not recorded", finding.reportedLga || "Not recorded", finding.reportedWard || "Not recorded", finding.reportedCommunity || "Not recorded",
+    finding.actualState || "Not established", finding.actualLga || "Not established", finding.actualWard || "Not established", finding.actualCommunity || "Not established",
+    finding.nearestSettlementM ?? "Not established", finding.distanceToReportedStateM ?? "Not measurable",
+    finding.reportedStateResolved ? "Yes" : "No", finding.actualAdminResolved ? "Yes" : "No", finding.accuracyPlausible ? "Yes" : "No",
+    finding.teamChecked, finding.teamOutsideState, finding.teamCaptureSpots, finding.teamOutsideCaptureSpots,
+    probability(finding.pValue), finding.verdictLabel, finding.explanation,
+    report.meta.boundaryReference, report.meta.boundarySourceUrl, report.meta.settlementReference,
+    `Exploratory one-sided binomial screen; benchmark ${OUT_OF_STATE_SCREENING_RATE * 100}%; significance ${OUT_OF_STATE_SIGNIFICANCE * 100}%; distinct capture spots rounded to 4 decimal degrees; boundary screening tolerance ${BOUNDARY_TOLERANCE_M} m. The benchmark is not a measured team error rate and independence is not guaranteed.`,
+    LOCATION_INTENT_VERDICT,
+  ]);
+  return [headings, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n");
+}
+
+export function downloadChecklistLocationAuditCsv(report: ChecklistLocationAuditReport): void {
+  const blob = new Blob(["\uFEFF", buildChecklistLocationAuditCsv(report)], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  const fingerprint = report.meta.evidenceHash?.slice(0, 12) || new Date().toISOString().slice(0, 10);
+  anchor.href = url;
+  anchor.download = `checklist-location-audit-${fingerprint}.csv`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

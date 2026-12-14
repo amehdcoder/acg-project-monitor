@@ -74,7 +74,7 @@ function parsePoint(v: unknown): { lat: number; lng: number; accuracy: number | 
 function auditInput(id: string, row: Row, gps: { lat: number; lng: number; accuracy: number | null }): ChecklistLocationAuditInput {
   const people = checklistPeople(row);
   return {
-    id, lat: gps.lat, lng: gps.lng, accuracy: gps.accuracy,
+    id, sourceRecordId: s(row._uuid) || s(row._id), lat: gps.lat, lng: gps.lng, accuracy: gps.accuracy,
     reportedState: s(row.State), reportedLga: s(row.LGA), reportedWard: s(row.Ward),
     reportedCommunity: s(row.COMMUNITIES), monitor: people.monitor, supervisor: people.supervisor,
     designation: people.designation, submitted: s(row._submission_time),

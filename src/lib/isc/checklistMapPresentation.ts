@@ -78,7 +78,10 @@ export function checklistLocationAuditTooltip(audit: ChecklistLocationAuditFindi
     ${audit.monitor ? `<span>Independent Monitor: ${escapeHtmlText(audit.monitor)}</span>` : ""}
     ${audit.supervisor ? `<span>Supervisor: ${escapeHtmlText(audit.supervisor)}</span>` : ""}
     <span><b>Reported:</b> ${escapeHtmlText(auditPlace(audit.reportedState, audit.reportedLga, audit.reportedWard, audit.reportedCommunity))}</span>
-    <span><b>GPS-derived:</b> ${escapeHtmlText(auditPlace(audit.actualState, audit.actualLga, audit.actualWard, audit.actualCommunity))}</span>
+    <span><b>GPS State/LGA + nearest Ward/community:</b> ${escapeHtmlText(auditPlace(audit.actualState, audit.actualLga, audit.actualWard, audit.actualCommunity))}</span>
+    <span><b>Observed GPS:</b> ${audit.lat.toFixed(6)}, ${audit.lng.toFixed(6)}</span>
+    <span><b>Source submission ID:</b> ${escapeHtmlText(audit.sourceRecordId || "Not recorded")}</span>
+    <span><b>Map point ID:</b> ${escapeHtmlText(audit.id)}</span>
     <em>${escapeHtmlText(audit.verdictLabel)}</em>
   </div>`;
 }
@@ -92,9 +95,15 @@ export function checklistLocationAuditPopup(audit: ChecklistLocationAuditFinding
     { label: "Reported Ward / community", value: `${audit.reportedWard || "—"} / ${audit.reportedCommunity || "—"}` },
     { label: "GPS State / LGA", value: `${audit.actualState || "Not established"} / ${audit.actualLga || "Not established"}` },
     { label: "Nearest Ward / community", value: `${audit.actualWard || "Not established"} / ${audit.actualCommunity || "Not established"}` },
-    { label: "Distance to reported State", value: audit.distanceToReportedStateM == null ? "Not measurable" : audit.distanceToReportedStateM >= 1000 ? `${(audit.distanceToReportedStateM / 1000).toFixed(1)} km` : `${audit.distanceToReportedStateM} m` },
+    { label: "Approx. distance to reported State", value: audit.distanceToReportedStateM == null ? "Not measurable" : audit.distanceToReportedStateM >= 1000 ? `${(audit.distanceToReportedStateM / 1000).toFixed(1)} km` : `${audit.distanceToReportedStateM} m` },
+    { label: "Source submission ID", value: audit.sourceRecordId || "Not recorded" },
+    { label: "Map point ID", value: audit.id },
+    { label: "Observed GPS (latitude, longitude)", value: `${audit.lat.toFixed(6)}, ${audit.lng.toFixed(6)}` },
+    { label: "Submission time (not GPS fix time)", value: audit.submitted || "Not recorded" },
     { label: "Device accuracy", value: audit.accuracy == null ? "Not recorded" : `± ${Math.round(audit.accuracy)} m` },
-    { label: "Team mismatch screen", value: `${audit.teamOutsideState} of ${audit.teamChecked}; p=${audit.pValue < 0.001 ? "<0.001" : audit.pValue.toFixed(3)}` },
+    { label: "Reported State boundary matched", value: audit.reportedStateResolved ? "Yes" : "No — source geography requires review" },
+    { label: "Team records outside State", value: `${audit.teamOutsideState} of ${audit.teamChecked}` },
+    { label: "Distinct-spot mismatch screen", value: audit.reportedStateResolved ? `${audit.teamOutsideCaptureSpots} of ${audit.teamCaptureSpots}; p=${audit.pValue < 0.001 ? "<0.001" : audit.pValue.toFixed(3)}` : "Not applicable" },
   ];
   const rows = details.map((detail) => `<div class="checklist-popup-detail"><dt>${escapeHtmlText(detail.label)}</dt><dd>${escapeHtmlText(detail.value)}</dd></div>`).join("");
   return `<section class="checklist-popup-audit">
@@ -102,6 +111,6 @@ export function checklistLocationAuditPopup(audit: ChecklistLocationAuditFinding
     <span class="checklist-popup-audit-verdict">${escapeHtmlText(audit.verdictLabel)}</span>
     <dl class="checklist-popup-details">${rows}</dl>
     <small class="checklist-popup-note">${escapeHtmlText(audit.explanation)}</small>
-    <small class="checklist-popup-note">Nearest Ward/community evidence comes from GRID3${audit.nearestSettlementM == null ? "" : ` (${audit.nearestSettlementM.toLocaleString()} m away)`}; it is not proof of a visit. GPS alone does not establish evasion or dishonesty.</small>
+    <small class="checklist-popup-note">State/LGA use OSGOF · OCHA COD-AB v01 polygons. Nearest Ward/community evidence comes from GRID3${audit.nearestSettlementM == null ? "" : ` (${audit.nearestSettlementM.toLocaleString()} m away)`}; it is not proof of a visit. The repetition screen uses distinct capture spots and a 5% benchmark, not a measured team error rate. GPS alone does not establish device integrity, attendance, evasion or dishonesty.</small>
   </section>`;
 }

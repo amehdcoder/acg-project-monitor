@@ -65,7 +65,7 @@ export function parseGps(v: unknown): Gps | null {
 }
 
 export interface MapPointRow {
-  key: string; lat: number; long: number; accuracy: number;
+  key: string; sourceId: string; lat: number; long: number; accuracy: number;
   community: string; ward: string; lga: string; state: string; flhf: string;
   campaign: string; offered: boolean; notOffered: boolean; swallowed: boolean;
   designation: string; monitor: string; supervisor: string; submitted: string;
@@ -78,6 +78,7 @@ export function mapPoints(respondents: Row[]): MapPointRow[] {
     if (!g) return;
     out.push({
       key: `${s(r.parent_uuid)}-${r.respondent_index ?? i}`,
+      sourceId: s(r._uuid) || s(r._id),
       lat: g.lat, long: g.long, accuracy: g.accuracy,
       community: s(r.COMMUNITIES) || "—", ward: s(r.Ward) || "—",
       lga: s(r.LGA) || "—", state: s(r.State) || "—", flhf: s(r.FLHF) || "—",

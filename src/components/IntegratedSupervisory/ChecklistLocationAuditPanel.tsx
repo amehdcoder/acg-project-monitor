@@ -1,7 +1,8 @@
-import { AlertTriangle, CheckCircle2, Loader2, MapPin, RefreshCw, ShieldAlert } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Download, Loader2, MapPin, RefreshCw, ShieldAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { LOCATION_INTENT_VERDICT, type ChecklistLocationAuditFinding } from "@/lib/isc/checklistLocationAudit";
+import { downloadChecklistLocationAuditCsv } from "@/lib/isc/checklistLocationAuditExport";
 import type { useChecklistLocationAudit } from "./useChecklistLocationAudit";
 
 const place = (state: string | null, lga: string | null, ward: string | null, community: string | null) =>
@@ -9,7 +10,11 @@ const place = (state: string | null, lga: string | null, ward: string | null, co
 
 const distance = (metres: number | null) => metres == null
   ? "distance unavailable"
-  : metres >= 1000 ? `${(metres / 1000).toFixed(1)} km to reported State` : `${metres} m to reported State`;
+  : metres >= 1000 ? `approx. ${(metres / 1000).toFixed(1)} km to reported State` : `approx. ${metres} m to reported State`;
+
+const screeningProbability = (finding: ChecklistLocationAuditFinding) => !finding.reportedStateResolved
+  ? "repetition screen not applicable"
+  : `screening p=${finding.pValue < 0.001 ? "<0.001" : finding.pValue.toFixed(3)}`;
 
 function Finding({ finding }: { finding: ChecklistLocationAuditFinding }) {
   return (
@@ -26,14 +31,21 @@ function Finding({ finding }: { finding: ChecklistLocationAuditFinding }) {
       </div>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
         <div className="rounded-md bg-muted/40 p-2"><span className="font-semibold">Reported:</span> {place(finding.reportedState, finding.reportedLga, finding.reportedWard, finding.reportedCommunity)}</div>
-        <div className="rounded-md bg-muted/40 p-2"><span className="font-semibold">GPS-derived:</span> {place(finding.actualState, finding.actualLga, finding.actualWard, finding.actualCommunity)}</div>
+        <div className="rounded-md bg-muted/40 p-2"><span className="font-semibold">Boundary / nearest-registry evidence:</span> {place(finding.actualState, finding.actualLga, finding.actualWard, finding.actualCommunity)}</div>
       </div>
       <p className="mt-2 leading-relaxed text-muted-foreground">{finding.explanation}</p>
-      <p className="mt-1 text-[11px] text-muted-foreground">
+      <dl className="mt-2 grid gap-x-4 gap-y-1 text-[11px] text-muted-foreground sm:grid-cols-2">
+        <div><dt className="inline font-semibold text-foreground">Source submission ID: </dt><dd className="inline break-all">{finding.sourceRecordId || "Not recorded"}</dd></div>
+        <div><dt className="inline font-semibold text-foreground">Map point ID: </dt><dd className="inline break-all">{finding.id}</dd></div>
+        <div><dt className="inline font-semibold text-foreground">Observed GPS: </dt><dd className="inline font-mono">{finding.lat.toFixed(6)}, {finding.lng.toFixed(6)}</dd></div>
+        <div><dt className="inline font-semibold text-foreground">Submission time: </dt><dd className="inline">{finding.submitted || "Not recorded"} (not necessarily the GPS fix time)</dd></div>
+        <div><dt className="inline font-semibold text-foreground">Device accuracy: </dt><dd className="inline">{finding.accuracy == null ? "Not recorded" : `±${Math.round(finding.accuracy)} m`}</dd></div>
+      </dl>
+      <p className="mt-2 text-[11px] text-muted-foreground">
         {distance(finding.distanceToReportedStateM)}
-        {" · "}{finding.accuracy == null ? "device accuracy not recorded" : `reported accuracy ±${Math.round(finding.accuracy)} m`}
         {" · "}{finding.teamOutsideState} of {finding.teamChecked} team records outside State
-        {" · "}screening p={finding.pValue < 0.001 ? "<0.001" : finding.pValue.toFixed(3)}
+        {" · "}{finding.teamOutsideCaptureSpots} of {finding.teamCaptureSpots} distinct capture spots
+        {" · "}{screeningProbability(finding)}
         {finding.nearestSettlementM != null ? ` · nearest named community ${finding.nearestSettlementM.toLocaleString()} m away` : ""}
       </p>
     </li>
@@ -45,6 +57,7 @@ export default function ChecklistLocationAuditPanel({ audit }: { audit: ReturnTy
   const count = audit.report.findings.length;
   const repeated = audit.report.findings.filter((finding) => finding.verdict === "repeated-investigate").length;
   const plausible = audit.report.findings.filter((finding) => finding.verdict === "accuracy-plausible").length;
+  const unresolved = audit.report.findings.filter((finding) => finding.verdict === "source-geography-unresolved").length;
   return (
     <section className="overflow-hidden rounded-xl border bg-card text-foreground" aria-label="Out-of-State GPS audit">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/30 px-4 py-3">
@@ -52,8 +65,15 @@ export default function ChecklistLocationAuditPanel({ audit }: { audit: ReturnTy
           <h3 className="flex items-center gap-2 text-sm font-bold"><ShieldAlert className="h-4 w-4 text-primary" /> Out-of-State GPS audit</h3>
           <p className="mt-1 text-[11px] text-muted-foreground">Reported geography versus official State/LGA polygons and nearest GRID3 Ward/community evidence.</p>
         </div>
-        {audit.status === "loading" && <Badge variant="secondary"><Loader2 className="mr-1 h-3 w-3 animate-spin" /> Auditing map locations</Badge>}
-        {audit.status === "ready" && <Badge variant={count ? "destructive" : "secondary"}>{count.toLocaleString()} finding{count === 1 ? "" : "s"}</Badge>}
+        <div className="flex flex-wrap items-center gap-2">
+          {audit.status === "loading" && <Badge variant="secondary"><Loader2 className="mr-1 h-3 w-3 animate-spin" /> Auditing map locations</Badge>}
+          {audit.status === "ready" && <Badge variant={count ? "destructive" : "secondary"}>{count.toLocaleString()} finding{count === 1 ? "" : "s"}</Badge>}
+          {audit.status === "ready" && count > 0 && (
+            <Button type="button" variant="outline" size="sm" onClick={() => downloadChecklistLocationAuditCsv(audit.report)}>
+              <Download className="mr-1.5 h-3.5 w-3.5" />Download all evidence (CSV)
+            </Button>
+          )}
+        </div>
       </div>
       {audit.status === "error" && (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 p-4 text-xs">
@@ -61,13 +81,18 @@ export default function ChecklistLocationAuditPanel({ audit }: { audit: ReturnTy
           <Button type="button" variant="outline" size="sm" onClick={audit.retry}><RefreshCw className="mr-1 h-3.5 w-3.5" />Retry location audit</Button>
         </div>
       )}
-      {audit.status === "ready" && !count && <p className="flex items-center gap-2 p-4 text-xs text-muted-foreground"><CheckCircle2 className="h-4 w-4" />No mapped GPS point falls outside its reported State.</p>}
+      {audit.status === "ready" && !count && <p className="flex items-center gap-2 p-4 text-xs text-muted-foreground"><CheckCircle2 className="h-4 w-4" />No mapped GPS point falls outside its reported State across {audit.report.meta.inputCount.toLocaleString()} mapped record{audit.report.meta.inputCount === 1 ? "" : "s"}.</p>}
       {count > 0 && (
         <div className="space-y-3 p-4">
           <div className="flex flex-wrap gap-2 text-[11px]">
             <Badge variant="outline">{plausible} accuracy/boundary plausible</Badge>
             <Badge variant="outline">{repeated} statistically unusual repetitions</Badge>
+            {unresolved > 0 && <Badge variant="outline">{unresolved} unresolved source geography</Badge>}
             <Badge variant="outline">{audit.report.clusters.length} shared-point clusters</Badge>
+          </div>
+          <div className="rounded-md border bg-muted/20 p-2.5 text-[11px] leading-relaxed text-muted-foreground">
+            <p><span className="font-semibold text-foreground">Verification basis:</span> {audit.report.meta.inputCount.toLocaleString()} mapped inputs · {audit.report.meta.boundaryReference} · {audit.report.meta.settlementReference}.</p>
+            <p className="mt-1 break-all"><span className="font-semibold text-foreground">SHA-256 input fingerprint:</span> {audit.report.meta.evidenceHash || "Unavailable in this browser"}. Use the download to compare the exact inputs and every derived field.</p>
           </div>
           <p className="rounded-md border border-primary/20 bg-primary/5 p-2.5 text-[11px] leading-relaxed text-muted-foreground">{LOCATION_INTENT_VERDICT}</p>
           <details className="group">
@@ -75,7 +100,7 @@ export default function ChecklistLocationAuditPanel({ audit }: { audit: ReturnTy
             <ul className="mt-3 space-y-2">
               {audit.report.findings.slice(0, 12).map((finding) => <Finding key={finding.id} finding={finding} />)}
             </ul>
-            {count > 12 && <p className="mt-2 text-[11px] text-muted-foreground">Showing the 12 highest-priority findings. Every flagged point remains selectable on the maps.</p>}
+            {count > 12 && <p className="mt-2 text-[11px] text-muted-foreground">Showing the 12 highest-priority findings. Download all evidence for the complete register; every flagged point remains selectable on the maps.</p>}
             {audit.report.clusters.length > 0 && (
               <div className="mt-3 rounded-lg border p-3">
                 <p className="flex items-center gap-2 text-xs font-semibold"><MapPin className="h-3.5 w-3.5" />Shared capture spots</p>
@@ -85,7 +110,7 @@ export default function ChecklistLocationAuditPanel({ audit }: { audit: ReturnTy
               </div>
             )}
           </details>
-          <p className="text-[10px] leading-relaxed text-muted-foreground">The p-value screens repetition against a 5% location-error benchmark; it is not a probability of innocence or guilt. Ward/community names are nearest-registry evidence, not proof that the named place was visited.</p>
+          <p className="text-[10px] leading-relaxed text-muted-foreground">The p-value screens distinct capture spots against a 5% location-error benchmark at 1% significance. The benchmark is not a measured team error rate, independence is not guaranteed, and the result is not a probability of innocence or guilt. Coordinate/polygon results are reproducible; they do not certify device integrity, field attendance or intent. Ward/community names are nearest-registry evidence, not proof that the named place was visited.</p>
         </div>
       )}
     </section>

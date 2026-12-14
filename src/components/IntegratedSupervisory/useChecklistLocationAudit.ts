@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
+import { emptyChecklistLocationAuditReport } from "@/lib/isc/checklistLocationAudit";
 import type {
   ChecklistLocationAuditInput,
   ChecklistLocationAuditReport,
 } from "@/lib/isc/checklistLocationAudit";
 
 export type LocationAuditStatus = "idle" | "loading" | "ready" | "error";
-const EMPTY_REPORT: ChecklistLocationAuditReport = { findings: [], clusters: [] };
+const EMPTY_REPORT: ChecklistLocationAuditReport = emptyChecklistLocationAuditReport();
 
 /** A failed audit never removes or blocks ordinary map evidence. */
 export function useChecklistLocationAudit(inputs: ChecklistLocationAuditInput[]) {
