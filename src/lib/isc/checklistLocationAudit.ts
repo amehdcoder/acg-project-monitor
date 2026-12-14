@@ -110,12 +110,15 @@ function verdictFor(
   accuracyPlausible: boolean,
   outsideCount: number,
   pValue: number,
+  accuracyRecorded: boolean,
 ): Pick<ChecklistLocationAuditFinding, "verdict" | "verdictLabel" | "explanation"> {
   if (accuracyPlausible) {
     return {
       verdict: "accuracy-plausible",
       verdictLabel: "Accuracy or boundary explanation plausible",
-      explanation: "The device accuracy radius and the 100 m boundary tolerance can reach the reported State. Treat this as location uncertainty, not evidence of misconduct.",
+      explanation: accuracyRecorded
+        ? "The device accuracy radius and the 100 m boundary tolerance can reach the reported State. Treat this as location uncertainty, not evidence of misconduct."
+        : "The point is within 100 m of the reported State boundary, but device accuracy was not recorded. Boundary precision remains plausible; no misconduct inference is supported.",
     };
   }
   if (outsideCount >= 3 && pValue < OUT_OF_STATE_SIGNIFICANCE) {
@@ -217,7 +220,7 @@ export function analyseChecklistLocations(
       teamChecked: team.checked,
       teamOutsideState: team.outside,
       pValue,
-      ...verdictFor(accuracyPlausible, team.outside, pValue),
+      ...verdictFor(accuracyPlausible, team.outside, pValue, input.accuracy != null),
     }];
   }).sort((a, b) => a.pValue - b.pValue || b.teamOutsideState - a.teamOutsideState || a.id.localeCompare(b.id));
 

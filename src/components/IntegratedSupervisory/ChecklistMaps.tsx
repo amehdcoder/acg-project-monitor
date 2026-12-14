@@ -274,7 +274,13 @@ export function GeoMap({
     const frame = requestAnimationFrame(() => {
       map.invalidateSize();
       const pointBounds = L.latLngBounds(points.map((p) => [p.lat, p.lng] as [number, number]));
-      const target = filters.ward && pointBounds.isValid() ? pointBounds : bounds.isValid() ? bounds : pointBounds;
+      const auditBounds = L.latLngBounds(points.filter((p) => p.audit).map((p) => [p.lat, p.lng] as [number, number]));
+      const geographicTarget = filters.ward && pointBounds.isValid() ? pointBounds : bounds.isValid() ? bounds : pointBounds;
+      // An out-of-State finding must not be framed off-screen merely because
+      // the dashboard is scoped to its reported State.
+      const target = auditBounds.isValid()
+        ? geographicTarget.isValid() ? geographicTarget.extend(auditBounds) : auditBounds
+        : geographicTarget;
       viewBoundsRef.current = target.isValid() ? target : null;
       if (target.isValid()) map.fitBounds(target, { padding: [32, 32], maxZoom: 15 });
       else map.setView([9.082, 8.6753], 6);

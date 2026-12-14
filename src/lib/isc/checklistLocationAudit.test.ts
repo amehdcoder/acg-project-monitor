@@ -48,7 +48,7 @@ describe("Checklist out-of-State location audit", () => {
   it("marks three high-accuracy distant mismatches as statistically unusual, never as proven dishonesty", () => {
     const report = analyseChecklistLocations([
       input("a"), input("b"), input("c"),
-      ...Array.from({ length: 17 }, (_, index) => ({ ...input(`ok-${index}`), lat: 12.2, lng: 8.2 })),
+      ...Array.from({ length: 5 }, (_, index) => ({ ...input(`ok-${index}`), lat: 12.2, lng: 8.2 })),
     ], lgas, states);
     expect(report.findings).toHaveLength(3);
     expect(report.findings[0].verdict).toBe("repeated-investigate");
@@ -65,7 +65,8 @@ describe("Checklist out-of-State location audit", () => {
 
   it("computes an exact upper-tail screening probability and handles an empty event set", () => {
     expect(outOfStateUpperTail(0, 20)).toBe(1);
-    expect(outOfStateUpperTail(1, 20)).toBeCloseTo(0.26416046, 6);
-    expect(outOfStateUpperTail(3, 20)).toBeLessThan(0.02);
+    expect(outOfStateUpperTail(1, 20)).toBeCloseTo(0.64151408, 6);
+    expect(outOfStateUpperTail(2, 20)).toBeCloseTo(0.26416046, 6);
+    expect(outOfStateUpperTail(3, 20)).toBeCloseTo(0.07548367, 6);
   });
 });

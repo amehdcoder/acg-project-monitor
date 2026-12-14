@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  checklistLocationAuditPopup,
+  checklistLocationAuditTooltip,
   checklistMapPopup,
   checklistPeople,
   checklistRowDetails,
@@ -50,5 +52,29 @@ describe("Checklist map presentation", () => {
     expect(popup).not.toContain("<script>");
     expect(popup).not.toContain("<img");
     expect(popup).toContain("&lt;script&gt;");
+  });
+
+  it("shows reported and GPS-derived geography, staff and a qualified verdict without unsafe HTML", () => {
+    const audit = {
+      id: "audit-1", lat: 12.25, lng: 9.25, accuracy: 12,
+      reportedState: "Kano", reportedLga: "Dala", reportedWard: "Gwammaja", reportedCommunity: "<Kofar>",
+      actualState: "Jigawa", actualLga: "Dutse", actualWard: "Chamo", actualCommunity: "Nearest Town",
+      monitor: "Amina <Bello>", supervisor: "Joseph Ameh", designation: "Independent Monitor",
+      nearestSettlementM: 240, distanceToReportedStateM: 90000, teamChecked: 8, teamOutsideState: 3,
+      pValue: 0.005, verdict: "repeated-investigate" as const,
+      verdictLabel: "Statistically unusual repetition — investigate",
+      explanation: "Verify field activity; this does not establish intent.",
+      submitted: "2026-12-14",
+    };
+    const tooltip = checklistLocationAuditTooltip(audit);
+    const popup = checklistLocationAuditPopup(audit);
+    expect(tooltip).toContain("Amina &lt;Bello&gt;");
+    expect(tooltip).toContain("Kano");
+    expect(tooltip).toContain("Jigawa");
+    expect(tooltip).toContain("&lt;Kofar&gt;");
+    expect(popup).toContain("Joseph Ameh");
+    expect(popup).toContain("Chamo");
+    expect(popup).toContain("GPS alone does not establish evasion or dishonesty");
+    expect(popup).not.toContain("<Kofar>");
   });
 });

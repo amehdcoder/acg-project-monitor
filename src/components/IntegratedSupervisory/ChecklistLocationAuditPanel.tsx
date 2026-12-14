@@ -46,7 +46,7 @@ export default function ChecklistLocationAuditPanel({ audit }: { audit: ReturnTy
   const repeated = audit.report.findings.filter((finding) => finding.verdict === "repeated-investigate").length;
   const plausible = audit.report.findings.filter((finding) => finding.verdict === "accuracy-plausible").length;
   return (
-    <section className="overflow-hidden rounded-xl border bg-card" aria-label="Out-of-State GPS audit">
+    <section className="overflow-hidden rounded-xl border bg-card text-foreground" aria-label="Out-of-State GPS audit">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/30 px-4 py-3">
         <div>
           <h3 className="flex items-center gap-2 text-sm font-bold"><ShieldAlert className="h-4 w-4 text-primary" /> Out-of-State GPS audit</h3>

@@ -86,6 +86,8 @@ export function checklistLocationAuditTooltip(audit: ChecklistLocationAuditFindi
 /** Full evidence block appended to the existing record popup, preserving its details. */
 export function checklistLocationAuditPopup(audit: ChecklistLocationAuditFinding): string {
   const details = [
+    { label: "Independent Monitor", value: audit.monitor || "Not recorded" },
+    { label: "Supervisor", value: audit.supervisor || "Not recorded" },
     { label: "Reported State / LGA", value: `${audit.reportedState || "—"} / ${audit.reportedLga || "—"}` },
     { label: "Reported Ward / community", value: `${audit.reportedWard || "—"} / ${audit.reportedCommunity || "—"}` },
     { label: "GPS State / LGA", value: `${audit.actualState || "Not established"} / ${audit.actualLga || "Not established"}` },

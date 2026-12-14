@@ -377,6 +377,6 @@
 - [x] Add scoped duplicate-settlement KPI and confirmed, server-validated safe cleanup within the same FLHF/community; counts, evidence preservation and signed-in flow verified. Cleanup implementation saved; all six focused regression tests pass and preview build is clean.
 
 ## Checklist map location audit
-- [ ] Add out-of-State point/cluster findings with monitoring-team names, reported versus GPS-derived geography, accuracy evidence and statistically qualified verdicts.
-- [ ] Keep audited points visible outside ordinary clusters and preserve all existing map filters, priority points and popup details.
-- [ ] Run focused regression tests and desktop/phone map checks, including audit failure recovery.
+- [x] Add out-of-State point/cluster findings with monitoring-team names, reported versus GPS-derived geography, accuracy evidence and statistically qualified verdicts; GPS never claims proof of intent or dishonesty.
+- [x] Keep audited points visible outside ordinary clusters, include them in initial/reset framing, and preserve existing map filters, priority points and popup details across all three map views.
+- [x] Verify desktop/phone rendering, clickable reported-versus-GPS evidence, zoom persistence, dark-section contrast and interrupted-worker retry; 85 component and 81 analysis tests passed, preview build clean. Live signed-in feed contained no Checklist records, so record findings were exercised with isolated real-component sample data.

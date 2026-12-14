@@ -78,8 +78,16 @@ function SpatialModule({
   points, spots, onDispatch,
 }: { points: ReturnType<typeof mapPoints>; spots: Coldspot[]; onDispatch: () => void }) {
   const spotSort = useTableSort(spots, ['lga','ward','state','progress','households','teams','risk'].map(key=>({key,label:({lga:'LGA',ward:'Ward',state:'State',progress:'Swallow %',households:'Households',teams:'Teams',risk:'Risk'})[key],value:(r:typeof spots[number])=>r[key]})), 'ward-cold-spots');
+  const locationAuditInputs = useMemo(() => points.map((r) => ({
+    id: `intelligence:${r.key}`, lat: r.lat, lng: r.long, accuracy: r.accuracy > 0 ? r.accuracy : null,
+    reportedState: r.state === "—" ? "" : r.state, reportedLga: r.lga === "—" ? "" : r.lga,
+    reportedWard: r.ward === "—" ? "" : r.ward, reportedCommunity: r.community === "—" ? "" : r.community,
+    monitor: r.monitor === "—" ? "" : r.monitor, supervisor: r.supervisor === "—" ? "" : r.supervisor,
+    designation: r.designation === "—" ? "" : r.designation, submitted: r.submitted,
+  })), [points]);
+  const locationAudit = useChecklistLocationAudit(locationAuditInputs);
   const pts = useMemo<ChecklistMapPoint[]>(() => {
-    const clusters = clusterByGrid(points.filter((r) => !r.notOffered), (r) => r, 0.05).map((cluster) => {
+    const clusters = clusterByGrid(points.filter((r) => !r.notOffered && !locationAudit.byId[`intelligence:${r.key}`]), (r) => r, 0.05).map((cluster) => {
       const offered = cluster.rows.filter((r) => r.offered).length;
       const swallowed = cluster.rows.filter((r) => r.swallowed).length;
       const communities = [...new Set(cluster.rows.map((r) => r.community))];
@@ -93,30 +101,39 @@ function SpatialModule({
         popup: `<strong>${cluster.count.toLocaleString()} households</strong><br/>${offered.toLocaleString()} offered · ${swallowed.toLocaleString()} swallowed<br/>${escapeHtmlText(communities.slice(0, 5).join(", "))}<br/>${team.length ? `Monitoring team: ${escapeHtmlText(team.slice(0, 4).join(" · "))}${team.length > 4 ? " …" : ""}<br/>` : ""}<small>Overview cluster centre, not an individual GPS fix.</small>`,
       };
     });
-    const priority = points.filter((r) => r.notOffered).map((r): ChecklistMapPoint => ({
-      lat: r.lat, lng: r.long, count: 1, kind: "cross", color: CRIMSON,
-      attention: "not-offered", community: r.community,
-      popup: checklistMapPopup({
-        title: r.community,
-        status: "Medicine not offered",
-        attention: "not-offered",
-        details: [
-          { label: "State", value: r.state }, { label: "LGA", value: r.lga },
-          { label: "Ward", value: r.ward }, { label: "FLHF", value: r.flhf },
-          { label: "Campaign", value: r.campaign }, { label: "Designation", value: r.designation },
-          { label: "Independent Monitor", value: r.monitor }, { label: "Supervisor", value: r.supervisor },
-          { label: "Submitted", value: r.submitted },
-          { label: "GPS accuracy", value: r.accuracy ? `${Math.round(r.accuracy)} m` : "Not recorded" },
-        ],
-        note: "Individual household/class GPS, retained outside overview clusters.",
-      }),
-    }));
+    const priority = points.filter((r) => r.notOffered || locationAudit.byId[`intelligence:${r.key}`]).map((r): ChecklistMapPoint => {
+      const audit = locationAudit.byId[`intelligence:${r.key}`];
+      return {
+        lat: r.lat, lng: r.long, count: 1,
+        kind: r.notOffered ? "cross" : r.swallowed ? "tick" : "dot",
+        color: r.notOffered ? CRIMSON : r.swallowed ? EMERALD : AMBER,
+        attention: r.notOffered ? "not-offered" : undefined,
+        audit,
+        community: r.community,
+        popup: checklistMapPopup({
+          title: r.community,
+          status: r.notOffered ? "Medicine not offered" : audit ? "Outside reported State" : "Household / class",
+          attention: r.notOffered ? "not-offered" : undefined,
+          details: [
+            { label: "State", value: r.state }, { label: "LGA", value: r.lga },
+            { label: "Ward", value: r.ward }, { label: "FLHF", value: r.flhf },
+            { label: "Campaign", value: r.campaign }, { label: "Designation", value: r.designation },
+            { label: "Independent Monitor", value: r.monitor }, { label: "Supervisor", value: r.supervisor },
+            { label: "Submitted", value: r.submitted },
+            { label: "GPS accuracy", value: r.accuracy ? `${Math.round(r.accuracy)} m` : "Not recorded" },
+          ],
+          note: "Individual household/class GPS, retained outside overview clusters.",
+        }),
+      };
+    });
     return [...clusters, ...priority];
-  }, [points]);
+  }, [points, locationAudit.byId]);
   const dataStates = useMemo(() => [...new Set(points.map((r) => r.state).filter((s) => s && s !== "—"))], [points]);
 
   return (
-    <div className="grid gap-4 xl:grid-cols-[1.15fr_1fr]">
+    <div className="space-y-4">
+      <ChecklistLocationAuditPanel audit={locationAudit} />
+      <div className="grid gap-4 xl:grid-cols-[1.15fr_1fr]">
       <div className={`${surface} overflow-hidden`}>
         <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
           <p className="flex items-center gap-2 text-sm font-semibold text-slate-50">
@@ -182,6 +199,7 @@ function SpatialModule({
             <Zap className="mr-1.5 h-4 w-4" /> Auto-Dispatch Field Teams
           </Button>
         </div>
+      </div>
       </div>
     </div>
   );
