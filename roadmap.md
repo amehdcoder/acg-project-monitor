@@ -1,5 +1,9 @@
 # Roadmap
 
+## Shared Street View quality
+- [x] Apply supported 50m outdoor nearest lookup, full-width native rendering, zoom 1, disabled address/road labels/motion tracking and HD/detail zoom 4→1 without changing map markers. Google controls native tiles, renderer, supported zoom and date selection; no forced WebGL, resampling or false newest/max-resolution promise.
+- [x] Add cancellable, bounded lookup/status readiness with two renderer frames and native-DPI/size resize notifications. 189 related tests passed; build OK. Desktop DPR2/390px phone viewer shell, fullscreen/close/reopen/Escape and ordinary/priority/overview satellite map interactions passed. No documented panorama tile-completion event exists; progressive refinement remains Google-controlled. Live Google panorama quality, HD rendering and physical devices remain unverified in the sandbox.
+
 ## Checklist map satellite and Pegman
 - [x] Add polished on-demand imagery actions to shared map popups, retaining original GPS selection for overview clusters, including the Intelligence map.
 - [x] 183 Checklist tests passed. Shared served maps verified with ordinary/priority/25-capture overview points: exact GPS, bounded selector, lazy satellite requests, live Esri imagery, zoom/return, Pegman controls, close/reset and 390px phone layout. Google Street View rendering is not testable from localhost; full live-project performance and physical devices remain unverified.
