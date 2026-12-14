@@ -30,4 +30,5 @@
 
 - Checklist audit ward evidence uses bounded coarse-cell unsimplified GRID3 polygon requests in the worker, withholding conflicting/near-edge certainty; nearest community evidence stays separate and empty staff fields are omitted — why: no fabricated ward assignment, leaked field identities, automatic dishonesty findings or offline map failure.
 - Checklist community checks are explicit, serialized bounded OSM requests with mount/report-scoped query caches; mapped-area containment and nearby labels stay separate and CSV includes completed checks without changing verdicts — why: corroboration without bulk public-service dependence or cross-session evidence leakage.
-- Audit satellite inspection is lazy and uses the current Esri mosaic with zoom-matched source citations, exact GPS/accuracy and the shared pegman viewer; no imagery polling or dated pinned layers — why: inspect available evidence without dashboard loading regressions or live/newest imagery claims.
+- Audit satellite inspection is lazy: current Esri mosaic, zoom-matched citations, exact GPS/accuracy, shared pegman; no polling or pinned dates — why: fast loading and honest imagery evidence.
+- Shared Google imagery uses the managed browser key, callback, tracking and timeout; rejection tears down the panorama — why: legacy keys must not cause development-watermarked views.

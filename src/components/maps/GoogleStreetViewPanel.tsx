@@ -130,6 +130,8 @@ export default function GoogleStreetViewPanel({
           panoData = await find(radius, source);
           break;
         } catch {
+          if (signal.aborted) return;
+          if (googleMapsAuthFailed) throw new Error("Google Maps access rejected");
           // Continue through progressively wider official and contributed coverage.
         }
       }
@@ -181,10 +183,11 @@ export default function GoogleStreetViewPanel({
       panorama.addListener("pov_changed", () => setHeading(Math.round(panorama.getPov().heading)));
       panorama.addListener("pano_changed", () => {
         setPanoId(panorama.getPano());
-        setIsLoading(false);
+        if (!googleMapsAuthFailed && panorama.getStatus() === google.maps.StreetViewStatus.OK) setIsLoading(false);
       });
       panorama.addListener("status_changed", () => {
-        if (panorama.getStatus() === google.maps.StreetViewStatus.OK) setIsLoading(false);
+        if (panorama.getStatus() === google.maps.StreetViewStatus.OK && !googleMapsAuthFailed) setIsLoading(false);
+        else if (panorama.getStatus() !== google.maps.StreetViewStatus.OK) { setUseMapillary(true); setIsLoading(false); }
       });
       // Final safety net: if Google still hasn't rendered, fall back to Mapillary.
       setTimeout(() => {
@@ -192,9 +195,8 @@ export default function GoogleStreetViewPanel({
         if (googleMapsAuthFailed) {
           setUseMapillary(true);
           setIsLoading(false);
-        } else {
-          setIsLoading(false);
-        }
+        } else if (panorama.getStatus() === google.maps.StreetViewStatus.OK) setIsLoading(false);
+        else { setUseMapillary(true); setIsLoading(false); }
       }, 3000);
     } catch (e: unknown) {
       if(signal.aborted)return;
@@ -219,7 +221,11 @@ export default function GoogleStreetViewPanel({
     window.addEventListener('keydown',onKey);
 
     // React to async auth failures that arrive after init().
-    const onAuthFail = () => { controller.abort(); setUseMapillary(true); setIsLoading(false); };
+    const onAuthFail = () => {
+      controller.abort();
+      if (panoramaRef.current) { panoramaRef.current.setVisible(false); google.maps.event.clearInstanceListeners(panoramaRef.current); panoramaRef.current = null; }
+      setUseMapillary(true); setIsLoading(false);
+    };
     window.addEventListener(GOOGLE_MAPS_AUTH_FAILED_EVENT, onAuthFail);
 
     return () => {
@@ -327,6 +333,7 @@ export default function GoogleStreetViewPanel({
         </div>
 
         {/* Body */}
+        {useMapillary && hasCoords && <p role="status" className="shrink-0 border-b bg-muted px-3 py-2 text-xs text-foreground">Google street imagery is unavailable here. Showing Mapillary community imagery where coverage exists; check the photo location and date. Satellite imagery remains available.</p>}
         <div className="relative flex-1 min-h-0 bg-background">
           {/* Google Street View target (kept mounted only when not using Mapillary) */}
           {!useMapillary && <div ref={viewRef} className="h-full w-full" />}

@@ -1,94 +1,55 @@
 /// <reference types="google.maps" />
-import { supabase } from "@/integrations/supabase/client";
-
-/**
- * Loads the Google Maps JavaScript API exactly once across the whole app.
- * The browser API key is fetched from the `google-maps-key` edge function so
- * it never has to be hardcoded in the bundle.
- */
+/** One authorized, callback-driven loader shared by every Google map viewer. */
 let googleMapsPromise: Promise<void> | null = null;
-let cachedKey: string | null = null;
-const GOOGLE_MAPS_READY_CALLBACK = "__amehnitiesGoogleMapsReady";
-
-/**
- * Set to true when Google rejects the API key (billing disabled, referrer not
- * allowed, API not enabled, etc). Google invokes `window.gm_authFailure` in
- * these cases. Consumers (e.g. Street View panel) read this to fall back to
- * Mapillary imagery instead of showing Google's broken "development only"
- * overlay.
- */
+const GOOGLE_MAPS_READY_CALLBACK = "__amehnitiesManagedMapsReady";
 export let googleMapsAuthFailed = false;
-
 export const GOOGLE_MAPS_AUTH_FAILED_EVENT = "google-maps-auth-failed";
+let rejectPending: ((error: Error) => void) | null = null;
 
 if (typeof window !== "undefined") {
-  // Google calls this global on any key/billing/referrer auth failure.
   (window as unknown as { gm_authFailure?: () => void }).gm_authFailure = () => {
     googleMapsAuthFailed = true;
+    rejectPending?.(new Error("Google Maps access was rejected"));
     window.dispatchEvent(new Event(GOOGLE_MAPS_AUTH_FAILED_EVENT));
   };
 }
 
-async function fetchKey(): Promise<string> {
-  if (cachedKey) return cachedKey;
-  try {
-    const { data, error } = await supabase.functions.invoke("google-maps-key");
-    if (error) throw error;
-    const key = (data as { key?: string } | null)?.key;
-    if (key) {
-      cachedKey = key;
-      return key;
-    }
-  } catch (e) {
-    console.warn("google-maps-key fetch failed", e);
-  }
-  return "";
+export function managedGoogleMapsUrl(key: string, channel: string): string {
+  if (!key.trim()) throw new Error("Google Maps connection unavailable");
+  const params = new URLSearchParams({ key, v: "weekly", loading: "async", callback: GOOGLE_MAPS_READY_CALLBACK, channel: channel || "gmp_lovable_agentskills_v1" });
+  return `https://maps.googleapis.com/maps/api/js?${params}`;
 }
 
 export function loadGoogleMaps(): Promise<void> {
+  if (googleMapsAuthFailed) return Promise.reject(new Error("Google Maps access was rejected"));
   if (googleMapsPromise) return googleMapsPromise;
-
+  if (window.google?.maps?.StreetViewPanorama) return Promise.resolve();
+  // Never reuse the legacy GOOGLE_API_KEY: the managed browser key has the
+  // correct website restrictions for preview/published Maps JavaScript views.
+  let url: string;
+  try { url = managedGoogleMapsUrl(import.meta.env["VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY"] || "", import.meta.env["VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_TRACKING_ID"] || ""); }
+  catch (error) { return Promise.reject(error); }
   googleMapsPromise = new Promise<void>((resolve, reject) => {
-    if (window.google?.maps?.StreetViewPanorama) {
-      resolve();
-      return;
-    }
-
-    const existing = document.querySelector<HTMLScriptElement>(
-      'script[data-google-maps-loader="1"]',
-    );
-    if (existing) {
-      existing.addEventListener("load", () => resolve());
-      existing.addEventListener("error", () => {
-        googleMapsPromise = null;
-        reject(new Error("Failed to load Google Maps"));
-      });
-      return;
-    }
-
-    fetchKey().then((key) => {
-      if (!key) {
-        googleMapsPromise = null;
-        reject(new Error("Google Maps API key unavailable"));
-        return;
-      }
-      const callbackHost = window as unknown as Record<string, unknown>;
-      const script = document.createElement("script");
-      callbackHost[GOOGLE_MAPS_READY_CALLBACK] = () => {
-        delete callbackHost[GOOGLE_MAPS_READY_CALLBACK];
-        resolve();
-      };
-      script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&v=weekly&loading=async&callback=${GOOGLE_MAPS_READY_CALLBACK}`;
-      script.async = true;
-      script.dataset.googleMapsLoader = "1";
-      script.onerror = () => {
-        delete callbackHost[GOOGLE_MAPS_READY_CALLBACK];
-        googleMapsPromise = null;
-        reject(new Error("Failed to load Google Maps"));
-      };
-      document.head.appendChild(script);
-    });
+    const host = window as unknown as Record<string, unknown>;
+    const script = document.createElement("script");
+    let settled = false;
+    const finish = (error?: Error) => {
+      if (settled) return;
+      settled = true; clearTimeout(timer); delete host[GOOGLE_MAPS_READY_CALLBACK]; rejectPending = null;
+      if (error) { script.remove(); googleMapsPromise = null; reject(error); }
+      else resolve();
+    };
+    const timer = window.setTimeout(() => finish(new Error("Google Maps loading timed out")), 10000);
+    rejectPending = error => finish(error);
+    host[GOOGLE_MAPS_READY_CALLBACK] = () => {
+      if (googleMapsAuthFailed || !window.google?.maps?.StreetViewPanorama) finish(new Error("Google Maps unavailable"));
+      else finish();
+    };
+    script.src = url;
+    script.async = true;
+    script.dataset.googleMapsLoader = "1";
+    script.onerror = () => finish(new Error("Failed to load Google Maps"));
+    document.head.appendChild(script);
   });
-
   return googleMapsPromise;
 }

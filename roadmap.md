@@ -1,5 +1,9 @@
 # Roadmap
 
+## Authorized street imagery
+- [x] Replace legacy Google key loading with the managed Google Maps connection and bounded authorized loading.
+- [x] Tear down rejected/unavailable street panoramas and explain alternate imagery; preserve satellite view. 179 tests passed; build OK. Real Esri satellite/metadata, zoom, refresh, CSV, paging and desktop/phone checks passed. Google Maps rendering and authorization cannot be verified from localhost in the sandbox; user preview verification remains required.
+
 ## Checklist community corroboration and imagery
 - [x] Add explicit, bounded OpenStreetMap community checks with evidence links, ambiguity and source timestamps; include checked evidence in complete CSV.
 - [x] Add lazy satellite/pegman inspection, current imagery metadata and refresh without dashboard-loading requests.
