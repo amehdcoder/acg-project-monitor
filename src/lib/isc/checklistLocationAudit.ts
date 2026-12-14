@@ -150,7 +150,7 @@ function clusterFindings(findings: ChecklistLocationAuditFinding[]): ChecklistLo
     groups.set(key, group);
   }
   const unique = (values: string[]) => [...new Set(values.map((value) => value.trim()).filter(Boolean))].sort();
-  return [...groups.entries()].filter(([, rows]) => rows.length > 1).map(([key, rows]) => ({
+  return [...groups.entries()].filter(([, rows]) => rows.length > 1).map<ChecklistLocationAuditCluster>(([key, rows]) => ({
     key,
     lat: rows[0].lat,
     lng: rows[0].lng,
