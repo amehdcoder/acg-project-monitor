@@ -121,8 +121,8 @@ const Kpi = ({
   icon: Icon, label, value, sub, tone, action,
 }: { icon: React.ElementType; label: string; value: string; sub?: string; tone: string; action?: React.ReactNode }) => (
   <div
-    className="relative min-w-0 overflow-hidden rounded-xl border border-primary-foreground/10 p-4 text-primary-foreground shadow-card"
-    style={{ background: `linear-gradient(135deg, hsl(var(${tone})) 0%, hsl(var(${tone}) / .84) 100%)` }}
+    className="checklist-kpi-3d relative min-w-0 overflow-hidden rounded-xl border border-primary-foreground/15 p-4 text-primary-foreground"
+    style={{ "--kpi-tone": `var(${tone})`, background: `linear-gradient(160deg, hsl(var(${tone}) / .78) 0%, hsl(var(${tone})) 55%, hsl(var(${tone}) / .92) 100%)` } as React.CSSProperties}
   >
     {action}
     <div className="mb-2 flex items-center gap-1.5 pr-6 opacity-90">
