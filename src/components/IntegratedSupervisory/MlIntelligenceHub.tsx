@@ -87,6 +87,7 @@ function SpatialModule({
   })), [points]);
   const locationAudit = useChecklistLocationAudit(locationAuditInputs);
   const pts = useMemo<ChecklistMapPoint[]>(() => {
+    const inputsById = new Map(locationAuditInputs.map(input => [input.id, input]));
     const clusters = clusterByGrid(points.filter((r) => !r.notOffered && !locationAudit.byId[`intelligence:${r.key}`]), (r) => r, 0.05).map((cluster) => {
       const offered = cluster.rows.filter((r) => r.offered).length;
       const swallowed = cluster.rows.filter((r) => r.swallowed).length;
@@ -97,6 +98,7 @@ function SpatialModule({
       ].filter(Boolean)))];
       return {
         lat: cluster.lat, lng: cluster.long, count: cluster.count, kind: "tick" as const,
+        captures: cluster.rows.map(r => ({ lat: r.lat, lng: r.long, community: r.community, auditInput: inputsById.get(`intelligence:${r.key}`) })),
         color: swallowed > cluster.count / 2 ? EMERALD : offered > cluster.count / 2 ? AMBER : CRIMSON,
         popup: `<strong>${cluster.count.toLocaleString()} households</strong><br/>${offered.toLocaleString()} offered · ${swallowed.toLocaleString()} swallowed<br/>${escapeHtmlText(communities.slice(0, 5).join(", "))}<br/>${team.length ? `Monitoring team: ${escapeHtmlText(team.slice(0, 4).join(" · "))}${team.length > 4 ? " …" : ""}<br/>` : ""}<small>Overview cluster centre, not an individual GPS fix.</small>`,
       };
@@ -109,6 +111,7 @@ function SpatialModule({
         color: r.notOffered ? CRIMSON : r.swallowed ? EMERALD : AMBER,
         attention: r.notOffered ? "not-offered" : undefined,
         audit,
+        auditInput: inputsById.get(`intelligence:${r.key}`),
         community: r.community,
         popup: checklistMapPopup({
           title: r.community,
@@ -127,7 +130,7 @@ function SpatialModule({
       };
     });
     return [...clusters, ...priority];
-  }, [points, locationAudit.byId]);
+  }, [points, locationAudit.byId, locationAuditInputs]);
   const dataStates = useMemo(() => [...new Set(points.map((r) => r.state).filter((s) => s && s !== "—"))], [points]);
 
   return (

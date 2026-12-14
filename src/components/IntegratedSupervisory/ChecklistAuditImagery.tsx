@@ -5,12 +5,12 @@ import "leaflet/dist/leaflet.css";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { AUDIT_IMAGERY_REFERENCE, AUDIT_IMAGERY_SERVICE, fetchImageryCitations } from "@/lib/isc/checklistImageryEvidence";
-import type { ChecklistLocationAuditFinding } from "@/lib/isc/checklistLocationAudit";
+import type { ChecklistImageryPoint } from "./checklistPointImagery";
 import { attachStreetViewControl } from "@/lib/maps/leafletStreetViewControl";
 const StreetView = lazy(() => import("@/components/maps/GoogleStreetViewPanel"));
 
 /** Only mounted by an explicit audit action; zero imagery work on dashboard load. */
-export default function ChecklistAuditImagery({ finding, onClose }: { finding: ChecklistLocationAuditFinding; onClose: () => void }) {
+export default function ChecklistAuditImagery({ finding, onClose }: { finding: ChecklistImageryPoint; onClose: () => void }) {
   const [element, setElement] = useState<HTMLDivElement | null>(null);
   const [zoom, setZoom] = useState(18);
   const [street, setStreet] = useState<{ lat: number; lng: number } | null>(null);
@@ -41,7 +41,7 @@ export default function ChecklistAuditImagery({ finding, onClose }: { finding: C
       <DialogContent className="max-h-[94dvh] w-[96vw] max-w-5xl overflow-y-auto p-4">
         <DialogHeader className="text-left">
           <DialogTitle>Satellite evidence at captured GPS</DialogTitle>
-          <DialogDescription>{finding.lat.toFixed(6)}, {finding.lng.toFixed(6)} · {[finding.actualState, finding.actualLga, finding.actualWard].filter(Boolean).join(" → ")}</DialogDescription>
+          <DialogDescription>{[`${finding.lat.toFixed(6)}, ${finding.lng.toFixed(6)}`, [finding.actualState, finding.actualLga, finding.actualWard].filter(Boolean).join(" → ")].filter(Boolean).join(" · ")}</DialogDescription>
         </DialogHeader>
         <div ref={setElement} role="region" aria-label="Captured GPS satellite map" className="h-[50dvh] min-h-[260px] w-full rounded-lg border" />
         {tileError && <p role="alert" className="text-xs text-destructive">Some imagery tiles could not load. Refresh or use the external satellite link; audit findings remain available.</p>}

@@ -9,7 +9,7 @@
  * Both maps draw Nigeria's administrative boundaries and clip/zoom to the
  * State → LGA → Ward currently selected in the shared dashboard filter bar.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "leaflet.markercluster/dist/MarkerCluster.css";
@@ -39,6 +39,9 @@ import type { ChecklistLocationAuditFinding, ChecklistLocationAuditInput } from 
 import { recordedChecklistAccuracy } from "@/lib/isc/checklistLocationAudit";
 import { useChecklistLocationAudit } from "./useChecklistLocationAudit";
 import ChecklistLocationAuditPanel from "./ChecklistLocationAuditPanel";
+import { pointImageryPopup, type CapturedImageryPoint, type ChecklistImageryPoint } from "./checklistPointImagery";
+
+const PointImagery = lazy(() => import("./ChecklistAuditImagery"));
 
 
 type Row = Record<string, unknown>;
@@ -132,6 +135,8 @@ export interface ChecklistMapPoint {
   people?: string[];
   auditInput?: ChecklistLocationAuditInput;
   audit?: ChecklistLocationAuditFinding;
+  /** Original GPS records, never the averaged overview centre. */
+  captures?: CapturedImageryPoint[];
 }
 
 /** Cluster badge coloured by the dominant marker colour it aggregates. */
@@ -207,6 +212,8 @@ export function GeoMap({
   const [geo, setGeo] = useState<NigeriaAdminBoundaries | null>(null);
   const [boundaryStatus, setBoundaryStatus] = useState("Loading boundaries…");
   const [ready, setReady] = useState(0);
+  const [imageryPoint, setImageryPoint] = useState<ChecklistImageryPoint | null>(null);
+  useEffect(() => { setImageryPoint(null); }, [points]);
 
   useEffect(() => {
     let cancelled = false;
@@ -300,6 +307,10 @@ export function GeoMap({
     const popupHtml = (p: ChecklistMapPoint) => p.audit
       ? `<div class="checklist-popup-stack">${p.popup}${checklistLocationAuditPopup(p.audit)}</div>`
       : p.popup;
+    const popup = (p: ChecklistMapPoint) => () => pointImageryPopup(
+      popupHtml(p), p.captures ?? (p.count > 1 ? [] : [{ ...p, ...p.audit, accuracy: p.auditInput?.accuracy ?? p.audit?.accuracy ?? null }]),
+      (point) => { map.closePopup(); setImageryPoint(point); },
+    );
     const ordinaryPoints = points.filter((p) => !p.attention && !p.audit);
     if (ordinaryPoints.length) {
       const cluster = (L as any).markerClusterGroup
@@ -312,8 +323,8 @@ export function GeoMap({
         : L.layerGroup();
 
       const markers = ordinaryPoints.map((p) =>
-        L.marker([p.lat, p.lng], { icon: markerIcon(p), ptKind: p.kind, ptColor: p.color, ptCount: p.count ?? 1 } as any)
-          .bindPopup(popupHtml(p), { maxWidth: 360, className: "checklist-detail-popup" }),
+        L.marker([p.lat, p.lng], { icon: markerIcon(p), title: p.count > 1 ? `${p.count} captured locations` : `Captured GPS: ${p.community || "Field record"}`, ptKind: p.kind, ptColor: p.color, ptCount: p.count ?? 1 } as any)
+          .bindPopup(popup(p), { maxWidth: 360, className: "checklist-detail-popup" }),
       );
       if ((cluster as any).addLayers) (cluster as any).addLayers(markers);
       else markers.forEach((m) => m.addTo(cluster as L.LayerGroup));
@@ -347,7 +358,7 @@ export function GeoMap({
           fillOpacity: 0.96,
           bubblingMouseEvents: false,
         })
-          .bindPopup(popupHtml(p), { maxWidth: 360, className: "checklist-detail-popup", autoPanPadding: [24, 24] })
+          .bindPopup(popup(p), { maxWidth: 360, className: "checklist-detail-popup", autoPanPadding: [24, 24] })
           .bindTooltip(p.audit ? checklistLocationAuditTooltip(p.audit) : `${esc(p.community) || "Field record"} · ${attentionLabel}`, {
             direction: "top", opacity: 0.96, className: p.audit ? "checklist-location-tooltip" : "",
           })
@@ -367,6 +378,7 @@ export function GeoMap({
 
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-muted/20 text-foreground">
+      {imageryPoint && <Suspense fallback={<p role="status" className="px-3 py-2 text-sm">Opening satellite inspection…</p>}><PointImagery finding={imageryPoint} onClose={() => setImageryPoint(null)} /></Suspense>}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-3 py-2">
         <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><MapPin className="h-3.5 w-3.5 text-primary" />{(recordCount ?? points.length).toLocaleString()} mapped locations{recordCount != null && recordCount !== points.length ? ` · ${points.length.toLocaleString()} overview clusters` : ""}</span>
         <Button variant="ghost" size="sm" className="h-9 gap-1.5 text-xs" onClick={() => {
@@ -389,6 +401,7 @@ export function GeoMap({
       <div className="space-y-1 border-t bg-card px-3 py-2 text-[10px] text-muted-foreground">
         <div className="flex flex-wrap gap-x-4 gap-y-1"><span className="checklist-boundary-key checklist-boundary-key-state">State outline</span><span className="checklist-boundary-key checklist-boundary-key-lga">LGA outline</span><span className="checklist-boundary-key checklist-boundary-key-ward">Ward outline (zoom in)</span></div>
         <p role="status">{boundaryStatus}</p>
+        <p>Select a location, then View satellite &amp; Pegman. Overview groups let you choose an original captured GPS.</p>
         {points.some((point) => point.attention || point.audit) && (
           <p className="font-medium text-foreground">Priority and out-of-State points stay visible above clusters at every zoom. Hover or select an audited point for reported versus GPS-derived geography.</p>
         )}
@@ -520,6 +533,7 @@ export default function ChecklistMaps({
     return {
       lat: cluster.lat,
       lng: cluster.long,
+      captures: cluster.rows,
       count: cluster.count,
       offered: mostlyOffered,
       kind: mostlyOffered ? "tick" : "cross",

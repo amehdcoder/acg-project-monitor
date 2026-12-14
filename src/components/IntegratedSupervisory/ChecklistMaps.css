@@ -76,3 +76,13 @@
 .checklist-popup-audit { padding: 0 16px 16px; font-size: 12px; }
 .checklist-popup-audit-heading { display: block; border-top: 2px solid hsl(var(--destructive) / .45); padding-top: 10px; color: hsl(var(--foreground)); }
 .checklist-popup-audit-verdict { display: block; margin-top: 6px; color: hsl(var(--destructive)); font-size: 11px; font-weight: 750; }
+.checklist-imagery-action { margin: 0 12px 12px; padding: 14px; border: 1px solid hsl(var(--primary) / .24); border-radius: 12px; background: linear-gradient(135deg, hsl(var(--primary) / .1), hsl(var(--card))); font-size: 12px; }
+.checklist-imagery-action > strong { color: hsl(var(--foreground)); font-size: 13px; }
+.checklist-imagery-action p { margin: 6px 0 10px; color: hsl(var(--muted-foreground)); line-height: 1.5; }
+.checklist-imagery-action select { width: 100%; min-height: 44px; border: 1px solid hsl(var(--border)); border-radius: 8px; padding: 6px; background: hsl(var(--card)); color: hsl(var(--foreground)); }
+.checklist-imagery-action .checklist-imagery-coordinates { font-size: 11px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.checklist-imagery-launch { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 48px; padding: 10px 12px; border: 0; border-radius: 9px; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-family: inherit; font-size: 12px; font-weight: 650; line-height: 1.4; cursor: pointer; box-shadow: 0 3px 12px hsl(var(--primary) / .2); }
+.checklist-imagery-pages { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 6px; font-size: 10px; }
+.checklist-imagery-pages button { min-height: 44px; border: 0; border-radius: 6px; background: hsl(var(--muted)); color: hsl(var(--foreground)); padding: 4px; cursor: pointer; }
+.checklist-imagery-pages button:disabled { opacity: .45; cursor: default; }
+.checklist-imagery-action button:focus-visible, .checklist-imagery-action select:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 3px; }

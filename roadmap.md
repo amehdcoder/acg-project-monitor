@@ -1,5 +1,9 @@
 # Roadmap
 
+## Checklist map satellite and Pegman
+- [x] Add polished on-demand imagery actions to shared map popups, retaining original GPS selection for overview clusters, including the Intelligence map.
+- [x] 183 Checklist tests passed. Shared served maps verified with ordinary/priority/25-capture overview points: exact GPS, bounded selector, lazy satellite requests, live Esri imagery, zoom/return, Pegman controls, close/reset and 390px phone layout. Google Street View rendering is not testable from localhost; full live-project performance and physical devices remain unverified.
+
 ## Authorized street imagery
 - [x] Replace legacy Google key loading with the managed Google Maps connection and bounded authorized loading.
 - [x] Tear down rejected/unavailable street panoramas and explain alternate imagery; preserve satellite view. 179 tests passed; build OK. Real Esri satellite/metadata, zoom, refresh, CSV, paging and desktop/phone checks passed. Google Maps rendering and authorization cannot be verified from localhost in the sandbox; user preview verification remains required.
