@@ -109,7 +109,7 @@ describe("Checklist out-of-State location audit", () => {
 
   it("does not pool unnamed personnel into a fictional monitoring team", () => {
     const report = analyseChecklistLocations([input("a"), input("b", 12.25, 9.26), input("c", 12.25, 9.27)].map(row => ({ ...row, monitor: "", supervisor: "", accuracy: null })), lgas, states);
-    expect(report.findings.every(f => f.teamOutsideCaptureSpots === 1 && f.verdict !== "repeated-investigate")).toBe(true);
+    expect(report.findings.every(f => f.teamOutsideCaptureSpots === 1 && f.teamPattern !== "unusual-repetition")).toBe(true);
   });
 
   it("excludes accuracy-plausible spots from the unexplained repetition count", () => {
