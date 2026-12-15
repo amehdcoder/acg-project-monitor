@@ -32,6 +32,7 @@ import { Badge } from "@/components/ui/badge";
 import GoogleAccountConnect from "@/components/Integrations/GoogleAccountConnect";
 import Dhis2IntegrationsHub from "@/components/Integrations/Dhis2IntegrationsHub";
 import IntegrationStudio from "@/components/Integrations/IntegrationStudio";
+import PromisConnector from "@/components/Integrations/PromisConnector";
 import ApiWebhooksPanel from "@/components/Integrations/ApiWebhooksPanel";
 import { sanitizeCsvText } from "@/lib/security/csvSafe";
 
@@ -509,6 +510,8 @@ const IntegrationsView = () => {
           Connect Amehnities with any outside app, health system or spreadsheet
         </p>
       </div>
+
+      <PromisConnector />
 
       <IntegrationStudio projects={projects} />
 

@@ -1,5 +1,9 @@
 # Roadmap
 
+## ProMIS integration
+- [x] Add isolated ProMIS connection card and empty workspace with schema and sync views. Served module desktop/390px browser controls and prerequisite gates passed; focused regression tests passed and app check clean. Full authenticated Integrations navigation not exercised; no external calls, records, credentials or access changes.
+- [ ] Connect approved CBM authentication, discover real schemas, mirror private data/documents and enable supported sync — awaiting CBM integration documentation and authorized connection. Do not invent endpoints, source layouts or live results.
+
 ## Project assignment and MDA Lens enforcement
 - [x] Complete assignment loading and verified single/bulk project saving; failed assignment reads show a retry warning.
 - [x] Enforce project/geography/campaign evidence across primary and secondary Microplanning tables and Checklist feed/media; gate nested exports in both workspaces and preserve ordinary/admin exemptions. Both affected server functions deployed.
