@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Eye, FlaskConical, Pencil, Plus, Trash2, TrendingDown, Info } from "lucide-react";
+import { Eye, FlaskConical, Pencil, Plus, Trash2, TrendingDown, Info, Upload } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +17,8 @@ import {
   analyseTrachoma, trachomaInsights, supervisionByLga, eliminationStatus, STATUS_LABEL, TF_THRESHOLD, TT_THRESHOLD, COVERAGE_TARGET, whoRounds,
   type Estimate, type LgaFindings, type TrachomaSurvey,
 } from "@/lib/isc/trachomaAnalysis";
+
+const TrachomaSurveyUpload = lazy(() => import("./TrachomaSurveyUpload"));
 
 const SURVEY_TYPES: Record<string, string> = { baseline: "Baseline survey", impact: "Impact survey (TIS)", surveillance: "Surveillance survey (TSS)", other: "Other / routine estimate" };
 
@@ -234,6 +236,7 @@ export default function TrachomaAnalysis({ respondents, parents = [] }: { respon
   const [selected, setSelected] = useState<string | null>(null);
   const [editing, setEditing] = useState<TrachomaSurvey | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [uploadOpen, setUploadOpen] = useState(false);
   const pager = usePagedRows(analysis.lgas, 25);
   const areas = analysis.lgas.map((l) => ({ state: l.state, lga: l.lga }));
   const sel = analysis.lgas.find((l) => l.key === selected) ?? null;
@@ -257,7 +260,10 @@ export default function TrachomaAnalysis({ respondents, parents = [] }: { respon
             <CardTitle className="flex items-center gap-2 text-base"><Eye className="h-4 w-4 text-primary" /> Trachoma elimination analysis — Facial cleanliness (children 1–9) & TF/TT outlook by LGA</CardTitle>
             <p className="mt-1 max-w-3xl text-xs leading-relaxed text-muted-foreground">Applies WHO SAFE-strategy indicators to households interviewed in Trachoma campaigns: clean faces, flies, hygiene, sanitation, water and azithromycin coverage, combined with recorded TF and TT surveys to identify drivers and project prevalence.</p>
           </div>
-          {isAdmin && <Button size="sm" onClick={() => { setEditing(null); setDialogOpen(true); }}><Plus className="mr-1 h-4 w-4" /> Record TF/TT survey</Button>}
+          {isAdmin && <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" onClick={() => setUploadOpen(true)}><Upload className="mr-1 h-4 w-4" /> Upload survey file</Button>
+            <Button size="sm" onClick={() => { setEditing(null); setDialogOpen(true); }}><Plus className="mr-1 h-4 w-4" /> Record TF/TT survey</Button>
+          </div>}
         </div>
       </CardHeader>
       <CardContent className="space-y-5">
@@ -349,7 +355,7 @@ export default function TrachomaAnalysis({ respondents, parents = [] }: { respon
 
         <div className="rounded-xl border p-4">
           <h4 className="text-sm font-semibold">Recorded TF / TT surveys ({surveys.filter((s) => surveyedInScope.has(s.id)).length} in scope, {surveys.length} total)</h4>
-          {!surveys.length ? <p className="mt-1 text-xs text-muted-foreground">{isAdmin ? "No surveys recorded yet. Use “Record TF/TT survey” to add baseline, impact or surveillance results." : "No surveys recorded yet. An administrator can add them."}</p> : (
+          {!surveys.length ? <p className="mt-1 text-xs text-muted-foreground">{isAdmin ? "No surveys recorded yet. Use “Upload survey file” for a results spreadsheet or “Record TF/TT survey” to add baseline, impact or surveillance results one at a time." : "No surveys recorded yet. An administrator can add them."}</p> : (
             <div className="mt-2 max-h-72 overflow-auto">
               <table className="w-full min-w-[620px] text-xs">
                 <thead><tr><th className="text-left">State / LGA</th><th className="text-left">Year · type</th><th className="text-right">TF 1–9</th><th className="text-right">TT 15+</th><th className="text-left">Source</th>{isAdmin && <th className="sr-only">Actions</th>}</tr></thead>
@@ -383,6 +389,7 @@ export default function TrachomaAnalysis({ respondents, parents = [] }: { respon
           </ul>
         </details>
       </CardContent>
+      {uploadOpen && <Suspense fallback={null}><TrachomaSurveyUpload open onClose={() => setUploadOpen(false)} existing={surveys} /></Suspense>}
       {dialogOpen && <SurveyDialog key={editing?.id ?? "new"} open onClose={() => setDialogOpen(false)} initial={editing} areas={areas} />}
     </Card>
   );

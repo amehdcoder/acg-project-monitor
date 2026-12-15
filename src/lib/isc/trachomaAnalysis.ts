@@ -48,6 +48,17 @@ const s = (v: unknown) => String(v ?? "").trim();
 export const areaKey = (state: unknown, lga: unknown) =>
   `${s(state).toLowerCase().replace(/[^a-z0-9]/g, "")}|${s(lga).toLowerCase().replace(/[^a-z0-9]/g, "")}`;
 
+export function editDistance(a: string, b: string): number {
+  if (a === b) return 0;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
 export function isTrachomaCampaign(v: unknown): boolean {
   return /trachoma/i.test(s(v));
 }
@@ -248,9 +259,27 @@ export function analyseTrachoma(respondents: Row[], surveys: TrachomaSurvey[], r
     if (!b) { b = { rows: [], state, lga }; buckets.set(k, b); }
     b.rows.push(r);
   }
+  // A survey whose LGA spelling differs slightly from the form's (e.g. Geidan / Geidam) joins the
+  // single closest LGA of the same State; ambiguous or distant names stay unmatched.
+  const nearest = new Map<string, string>();
+  const resolveKey = (k: string) => {
+    if (buckets.has(k)) return k;
+    if (nearest.has(k)) return nearest.get(k)!;
+    const [st, lg] = k.split("|");
+    let best = k, bestD = lg.length >= 6 ? 2 : lg.length >= 4 ? 1 : 0, tie = false, found = false;
+    for (const bk of buckets.keys()) {
+      const [bs, bl] = bk.split("|");
+      if (bs !== st) continue;
+      const d = editDistance(lg, bl);
+      if (d < bestD || (d === bestD && !found)) { best = bk; bestD = d; tie = false; found = true; } else if (d === bestD) tie = true;
+    }
+    const out = found && !tie ? best : k;
+    nearest.set(k, out);
+    return out;
+  };
   const surveyByArea = new Map<string, TrachomaSurvey[]>();
   for (const sv of surveys) {
-    const k = areaKey(sv.state, sv.lga);
+    const k = resolveKey(areaKey(sv.state, sv.lga));
     if (!surveyByArea.has(k)) surveyByArea.set(k, []);
     surveyByArea.get(k)!.push(sv);
   }
