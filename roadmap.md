@@ -1,5 +1,10 @@
 # Roadmap
 
+## Checklist whole-word headers and centred pie labels
+- [x] Wrap every Checklist table heading by complete words, including sortable and multi-line headings, with professional alignment and no clipping.
+- [x] Centre percentages inside sufficiently large pie segments using radial/arc clearance; retain small-segment values in the legend and a concise total in the donut centre.
+- [x] Verify 199 Checklist regressions and actual served real-component desktop/390px phone layouts: both pie distributions show centred labels with clear centre totals; all nine Household Coverage headings pass whole-word, wrapping, overflow and full-text checks, including sort controls. No page overflow or runtime errors. Temporary verification route removed. Full signed-in live-data dashboard and physical devices not rechecked.
+
 ## Checklist exhibit labels, tables and bars
 - [x] Keep every donut percentage and centre caption clear of ring edges at narrow and wide card sizes; individual percentages remain in a container-aware wrapping legend.
 - [x] Apply the supplied navy/teal exhibit treatment to all Checklist dashboard tables and bar charts without changing values, sorting, drill-downs, access or progressive loading.

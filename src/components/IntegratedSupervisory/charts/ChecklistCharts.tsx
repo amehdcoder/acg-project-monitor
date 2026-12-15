@@ -7,6 +7,7 @@ import {
   Chart3DDot, HorizontalBar3D, HorizontalCategoryTick, VerticalBar3D,
   VerticalCategoryTick, wrapChartLabel, useChartContainerWidth,
 } from "./chart3d";
+import CenteredPieLabel from "./CenteredPieLabel";
 
 export interface ChecklistDatum { name: string; value: number }
 
@@ -36,7 +37,7 @@ export const CHECKLIST_TOOLTIP_STYLE = {
 const EXHIBIT_INK = "hsl(var(--exhibit-ink))";
 const EXHIBIT_RULE = "hsl(var(--exhibit-rule))";
 const number = (value: number) => Number(value || 0).toLocaleString();
-const percentage = (value: number, total: number) => total ? `${((value / total) * 100).toFixed(1)}%` : "0.0%";
+const percentage = (value: number, total: number) => `${dominantPercent(value, total).toFixed(1)}%`;
 
 /** Never label a mixed distribution as 100% merely because of rounding. */
 export function dominantPercent(value: number, total: number): number {
@@ -68,8 +69,8 @@ export const ChecklistChartEmpty = ({ height = 220 }: { height?: number }) => (
 
 /**
  * Reserve real space around every ring and constrain its centre copy to the
- * largest rectangle that fits inside the circular opening. Percentages for
- * individual categories live in the legend, never on a sector edge.
+ * largest rectangle that fits inside the circular opening. Segment percentages
+ * use measured centre labels when they fit and always remain in the legend.
  */
 export function checklistDonutLayout(width: number, height: number, categories: number) {
   const safeWidth = Math.max(180, width || 360);
@@ -102,10 +103,10 @@ export function ChecklistDonut({
   const total = data.reduce((sum, item) => sum + (Number(item.value) || 0), 0);
   if (total <= 0) return <ChecklistChartEmpty height={height} />;
   const ordered = [...data].sort((a, b) => Number(b.value) - Number(a.value));
-  const top = ordered[0];
-  const topPct = dominantPercent(top.value, total);
   const colors = ordered.map((item, index) => checklistColor(item.name, index));
   const layout = checklistDonutLayout(width, height, ordered.length);
+  const totalLabel = number(total);
+  const totalFontSize = Math.min(layout.centerFontSize, layout.centerTextWidth / Math.max(2.8, totalLabel.length * 0.58));
   return (
     <div
       ref={ref}
@@ -145,6 +146,7 @@ export function ChecklistDonut({
               cornerRadius={2}
               stroke="hsl(var(--card))"
               strokeWidth={2}
+              label={(props: any) => <CenteredPieLabel {...props} />}
               labelLine={false}
               isAnimationActive={false}
               cursor={onSelect ? "pointer" : undefined}
@@ -165,14 +167,13 @@ export function ChecklistDonut({
         >
           <span
             className="block w-full whitespace-nowrap font-display font-extrabold leading-none tracking-tight tabular-nums"
-            style={{ color: colors[0], fontSize: layout.centerFontSize }}
+            style={{ color: colors[0], fontSize: totalFontSize }}
           >
-            {topPct}%
+            {totalLabel}
           </span>
           <span className="mt-1.5 block w-full whitespace-normal break-words text-[9px] font-semibold leading-[1.2] text-muted-foreground">
-            {centerLabel ?? "Largest share"}
+            {centerLabel ?? "Total responses"}
           </span>
-          <span className="mt-1 block w-full whitespace-nowrap text-[9px] font-medium tabular-nums text-muted-foreground">n = {number(total)}</span>
         </div>
       </div>
       <div

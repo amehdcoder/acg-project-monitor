@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { checklistColor, checklistDonutLayout, dominantPercent, limitChartRows } from "./ChecklistCharts";
 import { wrapChartLabel } from "./chart3d";
+import { centeredPieLabelLayout, centeredPieLabelText } from "./CenteredPieLabel";
 
 describe("checklist chart presentation", () => {
   it("limits dense charts to twelve ranked categories and reports the remainder", () => {
@@ -49,5 +50,22 @@ describe("checklist chart presentation", () => {
   it("uses one legend column on narrow cards so category percentages never crowd the ring", () => {
     expect(checklistDonutLayout(320, 292, 4).columns).toBe(1);
     expect(checklistDonutLayout(640, 292, 4).columns).toBe(2);
+  });
+
+  it("centres segment percentages at the mid-radius with radial and arc clearance", () => {
+    const input = { cx: 160, cy: 120, midAngle: 90, innerRadius: 56, outerRadius: 88, percent: 0.25 };
+    const layout = centeredPieLabelLayout(input);
+    expect(layout).not.toBeNull();
+    expect(Math.hypot(layout!.x - input.cx, layout!.y - input.cy)).toBeCloseTo(72);
+    expect(layout!.x).toBeCloseTo(160);
+    expect(layout!.y).toBeCloseTo(48);
+    expect(layout!.fontSize).toBeLessThanOrEqual(layout!.thickness * 0.32);
+    expect(layout!.fontSize * 3.4).toBeLessThanOrEqual(layout!.arcLength);
+  });
+
+  it("keeps cramped segment percentages in the legend and never rounds mixed data to 100%", () => {
+    expect(centeredPieLabelLayout({ innerRadius: 56, outerRadius: 88, percent: 0.02 })).toBeNull();
+    expect(centeredPieLabelText(0.9996)).toBe("99.9%");
+    expect(centeredPieLabelText(1)).toBe("100.0%");
   });
 });
