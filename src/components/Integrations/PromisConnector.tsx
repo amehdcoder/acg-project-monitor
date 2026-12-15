@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Activity, ArrowLeft, ArrowRight, Building2, CheckCircle2, Database, ExternalLink, FileText, FolderTree, LayoutDashboard, Link2, ListChecks, LockKeyhole, RefreshCw, ShieldCheck } from "lucide-react";
+import { Activity, ArrowLeft, ArrowRight, Building2, CheckCircle2, Database, ExternalLink, FileText, FolderTree, LayoutDashboard, ListChecks, LockKeyhole, RefreshCw, ShieldCheck } from "lucide-react";
+import PromisReadiness from "./PromisReadiness";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -27,11 +28,11 @@ export default function PromisConnector() {
       <div className="relative overflow-hidden border-b border-border bg-gradient-to-br from-primary/15 via-card to-accent/10 p-5 sm:p-7">
         <div className="pointer-events-none absolute -right-12 -top-20 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
         <div className="relative grid grid-cols-[auto_1fr] items-start gap-4 sm:flex sm:flex-wrap">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-primary/20 bg-primary text-primary-foreground shadow-lg"><Link2 className="h-7 w-7" /></div>
+          <div role="img" aria-label="Programme workspace icon, not the official ProMIS logo" className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-primary/20 bg-gradient-to-br from-primary to-primary/80 text-primary-foreground shadow-lg"><FolderTree className="h-8 w-8" aria-hidden="true" /></div>
           <div className="min-w-0 flex-1">
-            <div className="mb-1 flex flex-wrap items-center gap-2"><span className="text-xs font-semibold uppercase tracking-widest text-primary">CBM programme intelligence</span><Badge variant="outline" className="bg-card">Disconnected</Badge></div>
+            <div className="mb-1 flex flex-wrap items-center gap-2"><span className="text-xs font-semibold uppercase tracking-widest text-primary">CBM programme intelligence</span><Badge variant="outline" className="bg-card">Disconnected</Badge><Badge variant="secondary">Setup only · Not live</Badge></div>
             <h2 className="font-display text-2xl font-bold text-foreground">{workspace ? "ProMIS workspace" : "ProMIS Integration"}</h2>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">Programme Management Information System · Connect project evidence, explore its structure and prepare a faithful mirror in Amehnities.</p>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">Programme Management Information System · Prepare approved access before connecting project evidence to Amehnities.</p>
           </div>
           <Button variant="outline" className="col-span-2 gap-2 bg-card sm:w-auto" onClick={() => { setWorkspace(!workspace); setTab(workspace ? "connection" : "workspace"); }}>{workspace ? <ArrowLeft className="h-4 w-4" /> : <ArrowRight className="h-4 w-4" />}{workspace ? "Back to connector" : "Open workspace"}</Button>
         </div>
@@ -40,6 +41,7 @@ export default function PromisConnector() {
         </div>
       </div>
       <CardContent className="p-4 sm:p-6">
+        <PromisReadiness />
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList className="mb-6 grid h-auto w-full grid-cols-2 gap-1 p-1 sm:grid-cols-4">
             <TabsTrigger value="connection" className="gap-2 py-2.5"><LockKeyhole className="h-4 w-4" />Connection</TabsTrigger>
@@ -53,7 +55,8 @@ export default function PromisConnector() {
                 <div><h3 className="text-lg font-semibold text-foreground">Connect your programme workspace</h3><p className="mt-1 text-sm text-muted-foreground">Authentication will be enabled after CBM’s approved connection method is verified.</p></div>
                 <div className="space-y-2"><Label htmlFor="promis-endpoint">ProMIS endpoint URL</Label><Input id="promis-endpoint" type="url" value={endpoint} onChange={e => setEndpoint(e.target.value)} /><p className="text-xs text-muted-foreground">Not saved or contacted. Tenant and site discovery require an authorized connection.</p></div>
                 <div className="grid gap-3 sm:grid-cols-2">{[["microsoft", "Microsoft Entra ID", "Office 365 organizational sign-in"], ["direct", "Direct ProMIS access", "Token or credentials, if supported"]].map(([id, title, detail]) => <button type="button" key={id} aria-pressed={method === id} onClick={() => setMethod(id)} className={`rounded-xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${method === id ? "border-primary bg-primary/5" : "border-border bg-card hover:bg-muted/50"}`}><div className="flex items-center justify-between gap-2"><span className="text-sm font-semibold text-foreground">{title}</span>{method === id && <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />}</div><p className="mt-2 text-xs leading-relaxed text-muted-foreground">{detail}</p></button>)}</div>
-                <Button disabled className="w-full gap-2 sm:w-auto"><LockKeyhole className="h-4 w-4" />{method === "microsoft" ? "Connect with Microsoft Entra ID" : "Connect with ProMIS"}</Button>
+                <Button disabled aria-describedby="promis-connect-blocker" className="w-full gap-2 sm:w-auto"><LockKeyhole className="h-4 w-4" />{method === "microsoft" ? "Connect with Microsoft Entra ID" : "Connect with ProMIS"}</Button>
+                <p id="promis-connect-blocker" className="text-xs leading-relaxed text-muted-foreground">Connection unavailable: approved documentation, application authorization and secure connection configuration are still required. Granting access alone will not enable this button.</p>
                 {method === "direct" && <p className="text-sm text-muted-foreground">Do not enter your password or token here. Secure credential entry will be available once the approved interface is configured.</p>}
               </div>
               <div className="rounded-xl border border-primary/15 bg-muted/30 p-5">
