@@ -62,3 +62,27 @@ describe("analyseTrachoma", () => {
     expect(ung.forecast).toEqual([]);
   });
 });
+
+describe("survey history and missing prevalence", () => {
+  const hh = (lga: string) => ({ State: "Kano", LGA: lga, MDA_Campaign_Type: "trachoma", swallow: "Swallowed_all_offered_1", fc_n: 2, fc_face_known: 2, fc_clean_face: 1 });
+  const surveys = [
+    { state: "Kano", lga: "Dala", survey_year: 2021, survey_type: "baseline", tf_prevalence: 18.4, tt_prevalence: 0.41 },
+    { state: "Kano", lga: "Dala", survey_year: 2024, survey_type: "impact", tf_prevalence: 9.6, tt_prevalence: 0.28, mda_rounds_since: 3 },
+    { state: "Kano", lga: "Ungogo", survey_year: 2023, survey_type: "impact", tf_prevalence: null, tt_prevalence: 0.15 },
+  ];
+  const a = analyseTrachoma([hh("Dala"), hh("Ungogo")], surveys, resolveChecklistValue, 2026);
+  it("calibrates the forecast from paired surveys and uses the latest TF", () => {
+    const d = a.lgas.find((l) => l.lga === "Dala")!;
+    expect(d.lastTf!.tf_prevalence).toBe(9.6);
+    expect(d.epsilon.basis).toMatch(/Calibrated/);
+    expect(d.trend!.annualChange).toBeLessThan(0);
+    expect(d.ttForecast!.value).toBeLessThan(0.28);
+  });
+  it("a TT-only survey keeps TF modelled but still projects TT", () => {
+    const u = a.lgas.find((l) => l.lga === "Ungogo")!;
+    expect(u.evidence).toBe("modelled");
+    expect(u.indicativeTf).not.toBeNull();
+    expect(u.ttForecast!.value).toBe(0.15);
+    expect(u.action).toMatch(/No TF survey/);
+  });
+});
