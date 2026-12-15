@@ -14,7 +14,7 @@ import { toast } from "sonner";
 import { resolveChecklistValue, type RespondentRow } from "./checklistSchema";
 import { TablePagination, usePagedRows } from "./tablePagination";
 import {
-  analyseTrachoma, TF_THRESHOLD, TT_THRESHOLD, COVERAGE_TARGET, whoRounds,
+  analyseTrachoma, trachomaInsights, supervisionByLga, eliminationStatus, STATUS_LABEL, TF_THRESHOLD, TT_THRESHOLD, COVERAGE_TARGET, whoRounds,
   type Estimate, type LgaFindings, type TrachomaSurvey,
 } from "@/lib/isc/trachomaAnalysis";
 
@@ -198,7 +198,14 @@ function LgaDetail({ l }: { l: LgaFindings }) {
   );
 }
 
-export default function TrachomaAnalysis({ respondents }: { respondents: RespondentRow[] }) {
+const TONE: Record<string, string> = {
+  critical: "border-l-rose-500 bg-rose-50/60 dark:bg-rose-950/20",
+  warning: "border-l-amber-500 bg-amber-50/60 dark:bg-amber-950/20",
+  positive: "border-l-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/20",
+  info: "border-l-sky-500 bg-sky-50/60 dark:bg-sky-950/20",
+};
+
+export default function TrachomaAnalysis({ respondents, parents = [] }: { respondents: RespondentRow[]; parents?: Record<string, unknown>[] }) {
   const surveysQ = useQuery({
     queryKey: ["trachoma-lga-surveys"],
     staleTime: 60_000,
@@ -217,6 +224,13 @@ export default function TrachomaAnalysis({ respondents }: { respondents: Respond
   const qc = useQueryClient();
   const surveys = surveysQ.data ?? [];
   const analysis = useMemo(() => analyseTrachoma(respondents, surveys, resolveChecklistValue), [respondents, surveys]);
+  const readiness = useMemo(() => supervisionByLga(parents, resolveChecklistValue), [parents]);
+  const insights = useMemo(() => trachomaInsights(analysis, readiness), [analysis, readiness]);
+  const statusCounts = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const l of analysis.lgas) { const k = eliminationStatus(l); m.set(k, (m.get(k) ?? 0) + 1); }
+    return [...m.entries()];
+  }, [analysis]);
   const [selected, setSelected] = useState<string | null>(null);
   const [editing, setEditing] = useState<TrachomaSurvey | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -255,6 +269,27 @@ export default function TrachomaAnalysis({ respondents }: { respondents: Respond
           <Tile label="Azithromycin swallowed" value={pct(t.coverage)} sub={`Target ≥ ${COVERAGE_TARGET}%`} />
           <Tile label="LGAs with TF survey" value={`${t.measuredLgas} / ${t.lgas}`} sub={t.measuredLgas < t.lgas ? "Others use modelled estimates" : "All measured"} />
         </div>
+
+        <section aria-labelledby="tr-deepdive" className="space-y-3 rounded-xl border p-4">
+          <div>
+            <h4 id="tr-deepdive" className="text-sm font-semibold">Deep-dive: what the data say against WHO thresholds (TF &lt; 5%, TT &lt; 0.2%)</h4>
+            <p className="mt-1 text-[11px] text-muted-foreground">Combines recorded TF/TT surveys, forecasts, household facial-cleanliness and WASH observations, coverage, and supervision readiness (CDD training, inventory, registers, dose poles, SAEs) for every Trachoma LGA in the current filters.</p>
+          </div>
+          {statusCounts.length > 0 && (
+            <div className="flex flex-wrap gap-2">{statusCounts.map(([k, c]) => <Badge key={k} variant="outline" className="text-[10px]">{STATUS_LABEL[k as keyof typeof STATUS_LABEL]}: {c}</Badge>)}</div>
+          )}
+          {insights.length ? (
+            <ul className="grid gap-3 lg:grid-cols-2">
+              {insights.map((i) => (
+                <li key={i.id} className={`rounded-lg border border-l-4 p-3 ${TONE[i.tone]}`}>
+                  <p className="text-xs font-semibold text-foreground">{i.title}</p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-foreground/90">{i.finding}</p>
+                  <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground"><strong className="text-foreground">Implication: </strong>{i.implication}</p>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="text-xs text-muted-foreground">No Trachoma households in the current filters yet.</p>}
+        </section>
 
         {surveysQ.isError && <p role="alert" className="rounded-md border border-amber-400/50 bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">Recorded TF/TT surveys could not be loaded, so every LGA is shown with modelled estimates. <button className="underline" onClick={() => surveysQ.refetch()}>Retry</button></p>}
 

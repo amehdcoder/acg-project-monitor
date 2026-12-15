@@ -342,3 +342,117 @@ export function analyseTrachoma(respondents: Row[], surveys: TrachomaSurvey[], r
     },
   };
 }
+
+// ---------------------------------------------------------------------------
+// Deep-dive inferences against WHO elimination thresholds (TF < 5%, TT < 0.2%)
+// ---------------------------------------------------------------------------
+
+export type EliminationStatus = "both-met" | "tf-met-tt-above" | "tf-met-tt-unknown" | "tf-above" | "unmeasured-high" | "unmeasured-low" | "no-evidence";
+export const STATUS_LABEL: Record<EliminationStatus, string> = {
+  "both-met": "Both WHO thresholds met",
+  "tf-met-tt-above": "TF met · TT above 0.2%",
+  "tf-met-tt-unknown": "TF met · TT not surveyed",
+  "tf-above": "TF ≥ 5% · active transmission",
+  "unmeasured-high": "No survey · modelled TF ≥ 5%",
+  "unmeasured-low": "No survey · modelled TF < 5%",
+  "no-evidence": "No survey or observations",
+};
+
+export function eliminationStatus(l: LgaFindings): EliminationStatus {
+  const tf = l.lastTf?.tf_prevalence ?? null, tt = l.lastTt?.tt_prevalence ?? null;
+  if (tf == null) return l.indicativeTf ? (l.indicativeTf.value >= TF_THRESHOLD ? "unmeasured-high" : "unmeasured-low") : "no-evidence";
+  if (tf >= TF_THRESHOLD) return "tf-above";
+  if (tt == null) return "tf-met-tt-unknown";
+  return tt < TT_THRESHOLD ? "both-met" : "tf-met-tt-above";
+}
+
+export interface SupervisionReadiness { visits: number; cddTrained: number | null; inventory: number | null; register: number | null; dosePole: number | null; sufficient: number | null; sae: number }
+
+export function supervisionByLga(parents: Row[], resolve: Resolve): Map<string, SupervisionReadiness> {
+  const acc = new Map<string, { visits: number; sae: number; f: Record<string, [number, number]> }>();
+  const fields = { cddTrained: "Has_CDI_CDD_been_trained", inventory: "Is_Medicine_Inventory_Availabl", register: "Is_Treatment_Register_Availabl", dosePole: "Is_Dose_Pole_Available", sufficient: "Does_CDI_CDD_have_sufficient_d" } as const;
+  for (const p of parents) {
+    if (!isTrachomaCampaign(resolve("MDA_Campaign_Type", p.MDA_Campaign_Type) || p.MDA_Campaign_Type)) continue;
+    const k = areaKey(resolve("State", p.State) || p.State, resolve("LGA", p.LGA) || p.LGA);
+    let a = acc.get(k);
+    if (!a) { a = { visits: 0, sae: 0, f: {} }; acc.set(k, a); }
+    a.visits++;
+    if (/^yes/i.test(resolve("Any_SAE_Complain", p.Any_SAE_Complain))) a.sae++;
+    for (const [key, field] of Object.entries(fields)) {
+      const v = resolve(field, p[field]).toLowerCase();
+      if (!v) continue;
+      const t = (a.f[key] ??= [0, 0]);
+      t[1]++; if (v.startsWith("yes")) t[0]++;
+    }
+  }
+  const out = new Map<string, SupervisionReadiness>();
+  for (const [k, a] of acc) {
+    const r = (key: string) => (a.f[key]?.[1] ? (a.f[key][0] / a.f[key][1]) * 100 : null);
+    out.set(k, { visits: a.visits, sae: a.sae, cddTrained: r("cddTrained"), inventory: r("inventory"), register: r("register"), dosePole: r("dosePole"), sufficient: r("sufficient") });
+  }
+  return out;
+}
+
+export interface Insight { id: string; tone: "critical" | "warning" | "positive" | "info"; title: string; finding: string; implication: string; lgas: string[] }
+
+const names = (ls: LgaFindings[]) => ls.map((l) => `${l.lga} (${l.state})`);
+const list = (ls: LgaFindings[], max = 6) => { const n = names(ls); return n.length > max ? `${n.slice(0, max).join(", ")} and ${n.length - max} more` : n.join(", "); };
+
+export function trachomaInsights(a: TrachomaAnalysis, readiness: Map<string, SupervisionReadiness>): Insight[] {
+  const out: Insight[] = [];
+  const by = (s: EliminationStatus) => a.lgas.filter((l) => eliminationStatus(l) === s);
+  const active = by("tf-above"), both = by("both-met"), ttBack = by("tf-met-tt-above"), ttUnknown = by("tf-met-tt-unknown"), modHigh = by("unmeasured-high");
+
+  if (active.length) {
+    const stalled = active.filter((l) => l.forecast.length && l.forecast[Math.min(whoRounds(l.lastTf!.tf_prevalence!), l.forecast.length) - 1]?.tf >= TF_THRESHOLD);
+    out.push({ id: "active", tone: "critical", title: `${active.length} LGA(s) above the TF 5% threshold`, lgas: names(active),
+      finding: `Measured TF ≥ 5% in ${list(active)}. ${stalled.length ? `${stalled.length} of them (${list(stalled, 4)}) are not projected to fall below 5% within the WHO-recommended number of rounds at current coverage and face cleanliness.` : "All are projected to fall below 5% within the WHO-recommended rounds if current coverage and face cleanliness hold."}`,
+      implication: "Continue annual azithromycin MDA at ≥ 80% coverage with F&E; LGAs not projected to reach 5% need coverage-quality investigation (missed groups, dosing) before the next impact survey." });
+    const lowCov = active.filter((l) => l.coverage.pct != null && l.coverage.pct < COVERAGE_TARGET);
+    if (lowCov.length) out.push({ id: "active-coverage", tone: "critical", title: "Sub-optimal coverage where transmission persists", lgas: names(lowCov),
+      finding: `In ${list(lowCov)}, under 80% of interviewed households swallowed azithromycin while TF remains ≥ 5%.`,
+      implication: "Under-coverage is the most modifiable reason a TF ≥ 5% LGA fails its next impact survey; prioritise mop-up and absentee follow-up there." });
+  }
+  if (both.length) out.push({ id: "both", tone: "positive", title: `${both.length} LGA(s) meet both WHO elimination thresholds`, lgas: names(both),
+    finding: `${list(both)} report TF < 5% and TT < 0.2%.`,
+    implication: "Stop azithromycin MDA if not already stopped, plan the surveillance survey ≥ 2 years after the impact survey, and include these LGAs in the dossier for validation of elimination as a public-health problem." });
+  if (ttBack.length) out.push({ id: "tt", tone: "warning", title: "TF controlled but TT backlog remains", lgas: names(ttBack),
+    finding: `${list(ttBack)} have TF < 5% but TT ≥ 0.2% in people aged 15+.`,
+    implication: "Elimination cannot be validated until TT falls below 0.2%: intensify community TT case-finding and surgery; further MDA will not reduce TT." });
+  if (ttUnknown.length) out.push({ id: "tt-unknown", tone: "info", title: "TF below 5% but TT not surveyed", lgas: names(ttUnknown),
+    finding: `${list(ttUnknown)} have TF < 5% with no TT estimate recorded.`,
+    implication: "Record or conduct a TT survey (ages 15+); validation requires both indicators." });
+  const recrud = a.lgas.filter((l) => (l.lastTf?.tf_prevalence ?? 99) < TF_THRESHOLD && ((l.cleanFace.pct ?? 100) < CLEAN_FACE_BENCHMARK || (l.noFlies.pct ?? 100) < 90 || (l.openDefecation.pct ?? 0) > 30));
+  if (recrud.length) out.push({ id: "recrudescence", tone: "warning", title: "Recrudescence risk after reaching TF < 5%", lgas: names(recrud),
+    finding: `${list(recrud)} are below 5% TF, yet supervision shows weak facial cleanliness, flies on faces or widespread open defecation.`,
+    implication: "Without F&E, TF can rebound once MDA stops; keep hygiene promotion and sanitation follow-up going through to the surveillance survey." });
+  if (modHigh.length) out.push({ id: "survey-gap", tone: "warning", title: "Probable transmission without a survey on record", lgas: names(modHigh),
+    finding: `${list(modHigh)} have no TF survey, and household hygiene and coverage indicate a modelled TF of 5% or more.`,
+    implication: "Record existing survey results or schedule a population-based prevalence survey; MDA stop/continue decisions need measured TF." });
+  const readinessGaps = [...active, ...modHigh].filter((l) => {
+    const r = readiness.get(l.key);
+    return r && [r.cddTrained, r.inventory, r.register, r.dosePole].some((v) => v != null && v < 80);
+  });
+  if (readinessGaps.length) {
+    const detail = readinessGaps.slice(0, 4).map((l) => {
+      const r = readiness.get(l.key)!;
+      const gaps = [["CDDs trained", r.cddTrained], ["inventory available", r.inventory], ["register available", r.register], ["dose pole available", r.dosePole]].filter(([, v]) => v != null && (v as number) < 80).map(([n, v]) => `${n} ${(v as number).toFixed(0)}%`);
+      return `${l.lga}: ${gaps.join(", ")}`;
+    }).join("; ");
+    out.push({ id: "readiness", tone: "critical", title: "Delivery-readiness gaps in high-TF LGAs", lgas: names(readinessGaps),
+      finding: `Supervision visits in LGAs with TF ≥ 5% (measured or modelled) found readiness below 80%: ${detail}.`,
+      implication: "Azithromycin is dosed by height with the dose pole; missing poles, untrained CDDs or absent registers directly lower effective coverage. Fix these before the next round." });
+  }
+  const saeL = a.lgas.filter((l) => (readiness.get(l.key)?.sae ?? 0) > 0);
+  if (saeL.length) out.push({ id: "sae", tone: "info", title: "Adverse events reported in Trachoma campaigns", lgas: names(saeL),
+    finding: `SAE complaints were recorded during supervision in ${list(saeL)}.`,
+    implication: "Confirm reporting and management; unaddressed adverse events reduce acceptance and future coverage." });
+  const strong = a.associations.filter((x) => x.low != null && x.low > 1).slice(0, 2);
+  if (strong.length) out.push({ id: "drivers", tone: "info", title: "Strongest household drivers of unclean faces", lgas: [],
+    finding: strong.map((x) => `${x.factor}: PR ${x.prevalenceRatio!.toFixed(2)} (95% CI ${x.low!.toFixed(2)}–${x.high!.toFixed(2)}), ~${(x.paf ?? 0).toFixed(0)}% of unclean faces attributable`).join("; ") + ".",
+    implication: "Target F&E interventions (face-washing, latrines, water access) at these exposures; they are associations, not proven causes." });
+  if (!a.lgas.some((l) => l.lastTf)) out.push({ id: "no-surveys", tone: "info", title: "No measured TF in scope", lgas: [],
+    finding: "Every LGA in the current selection is assessed from supervision data and modelled estimates only.",
+    implication: "Threshold-based conclusions become definitive only once baseline, impact or surveillance TF/TT results are recorded." });
+  return out;
+}

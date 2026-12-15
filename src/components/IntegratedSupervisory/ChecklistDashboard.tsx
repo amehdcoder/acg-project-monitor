@@ -1143,7 +1143,7 @@ function ChecklistDashboardContent({
 
       {hasTrachoma && (
         <StoryChapter index={STORY_CHAPTERS.length} chapter={TRACHOMA_CHAPTER}>
-          <DeferredSection label="Trachoma elimination analysis" minHeight={480}><TrachomaAnalysis respondents={respondents} /></DeferredSection>
+          <DeferredSection label="Trachoma elimination analysis" minHeight={480}><TrachomaAnalysis respondents={respondents} parents={parents} /></DeferredSection>
         </StoryChapter>
       )}
 

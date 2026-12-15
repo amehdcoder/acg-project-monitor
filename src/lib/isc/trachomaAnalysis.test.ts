@@ -86,3 +86,24 @@ describe("survey history and missing prevalence", () => {
     expect(u.action).toMatch(/No TF survey/);
   });
 });
+
+import { eliminationStatus, trachomaInsights, supervisionByLga } from "./trachomaAnalysis";
+describe("WHO threshold deep-dive", () => {
+  const hh = (lga: string, swallow = "Swallowed_all_offered_1") => ({ State: "Kano", LGA: lga, MDA_Campaign_Type: "trachoma", swallow, fc_n: 2, fc_face_known: 2, fc_clean_face: 1 });
+  const surveys = [
+    { state: "Kano", lga: "Dala", survey_year: 2024, survey_type: "impact", tf_prevalence: 12, tt_prevalence: 0.3 },
+    { state: "Kano", lga: "Fagge", survey_year: 2024, survey_type: "impact", tf_prevalence: 3, tt_prevalence: 0.1 },
+    { state: "Kano", lga: "Gwale", survey_year: 2024, survey_type: "impact", tf_prevalence: 4, tt_prevalence: 0.5 },
+  ];
+  const a = analyseTrachoma([hh("Dala", "Did_not_swallow_any_offered_1"), hh("Fagge"), hh("Gwale"), hh("Kura")], surveys, resolveChecklistValue, 2026);
+  const status = Object.fromEntries(a.lgas.map((l) => [l.lga, eliminationStatus(l)]));
+  it("classifies LGAs strictly by TF < 5% and TT < 0.2%", () => {
+    expect(status).toMatchObject({ Dala: "tf-above", Fagge: "both-met", Gwale: "tf-met-tt-above" });
+    expect(status.Kura).toMatch(/^unmeasured/);
+  });
+  it("produces threshold insights including coverage and readiness gaps", () => {
+    const parents = [{ State: "Kano", LGA: "Dala", MDA_Campaign_Type: "trachoma", Is_Dose_Pole_Available: "no", Any_SAE_Complain: "no" }];
+    const ids = trachomaInsights(a, supervisionByLga(parents, resolveChecklistValue)).map((i) => i.id);
+    expect(ids).toEqual(expect.arrayContaining(["active", "active-coverage", "both", "tt", "readiness"]));
+  });
+});
