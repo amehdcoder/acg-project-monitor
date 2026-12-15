@@ -1,6 +1,6 @@
 import { lazy, Suspense, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Eye, FlaskConical, Pencil, Plus, Trash2, TrendingDown, Info, Upload } from "lucide-react";
+import { Eye, FlaskConical, ListOrdered, Pencil, Plus, Trash2, TrendingDown, Info, Upload } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -14,12 +14,13 @@ import { toast } from "sonner";
 import { resolveChecklistValue, type RespondentRow } from "./checklistSchema";
 import { TablePagination, usePagedRows } from "./tablePagination";
 import {
-  analyseTrachoma, trachomaInsights, supervisionByLga, eliminationStatus, STATUS_LABEL, TF_THRESHOLD, TT_THRESHOLD, COVERAGE_TARGET, whoRounds,
+  analyseTrachoma, trachomaInsights, surveyIntervals, supervisionByLga, eliminationStatus, STATUS_LABEL, TF_THRESHOLD, TT_THRESHOLD, COVERAGE_TARGET, whoRounds,
   type Estimate, type LgaFindings, type TrachomaSurvey,
 } from "@/lib/isc/trachomaAnalysis";
 
 const TrachomaSurveyUpload = lazy(() => import("./TrachomaSurveyUpload"));
 
+const TrachomaRoundsEditor = lazy(() => import("./TrachomaRoundsEditor"));
 const SURVEY_TYPES: Record<string, string> = { baseline: "Baseline survey", impact: "Impact survey (TIS)", surveillance: "Surveillance survey (TSS)", other: "Other / routine estimate" };
 
 const pct = (e: Estimate | null | undefined, digits = 0) => (e?.pct == null ? "—" : `${e.pct.toFixed(digits)}%`);
@@ -186,7 +187,7 @@ function LgaDetail({ l }: { l: LgaFindings }) {
                   ))}</tbody>
                 </table>
               </div>
-              <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">{l.epsilon.basis} Uses this LGA's observed coverage ({pct(l.coverage)}) and clean-face level ({pct(l.cleanFace)}).</p>
+              <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground"><span className="font-semibold text-foreground">{l.epsilon.source === "recorded" ? "Observed trend, recorded rounds. " : l.epsilon.source === "assumed" ? "Observed trend, assumed rounds. " : "Literature prior. "}</span>{l.epsilon.basis} Uses this LGA's observed coverage ({pct(l.coverage)}) and clean-face level ({pct(l.cleanFace)}).</p>
             </>
           ) : l.indicativeTf ? (
             <p className="mt-1 text-xs leading-relaxed">No TF survey recorded. <strong>Indicative TF ≈ {l.indicativeTf.value.toFixed(1)}%</strong> (plausible {l.indicativeTf.low.toFixed(1)}–{l.indicativeTf.high.toFixed(1)}%), modelled from an endemic prior of 9% adjusted for observed face cleanliness and coverage. This is a planning signal, not a measured prevalence.</p>
@@ -237,6 +238,8 @@ export default function TrachomaAnalysis({ respondents, parents = [] }: { respon
   const [editing, setEditing] = useState<TrachomaSurvey | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [roundsOpen, setRoundsOpen] = useState(false);
+  const roundsMissing = useMemo(() => { const iv = surveyIntervals(surveys); return { total: iv.length, missing: iv.filter((p) => p.recorded == null).length }; }, [surveys]);
   const pager = usePagedRows(analysis.lgas, 25);
   const areas = analysis.lgas.map((l) => ({ state: l.state, lga: l.lga }));
   const sel = analysis.lgas.find((l) => l.key === selected) ?? null;
@@ -261,6 +264,7 @@ export default function TrachomaAnalysis({ respondents, parents = [] }: { respon
             <p className="mt-1 max-w-3xl text-xs leading-relaxed text-muted-foreground">Applies WHO SAFE-strategy indicators to households interviewed in Trachoma campaigns: clean faces, flies, hygiene, sanitation, water and azithromycin coverage, combined with recorded TF and TT surveys to identify drivers and project prevalence.</p>
           </div>
           {isAdmin && <div className="flex flex-wrap gap-2">
+            {roundsMissing.total > 0 && <Button size="sm" variant="outline" onClick={() => setRoundsOpen(true)}><ListOrdered className="mr-1 h-4 w-4" /> MDA rounds{roundsMissing.missing ? ` (${roundsMissing.missing} not entered)` : ""}</Button>}
             <Button size="sm" variant="outline" onClick={() => setUploadOpen(true)}><Upload className="mr-1 h-4 w-4" /> Upload survey file</Button>
             <Button size="sm" onClick={() => { setEditing(null); setDialogOpen(true); }}><Plus className="mr-1 h-4 w-4" /> Record TF/TT survey</Button>
           </div>}
@@ -383,12 +387,13 @@ export default function TrachomaAnalysis({ respondents, parents = [] }: { respon
             <li>Only households in submissions whose MDA Campaign Type is Trachoma are analysed; the LGA is the evaluation unit.</li>
             <li>Clean face = no ocular and no nasal discharge at the visit. Proportions use household-cluster ratio estimates with 95% confidence intervals.</li>
             <li>WHO thresholds: TF &lt; 5% in children 1–9 years and TT &lt; 0.2% in people aged 15+ (elimination as a public-health problem). Rounds before re-survey: TF 5–9.9% → 1, 10–29.9% → 3, 30–49.9% → 5, ≥ 50% → 7; azithromycin coverage target ≥ 80%.</li>
-            <li>Forecast: TF after each round = previous TF × (1 − ε × coverage × face-hygiene factor). ε is calibrated from the LGA's own paired surveys when MDA rounds are recorded, otherwise a 45% prior (range 30–60%). The face-hygiene factor ranges from 0.8 (no clean faces) to 1.2 (all clean).</li>
+            <li>Forecast: TF after each round = previous TF × (1 − ε × coverage × face-hygiene factor). ε is calibrated from the LGA's own consecutive surveys using the MDA rounds recorded between them; when the rounds are not recorded, the observed change is still used with the rounds WHO schedules for the earlier TF level (at most one per year), given half the weight and labelled as an assumption; with a single survey a 45% prior applies (range 30–60%). The face-hygiene factor ranges from 0.8 (no clean faces) to 1.2 (all clean).</li>
             <li>Without a survey, an indicative TF is modelled from a 9% endemic prior adjusted by an odds ratio of 2.3 for unclean faces; it guides prioritisation only and never replaces a population-based prevalence survey.</li>
             <li>Household interviews are a supervision sample, not a randomised prevalence survey; coverage is self-reported and counts only households that swallowed all medicine offered. TT changes only through surgery and case management.</li>
           </ul>
         </details>
       </CardContent>
+      {roundsOpen && <Suspense fallback={null}><TrachomaRoundsEditor open onClose={() => setRoundsOpen(false)} surveys={surveys} /></Suspense>}
       {uploadOpen && <Suspense fallback={null}><TrachomaSurveyUpload open onClose={() => setUploadOpen(false)} existing={surveys} /></Suspense>}
       {dialogOpen && <SurveyDialog key={editing?.id ?? "new"} open onClose={() => setDialogOpen(false)} initial={editing} areas={areas} />}
     </Card>

@@ -114,7 +114,7 @@ export interface LgaFindings {
   drivers: Driver[];
   forecast: ForecastPoint[];
   ttForecast: { year: number; value: number; basis: string } | null;
-  epsilon: { value: number; basis: string };
+  epsilon: { value: number; basis: string; source: "recorded" | "assumed" | "prior" };
   indicativeTf: { value: number; low: number; high: number } | null;
   trend: { annualChange: number; basis: string } | null;
   action: string;
@@ -157,21 +157,57 @@ function swallowState(r: Row, resolve: Resolve): [number, number] {
 
 const n = (v: unknown) => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
 
-function epsilonFor(surveys: TrachomaSurvey[]): { value: number; basis: string } {
-  const tf = surveys.filter((x) => x.tf_prevalence != null).sort((a, b) => a.survey_year - b.survey_year);
-  for (let i = tf.length - 1; i > 0; i--) {
-    const a = tf[i - 1], b = tf[i];
-    const rounds = b.mda_rounds_since ?? null;
-    if (rounds && rounds > 0 && a.tf_prevalence! > 0) {
-      const ratio = Math.max(0.01, b.tf_prevalence! / a.tf_prevalence!);
-      const perRound = 1 - Math.pow(ratio, 1 / rounds);
-      // Assume historical coverage at target (80%) when unrecorded; blend 2:1 with prior.
-      const eLocal = Math.min(0.9, Math.max(-0.2, perRound / 0.8));
-      const value = Math.min(0.85, Math.max(0.05, (2 * eLocal + EPSILON_PRIOR) / 3));
-      return { value, basis: `Calibrated from this LGA's ${a.survey_year}→${b.survey_year} surveys (${rounds} round(s); observed ${(perRound * 100).toFixed(0)}% decline per round), blended with the prior.` };
+/** WHO-scheduled rounds after a survey, limited to one round per year until the next survey. */
+export function assumedRounds(earlierTf: number, years: number): number {
+  return Math.max(0, Math.min(whoRounds(earlierTf), Math.floor(years)));
+}
+
+export interface SurveyInterval { key: string; state: string; lga: string; from: TrachomaSurvey; to: TrachomaSurvey; years: number; recorded: number | null; suggested: number }
+
+/** Consecutive TF surveys of each LGA: the intervals over which MDA rounds are counted. */
+export function surveyIntervals(surveys: TrachomaSurvey[]): SurveyInterval[] {
+  const by = new Map<string, TrachomaSurvey[]>();
+  for (const sv of surveys) {
+    if (sv.tf_prevalence == null) continue;
+    const k = areaKey(sv.state, sv.lga);
+    if (!by.has(k)) by.set(k, []);
+    by.get(k)!.push(sv);
+  }
+  const out: SurveyInterval[] = [];
+  for (const [key, list] of by) {
+    list.sort((a, b) => a.survey_year - b.survey_year);
+    for (let i = 1; i < list.length; i++) {
+      const from = list[i - 1], to = list[i], years = to.survey_year - from.survey_year;
+      if (years <= 0) continue;
+      out.push({ key, state: to.state, lga: to.lga, from, to, years, recorded: to.mda_rounds_since ?? null, suggested: assumedRounds(from.tf_prevalence!, years) });
     }
   }
-  return { value: EPSILON_PRIOR, basis: `No paired surveys with recorded MDA rounds: literature prior of ${(EPSILON_PRIOR * 100).toFixed(0)}% TF reduction per round at full coverage.` };
+  return out.sort((a, b) => a.state.localeCompare(b.state) || a.lga.localeCompare(b.lga) || a.to.survey_year - b.to.survey_year);
+}
+
+export type EpsilonSource = "recorded" | "assumed" | "prior";
+function epsilonFor(surveys: TrachomaSurvey[]): { value: number; basis: string; source: EpsilonSource } {
+  const pairs = surveyIntervals(surveys).reverse(); // most recent interval first
+  const calibrate = (p: SurveyInterval, rounds: number, weight: number) => {
+    const ratio = Math.max(0.01, p.to.tf_prevalence! / p.from.tf_prevalence!);
+    const perRound = 1 - Math.pow(ratio, 1 / rounds);
+    // Historical coverage is taken as the 80% target when unrecorded; the local estimate is blended with the prior.
+    const eLocal = Math.min(0.9, Math.max(-0.2, perRound / 0.8));
+    return { perRound, value: Math.min(0.85, Math.max(0.05, (weight * eLocal + EPSILON_PRIOR) / (weight + 1))) };
+  };
+  const usable = (p: SurveyInterval) => p.from.tf_prevalence! > 0;
+  const rec = pairs.find((p) => usable(p) && (p.recorded ?? 0) > 0);
+  if (rec) {
+    const c = calibrate(rec, rec.recorded!, 2);
+    return { value: c.value, source: "recorded", basis: `Calibrated from this LGA's ${rec.from.survey_year}→${rec.to.survey_year} surveys (${rec.recorded} round(s); observed ${(c.perRound * 100).toFixed(0)}% ${c.perRound >= 0 ? "decline" : "rise"} per round), blended with the prior.` };
+  }
+  // Rounds not recorded: use the observed change with the rounds WHO schedules for the earlier TF level.
+  const est = pairs.find((p) => usable(p) && p.recorded == null && p.suggested > 0);
+  if (est) {
+    const c = calibrate(est, est.suggested, 1);
+    return { value: c.value, source: "assumed", basis: `Estimated from this LGA's ${est.from.survey_year}→${est.to.survey_year} surveys (${est.from.tf_prevalence}% → ${est.to.tf_prevalence}%) assuming ${est.suggested} round(s) under the WHO schedule because the rounds delivered are not recorded (${(c.perRound * 100).toFixed(0)}% ${c.perRound >= 0 ? "decline" : "rise"} per assumed round), blended equally with the prior. Enter the actual rounds to replace the assumption.` };
+  }
+  return { value: EPSILON_PRIOR, source: "prior", basis: `No paired surveys usable for calibration: literature prior of ${(EPSILON_PRIOR * 100).toFixed(0)}% TF reduction per round at full coverage.` };
 }
 
 function trendOf(surveys: TrachomaSurvey[]): { annualChange: number; basis: string } | null {
