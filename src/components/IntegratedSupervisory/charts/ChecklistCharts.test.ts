@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checklistColor, dominantPercent, limitChartRows } from "./ChecklistCharts";
+import { checklistColor, checklistDonutLayout, dominantPercent, limitChartRows } from "./ChecklistCharts";
 import { wrapChartLabel } from "./chart3d";
 
 describe("checklist chart presentation", () => {
@@ -34,5 +34,20 @@ describe("checklist chart presentation", () => {
     const label = "ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890";
     const lines = wrapChartLabel(label, 10);
     expect(lines).toEqual(["ABCDEFGHIJ", "KLMNOPQRST", "UVWXYZ1234", "567890"]);
+  });
+
+  it.each([180, 240, 320, 520, 840])("keeps donut centre percentages inside the ring at %ipx", (width) => {
+    for (const categories of [1, 2, 5, 9]) {
+      const layout = checklistDonutLayout(width, 292, categories);
+      expect(layout.outerRadius).toBeLessThanOrEqual((Math.max(180, width) - 64) / 2);
+      expect(layout.outerRadius).toBeLessThanOrEqual((layout.ringHeight - 44) / 2);
+      expect(layout.centerTextWidth).toBeLessThanOrEqual(layout.innerRadius * Math.SQRT2);
+      expect(layout.centerFontSize * 2.75).toBeLessThanOrEqual(layout.centerTextWidth + 0.01);
+    }
+  });
+
+  it("uses one legend column on narrow cards so category percentages never crowd the ring", () => {
+    expect(checklistDonutLayout(320, 292, 4).columns).toBe(1);
+    expect(checklistDonutLayout(640, 292, 4).columns).toBe(2);
   });
 });

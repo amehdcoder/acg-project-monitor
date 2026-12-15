@@ -10,20 +10,21 @@ import {
 
 export interface ChecklistDatum { name: string; value: number }
 
+/** Consulting-exhibit sequence: deep navy, clear blue, teal, then functional alerts. */
 export const CHECKLIST_COLORS = [
-  "hsl(var(--chart-primary))",
-  "hsl(var(--chart-secondary))",
+  "hsl(var(--exhibit-navy))",
+  "hsl(var(--exhibit-blue))",
+  "hsl(var(--exhibit-teal))",
+  "hsl(var(--exhibit-sky))",
   "hsl(var(--chart-highlight))",
   "hsl(var(--chart-danger))",
-  "hsl(var(--chart-accent))",
-  "hsl(var(--health-teal))",
 ];
 
 export const CHECKLIST_TOOLTIP_STYLE = {
   background: "hsl(var(--popover))",
   color: "hsl(var(--popover-foreground))",
   border: "1px solid hsl(var(--border))",
-  borderRadius: 12,
+  borderRadius: 6,
   fontSize: 12,
   lineHeight: 1.5,
   maxWidth: 320,
@@ -32,6 +33,8 @@ export const CHECKLIST_TOOLTIP_STYLE = {
   boxShadow: "var(--shadow-soft)",
 } as const;
 
+const EXHIBIT_INK = "hsl(var(--exhibit-ink))";
+const EXHIBIT_RULE = "hsl(var(--exhibit-rule))";
 const number = (value: number) => Number(value || 0).toLocaleString();
 const percentage = (value: number, total: number) => total ? `${((value / total) * 100).toFixed(1)}%` : "0.0%";
 
@@ -63,7 +66,29 @@ export const ChecklistChartEmpty = ({ height = 220 }: { height?: number }) => (
   </div>
 );
 
-/** Raised donut with a shaded lower ring and a fully wrapping counted legend. */
+/**
+ * Reserve real space around every ring and constrain its centre copy to the
+ * largest rectangle that fits inside the circular opening. Percentages for
+ * individual categories live in the legend, never on a sector edge.
+ */
+export function checklistDonutLayout(width: number, height: number, categories: number) {
+  const safeWidth = Math.max(180, width || 360);
+  const columns = safeWidth < 520 ? 1 : 2;
+  const legendRows = Math.ceil(Math.max(1, categories) / columns);
+  const ringHeight = Math.max(210, height - Math.min(72, 10 + legendRows * 18));
+  const outerRadius = Math.max(48, Math.min(112, (safeWidth - 64) / 2, (ringHeight - 44) / 2));
+  const innerRadius = outerRadius * 0.64;
+  return {
+    columns,
+    ringHeight,
+    outerRadius,
+    innerRadius,
+    centerTextWidth: innerRadius * 1.35,
+    centerFontSize: Math.max(18, Math.min(30, innerRadius * 0.43)),
+  };
+}
+
+/** Raised donut with protected centre copy and a fully wrapping counted legend. */
 export function ChecklistDonut({
   data, height = 292, centerLabel, onSelect,
 }: {
@@ -72,6 +97,7 @@ export function ChecklistDonut({
   centerLabel?: string;
   onSelect?: (name: string) => void;
 }) {
+  const { ref, width } = useChartContainerWidth();
   if (!data.length) return <ChecklistChartEmpty height={height} />;
   const total = data.reduce((sum, item) => sum + (Number(item.value) || 0), 0);
   if (total <= 0) return <ChecklistChartEmpty height={height} />;
@@ -79,51 +105,51 @@ export function ChecklistDonut({
   const top = ordered[0];
   const topPct = dominantPercent(top.value, total);
   const colors = ordered.map((item, index) => checklistColor(item.name, index));
-  const legendRows = Math.ceil(ordered.length / 2);
-  const ringHeight = Math.max(184, height - Math.min(92, 12 + legendRows * 20));
+  const layout = checklistDonutLayout(width, height, ordered.length);
   return (
     <div
-      className="checklist-chart-3d w-full min-w-0"
+      ref={ref}
+      className="checklist-chart-3d checklist-donut-exhibit w-full min-w-0"
       role="img"
-      aria-label={`${centerLabel ?? top.name}: ${number(top.value)} of ${number(total)}, ${topPct} percent`}
+      aria-label={ordered.map((item) => `${item.name}: ${number(item.value)}, ${percentage(item.value, total)}`).join("; ")}
     >
-      <div className="relative w-full min-w-0" style={{ height: ringHeight }}>
+      <div className="relative mx-auto w-full min-w-0" style={{ height: layout.ringHeight }}>
         <ResponsiveContainer width="100%" height="100%">
-          <PieChart margin={{ top: 12, right: 18, bottom: 18, left: 18 }}>
+          <PieChart margin={{ top: 22, right: 30, bottom: 22, left: 30 }}>
             <Pie
               data={ordered}
               dataKey="value"
               nameKey="name"
               cx="50%"
-              cy={ringHeight / 2 + 7}
-              innerRadius="58%"
-              outerRadius="80%"
+              cy={layout.ringHeight / 2 + 5}
+              innerRadius={layout.innerRadius}
+              outerRadius={layout.outerRadius}
               paddingAngle={ordered.length > 1 ? 1.5 : 0}
-              cornerRadius={4}
+              cornerRadius={2}
               stroke="none"
               isAnimationActive={false}
               tooltipType="none"
               style={{ pointerEvents: "none" }}
             >
-              {ordered.map((item, index) => <Cell key={`base-${item.name}`} fill={colors[index]} opacity={0.52} />)}
+              {ordered.map((item, index) => <Cell key={`base-${item.name}`} fill={colors[index]} opacity={0.48} />)}
             </Pie>
             <Pie
               data={ordered}
               dataKey="value"
               nameKey="name"
               cx="50%"
-              cy={ringHeight / 2 - 3}
-              innerRadius="58%"
-              outerRadius="80%"
+              cy={layout.ringHeight / 2 - 3}
+              innerRadius={layout.innerRadius}
+              outerRadius={layout.outerRadius}
               paddingAngle={ordered.length > 1 ? 1.5 : 0}
-              cornerRadius={4}
+              cornerRadius={2}
               stroke="hsl(var(--card))"
               strokeWidth={2}
               labelLine={false}
               isAnimationActive={false}
               cursor={onSelect ? "pointer" : undefined}
               onClick={(item: any) => onSelect?.(String(item?.name ?? item?.payload?.name ?? ""))}
-              style={{ filter: "drop-shadow(0 7px 5px hsl(var(--foreground) / .16))" }}
+              style={{ filter: "drop-shadow(0 6px 4px hsl(var(--foreground) / .14))" }}
             >
               {ordered.map((item, index) => <Cell key={item.name} fill={colors[index]} />)}
             </Pie>
@@ -133,28 +159,39 @@ export function ChecklistDonut({
             />
           </PieChart>
         </ResponsiveContainer>
-        <div className="pointer-events-none absolute inset-0 flex -translate-y-[3px] flex-col items-center justify-center text-center">
-          <span className="font-display text-3xl font-extrabold leading-none tracking-tight" style={{ color: colors[0] }}>
+        <div
+          className="pointer-events-none absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-[calc(50%+3px)] flex-col items-center justify-center text-center"
+          style={{ width: layout.centerTextWidth }}
+        >
+          <span
+            className="block w-full whitespace-nowrap font-display font-extrabold leading-none tracking-tight tabular-nums"
+            style={{ color: colors[0], fontSize: layout.centerFontSize }}
+          >
             {topPct}%
           </span>
-          <span className="mt-1.5 w-[104px] whitespace-normal break-words text-[9px] font-semibold leading-[1.15] text-muted-foreground">
+          <span className="mt-1.5 block w-full whitespace-normal break-words text-[9px] font-semibold leading-[1.2] text-muted-foreground">
             {centerLabel ?? "Largest share"}
           </span>
-          <span className="mt-1 text-[10px] font-medium tabular-nums text-muted-foreground">n = {number(total)}</span>
+          <span className="mt-1 block w-full whitespace-nowrap text-[9px] font-medium tabular-nums text-muted-foreground">n = {number(total)}</span>
         </div>
       </div>
-      <div className="mt-2 grid grid-cols-1 items-start gap-x-4 gap-y-1.5 sm:grid-cols-2">
+      <div
+        className="mt-1 grid items-start gap-x-5 gap-y-1.5 border-t pt-2"
+        style={{ gridTemplateColumns: `repeat(${layout.columns}, minmax(0, 1fr))`, borderColor: EXHIBIT_RULE }}
+      >
         {ordered.map((item, index) => (
           <button
             key={item.name}
             type="button"
             disabled={!onSelect}
             onClick={() => onSelect?.(item.name)}
-            className={`flex min-h-8 min-w-0 items-start gap-2 rounded-md px-1.5 py-1.5 text-left text-[10px] leading-snug ${onSelect ? "hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" : "cursor-default"}`}
+            className={`grid min-h-9 min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 rounded-sm px-1.5 py-1.5 text-left text-[10px] leading-snug ${onSelect ? "hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" : "cursor-default"}`}
           >
-            <span className="mt-0.5 h-2.5 w-2.5 shrink-0 rounded-[3px] shadow-sm" style={{ background: colors[index] }} />
-            <span className="min-w-0 flex-1 whitespace-normal break-words font-medium text-foreground">{item.name}</span>
-            <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums text-muted-foreground">{number(item.value)} · {percentage(item.value, total)}</span>
+            <span className="mt-0.5 h-2.5 w-2.5 shrink-0 rounded-[1px]" style={{ background: colors[index] }} />
+            <span className="min-w-0 whitespace-normal break-words font-medium text-foreground">{item.name}</span>
+            <span className="min-w-[64px] whitespace-nowrap pr-0.5 text-right font-semibold tabular-nums text-foreground">
+              {number(item.value)} <span className="text-muted-foreground">· {percentage(item.value, total)}</span>
+            </span>
           </button>
         ))}
       </div>
@@ -162,7 +199,7 @@ export function ChecklistDonut({
   );
 }
 
-/** Ranked horizontal 3D bars with complete category text and exact values. */
+/** Clean ranked bars: strong category labels, no grid clutter, exact end values. */
 export function ChecklistBarH({
   data, color = CHECKLIST_COLORS[0], axisLabel = "Number of responses", colorByName = false, colorOf, maxBars = 12, onSelect,
 }: {
@@ -174,60 +211,63 @@ export function ChecklistBarH({
   maxBars?: number;
   onSelect?: (name: string) => void;
 }) {
+  const { ref, width } = useChartContainerWidth();
   if (!data.length) return <ChecklistChartEmpty />;
   const limited = limitChartRows(data, maxBars);
   const rows = limited.rows;
   const max = Math.max(...rows.map((item) => Number(item.value) || 0), 1);
-  const maxLabelLines = Math.max(1, ...rows.map((item) => wrapChartLabel(item.name, 20).length));
+  const labelWidth = width > 0 && width < 430 ? 122 : 164;
+  const maxChars = Math.max(12, Math.min(21, Math.floor((labelWidth - 16) / 6)));
+  const maxLabelLines = Math.max(1, ...rows.map((item) => wrapChartLabel(item.name, maxChars).length));
   const rowHeight = Math.max(42, maxLabelLines * 13 + 20);
-  const chartHeight = Math.max(240, rows.length * rowHeight + 66);
+  const chartHeight = Math.max(240, rows.length * rowHeight + 56);
   return (
-    <div className="checklist-chart-3d w-full min-w-0">
+    <div ref={ref} className="checklist-chart-3d checklist-bar-exhibit w-full min-w-0">
       <ResponsiveContainer width="100%" height={chartHeight}>
-        <BarChart data={rows} layout="vertical" margin={{ left: 4, right: 84, top: 14, bottom: 38 }} barCategoryGap={12}>
-          <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="3 5" horizontal={false} />
+        <BarChart data={rows} layout="vertical" margin={{ left: 2, right: 68, top: 12, bottom: 10 }} barCategoryGap={13}>
           <XAxis
             type="number"
-            domain={[0, Math.ceil(max * 1.32)]}
+            domain={[0, Math.ceil(max * 1.22)]}
             allowDecimals={false}
-            tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
+            tick={false}
             tickLine={false}
-            axisLine={{ stroke: "hsl(var(--border))" }}
-            label={{ value: axisLabel, position: "insideBottom", offset: -24, fontSize: 10, fontWeight: 600, fill: "hsl(var(--muted-foreground))" }}
+            axisLine={false}
+            height={32}
+            label={{ value: axisLabel, position: "insideBottom", offset: -10, fontSize: 10, fontWeight: 600, fill: "hsl(var(--muted-foreground))" }}
           />
           <YAxis
             type="category"
             dataKey="name"
-            width={158}
+            width={labelWidth}
             interval={0}
-            tick={<HorizontalCategoryTick maxChars={20} />}
+            tick={<HorizontalCategoryTick maxChars={maxChars} fill={EXHIBIT_INK} />}
             tickLine={false}
             axisLine={false}
           />
           <Tooltip
             contentStyle={CHECKLIST_TOOLTIP_STYLE}
-            cursor={{ fill: "hsl(var(--muted) / .42)" }}
+            cursor={{ fill: "hsl(var(--exhibit-blue) / .055)" }}
             formatter={(value: any) => [number(Number(value)), "Responses"]}
           />
           <Bar
             dataKey="value"
             shape={<HorizontalBar3D />}
-            maxBarSize={25}
+            maxBarSize={23}
             isAnimationActive={false}
             cursor={onSelect ? "pointer" : undefined}
             onClick={(item: any) => onSelect?.(String(item?.name ?? item?.payload?.name ?? ""))}
           >
             {rows.map((item, index) => <Cell key={item.name} fill={colorOf ? colorOf(item.name, index) : colorByName ? checklistColor(item.name, index) : color} />)}
-            <LabelList dataKey="value" position="right" offset={10} formatter={(value: any) => number(Number(value))} style={{ fontSize: 11, fontWeight: 700, fill: "hsl(var(--foreground))" }} />
+            <LabelList dataKey="value" position="right" offset={9} formatter={(value: any) => number(Number(value))} style={{ fontSize: 11, fontWeight: 750, fill: EXHIBIT_INK }} />
           </Bar>
         </BarChart>
       </ResponsiveContainer>
-      {limited.hidden > 0 && <p className="mt-1 text-right text-[10px] text-muted-foreground">Top {rows.length} of {data.length.toLocaleString()} categories</p>}
+      {limited.hidden > 0 && <p className="mt-1 border-t pt-2 text-right text-[10px] text-muted-foreground" style={{ borderColor: EXHIBIT_RULE }}>Top {rows.length} of {data.length.toLocaleString()} categories</p>}
     </div>
   );
 }
 
-/** Vertical 3D columns with centred, multiline labels rather than rotation. */
+/** Vertical exhibit columns with complete multiline labels and quiet axes. */
 export function ChecklistBarV({
   data, height = 280, colorOf, yLabel = "Number of activities", xLabel, onSelect,
 }: {
@@ -242,43 +282,42 @@ export function ChecklistBarV({
   if (!data.length) return <ChecklistChartEmpty height={height} />;
   if (width > 0 && width < 560) {
     return (
-      <div ref={ref} className="checklist-chart-3d w-full min-w-0">
+      <div ref={ref} className="checklist-chart-3d checklist-bar-exhibit w-full min-w-0">
         <ChecklistBarH data={data} colorOf={colorOf} axisLabel={yLabel} onSelect={onSelect} />
       </div>
     );
   }
   const max = Math.max(...data.map((item) => Number(item.value) || 0), 1);
-  const categoryWidth = width > 0 ? (width - 84) / Math.max(1, data.length) : 160;
+  const categoryWidth = width > 0 ? (width - 64) / Math.max(1, data.length) : 160;
   const maxChars = Math.max(6, Math.min(20, Math.floor(categoryWidth / 6)));
   const maxLabelLines = Math.max(1, ...data.map((item) => wrapChartLabel(item.name, maxChars).length));
   const xAxisHeight = Math.max(42, maxLabelLines * 13 + (xLabel ? 34 : 16));
   return (
-    <div ref={ref} className="checklist-chart-3d w-full min-w-0">
+    <div ref={ref} className="checklist-chart-3d checklist-bar-exhibit w-full min-w-0">
       <ResponsiveContainer width="100%" height={height + Math.max(0, xAxisHeight - 40)}>
-        <BarChart data={data} margin={{ left: 8, right: 18, top: 34, bottom: 8 }}>
-          <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="3 5" vertical={false} />
+        <BarChart data={data} margin={{ left: 4, right: 16, top: 30, bottom: 8 }} barCategoryGap="32%">
           <XAxis
             dataKey="name"
-            tick={<VerticalCategoryTick maxChars={maxChars} />}
+            tick={<VerticalCategoryTick maxChars={maxChars} fill={EXHIBIT_INK} />}
             tickLine={false}
-            axisLine={{ stroke: "hsl(var(--border))" }}
+            axisLine={{ stroke: EXHIBIT_RULE }}
             interval={0}
             height={xAxisHeight}
             label={xLabel ? { value: xLabel, position: "insideBottom", offset: -2, fontSize: 10, fontWeight: 600, fill: "hsl(var(--muted-foreground))" } : undefined}
           />
           <YAxis
             allowDecimals={false}
-            domain={[0, Math.ceil(max * 1.18)]}
-            tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
+            domain={[0, Math.ceil(max * 1.16)]}
+            tick={false}
             tickLine={false}
             axisLine={false}
-            width={58}
+            width={34}
             label={{ value: yLabel, angle: -90, position: "insideLeft", fontSize: 10, fontWeight: 600, fill: "hsl(var(--muted-foreground))" }}
           />
-          <Tooltip contentStyle={CHECKLIST_TOOLTIP_STYLE} cursor={{ fill: "hsl(var(--muted) / .42)" }} formatter={(value: any) => [number(Number(value)), "Count"]} />
-          <Bar dataKey="value" shape={<VerticalBar3D />} maxBarSize={68} isAnimationActive={false} cursor={onSelect ? "pointer" : undefined} onClick={(item: any) => onSelect?.(String(item?.name ?? item?.payload?.name ?? ""))}>
+          <Tooltip contentStyle={CHECKLIST_TOOLTIP_STYLE} cursor={{ fill: "hsl(var(--exhibit-blue) / .055)" }} formatter={(value: any) => [number(Number(value)), "Count"]} />
+          <Bar dataKey="value" shape={<VerticalBar3D />} maxBarSize={56} isAnimationActive={false} cursor={onSelect ? "pointer" : undefined} onClick={(item: any) => onSelect?.(String(item?.name ?? item?.payload?.name ?? ""))}>
             {data.map((item, index) => <Cell key={item.name} fill={colorOf ? colorOf(item.name, index) : checklistColor(item.name, index)} />)}
-            <LabelList dataKey="value" position="top" offset={10} formatter={(value: any) => number(Number(value))} style={{ fontSize: 11, fontWeight: 700, fill: "hsl(var(--foreground))" }} />
+            <LabelList dataKey="value" position="top" offset={9} formatter={(value: any) => number(Number(value))} style={{ fontSize: 11, fontWeight: 750, fill: EXHIBIT_INK }} />
           </Bar>
         </BarChart>
       </ResponsiveContainer>
@@ -296,17 +335,17 @@ export function ChecklistTrend({ data }: { data: { date: string; visits: number 
         <ComposedChart data={data} margin={{ top: 22, right: 26, bottom: 34, left: 4 }}>
           <defs>
             <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="hsl(var(--chart-primary))" stopOpacity={0.34} />
-              <stop offset="72%" stopColor="hsl(var(--chart-primary))" stopOpacity={0.08} />
-              <stop offset="100%" stopColor="hsl(var(--chart-primary))" stopOpacity={0.01} />
+              <stop offset="0%" stopColor="hsl(var(--exhibit-blue))" stopOpacity={0.28} />
+              <stop offset="72%" stopColor="hsl(var(--exhibit-blue))" stopOpacity={0.07} />
+              <stop offset="100%" stopColor="hsl(var(--exhibit-blue))" stopOpacity={0.01} />
             </linearGradient>
           </defs>
-          <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="3 5" vertical={false} />
-          <XAxis dataKey="date" tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} tickLine={false} axisLine={{ stroke: "hsl(var(--border))" }} minTickGap={28} height={44} label={{ value: "Submission date", position: "insideBottom", offset: -12, fontSize: 10, fontWeight: 600, fill: "hsl(var(--muted-foreground))" }} />
+          <CartesianGrid stroke={EXHIBIT_RULE} strokeDasharray="2 6" vertical={false} />
+          <XAxis dataKey="date" tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} tickLine={false} axisLine={{ stroke: EXHIBIT_RULE }} minTickGap={28} height={44} label={{ value: "Submission date", position: "insideBottom", offset: -12, fontSize: 10, fontWeight: 600, fill: "hsl(var(--muted-foreground))" }} />
           <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} tickLine={false} axisLine={false} width={52} label={{ value: "Supervision visits", angle: -90, position: "insideLeft", fontSize: 10, fontWeight: 600, fill: "hsl(var(--muted-foreground))" }} />
           <Tooltip contentStyle={CHECKLIST_TOOLTIP_STYLE} formatter={(value: any) => [number(Number(value)), "Supervision visits"]} />
           <Area type="monotone" dataKey="visits" stroke="none" fill={`url(#${gradientId})`} isAnimationActive={false} />
-          <Line type="monotone" dataKey="visits" stroke="hsl(var(--chart-primary))" strokeWidth={3.5} dot={<Chart3DDot r={3} />} activeDot={{ r: 5, fill: "hsl(var(--chart-primary))", stroke: "hsl(var(--card))", strokeWidth: 2 }} isAnimationActive={false} style={{ filter: "drop-shadow(0 5px 3px hsl(var(--foreground) / .18))" }} />
+          <Line type="monotone" dataKey="visits" stroke="hsl(var(--exhibit-blue))" strokeWidth={3} dot={<Chart3DDot r={3} />} activeDot={{ r: 5, fill: "hsl(var(--exhibit-blue))", stroke: "hsl(var(--card))", strokeWidth: 2 }} isAnimationActive={false} style={{ filter: "drop-shadow(0 4px 3px hsl(var(--foreground) / .14))" }} />
         </ComposedChart>
       </ResponsiveContainer>
     </div>

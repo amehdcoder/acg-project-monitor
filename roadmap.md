@@ -1,5 +1,10 @@
 # Roadmap
 
+## Checklist exhibit labels, tables and bars
+- [x] Keep every donut percentage and centre caption clear of ring edges at narrow and wide card sizes; individual percentages remain in a container-aware wrapping legend.
+- [x] Apply the supplied navy/teal exhibit treatment to all Checklist dashboard tables and bar charts without changing values, sorting, drill-downs, access or progressive loading.
+- [x] Verify 197 Checklist regressions and actual served real-component desktop/390px phone layouts: complete long labels, protected donut centres/legend percentages, clean bars, styled tables, working drill-down, internal table scrolling, no page overflow or runtime errors. Temporary verification route removed. Full signed-in live-data dashboard and physical devices not rechecked.
+
 ## Checklist dashboard 3D charts
 - [x] Apply lightweight, non-animated SVG 3D styling to every Checklist dashboard bar, donut, geographic and trend chart without changing data, filters, drill-downs or deferred loading; no WebGL or animation workload added.
 - [x] Replace truncated chart category and legend text with fully wrapping labels; narrow vertical charts become horizontal 3D rankings to prevent collisions. Actual served chart desktop/390px phone checks passed with long labels, no ellipses/clipping/overflow/page errors and working drill-downs; 191 Checklist tests passed. Temporary verification route removed. Full signed-in live-data dashboard and physical devices not rechecked.

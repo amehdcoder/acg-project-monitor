@@ -49,7 +49,7 @@ export function wrapChartLabel(value: unknown, maxChars = 20): string[] {
   return lines;
 }
 
-export function HorizontalCategoryTick({ x = 0, y = 0, payload, maxChars = 20, fill = "hsl(var(--foreground))" }: CategoryTickProps) {
+export function HorizontalCategoryTick({ x = 0, y = 0, payload, maxChars = 20, fill = "hsl(var(--exhibit-ink))" }: CategoryTickProps) {
   const lines = wrapChartLabel(payload?.value, maxChars);
   return (
     <text x={x - 8} y={y} textAnchor="end" fill={fill} fontSize={10.5} fontWeight={600} dominantBaseline="middle">
@@ -60,7 +60,7 @@ export function HorizontalCategoryTick({ x = 0, y = 0, payload, maxChars = 20, f
   );
 }
 
-export function VerticalCategoryTick({ x = 0, y = 0, payload, maxChars = 16, fill = "hsl(var(--foreground))" }: CategoryTickProps) {
+export function VerticalCategoryTick({ x = 0, y = 0, payload, maxChars = 16, fill = "hsl(var(--exhibit-ink))" }: CategoryTickProps) {
   const lines = wrapChartLabel(payload?.value, maxChars);
   return (
     <text x={x} y={y + 9} textAnchor="middle" fill={fill} fontSize={10.5} fontWeight={600}>

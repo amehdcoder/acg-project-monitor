@@ -411,7 +411,7 @@ export default function HouseholdCoverageAnalysis({
                               </td>
                               <td className="px-2 py-1.5 text-right whitespace-nowrap" title={r.targetLabel}>
                                 <span className="font-semibold tabular-nums">{r.targetPct}%</span>
-                                <span className="block max-w-[150px] truncate text-[10px] text-muted-foreground">
+                                <span className="block max-w-[180px] whitespace-normal break-words text-[10px] text-muted-foreground">
                                   {r.mixedTargets ? "Mixed campaigns · strictest" : r.targetLabel}
                                 </span>
                               </td>

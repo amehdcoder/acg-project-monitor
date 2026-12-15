@@ -161,7 +161,7 @@ const Panel = ({
       </Card>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-[96vw] sm:max-w-[92vw] lg:max-w-[1100px]">
+        <DialogContent className="checklist-exhibit-dialog max-w-[96vw] sm:max-w-[92vw] lg:max-w-[1100px]">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">
               <Icon className="h-4 w-4 text-primary" /> {title}
@@ -830,7 +830,7 @@ function ChecklistDashboardContent({
 
 
   return (
-    <div className="space-y-4">
+    <div className="checklist-dashboard space-y-4">
 
       <div className={recomputing ? "opacity-90 transition-opacity" : "transition-opacity"}>
         <ChecklistFilters

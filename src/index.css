@@ -345,6 +345,16 @@
     --chart-highlight: 38 80% 50%;
     --chart-danger: 0 70% 55%;
 
+    /* Checklist consulting-exhibit palette */
+    --exhibit-navy: 222 47% 24%;
+    --exhibit-blue: 211 84% 45%;
+    --exhibit-teal: 184 78% 34%;
+    --exhibit-sky: 202 72% 60%;
+    --exhibit-ink: 222 47% 18%;
+    --exhibit-rule: 214 30% 84%;
+    --exhibit-header: 222 47% 18%;
+    --exhibit-header-foreground: 0 0% 100%;
+
     /* Global-health evidence report palette */
     --health-blue: 209 100% 36%;
     --pc-blue: 214 85% 44%;
@@ -472,6 +482,15 @@
     --chart-accent: 265 50% 55%;
     --chart-highlight: 38 80% 55%;
     --chart-danger: 0 70% 60%;
+
+    --exhibit-navy: 215 58% 70%;
+    --exhibit-blue: 210 82% 66%;
+    --exhibit-teal: 181 62% 55%;
+    --exhibit-sky: 202 78% 72%;
+    --exhibit-ink: 210 30% 95%;
+    --exhibit-rule: 216 24% 30%;
+    --exhibit-header: 222 47% 18%;
+    --exhibit-header-foreground: 0 0% 100%;
 
     --health-blue: 205 88% 62%;
     --health-teal: 172 58% 53%;
@@ -1980,3 +1999,70 @@ html[data-lbr-fit="on"][data-lbr-device="ios"] .lbr-type button { min-height: 44
 .checklist-kpi-3d:hover { transform: translateY(-3px);
   box-shadow: inset 0 1px 0 hsl(0 0% 100% / .4), inset 0 -4px 0 hsl(0 0% 0% / .16), 0 6px 0 hsl(var(--kpi-tone) / .55), 0 0 22px 2px hsl(var(--kpi-tone) / .45), 0 18px 32px -12px hsl(var(--kpi-tone) / .85); }
 @media (prefers-reduced-motion: reduce) { .checklist-kpi-3d, .checklist-kpi-3d:hover { transform: none; transition: none; } }
+
+/* Checklist dashboard: clean consulting-exhibit tables and charts. */
+:is(.checklist-dashboard, .checklist-exhibit-dialog, body:has(.checklist-dashboard) [role="dialog"]) table {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums lining-nums;
+  line-height: 1.45;
+}
+:is(.checklist-dashboard, .checklist-exhibit-dialog, body:has(.checklist-dashboard) [role="dialog"]) table thead {
+  background: hsl(var(--exhibit-header));
+  color: hsl(var(--exhibit-header-foreground));
+}
+:is(.checklist-dashboard, .checklist-exhibit-dialog, body:has(.checklist-dashboard) [role="dialog"]) table thead th {
+  padding: 10px 12px;
+  border: 0;
+  border-bottom: 3px solid hsl(var(--exhibit-teal));
+  background: hsl(var(--exhibit-header));
+  color: hsl(var(--exhibit-header-foreground));
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .055em;
+  line-height: 1.35;
+  text-transform: uppercase;
+  vertical-align: bottom;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+:is(.checklist-dashboard, .checklist-exhibit-dialog, body:has(.checklist-dashboard) [role="dialog"]) table thead th :is(button, span) {
+  color: inherit;
+}
+:is(.checklist-dashboard, .checklist-exhibit-dialog, body:has(.checklist-dashboard) [role="dialog"]) table thead th span.block {
+  margin-top: 3px;
+  opacity: .76;
+}
+:is(.checklist-dashboard, .checklist-exhibit-dialog, body:has(.checklist-dashboard) [role="dialog"]) table tbody > tr > :is(td, th) {
+  padding: 9px 12px;
+  border-bottom: 1px solid hsl(var(--exhibit-rule));
+  vertical-align: top;
+}
+:is(.checklist-dashboard, .checklist-exhibit-dialog, body:has(.checklist-dashboard) [role="dialog"]) table tbody > tr > :first-child {
+  font-weight: 650;
+}
+:is(.checklist-dashboard, .checklist-exhibit-dialog, body:has(.checklist-dashboard) [role="dialog"]) table tbody > tr:last-child > :is(td, th) {
+  border-bottom: 0;
+}
+:is(.checklist-dashboard, .checklist-exhibit-dialog, body:has(.checklist-dashboard) [role="dialog"]) table tbody > tr:hover {
+  background: hsl(var(--exhibit-blue) / .07);
+}
+:is(.checklist-dashboard, .checklist-exhibit-dialog, body:has(.checklist-dashboard) [role="dialog"]) table tfoot {
+  border-top: 2px solid hsl(var(--exhibit-navy));
+  background: hsl(var(--exhibit-sky) / .13);
+  color: hsl(var(--exhibit-ink));
+}
+:is(.checklist-dashboard, .checklist-exhibit-dialog, body:has(.checklist-dashboard) [role="dialog"]) table tfoot :is(td, th) {
+  padding: 10px 12px;
+}
+:is(.checklist-dashboard, .checklist-exhibit-dialog, body:has(.checklist-dashboard) [role="dialog"]) :where(div):has(> table) {
+  border-color: hsl(var(--exhibit-navy) / .22);
+  border-radius: 4px;
+  box-shadow: 0 1px 2px hsl(var(--exhibit-navy) / .04);
+}
+.checklist-bar-exhibit .recharts-surface {
+  overflow: visible;
+}
+.checklist-donut-exhibit .recharts-surface {
+  overflow: visible;
+}

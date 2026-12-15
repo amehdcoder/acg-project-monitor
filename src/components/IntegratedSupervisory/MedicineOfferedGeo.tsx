@@ -12,16 +12,16 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Pill, MapPin } from "lucide-react";
 import {
-  Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  Bar, BarChart, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 import { resolveChecklistValue, type RespondentRow } from "./checklistSchema";
 import { CHECKLIST_TOOLTIP_STYLE } from "./charts/ChecklistCharts";
 import { HorizontalBar3D, HorizontalCategoryTick, wrapChartLabel } from "./charts/chart3d";
 
 const nf = (n: number) => Number(n || 0).toLocaleString();
-const OFFERED = "hsl(var(--chart-secondary))";
-const NOT_OFFERED = "hsl(var(--chart-danger))";
-const SWALLOW = "hsl(var(--chart-primary))";
+const OFFERED = "hsl(var(--exhibit-teal))";
+const NOT_OFFERED = "hsl(var(--exhibit-navy))";
+const SWALLOW = "hsl(var(--exhibit-blue))";
 
 interface GeoRow {
   key: string;
@@ -82,15 +82,14 @@ function GeoChart({ rows, level }: { rows: GeoRow[]; level: "State" | "LGA" }) {
   return (
     <div className="checklist-chart-3d w-full min-w-0">
       <ResponsiveContainer width="100%" height={Math.max(260, shown.length * rowHeight + 64)}>
-        <BarChart data={shown} layout="vertical" margin={{ left: 4, right: 88, top: 14, bottom: 38 }} barCategoryGap={12}>
-          <CartesianGrid strokeDasharray="3 5" horizontal={false} stroke="hsl(var(--border))" />
+        <BarChart data={shown} layout="vertical" margin={{ left: 2, right: 88, top: 12, bottom: 10 }} barCategoryGap={13}>
           <XAxis
             type="number"
-            domain={[0, Math.ceil(max * 1.3)]}
+            domain={[0, Math.ceil(max * 1.24)]}
             allowDecimals={false}
-            tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
+            tick={false}
             tickLine={false}
-            axisLine={{ stroke: "hsl(var(--border))" }}
+            axisLine={false}
             label={{ value: "Households / classes interviewed", position: "insideBottom", offset: -24, fontSize: 10, fontWeight: 600, fill: "hsl(var(--muted-foreground))" }}
           />
           <YAxis

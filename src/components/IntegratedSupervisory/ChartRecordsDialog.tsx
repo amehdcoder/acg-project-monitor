@@ -91,7 +91,7 @@ export default function ChartRecordsDialog({
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-[96vw] sm:max-w-[92vw] lg:max-w-[1150px] p-0 overflow-hidden">
+      <DialogContent className="checklist-exhibit-dialog max-w-[96vw] sm:max-w-[92vw] lg:max-w-[1150px] p-0 overflow-hidden">
         <DialogHeader
           className="space-y-1 px-5 py-4 text-primary-foreground"
           style={{ background: accent }}
