@@ -3,6 +3,7 @@
 ## ProMIS integration
 - [x] Add isolated ProMIS connection card and empty workspace with schema and sync views. Served module desktop/390px browser controls and prerequisite gates passed; focused regression tests passed and app check clean. Full authenticated Integrations navigation not exercised; no external calls, records, credentials or access changes.
 - [ ] Connect approved CBM authentication, discover real schemas, mirror private data/documents and enable supported sync — awaiting CBM integration documentation and authorized connection. Do not invent endpoints, source layouts or live results.
+- [x] Public documentation search (2026-12-15): ProMIS public page reaches Microsoft organizational sign-in; NGO Online's CBM case study confirms its implementation, and vendor technology pages describe Azure/SharePoint and integrations. No approved CBM API contract or sync specification found in searched sources; no ProMIS connection available in the workspace. Connection and sync implementation/testing remain blocked on CBM-approved interface documentation and authorization, not inferred Microsoft scopes or another PROMIS product's API.
 
 ## Project assignment and MDA Lens enforcement
 - [x] Complete assignment loading and verified single/bulk project saving; failed assignment reads show a retry warning.
