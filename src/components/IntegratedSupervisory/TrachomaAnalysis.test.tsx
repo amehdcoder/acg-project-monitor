@@ -7,7 +7,7 @@ const db: { rows: Row[]; admin: boolean } = { rows: [], admin: false };
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/integrations/supabase/client", () => {
-  const chain = (exec: () => any) => {
+  const chain = (exec: (f?: any) => any) => {
     const filters: [string, any][] = [];
     const c: any = {
       select: () => c, order: () => c,
