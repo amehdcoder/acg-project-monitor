@@ -107,3 +107,18 @@ describe("WHO threshold deep-dive", () => {
     expect(ids).toEqual(expect.arrayContaining(["active", "active-coverage", "both", "tt", "readiness"]));
   });
 });
+
+describe("Trachoma submissions without child observations", () => {
+  const hh = (swallow: string, latrine = "No_facilities_or_bush") => ({ State: "Yobe", LGA: "Machina", MDA_Campaign_Type: "trachoma", swallow, What_type_of_Laterin_our_school_household: latrine });
+  const a = analyseTrachoma([hh("Swallowed_all_offered_1"), hh("Swallowed_(but_not_all_offered)"), hh("Swallowed_all_offered_1", "Pit_Laterine"), hh("Swallowed_all_offered_1", "Pit_Laterine")], [], resolveChecklistValue, 2026);
+  it("counts only full doses as coverage", () => {
+    expect(a.lgas[0].coverage.num).toBe(3);
+    expect(a.lgas[0].coverage.den).toBe(4);
+  });
+  it("reports missing observations, environmental risk and readiness gaps without a TF survey", () => {
+    expect(eliminationStatus(a.lgas[0])).toBe("no-evidence");
+    const parents = [{ State: "Yobe", LGA: "Machina", MDA_Campaign_Type: "trachoma", Is_Medicine_Inventory_Availabl: "no" }];
+    const ids = trachomaInsights(a, supervisionByLga(parents, resolveChecklistValue)).map((i) => i.id);
+    expect(ids).toEqual(expect.arrayContaining(["no-observations", "environment", "readiness", "no-surveys"]));
+  });
+});

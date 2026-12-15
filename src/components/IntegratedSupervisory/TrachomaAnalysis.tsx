@@ -153,7 +153,7 @@ function LgaDetail({ l }: { l: LgaFindings }) {
         <Meter label="Clean hands" value={l.hands.pct} target={70} />
         <Meter label="Clean, short nails" value={l.nails.pct} target={70} />
         <Meter label="Clean clothes" value={l.clothes.pct} target={70} />
-        <Meter label="Swallowed azithromycin (coverage)" value={l.coverage.pct} target={COVERAGE_TARGET} sub={ci(l.coverage)} />
+        <Meter label="Swallowed all medicine offered (coverage)" value={l.coverage.pct} target={COVERAGE_TARGET} sub={ci(l.coverage)} />
         <Meter label="Households practising open defecation" value={l.openDefecation.pct} target={10} invert />
         <Meter label="Households using unimproved water" value={l.unimprovedWater.pct} target={20} invert />
       </div>
@@ -263,11 +263,11 @@ export default function TrachomaAnalysis({ respondents, parents = [] }: { respon
       <CardContent className="space-y-5">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
           <Tile label="Households (Trachoma)" value={t.households.toLocaleString()} sub={`${t.lgas} LGA(s)`} />
-          <Tile label="Children 1–9 observed" value={t.childrenObserved.toLocaleString()} />
+          <Tile label="Children 1–9 observed" value={t.childrenObserved.toLocaleString()} sub={t.households > 0 && !t.childrenObserved ? "Not collected in these submissions" : undefined} />
           <Tile label="Clean faces" value={pct(t.cleanFace)} sub={ci(t.cleanFace) || "No observations yet"} />
           <Tile label="No flies on face" value={pct(t.noFlies)} sub={ci(t.noFlies)} />
-          <Tile label="Azithromycin swallowed" value={pct(t.coverage)} sub={`Target ≥ ${COVERAGE_TARGET}%`} />
-          <Tile label="LGAs with TF survey" value={`${t.measuredLgas} / ${t.lgas}`} sub={t.measuredLgas < t.lgas ? "Others use modelled estimates" : "All measured"} />
+          <Tile label="Swallowed all medicine offered" value={pct(t.coverage)} sub={`Target ≥ ${COVERAGE_TARGET}% · partial doses not counted`} />
+          <Tile label="LGAs with TF survey" value={`${t.measuredLgas} / ${t.lgas}`} sub={t.measuredLgas < t.lgas ? (t.childrenObserved ? "Others use modelled estimates" : "Others have no TF estimate yet") : "All measured"} />
         </div>
 
         <section aria-labelledby="tr-deepdive" className="space-y-3 rounded-xl border p-4">
@@ -379,7 +379,7 @@ export default function TrachomaAnalysis({ respondents, parents = [] }: { respon
             <li>WHO thresholds: TF &lt; 5% in children 1–9 years and TT &lt; 0.2% in people aged 15+ (elimination as a public-health problem). Rounds before re-survey: TF 5–9.9% → 1, 10–29.9% → 3, 30–49.9% → 5, ≥ 50% → 7; azithromycin coverage target ≥ 80%.</li>
             <li>Forecast: TF after each round = previous TF × (1 − ε × coverage × face-hygiene factor). ε is calibrated from the LGA's own paired surveys when MDA rounds are recorded, otherwise a 45% prior (range 30–60%). The face-hygiene factor ranges from 0.8 (no clean faces) to 1.2 (all clean).</li>
             <li>Without a survey, an indicative TF is modelled from a 9% endemic prior adjusted by an odds ratio of 2.3 for unclean faces; it guides prioritisation only and never replaces a population-based prevalence survey.</li>
-            <li>Household interviews are a supervision sample, not a randomised prevalence survey; coverage is self-reported. TT changes only through surgery and case management.</li>
+            <li>Household interviews are a supervision sample, not a randomised prevalence survey; coverage is self-reported and counts only households that swallowed all medicine offered. TT changes only through surgery and case management.</li>
           </ul>
         </details>
       </CardContent>

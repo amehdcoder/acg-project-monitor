@@ -138,7 +138,8 @@ function householdFlags(r: Row, resolve: Resolve) {
 function swallowState(r: Row, resolve: Resolve): [number, number] {
   const sw = label(r.swallow, resolve, "swallow");
   const of = label(r.Were_you_OFFERED_the_medicine_s, resolve, "Were_you_OFFERED_the_medicine_s");
-  if (sw) return [sw.startsWith("swallowed") ? 1 : 0, 1];
+  // Only a full dose counts: "Swallowed (but not all offered)" is an incomplete treatment.
+  if (sw) return [sw.startsWith("swallowed") && !/not all/.test(sw) ? 1 : 0, 1];
   if (of.startsWith("not offered")) return [0, 1];
   return [0, 0];
 }
@@ -429,7 +430,16 @@ export function trachomaInsights(a: TrachomaAnalysis, readiness: Map<string, Sup
   if (modHigh.length) out.push({ id: "survey-gap", tone: "warning", title: "Probable transmission without a survey on record", lgas: names(modHigh),
     finding: `${list(modHigh)} have no TF survey, and household hygiene and coverage indicate a modelled TF of 5% or more.`,
     implication: "Record existing survey results or schedule a population-based prevalence survey; MDA stop/continue decisions need measured TF." });
-  const readinessGaps = [...active, ...modHigh].filter((l) => {
+  const unassessed = a.lgas.filter((l) => !l.lastTf && !modHigh.includes(l));
+  const noObs = a.lgas.filter((l) => l.households > 0 && l.childrenObserved === 0);
+  if (noObs.length) out.push({ id: "no-observations", tone: "warning", title: "No facial-cleanliness observations for children 1–9", lgas: names(noObs),
+    finding: `${list(noObs)} have Trachoma household interviews but no child face, flies or hygiene observations, so the F component and a modelled TF cannot be assessed there.`,
+    implication: "Collect with a form version that includes the children 1–9 observation questions; until then these LGAs are judged on medicine uptake, water and sanitation, and supervision readiness only." });
+  const envRisk = a.lgas.filter((l) => !l.lastTf && ((l.openDefecation.pct ?? 0) > 10 || (l.unimprovedWater.pct ?? 0) > 20));
+  if (envRisk.length) out.push({ id: "environment", tone: "warning", title: "Environmental risk where TF is not measured", lgas: names(envRisk),
+    finding: `${envRisk.slice(0, 4).map((l) => `${l.lga}: ${[l.openDefecation.pct != null && l.openDefecation.pct > 10 ? `open defecation ${l.openDefecation.pct.toFixed(0)}% of households` : "", l.unimprovedWater.pct != null && l.unimprovedWater.pct > 20 ? `unimproved water ${l.unimprovedWater.pct.toFixed(0)}%` : ""].filter(Boolean).join(", ")}`).join("; ")}${envRisk.length > 4 ? `; and ${envRisk.length - 4} more` : ""}.`,
+    implication: "Exposed faeces breed eye-seeking flies and scarce water limits face washing; prioritise sanitation and water follow-up (E) alongside MDA and confirm TF with a survey." });
+  const readinessGaps = [...active, ...modHigh, ...unassessed].filter((l) => {
     const r = readiness.get(l.key);
     return r && [r.cddTrained, r.inventory, r.register, r.dosePole].some((v) => v != null && v < 80);
   });
@@ -439,8 +449,8 @@ export function trachomaInsights(a: TrachomaAnalysis, readiness: Map<string, Sup
       const gaps = [["CDDs trained", r.cddTrained], ["inventory available", r.inventory], ["register available", r.register], ["dose pole available", r.dosePole]].filter(([, v]) => v != null && (v as number) < 80).map(([n, v]) => `${n} ${(v as number).toFixed(0)}%`);
       return `${l.lga}: ${gaps.join(", ")}`;
     }).join("; ");
-    out.push({ id: "readiness", tone: "critical", title: "Delivery-readiness gaps in high-TF LGAs", lgas: names(readinessGaps),
-      finding: `Supervision visits in LGAs with TF ≥ 5% (measured or modelled) found readiness below 80%: ${detail}.`,
+    out.push({ id: "readiness", tone: readinessGaps.some((l) => active.includes(l) || modHigh.includes(l)) ? "critical" : "warning", title: "Delivery-readiness gaps where TF is not confirmed below 5%", lgas: names(readinessGaps),
+      finding: `Supervision visits in LGAs with TF ≥ 5% (measured or modelled) or no TF survey found readiness below 80%: ${detail}.`,
       implication: "Azithromycin is dosed by height with the dose pole; missing poles, untrained CDDs or absent registers directly lower effective coverage. Fix these before the next round." });
   }
   const saeL = a.lgas.filter((l) => (readiness.get(l.key)?.sae ?? 0) > 0);
