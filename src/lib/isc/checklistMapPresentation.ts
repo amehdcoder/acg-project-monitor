@@ -84,7 +84,7 @@ export function checklistLocationAuditTooltip(audit: ChecklistLocationAuditFindi
     <span><b>Observed GPS:</b> ${audit.lat.toFixed(6)}, ${audit.lng.toFixed(6)}</span>
     <span><b>Source submission ID:</b> ${escapeHtmlText(audit.sourceRecordId || "Not recorded")}</span>
     <span><b>Map point ID:</b> ${escapeHtmlText(audit.id)}</span>
-    <em>${escapeHtmlText(audit.verdictLabel)}</em>
+    <em>${escapeHtmlText(audit.verdictLabel)} · ${escapeHtmlText(({ priority: "Priority verification", review: "Review needed", uncertain: "Uncertain evidence" })[audit.decisionLevel])}</em>
   </div>`;
 }
 
@@ -107,6 +107,11 @@ export function checklistLocationAuditPopup(audit: ChecklistLocationAuditFinding
     { label: "Submission time (not GPS fix time)", value: audit.submitted || "Not recorded" },
     { label: "Device accuracy", value: audit.accuracy == null ? "Not recorded" : `± ${Math.round(audit.accuracy)} m` },
     { label: "Reported State boundary matched", value: audit.reportedStateResolved ? "Yes" : "No — source geography requires review" },
+    { label: "Decision level", value: ({ priority: "Priority verification", review: "Review needed", uncertain: "Uncertain evidence" })[audit.decisionLevel] },
+    { label: "Evidence completeness", value: ({ complete: "Complete evidence", partial: "Partial evidence", limited: "Limited evidence" })[audit.evidenceCompleteness] },
+    { label: "GPS point judgement", value: audit.evidenceBasis },
+    { label: "Team pattern", value: `${audit.teamPatternLabel} — ${audit.teamPatternExplanation}` },
+    { label: "Recommended action", value: audit.recommendedAction },
     { label: "Team records outside State", value: `${audit.teamOutsideState} of ${audit.teamChecked}` },
     { label: "Distinct-spot mismatch screen", value: audit.reportedStateResolved ? `${audit.teamOutsideCaptureSpots} of ${audit.teamCaptureSpots}; p=${audit.pValue < 0.001 ? "<0.001" : audit.pValue.toFixed(3)}` : "Not applicable" },
   ];
