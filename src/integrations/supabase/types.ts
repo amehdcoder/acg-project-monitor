@@ -14507,6 +14507,61 @@ export type Database = {
           },
         ]
       }
+      trachoma_lga_surveys: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          lga: string
+          mda_rounds_since: number | null
+          notes: string | null
+          source: string | null
+          state: string
+          survey_type: string
+          survey_year: number
+          tf_ci_high: number | null
+          tf_ci_low: number | null
+          tf_prevalence: number | null
+          tt_prevalence: number | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          lga: string
+          mda_rounds_since?: number | null
+          notes?: string | null
+          source?: string | null
+          state: string
+          survey_type?: string
+          survey_year: number
+          tf_ci_high?: number | null
+          tf_ci_low?: number | null
+          tf_prevalence?: number | null
+          tt_prevalence?: number | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          lga?: string
+          mda_rounds_since?: number | null
+          notes?: string | null
+          source?: string | null
+          state?: string
+          survey_type?: string
+          survey_year?: number
+          tf_ci_high?: number | null
+          tf_ci_low?: number | null
+          tf_prevalence?: number | null
+          tt_prevalence?: number | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       typing_indicators: {
         Row: {
           chat_group_id: string

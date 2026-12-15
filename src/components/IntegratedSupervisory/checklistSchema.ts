@@ -121,6 +121,9 @@ export const CHECKLIST_FIELDS: ChecklistField[] = [
   { name: "What_water_source_i_your_class_household", label: "Water source used mostly in class/household", type: "select_multiple", list: "fh5fz34", repeat: true, section: "Respondent WASH" },
   { name: "What_type_of_Laterin_our_school_household", label: "Latrine type used mostly in school/household", type: "select_one", list: "ku6gm25", repeat: true, section: "Respondent WASH" },
   { name: "How_do_you_Dispose_D_your_class_household", label: "How domestic dirty water is disposed in class/household", type: "select_multiple", list: "cu0zq68", repeat: true, section: "Respondent WASH" },
+  // Facial Cleanliness (Trachoma campaigns only; child observations are summarised per household)
+  { name: "Do_you_have_Children_1_9_Years", label: "Do you have Children 1-9 Years in this household", type: "select_one", list: "bm6dd80", repeat: true, section: "Facial Cleanliness" },
+  { name: "How_many_Children_1_re_in_this_household", label: "How many Children 1-9 Years are in this household", type: "integer", repeat: true, section: "Facial Cleanliness" },
 
   // Final status
   { name: "Status_of_MDA", label: "Status of MDA", type: "select_one", list: "ex5hk33", section: "MDA Status" },
@@ -137,6 +140,7 @@ export const CHECKLIST_CHOICES: Record<string, Record<string, string>> = {
     "Sightsavers,Cbm_e.tc.": "Sightsavers, CBM e.tc.",
     FMoH: "FMoH",
   },
+  bm6dd80: { yes: "Yes", no: "No" },
   av9ct84: {
     schistosomiasis: "Schistosomiasis",
     onchocerciasis_only: "Onchocerciasis Only",
@@ -399,6 +403,58 @@ export interface ChecklistDataset {
   respondents: RespondentRow[];
 }
 
+/** Facial-cleanliness observation questions inside the nested child repeat. */
+export const FACE_OBSERVATION_FIELDS = [
+  { key: "eye", name: "Face_is_clean_and_no_eye_discharge", label: "No eye discharge" },
+  { key: "nasal", name: "Face_is_clean_and_no_nasal_discharge", label: "No nasal discharge" },
+  { key: "flies", name: "No_flies_on_face_at_time_of_visit", label: "No flies on face" },
+  { key: "hands", name: "Hands_are_clean_and_no_visible_dirt", label: "Clean hands" },
+  { key: "nails", name: "Nails_are_clean_and_short", label: "Clean, short nails" },
+  { key: "clothes", name: "Child_clothes_are_clean", label: "Clean clothes" },
+] as const;
+export type FaceObservationKey = (typeof FACE_OBSERVATION_FIELDS)[number]["key"];
+const FACE_NAMES = new Set(FACE_OBSERVATION_FIELDS.map((f) => normToken(f.name)));
+
+/**
+ * Summarise the nested "Observation: Children 1-9 Years" repeat into compact
+ * per-household counts (fc_n children observed, fc_<key>_yes / fc_<key>_no,
+ * fc_clean_face = no ocular AND no nasal discharge, the WHO clean-face sign).
+ * Counts only, so dashboards never hold one row per child.
+ */
+export function summariseChildObservations(item: any): Record<string, number> {
+  let obs: any[] | null = null;
+  const walk = (o: any) => {
+    if (!o || typeof o !== "object" || obs) return;
+    for (const v of Object.values(o)) {
+      if (Array.isArray(v) && v.length && v.every((i) => i && typeof i === "object" && !Array.isArray(i))) {
+        const keys = Object.keys(v[0]).map((k) => normToken(k.split("/").pop() || ""));
+        if (keys.some((k) => FACE_NAMES.has(k))) { obs = v; return; }
+      } else if (v && typeof v === "object" && !Array.isArray(v)) walk(v);
+    }
+  };
+  walk(item);
+  if (!obs) return {};
+  const out: Record<string, number> = { fc_n: 0, fc_clean_face: 0, fc_face_known: 0 };
+  for (const f of FACE_OBSERVATION_FIELDS) { out[`fc_${f.key}_yes`] = 0; out[`fc_${f.key}_no`] = 0; }
+  for (const child of obs as any[]) {
+    const idx = leafIndex(child);
+    const ans: Record<string, boolean | null> = {};
+    let any = false;
+    for (const f of FACE_OBSERVATION_FIELDS) {
+      const v = String(pick(idx, f.name) ?? "").trim().toLowerCase();
+      ans[f.key] = v === "yes" ? true : v === "no" ? false : null;
+      if (ans[f.key] !== null) { any = true; out[`fc_${f.key}_${ans[f.key] ? "yes" : "no"}`]++; }
+    }
+    if (!any) continue;
+    out.fc_n++;
+    if (ans.eye !== null && ans.nasal !== null) {
+      out.fc_face_known++;
+      if (ans.eye && ans.nasal) out.fc_clean_face++;
+    }
+  }
+  return out;
+}
+
 /** Normalize raw Kobo submissions into parent + flattened respondent rows. */
 export function buildChecklistDataset(rawResults: any[] | null | undefined): ChecklistDataset {
   const parents: ParentRow[] = [];
@@ -435,6 +491,7 @@ export function buildChecklistDataset(rawResults: any[] | null | undefined): Che
       };
       for (const k of PARENT_CONTEXT_KEYS) row[k] = parent[k] ?? null;
       for (const f of RESPONDENT_FIELDS) row[f.name] = pick(ridx, f.name);
+      Object.assign(row, summariseChildObservations(item));
       respondents.push(row);
     });
   }

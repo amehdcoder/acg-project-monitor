@@ -1,0 +1,3 @@
+ALTER POLICY "Admins add trachoma surveys" ON public.trachoma_lga_surveys WITH CHECK ((select public.is_admin((select auth.uid()))));
+ALTER POLICY "Admins edit trachoma surveys" ON public.trachoma_lga_surveys USING ((select public.is_admin((select auth.uid())))) WITH CHECK ((select public.is_admin((select auth.uid()))));
+ALTER POLICY "Admins remove trachoma surveys" ON public.trachoma_lga_surveys USING ((select public.is_admin((select auth.uid()))));

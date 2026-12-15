@@ -45,6 +45,7 @@ import { ChecklistDonut, ChecklistBarH, ChecklistBarV, ChecklistTrend } from "./
 import ChartRecordsDialog, { type ChartDrillSpec } from "./ChartRecordsDialog";
 const HouseholdOfferGaps = lazyWithRetry(() => import("./HouseholdOfferGaps"));
 const MedicineOfferedGeo = lazyWithRetry(() => import("./MedicineOfferedGeo"));
+const TrachomaAnalysis = lazyWithRetry(() => import("./TrachomaAnalysis"));
 
 
 
@@ -58,8 +59,11 @@ const STORY_CHAPTERS = [
   { id: "outlook", title: "Outlook & priorities", question: "What do the available evidence and models suggest for the next supervision decisions?" },
 ];
 
-function StoryChapter({ index, children }: { index: number; children: React.ReactNode }) {
-  const chapter = STORY_CHAPTERS[index];
+/** Shown only when the filtered submissions include a Trachoma MDA campaign. */
+const TRACHOMA_CHAPTER = { id: "trachoma", title: "Trachoma elimination", question: "How clean are children's faces, what drives transmission in each LGA, and where is TF/TT heading?" };
+
+function StoryChapter({ index, chapter: given, children }: { index: number; chapter?: { id: string; title: string; question: string }; children: React.ReactNode }) {
+  const chapter = given ?? STORY_CHAPTERS[index];
   return (
     <section id={`checklist-${chapter.id}`} aria-labelledby={`checklist-${chapter.id}-title`} data-story={chapter.id} className="checklist-story-section min-w-0 scroll-mt-4 space-y-4 border-t border-border pt-6">
       <div className="checklist-story-heading flex items-start gap-3 rounded-xl border p-4">
@@ -717,6 +721,10 @@ function ChecklistDashboardContent({
     };
   }, [respondents]);
 
+  const hasTrachoma = useMemo(
+    () => parents.some((p) => /trachoma/i.test(String(p.MDA_Campaign_Type ?? ""))),
+    [parents],
+  );
   const campaign = useMemo(() => tally(parents.map((p) => p.MDA_Campaign_Type), "MDA_Campaign_Type"), [parents]);
   const inventory = useMemo(() => tally(parents.map((p) => p.Is_Medicine_Inventory_Availabl), "Is_Medicine_Inventory_Availabl"), [parents]);
   const register = useMemo(() => tally(parents.map((p) => p.Is_Treatment_Register_Availabl), "Is_Treatment_Register_Availabl"), [parents]);
@@ -852,8 +860,8 @@ function ChecklistDashboardContent({
         <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">Campaign monitoring & supervision</p>
         <h2 className="mt-1 font-display text-xl font-bold tracking-tight text-foreground sm:text-2xl">The campaign at a glance</h2>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">Follow the story from monitoring reach and delivery readiness to treatment results, safety, field accountability and evidence-led priorities.</p>
-        <nav aria-label="Campaign story navigation" className="checklist-story-nav mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4 2xl:grid-cols-8">
-          {[{ id: "snapshot", title: "Snapshot" }, ...STORY_CHAPTERS].map((chapter, index) => (
+        <nav aria-label="Campaign story navigation" className={`checklist-story-nav mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4 ${hasTrachoma ? "2xl:grid-cols-9" : "2xl:grid-cols-8"}`}>
+          {[{ id: "snapshot", title: "Snapshot" }, ...STORY_CHAPTERS, ...(hasTrachoma ? [TRACHOMA_CHAPTER] : [])].map((chapter, index) => (
             <Button key={chapter.id} variant="outline" size="sm" data-story={chapter.id} aria-pressed={selectedChapter === chapter.id} className="checklist-story-link h-full min-h-[68px] w-full flex-col items-center justify-center gap-1 whitespace-normal break-words px-4 py-3 text-center text-xs leading-snug" onClick={() => { setSelectedChapter(chapter.id); document.getElementById(`checklist-${chapter.id}`)?.scrollIntoView({ block: "start", behavior: "instant" }); }}>
               <span className="checklist-story-link-number">{index > 0 ? `Chapter ${String(index).padStart(2, "0")}` : "Overview"}</span><span className="checklist-story-link-title">{chapter.title}</span>
             </Button>
@@ -1132,6 +1140,12 @@ function ChecklistDashboardContent({
       />
       </DeferredSection>
       </StoryChapter>
+
+      {hasTrachoma && (
+        <StoryChapter index={STORY_CHAPTERS.length} chapter={TRACHOMA_CHAPTER}>
+          <DeferredSection label="Trachoma elimination analysis" minHeight={480}><TrachomaAnalysis respondents={respondents} /></DeferredSection>
+        </StoryChapter>
+      )}
 
       <StatusDrilldownDialog statusLabel={drill.status} rows={drillRows} onClose={drill.close} />
       <ChartRecordsDialog spec={chartDrill} onClose={() => setChartDrill(null)} />

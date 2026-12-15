@@ -1,0 +1,64 @@
+import { describe, expect, it } from "vitest";
+import { analyseTrachoma, clusterRatio, forecastTf, whoRounds, whoAction } from "./trachomaAnalysis";
+import { summariseChildObservations, resolveChecklistValue } from "@/components/IntegratedSupervisory/checklistSchema";
+
+const child = (eye: string, nasal: string, flies = "yes") => ({
+  "Respondent_Interview/group_kv4ey52/Face_is_clean_and_no_eye_discharge": eye,
+  "Respondent_Interview/group_kv4ey52/Face_is_clean_and_no_nasal_discharge": nasal,
+  "Respondent_Interview/group_kv4ey52/No_flies_on_face_at_time_of_visit": flies,
+});
+
+describe("child facial-cleanliness summary", () => {
+  it("counts a clean face only when both ocular and nasal discharge are absent", () => {
+    const s = summariseChildObservations({ "Respondent_Interview/group_kv4ey52": [child("yes", "yes"), child("yes", "no", "no"), child("no", "yes")] });
+    expect(s.fc_n).toBe(3);
+    expect(s.fc_clean_face).toBe(1);
+    expect(s.fc_flies_no).toBe(1);
+  });
+  it("returns nothing for households without child observations", () => {
+    expect(summariseChildObservations({ swallow: "x" })).toEqual({});
+  });
+});
+
+describe("WHO trachoma rules", () => {
+  it("schedules azithromycin rounds by last TF band", () => {
+    expect([3, 7, 15, 35, 60].map(whoRounds)).toEqual([0, 1, 3, 5, 7]);
+  });
+  it("advises stopping MDA below 5% TF and surgery above 0.2% TT", () => {
+    const a = whoAction(4, 0.5);
+    expect(a).toMatch(/stop azithromycin/);
+    expect(a).toMatch(/intensify TT/);
+  });
+  it("forecast declines each round and faster with higher coverage", () => {
+    const lo = forecastTf(20, 2025, 60, 50, 0.45, 3), hi = forecastTf(20, 2025, 90, 50, 0.45, 3);
+    expect(lo[0].tf).toBeLessThan(20);
+    expect(lo[2].tf).toBeLessThan(lo[0].tf);
+    expect(hi[2].tf).toBeLessThan(lo[2].tf);
+  });
+  it("cluster ratio estimate pools children across households", () => {
+    const e = clusterRatio([[1, 2], [2, 2], [0, 0]]);
+    expect(e.pct).toBe(75);
+    expect(e.clusters).toBe(2);
+  });
+});
+
+describe("analyseTrachoma", () => {
+  const hh = (lga: string, clean: number, known: number, swallow: string, campaign = "trachoma") => ({
+    State: "Kano", LGA: lga, MDA_Campaign_Type: campaign, swallow, fc_n: known, fc_face_known: known, fc_clean_face: clean,
+  });
+  it("analyses only Trachoma-campaign households and uses survey TF when recorded", () => {
+    const rows = [hh("Dala", 1, 2, "Swallowed_all_offered_1"), hh("Dala", 2, 2, "Did_not_swallow_any_offered_1"), hh("Ungogo", 0, 2, "Swallowed_all_offered_1"), hh("Dala", 0, 5, "Swallowed_all_offered_1", "schistosomiasis")];
+    const a = analyseTrachoma(rows, [{ state: "Kano", lga: "Dala", survey_year: 2024, survey_type: "impact", tf_prevalence: 12, tt_prevalence: 0.3 }], resolveChecklistValue, 2026);
+    const dala = a.lgas.find((l) => l.lga === "Dala")!;
+    expect(dala.households).toBe(2);
+    expect(dala.cleanFace.pct).toBe(75);
+    expect(dala.coverage.pct).toBe(50);
+    expect(dala.evidence).toBe("measured");
+    expect(dala.forecast.length).toBe(3);
+    expect(dala.drivers[0].id).toBe("coverage");
+    const ung = a.lgas.find((l) => l.lga === "Ungogo")!;
+    expect(ung.evidence).toBe("modelled");
+    expect(ung.indicativeTf!.value).toBeGreaterThan(0);
+    expect(ung.forecast).toEqual([]);
+  });
+});

@@ -33,3 +33,4 @@
 - Audit imagery is lazy: current Esri, zoom citations, GPS/accuracy, shared Pegman; no polling — why: honest, fast evidence.
 - Google imagery uses managed key/callback/tracking/timeout; rejection removes panoramas — why: no legacy-key watermarks.
 - GeoMap popups lazy-load satellite/Pegman; page original captures, never overview centres — why: exact GPS without loading overhead.
+- Trachoma analysis renders only when filtered submissions include a Trachoma campaign, as a deferred lazy chapter; child facial observations are summarised to per-household `fc_*` counts in `buildChecklistDataset`, and all SAFE/WHO rules live in tested `lib/isc/trachomaAnalysis.ts` with surveys in `trachoma_lga_surveys` (admin writes) — why: no per-child rows, no cost for non-Trachoma campaigns, one explainable rule set.
