@@ -39,7 +39,7 @@ export function buildChecklistLocationAuditCsv(report: ChecklistLocationAuditRep
     finding.nearestSettlementM ?? "Not established", finding.distanceToReportedStateM ?? "Not measurable",
     finding.reportedStateResolved ? "Yes" : "No", finding.actualAdminResolved ? "Yes" : "No", finding.accuracyPlausible ? "Yes" : "No",
     finding.teamChecked, finding.teamOutsideState, finding.teamCaptureSpots, finding.teamOutsideCaptureSpots,
-    probability(finding.pValue), finding.verdictLabel, finding.decisionLevel, finding.evidenceCompleteness, finding.evidenceBasis, finding.recommendedAction, finding.teamPatternLabel, finding.explanation,
+    probability(finding.pValue), finding.verdictLabel, ({ priority: "Priority verification", review: "Review needed", uncertain: "Uncertain evidence" })[finding.decisionLevel], ({ complete: "Complete evidence", partial: "Partial evidence", limited: "Limited evidence" })[finding.evidenceCompleteness], finding.evidenceBasis, finding.recommendedAction, finding.teamPatternLabel, finding.explanation,
     report.meta.boundaryReference, report.meta.boundarySourceUrl, report.meta.settlementReference,
     `Exploratory one-sided binomial screen; benchmark ${OUT_OF_STATE_SCREENING_RATE * 100}%; significance ${OUT_OF_STATE_SIGNIFICANCE * 100}%; distinct capture spots rounded to 4 decimal degrees; boundary screening tolerance ${BOUNDARY_TOLERANCE_M} m. The benchmark is not a measured team error rate and independence is not guaranteed.`,
     LOCATION_INTENT_VERDICT,

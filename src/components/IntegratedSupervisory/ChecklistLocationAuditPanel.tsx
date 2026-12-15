@@ -23,6 +23,9 @@ const screeningProbability = (finding: ChecklistLocationAuditFinding) => !findin
   ? "repetition screen not applicable"
   : `screening p=${finding.pValue < 0.001 ? "<0.001" : finding.pValue.toFixed(3)}`;
 
+const DECISION_LABEL = { priority: "Priority verification", review: "Review needed", uncertain: "Uncertain evidence" } as const;
+const COMPLETENESS_LABEL = { complete: "Complete evidence", partial: "Partial evidence", limited: "Limited evidence" } as const;
+
 function Finding({ finding, scope, onInspect }: { finding: ChecklistLocationAuditFinding; scope: string; onInspect: () => void }) {
   return (
     <li className="rounded-lg border bg-background p-3 text-xs">
@@ -33,7 +36,11 @@ function Finding({ finding, scope, onInspect }: { finding: ChecklistLocationAudi
             {[finding.monitor && `Independent Monitor: ${finding.monitor}`, finding.supervisor && `Supervisor: ${finding.supervisor}`].filter(Boolean).join(" · ")}
           </p>
         </div>
-        <Badge variant={["repeated-investigate", "location-discrepancy-investigate"].includes(finding.verdict) ? "destructive" : "secondary"}>{finding.verdictLabel}</Badge>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Badge variant={finding.decisionLevel === "priority" ? "destructive" : "secondary"}>{finding.verdictLabel}</Badge>
+          <Badge variant="outline">{DECISION_LABEL[finding.decisionLevel]}</Badge>
+          <Badge variant="outline">{COMPLETENESS_LABEL[finding.evidenceCompleteness]}</Badge>
+        </div>
       </div>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
         <div className="rounded-md bg-muted/40 p-2"><span className="font-semibold">Reported:</span> {place(finding.reportedState, finding.reportedLga, finding.reportedWard, finding.reportedCommunity)}</div>
@@ -44,7 +51,11 @@ function Finding({ finding, scope, onInspect }: { finding: ChecklistLocationAudi
         {finding.actualCommunity && <p className="mt-1"><span className="font-semibold text-foreground">Nearest named community:</span> {finding.actualCommunity}{finding.registryWard ? ` (${finding.registryWard} registry ward)` : ""} · {finding.nearestSettlementM?.toLocaleString()} m from GPS. Proximity does not establish the community visited.</p>}
         {finding.wardEvidence?.featureId && <p className="mt-1">GRID3 feature {finding.wardEvidence.featureId} · retrieved {finding.wardEvidence.retrievedAt}{finding.wardEvidence.sourceDate ? ` · source date ${finding.wardEvidence.sourceDate}` : ""}.</p>}
       </div>
-      <p className="mt-2 leading-relaxed text-muted-foreground">{finding.explanation}</p>
+      <div className="mt-2 grid gap-2 sm:grid-cols-2">
+        <div className="rounded-md border p-2"><p className="text-[10px] font-semibold uppercase tracking-wide text-foreground">GPS point judgement</p><p className="mt-1 leading-relaxed text-muted-foreground">{finding.evidenceBasis}</p></div>
+        <div className="rounded-md border p-2"><p className="text-[10px] font-semibold uppercase tracking-wide text-foreground">Team pattern · {finding.teamPatternLabel}</p><p className="mt-1 leading-relaxed text-muted-foreground">{finding.teamPatternExplanation}</p></div>
+      </div>
+      <p className="mt-2 rounded-md bg-primary/5 p-2 leading-relaxed text-muted-foreground"><span className="font-semibold text-foreground">Recommended action:</span> {finding.recommendedAction}</p>
       <dl className="mt-2 grid gap-x-4 gap-y-1 text-[11px] text-muted-foreground sm:grid-cols-2">
         <div><dt className="inline font-semibold text-foreground">Source submission ID: </dt><dd className="inline break-all">{finding.sourceRecordId || "Not recorded"}</dd></div>
         <div><dt className="inline font-semibold text-foreground">Map point ID: </dt><dd className="inline break-all">{finding.id}</dd></div>
@@ -75,8 +86,9 @@ export default function ChecklistLocationAuditPanel({ audit }: { audit: ReturnTy
   const exportEvidence = () => downloadChecklistLocationAuditCsv({ ...audit.report, findings: audit.report.findings.map(finding => ({ ...finding, communityEvidence: queryClient.getQueryData<CommunityEvidence>(communityEvidenceKey(scope, finding)) })) });
   if (audit.status === "idle") return null;
   const count = audit.report.findings.length;
-  const repeated = audit.report.findings.filter((finding) => ["repeated-investigate", "location-discrepancy-investigate"].includes(finding.verdict)).length;
-  const plausible = audit.report.findings.filter((finding) => finding.verdict === "accuracy-plausible").length;
+  const repeated = audit.report.findings.filter((finding) => finding.decisionLevel === "priority").length;
+  const review = audit.report.findings.filter((finding) => finding.decisionLevel === "review").length;
+  const plausible = audit.report.findings.filter((finding) => finding.decisionLevel === "uncertain").length;
   const unresolved = audit.report.findings.filter((finding) => finding.verdict === "source-geography-unresolved").length;
   return (
     <section className="overflow-hidden rounded-xl border bg-card text-foreground" aria-label="Out-of-State GPS audit">
@@ -105,8 +117,9 @@ export default function ChecklistLocationAuditPanel({ audit }: { audit: ReturnTy
       {count > 0 && (
         <div className="space-y-3 p-4">
           <div className="flex flex-wrap gap-2 text-[11px]">
-            <Badge variant="outline">{plausible} accuracy/boundary plausible</Badge>
-            <Badge variant="outline">{repeated} investigation recommendations</Badge>
+            <Badge variant="outline">{repeated} priority verification</Badge>
+            <Badge variant="outline">{review} review needed</Badge>
+            <Badge variant="outline">{plausible} uncertain evidence</Badge>
             {unresolved > 0 && <Badge variant="outline">{unresolved} unresolved source geography</Badge>}
             <Badge variant="outline">{audit.report.clusters.length} shared-point clusters</Badge>
           </div>
