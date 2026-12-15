@@ -7,6 +7,8 @@
  *  • Supervisory field designations → view only (no export, no integrations)
  *  • Everyone else → no access
  */
+import { useMdaLens } from "@/hooks/useMdaLens";
+import { lensCanExport } from "@/lib/mdaLens/config";
 import { useMemo } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { usePageAccess } from "@/hooks/usePageAccess";
@@ -44,6 +46,7 @@ export interface ChecklistPermissions {
 
 export function useChecklistPermissions(): ChecklistPermissions {
   const { profile, role, isOwner, isCoOwner, isSuperAdmin, isAdmin, loading } = useAuth();
+  const { lens, lensEnabled, loadingLens } = useMdaLens();
   const { canAccessPage, loadingAccess } = usePageAccess();
 
   return useMemo(() => {
@@ -66,11 +69,11 @@ export function useChecklistPermissions(): ChecklistPermissions {
       canView,
       canViewRawData: admin || granted || grantedRaw,
       canViewMedicineAccountability: canView,
-      canExport: admin || granted || grantedRaw,
+      canExport: !loadingLens && lensCanExport(lensEnabled, lens, admin || granted || grantedRaw),
       canManageIntegrations: admin,
       canManageAccess: !!isOwner || !!isCoOwner,
-      canEditDashboards: admin || granted,
-      loading: loading || loadingAccess,
+      canEditDashboards: !lensEnabled && (admin || granted),
+      loading: loading || loadingAccess || loadingLens,
       roleLabel: admin
         ? "Administrator"
         : granted
@@ -81,7 +84,7 @@ export function useChecklistPermissions(): ChecklistPermissions {
               ? "Supervisory viewer"
               : "No access",
     };
-  }, [profile?.designation, role, isOwner, isCoOwner, isSuperAdmin, isAdmin, loading, loadingAccess, canAccessPage]);
+  }, [profile?.designation, role, isOwner, isCoOwner, isSuperAdmin, isAdmin, loading, loadingAccess, canAccessPage, lens, lensEnabled, loadingLens]);
 }
 
 export default useChecklistPermissions;

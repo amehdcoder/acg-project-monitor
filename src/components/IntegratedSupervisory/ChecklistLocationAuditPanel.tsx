@@ -1,3 +1,4 @@
+import { MdaExportGate } from "./MdaLensBoundary";
 import { AlertTriangle, CheckCircle2, Download, Loader2, MapPin, RefreshCw, ShieldAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -88,9 +89,9 @@ export default function ChecklistLocationAuditPanel({ audit }: { audit: ReturnTy
           {audit.status === "loading" && <Badge variant="secondary"><Loader2 className="mr-1 h-3 w-3 animate-spin" /> Auditing map locations</Badge>}
           {audit.status === "ready" && <Badge variant={count ? "destructive" : "secondary"}>{count.toLocaleString()} finding{count === 1 ? "" : "s"}</Badge>}
           {audit.status === "ready" && count > 0 && (
-            <Button type="button" variant="outline" size="sm" onClick={exportEvidence}>
+            <MdaExportGate><Button type="button" variant="outline" size="sm" onClick={exportEvidence}>
               <Download className="mr-1.5 h-3.5 w-3.5" />Download all evidence (CSV)
-            </Button>
+            </Button></MdaExportGate>
           )}
         </div>
       </div>

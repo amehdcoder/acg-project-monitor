@@ -1,3 +1,4 @@
+import { MdaExportGate } from "./MdaLensBoundary";
 /**
  * Raw medicine-logistics responses, split into the four cascade levels of the
  * "MDA Medicine Logistics / Accountability" XLSForm. Each level is a flat,
@@ -163,14 +164,14 @@ export default function MedicineRawLevelTables({ cache }: { cache: KoboCache | n
                 </Badge>
               )}
               <div className="ml-auto flex gap-2">
-                <Button size="sm" variant="outline" className="h-8"
+                <MdaExportGate><Button size="sm" variant="outline" className="h-8"
                   onClick={() => exportXlsx(exportRows, l.cols, null, `Medicine_${l.id}_${stamp}.xlsx`)}>
                   <FileSpreadsheet className="mr-1.5 h-3.5 w-3.5" /> Excel
-                </Button>
-                <Button size="sm" variant="outline" className="h-8"
+                </Button></MdaExportGate>
+                <MdaExportGate><Button size="sm" variant="outline" className="h-8"
                   onClick={() => exportCsv(exportRows, l.cols, null, `Medicine_${l.id}_${stamp}.csv`)}>
                   <Download className="mr-1.5 h-3.5 w-3.5" /> CSV
-                </Button>
+                </Button></MdaExportGate>
               </div>
             </div>
             <div className="max-h-[65vh] overflow-auto rounded-lg border bg-background">

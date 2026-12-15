@@ -1,3 +1,4 @@
+import { MdaExportGate } from "./MdaLensBoundary";
 import { useTableSort } from './tableSort';
 /**
  * Poster-style record drill-down for every chart on the Integrated MDA
@@ -112,9 +113,9 @@ export default function ChartRecordsDialog({
           <p className="text-[11px] text-muted-foreground">
             Every row below answered <strong className="text-foreground">{spec?.category}</strong> for this question.
           </p>
-          <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={download} disabled={!rows.length}>
+          <MdaExportGate><Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={download} disabled={!rows.length}>
             <Download className="mr-1 h-3.5 w-3.5" /> Export CSV
-          </Button>
+          </Button></MdaExportGate>
         </div>
 
         {sort.controls}<div className="max-h-[68vh] overflow-auto">

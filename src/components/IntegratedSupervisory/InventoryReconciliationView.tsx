@@ -1,3 +1,4 @@
+import { MdaExportGate } from "./MdaLensBoundary";
 /**
  * Inventory reconciliation — stock in vs stock out at each custodian level.
  *
@@ -93,10 +94,10 @@ function ReconTable({
               onClick={() => setOnlyIssues((v) => !v)}>
               <AlertTriangle className="mr-1.5 h-3.5 w-3.5" /> {onlyIssues ? "Showing discrepancies" : "Discrepancies only"}
             </Button>
-            <Button size="sm" variant="outline" className="h-8 bg-background"
+            <MdaExportGate><Button size="sm" variant="outline" className="h-8 bg-background"
               onClick={() => exportCsv(exportRows, cols, null, filename)}>
               <Download className="mr-1.5 h-3.5 w-3.5" /> CSV
-            </Button>
+            </Button></MdaExportGate>
           </div>
         </div>
 

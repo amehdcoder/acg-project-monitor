@@ -1,3 +1,4 @@
+import { MdaExportGate } from "./MdaLensBoundary";
 import { sanitizeCsvText } from "@/lib/security/csvSafe";
 /**
  * Level 0 cascade panel — Federal → State → LGA balance ladder plus the
@@ -227,9 +228,9 @@ export default function CascadeVerificationPanel({
               State dispatch vs EDO / Logistic Officer confirmation — line-by-line
             </CardTitle>
             {canExport && (
-              <Button variant="outline" size="sm" className="h-8 text-xs" onClick={download} disabled={!rows.length}>
+              <MdaExportGate><Button variant="outline" size="sm" className="h-8 text-xs" onClick={download} disabled={!rows.length}>
                 <Download className="h-3.5 w-3.5 mr-1" /> CSV
-              </Button>
+              </Button></MdaExportGate>
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2">

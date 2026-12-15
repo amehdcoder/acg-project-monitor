@@ -1,3 +1,5 @@
+import { useContext } from "react";
+import { MdaLensBoundaryContext, scopeLensCache } from "./MdaLensBoundary";
 /**
  * Medicine Accountability Dashboard — the Reconciliation tab of the
  * Integrated Supervisory Checklist page.
@@ -24,11 +26,14 @@ import type { KoboCache } from "./koboClient";
 interface Props { canExport?: boolean; checklistCache?: KoboCache | null }
 
 export default function MedicineAccountabilityDashboard({ checklistCache = null }: Props) {
-  const [cache, setCache] = useState<KoboCache | null>(() => loadMedLogCache());
+  const { lens } = useContext(MdaLensBoundaryContext);
+  const [rawCache, setCache] = useState<KoboCache | null>(() => loadMedLogCache());
+  const cache = useMemo(() => scopeLensCache(rawCache, lens), [rawCache, lens]);
   const [syncing, setSyncing] = useState(false);
   const [openConnect, setOpenConnect] = useState(false);
 
   const refresh = useCallback(async (silent = false) => {
+    if (lens) return;
     const cfg = loadMedLogConfig();
     if (!cfg?.formUid || !cfg?.apiToken) { if (!silent) setOpenConnect(true); return; }
     setSyncing(true);
@@ -45,7 +50,7 @@ export default function MedicineAccountabilityDashboard({ checklistCache = null 
         });
       }
     } finally { setSyncing(false); }
-  }, []);
+  }, [lens]);
 
   useEffect(() => {
     const cfg = loadMedLogConfig();

@@ -1,3 +1,4 @@
+import { MdaExportGate } from "./MdaLensBoundary";
 import { useTableSort } from './tableSort';
 import { useEffect, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -445,9 +446,9 @@ function WashModule({
           )}
         </div>
         <div className="border-t border-white/10 p-3">
-          <Button className="w-full" style={{ background: EMERALD, color: NAVY }} disabled={hotspots.length === 0} onClick={onExport}>
+          <MdaExportGate><Button className="w-full" style={{ background: EMERALD, color: NAVY }} disabled={hotspots.length === 0} onClick={onExport}>
             <Droplets className="mr-1.5 h-4 w-4" /> Export WASH Priority List
-          </Button>
+          </Button></MdaExportGate>
         </div>
       </div>
     </div>

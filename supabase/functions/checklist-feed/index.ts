@@ -6,6 +6,7 @@
 // (`publish`); the API token itself never leaves this function.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { rowInLensScope, campaignInLensScope, readKoboGeo, readKoboCampaign, type MdaLensScope } from "../_shared/mdaLensScope.ts";
 import { isGrantActive, norm, readState, scopeRows } from "./scope.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -25,6 +26,7 @@ interface Caller {
   isAdmin: boolean;
   granted: boolean;
   scopeStates: string[];
+  lens: MdaLensScope | null;
 }
 
 async function resolveCaller(req: Request): Promise<Caller | null> {
@@ -40,7 +42,7 @@ async function resolveCaller(req: Request): Promise<Caller | null> {
   const userId = claims?.claims?.sub as string | undefined;
   if (error || !userId) return null;
 
-  const [{ data: profile }, { data: roles }, { data: grant }] = await Promise.all([
+  const [{ data: profile }, { data: roles }, { data: grant }, { data: lensGrant, error: lensError }] = await Promise.all([
     admin.from("profiles").select("is_owner, is_co_owner, is_active").eq("user_id", userId).maybeSingle(),
     admin.from("user_roles").select("role").eq("user_id", userId),
     admin
@@ -49,24 +51,37 @@ async function resolveCaller(req: Request): Promise<Caller | null> {
       .eq("user_id", userId)
       .eq("page_id", "integrated-supervisory")
       .maybeSingle(),
+    admin.from("mda_lens_grants").select("enabled,states,lgas,wards,project_ids,campaign_types").eq("user_id", userId).maybeSingle(),
   ]);
 
+  if (lensError) throw lensError;
   if (!profile || (profile.is_active === false && !profile.is_owner)) return null;
 
   const isAdmin = !!profile?.is_owner || !!profile?.is_co_owner ||
     (roles ?? []).some((r: { role: string }) => r.role === "super_admin" || r.role === "systems_admin");
 
+  const lens = !isAdmin && lensGrant?.enabled ? lensGrant as MdaLensScope : null;
   const active = isGrantActive(grant);
 
   return {
     userId,
     isAdmin,
-    granted: active,
-    scopeStates: active ? ((grant?.scope_states as string[] | null) ?? []) : [],
+    granted: active || !!lens,
+    scopeStates: lens ? lens.states : active ? ((grant?.scope_states as string[] | null) ?? []) : [],
+    lens,
   };
 }
 
 
+
+function scopeCallerRows<T extends Record<string, unknown>>(rows: T[], caller: Caller): T[] {
+  const scoped = scopeRows(rows, caller.scopeStates, caller.isAdmin);
+  if (!caller.lens) return scoped;
+  return scoped.filter(row => {
+    const geo = readKoboGeo(row);
+    return rowInLensScope(caller.lens, geo.state, geo.lga, geo.ward) && campaignInLensScope(caller.lens, readKoboCampaign(row));
+  });
+}
 
 /** Append an immutable audit line. Never throws — auditing must not break the action. */
 async function audit(row: Record<string, unknown>) {
@@ -355,7 +370,7 @@ Deno.serve(async (req) => {
           `/api/v2/assets/${feed.form_uid}/data/${encodeURIComponent(submissionId)}/?format=json`,
           feed.api_token,
         );
-        const allowedRows = scopeRows([rec], caller.scopeStates, false);
+        const allowedRows = scopeCallerRows([rec], caller);
         if (!allowedRows.length) return json({ error: "Forbidden" }, 403);
         const owns = (rec?._attachments ?? []).some((a: Record<string, unknown>) =>
           [a?.download_url, a?.download_medium_url, a?.download_small_url, a?.download_large_url]
@@ -440,7 +455,7 @@ Deno.serve(async (req) => {
       // Server-side State scoping — a granted user can never receive rows
       // outside the State(s) their grant allows.
       const allowed = caller.isAdmin ? [] : caller.scopeStates.map(norm).filter(Boolean);
-      const scoped = scopeRows(results, caller.scopeStates, caller.isAdmin);
+      const scoped = scopeCallerRows(results, caller);
 
       let latest: string | null = since;
       for (const r of results) {

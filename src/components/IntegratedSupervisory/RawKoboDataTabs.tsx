@@ -1,3 +1,5 @@
+import { useContext } from "react";
+import { MdaLensBoundaryContext, scopeLensCache } from "./MdaLensBoundary";
 /**
  * Raw Kobo Data — sub-tabbed explorer.
  *
@@ -19,8 +21,9 @@ import { loadMedLogCache, loadMedLogConfig } from "./medicineKoboClient";
 export default function RawKoboDataTabs({
   cache, onRefresh,
 }: { cache: KoboCache | null; onRefresh?: () => void }) {
+  const { lens } = useContext(MdaLensBoundaryContext);
   const cfg = useMemo(() => loadKoboConfig(getActiveConnectionId()), [cache]);
-  const medCache = useMemo(() => loadMedLogCache(), [cache]);
+  const medCache = useMemo(() => scopeLensCache(loadMedLogCache(), lens), [cache, lens]);
   const medCfg = useMemo(() => loadMedLogConfig(), [cache]);
 
 

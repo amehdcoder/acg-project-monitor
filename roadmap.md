@@ -1,5 +1,10 @@
 # Roadmap
 
+## Project assignment and MDA Lens enforcement
+- [ ] Fix complete assignment loading and verified single/bulk project saving.
+- [ ] Enforce restricted geography, assigned-project defaults, feed/media scope and export permissions across MDA paths.
+- [ ] Verify focused tests, live access rules, browser assignment/scope behavior and current build.
+
 ## Restore previous Pegman viewer
 - [x] Restore the pre-quality-upgrade viewer, wider official/contributed coverage search, original controls/layout and loading behavior; remove HD/detail changes while retaining authorized Google loading and Checklist satellite actions.
 - [x] 185 related tests passed; build OK. Ordinary/priority/overview captured-point satellite, zoom/return, Pegman entry controls, close/reset and phone checks passed. Live Google Street View is not testable from localhost; the user must confirm restored panorama coverage in preview.

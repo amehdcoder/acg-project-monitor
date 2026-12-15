@@ -1,3 +1,4 @@
+import { MdaExportGate } from "./MdaLensBoundary";
 import { useMemo, useState } from 'react';
 import { CalendarDays, Download, TrendingUp } from 'lucide-react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -33,7 +34,7 @@ export default function HouseholdOfferTimeline({ respondents }: { respondents: H
   return <section aria-labelledby="offer-timeline-title" className="min-w-0 space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><h3 id="offer-timeline-title" className="flex items-center gap-2 font-display text-lg font-semibold"><CalendarDays className="h-5 w-5 text-primary"/>Daily medicine-offer gaps by LGA</h3><p className="mt-1 text-xs text-muted-foreground">One LGA. One clear trendline. Shared dates and count scales for fair comparison.</p></div>
-      <Button variant="outline" onClick={download} disabled={!reportRows.length}><Download className="mr-2 h-4 w-4"/>Download daily LGA report (CSV)</Button>
+      <MdaExportGate><Button variant="outline" onClick={download} disabled={!reportRows.length}><Download className="mr-2 h-4 w-4"/>Download daily LGA report (CSV)</Button></MdaExportGate>
     </div>
     <Input aria-label="Search LGA trends" placeholder="Find an LGA or State…" value={search} onChange={e => setSearch(e.target.value)}/>
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-muted/30 px-4 py-3 text-xs text-muted-foreground"><span><strong className="text-foreground">{filtered.length.toLocaleString()} LGAs</strong> · largest total not-offered counts first</span><span>Daily dates · DD/MM · {timeline.rows.length ? `${timeline.rows.reduce((a,r)=>r.period<a?r.period:a,timeline.rows[0].period)} → ${timeline.rows.reduce((a,r)=>r.period>a?r.period:a,timeline.rows[0].period)}` : 'No dated evidence'}</span></div>

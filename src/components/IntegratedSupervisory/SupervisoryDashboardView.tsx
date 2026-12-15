@@ -1,3 +1,4 @@
+import { MdaExportGate } from "./MdaLensBoundary";
 import { sanitizeCsvText } from "@/lib/security/csvSafe";
 /**
  * Looker Studio–style report builder for KoboToolbox submissions.
@@ -534,9 +535,9 @@ export default function SupervisoryDashboardView({ cache, onRefresh, syncing }:
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={exportCSV}>Export data (CSV)</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => snapshot("png")}>Dashboard snapshot (PNG)</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => snapshot("pdf")}>Dashboard snapshot (PDF)</DropdownMenuItem>
+              <MdaExportGate><DropdownMenuItem onClick={exportCSV}>Export data (CSV)</DropdownMenuItem></MdaExportGate>
+              <MdaExportGate><DropdownMenuItem onClick={() => snapshot("png")}>Dashboard snapshot (PNG)</DropdownMenuItem></MdaExportGate>
+              <MdaExportGate><DropdownMenuItem onClick={() => snapshot("pdf")}>Dashboard snapshot (PDF)</DropdownMenuItem></MdaExportGate>
             </DropdownMenuContent>
           </DropdownMenu>
           {editMode && (

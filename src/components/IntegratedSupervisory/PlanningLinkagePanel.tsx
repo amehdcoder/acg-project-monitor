@@ -1,3 +1,4 @@
+import { MdaExportGate } from "./MdaLensBoundary";
 import { sanitizeCsvText } from "@/lib/security/csvSafe";
 /**
  * Planning ↔ Distribution linkage — the end-to-end cycle.
@@ -162,9 +163,9 @@ export default function PlanningLinkagePanel({
           </div>
           <div className="flex items-end md:col-span-2">
             {canExport &&  (
-              <Button size="sm" variant="outline" className="h-9 gap-1 text-xs ml-auto" onClick={exportCsv} disabled={!link.plan.length}>
+              <MdaExportGate><Button size="sm" variant="outline" className="h-9 gap-1 text-xs ml-auto" onClick={exportCsv} disabled={!link.plan.length}>
                 <Download className="h-3.5 w-3.5" /> Export coverage cascade
-              </Button>
+              </Button></MdaExportGate>
             )}
           </div>
         </CardContent>

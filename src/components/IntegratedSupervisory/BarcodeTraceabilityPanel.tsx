@@ -1,3 +1,4 @@
+import { MdaExportGate } from "./MdaLensBoundary";
 import { sanitizeCsvText } from "@/lib/security/csvSafe";
 /**
  * Barcode / QR traceability panel — unit-level chain of custody built from the
@@ -106,9 +107,9 @@ export default function BarcodeTraceabilityPanel({ trace }: { trace: BarcodeSumm
         <CardHeader className="py-3 px-4 border-b bg-muted/40 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle>Unit-level chain of custody</CardTitle>
-            <Button variant="outline" size="sm" className="h-8 text-xs" onClick={download} disabled={!rows.length}>
+            <MdaExportGate><Button variant="outline" size="sm" className="h-8 text-xs" onClick={download} disabled={!rows.length}>
               <Download className="h-3.5 w-3.5 mr-1" /> CSV
-            </Button>
+            </Button></MdaExportGate>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Select value={status} onValueChange={(v) => setStatus(v as any)}>

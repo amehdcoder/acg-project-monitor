@@ -988,7 +988,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
 
   // Designation-based scope (admins bypass)
   const scope = useMicroplanScope(isAdmin);
-  const { lens, lensEnabled, canOpenMicroplanTab } = useMdaLens();
+  const { lens, lensEnabled, loadingLens, grantState, canOpenMicroplanTab } = useMdaLens();
   const lensScopeLabel = lensScopeSummary(lens);
   // MDA Lens users are strictly read-only: they may view and export their scoped
   // data but can never edit or delete a submission (also enforced by RLS).
@@ -1473,6 +1473,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
    *  BEFORE archiving. This is the universe the exclusion panel may offer, so it
    *  can never surface geographies that are not part of the project. */
   const scopedEntries = useMemo(() => {
+    if (!isAdmin && (loadingLens || grantState === "failed")) return [];
     let result = baseEntries;
     if (!isAdmin && !scope.loading && scope.designations.length > 0 && !scope.hasNoRestriction) {
       result = result.filter((e: any) => scope.isInScope(e));
@@ -1483,7 +1484,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
     );
     return result;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baseEntries, isAdmin, scope, projectScope, lens]);
+  }, [baseEntries, isAdmin, scope, projectScope, lens, loadingLens, grantState]);
 
   const displayEntries = useMemo(() => {
     // Archived geographies — excluded from every downstream computation.

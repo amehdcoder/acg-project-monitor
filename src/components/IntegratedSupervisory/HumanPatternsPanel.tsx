@@ -1,3 +1,4 @@
+import { MdaExportGate } from "./MdaLensBoundary";
 import { sanitizeCsvText } from "@/lib/security/csvSafe";
 /**
  * Human Patterns & Social Networks — Medicine Allocation & Accountability.
@@ -243,9 +244,9 @@ export default function HumanPatternsPanel({ dataset, checklistRows, scopeLabel,
             </div>
           </div>
           {canExport && (
-            <Button size="sm" variant="outline" onClick={exportCsv} disabled={!diagnoses.length}>
+            <MdaExportGate><Button size="sm" variant="outline" onClick={exportCsv} disabled={!diagnoses.length}>
               <Download className="h-4 w-4 mr-1" /> Export diagnosis
-            </Button>
+            </Button></MdaExportGate>
           )}
         </CardContent>
       </Card>

@@ -1,3 +1,5 @@
+import { MdaLensBoundary } from "./MdaLensBoundary";
+import { lensCanExport } from "@/lib/mdaLens/config";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -84,7 +86,7 @@ export default function IntegratedSupervisoryView() {
   /** A user with no local Kobo credentials must read through the shared feed. */
   const needsSharedFeed = connections.length === 0;
 
-  const { lens, lensEnabled, canOpenSupervisoryTab } = useMdaLens();
+  const { lens, lensEnabled, loadingLens, grantState, canOpenSupervisoryTab } = useMdaLens();
 
   const activeConnection = useMemo(
     () => connections.find((c) => c.id === activeId) ?? null,
@@ -93,6 +95,7 @@ export default function IntegratedSupervisoryView() {
 
   /** Lens users only ever see rows inside their granted State / LGA scope. */
   const scopedCache = useMemo<KoboCache | null>(() => {
+    if (loadingLens || grantState === "failed") return null;
     if (!cache || !lens) return cache;
     const keep = (r: Record<string, unknown>) => {
       const { state, lga, ward } = readKoboGeo(r);
@@ -101,7 +104,7 @@ export default function IntegratedSupervisoryView() {
     const results = (cache.results || []).filter(keep);
     const flatResults = (cache.flatResults || []).filter(keep);
     return { ...cache, results, flatResults, count: results.length };
-  }, [cache, lens]);
+  }, [cache, lens, loadingLens, grantState]);
 
   const showTab = useCallback((t: string) => canOpenSupervisoryTab(t), [canOpenSupervisoryTab]);
   const defaultTab = useMemo(
@@ -429,7 +432,7 @@ export default function IntegratedSupervisoryView() {
               Sync Now
             </Button>
 
-            {(perms.canExport || (lensEnabled && lens?.can_export)) && (
+            {lensCanExport(lensEnabled, lens, perms.canExport) && (
               <MdaLensExportButton
                 title="Integrated Supervisory Checklist — Scoped Export"
                 scopeLabel={scopeLabel}
@@ -477,7 +480,7 @@ export default function IntegratedSupervisoryView() {
         </Card>
       )}
 
-      <Tabs defaultValue={defaultTab} className="w-full">
+      <MdaLensBoundary canExport={lensCanExport(lensEnabled, lens, perms.canExport)} lens={lens}><Tabs defaultValue={defaultTab} className="w-full">
         <TabsList className="flex-wrap h-auto">
           {showTab("checklist") && (
             <TabsTrigger value="checklist"><ClipboardList className="h-4 w-4 mr-1" /> Checklist Dashboard</TabsTrigger>
@@ -518,12 +521,12 @@ export default function IntegratedSupervisoryView() {
         {perms.canViewMedicineAccountability && showTab("reconciliation") && (
           <TabsContent value="reconciliation" className="mt-4">
             <Suspense fallback={<TabFallback />}>
-              <MedicineAccountabilityDashboard canExport={perms.canExport} checklistCache={scopedCache} />
+              <MedicineAccountabilityDashboard canExport={lensCanExport(lensEnabled, lens, perms.canExport)} checklistCache={scopedCache} />
             </Suspense>
           </TabsContent>
         )}
 
-      </Tabs>
+      </Tabs></MdaLensBoundary>
 
       {perms.canManageAccess && (
         <ChecklistAccessManager open={openAccess} onOpenChange={setOpenAccess} />

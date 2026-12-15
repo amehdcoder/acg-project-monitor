@@ -160,3 +160,17 @@ describe("MDA Lens — real-time read cannot be bypassed", () => {
     expect(visible.length).toBeLessThan(entries.length);
   });
 });
+
+describe('restricted geography needs affirmative evidence', () => {
+  it('excludes missing State, LGA and selected Ward', () => {
+    expect(rowInLensScope(grant(), '', 'Dala')).toBe(false);
+    expect(rowInLensScope(grant(), 'Kano', '')).toBe(false);
+    expect(rowInLensScope(grant({ wards: ['Gwammaja'] }), 'Kano', 'Dala', '')).toBe(false);
+  });
+  it('allows missing levels only when they are unrestricted', () => {
+    expect(rowInLensScope(grant({ lgas: [], wards: [] }), 'Kano', '', '')).toBe(true);
+  });
+  it('excludes missing campaign when a campaign restriction is selected', () => {
+    expect(campaignInLensScope(grant({ campaign_types: ['Oncho'] }), null)).toBe(false);
+  });
+});

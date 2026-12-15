@@ -1,3 +1,4 @@
+import { MdaExportGate } from "./MdaLensBoundary";
 /**
  * Evidence & Pattern Intelligence — Integrated MDA Supervisory Checklist.
  *
@@ -95,12 +96,12 @@ function EvidenceLedgerTab({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/30 p-2">
-        <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => exportEvidenceLedgerCSV(ledger)}>
+        <MdaExportGate><Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => exportEvidenceLedgerCSV(ledger)}>
           <FileSpreadsheet className="mr-1 h-3.5 w-3.5" /> Ledger CSV
-        </Button>
-        <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => exportEvidenceLedgerPDF(ledger)}>
+        </Button></MdaExportGate>
+        <MdaExportGate><Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => exportEvidenceLedgerPDF(ledger)}>
           <FileText className="mr-1 h-3.5 w-3.5" /> Ledger PDF
-        </Button>
+        </Button></MdaExportGate>
         <span className="mx-1 h-4 w-px bg-border" />
         <div className="flex items-center gap-1.5">
           <Switch id="ev-watch" checked={watch.enabled} onCheckedChange={watch.setEnabled} />

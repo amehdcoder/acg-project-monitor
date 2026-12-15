@@ -52,7 +52,7 @@ const testLoader = (): TestLoader | null => {
   return (window as unknown as { __MDA_LENS_TEST_LOADER__?: TestLoader }).__MDA_LENS_TEST_LOADER__ ?? null;
 };
 
-const CACHE_VERSION = "v2";
+const CACHE_VERSION = "v3";
 const CACHE_PREFIX = `amehnities:mda-lens:${CACHE_VERSION}:`;
 /** After this age a cached grant is still rendered but flagged as unverified. */
 const STALE_MS = 5 * 60 * 1000;
@@ -102,6 +102,7 @@ export function invalidateMdaLensCache(userId?: string, opts: { broadcast?: bool
   const { broadcast = true } = opts;
   if (userId) {
     memoryCache.delete(userId);
+    inFlightLoads.delete(userId);
     try { localStorage.removeItem(`${CACHE_PREFIX}${userId}`); } catch { /* ignore */ }
   } else {
     memoryCache.clear();
@@ -191,6 +192,7 @@ export function useMdaLens(): MdaLensState {
     const generation = ++requestGeneration.current;
     const started = Date.now();
     const cached = readCache(userId);
+    setLens(cached?.lens ?? null);
     if (cached) {
       setLens(cached.lens);
       setGrantState(Date.now() - cached.at > STALE_MS ? "cached" : "cached");
@@ -220,6 +222,7 @@ export function useMdaLens(): MdaLensState {
         detail: { from_cache: !!cached, states: nextLens?.states?.length ?? 0, lgas: nextLens?.lgas?.length ?? 0 },
       });
     } catch (error) {
+      if (generation !== requestGeneration.current) return;
       // A timeout, token-refresh race, or temporary RLS/network failure is not a
       // revocation. Keep the last verified grant so navigation cannot disappear
       // during connectivity/auth churn. A successful empty read still clears it.
@@ -242,6 +245,9 @@ export function useMdaLens(): MdaLensState {
   useEffect(() => {
     const onInvalidate = (targetUserId: string | null) => {
       if (targetUserId && user?.id && targetUserId !== user.id) return;
+      requestGeneration.current += 1;
+      setLens(null);
+      setLoading(true);
       void load();
     };
     subscribers.add(onInvalidate);

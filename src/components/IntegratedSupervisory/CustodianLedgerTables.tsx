@@ -1,3 +1,4 @@
+import { MdaExportGate } from "./MdaLensBoundary";
 /**
  * Custodian ledgers — WHO-standard person-level medicine accountability.
  *
@@ -277,10 +278,10 @@ function LedgerTable({
                 <AlertTriangle className="mr-1 h-3 w-3" /> {nf(totals.atRisk)} units near / past expiry
               </Badge>
             )}
-            <Button size="sm" variant="outline" className="h-8 bg-background"
+            <MdaExportGate><Button size="sm" variant="outline" className="h-8 bg-background"
               onClick={() => exportCsv(exportRows, cols, null, filename)}>
               <Download className="mr-1.5 h-3.5 w-3.5" /> CSV
-            </Button>
+            </Button></MdaExportGate>
           </div>
         </div>
         <div className="relative mt-3 max-w-sm">

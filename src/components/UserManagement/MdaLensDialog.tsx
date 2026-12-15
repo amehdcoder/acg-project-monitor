@@ -53,6 +53,7 @@ export default function MdaLensDialog({ open, onOpenChange, userId, userName, us
   const [draft, setDraft] = useState<MdaLensGrant>(() => emptyDraft(userId));
   const [exists, setExists] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [stateQuery, setStateQuery] = useState("");
   const [lgaQuery, setLgaQuery] = useState("");
@@ -61,11 +62,13 @@ export default function MdaLensDialog({ open, onOpenChange, userId, userName, us
 
   const load = useCallback(async () => {
     setLoading(true);
-    const { data } = await supabase
+    setLoadError(null);
+    const { data, error } = await supabase
       .from("mda_lens_grants")
       .select("user_id, enabled, microplan_tabs, supervisory_tabs, states, lgas, wards, project_ids, campaign_types, can_export")
       .eq("user_id", userId)
       .maybeSingle();
+    if (error) { setLoadError(error.message); setLoading(false); return; }
     if (data) { setDraft({ wards: [], project_ids: [], campaign_types: [], ...data } as MdaLensGrant); setExists(true); }
     else { setDraft(emptyDraft(userId)); setExists(false); }
     setLoading(false);
@@ -143,8 +146,9 @@ export default function MdaLensDialog({ open, onOpenChange, userId, userName, us
     setSaving(true);
     try {
       const payload = { ...draft, user_id: userId, granted_by: user?.id ?? null };
-      const { error } = await supabase.from("mda_lens_grants").upsert(payload, { onConflict: "user_id" });
+      const { data, error } = await supabase.from("mda_lens_grants").upsert(payload, { onConflict: "user_id" }).select("user_id").single();
       if (error) throw error;
+      if (!data) throw new Error("Saved MDA Lens was not confirmed.");
       invalidateMdaLensCache(userId);
       toast({ title: "MDA Lens saved", description: `Scoped access updated for ${userName}.` });
       onSaved?.();
@@ -157,8 +161,9 @@ export default function MdaLensDialog({ open, onOpenChange, userId, userName, us
   const revoke = async () => {
     setSaving(true);
     try {
-      const { error } = await supabase.from("mda_lens_grants").delete().eq("user_id", userId);
+      const { data, error } = await supabase.from("mda_lens_grants").delete().eq("user_id", userId).select("user_id");
       if (error) throw error;
+      if (!data?.length) throw new Error("Removal was not confirmed. Reload and try again.");
       invalidateMdaLensCache(userId);
       toast({ title: "MDA Lens removed", description: `${userName} no longer has scoped MDA access.` });
       onSaved?.();
@@ -187,6 +192,7 @@ export default function MdaLensDialog({ open, onOpenChange, userId, userName, us
           </DialogHeader>
         </div>
 
+        {loadError && <p role="alert" className="p-4 text-sm text-destructive">Could not load the saved Lens: {loadError}. Close and reopen to retry.</p>}
         {loading ? (
           <div className="flex-1 flex items-center justify-center py-16">
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -201,7 +207,7 @@ export default function MdaLensDialog({ open, onOpenChange, userId, userName, us
                     <Sparkles className="h-4 w-4 text-primary" /> Enable MDA Lens
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Unlocks Geo Microplanning and the Integrated Supervisory Checklist for this user.
+                    Grants read-only access to the selected MDA tabs and matching data. Empty tab selections allow every tab; missing restricted geography or campaign evidence is excluded. Administrators and owners retain their existing access.
                   </p>
                 </div>
                 <Switch checked={draft.enabled} onCheckedChange={(v) => setDraft((d) => ({ ...d, enabled: v }))} />
@@ -387,12 +393,12 @@ export default function MdaLensDialog({ open, onOpenChange, userId, userName, us
         )}
 
         <DialogFooter className="border-t p-4 gap-2 sm:justify-between">
-          <Button variant="ghost" onClick={revoke} disabled={!exists || saving} className="text-destructive">
+          <Button variant="ghost" onClick={revoke} disabled={!exists || saving || loading || !!loadError} className="text-destructive">
             <Trash2 className="h-4 w-4 mr-1" /> Remove lens
           </Button>
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>Cancel</Button>
-            <Button onClick={save} disabled={saving || loading}>
+            <Button onClick={save} disabled={saving || loading || !!loadError}>
               {saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Check className="h-4 w-4 mr-1" />}
               Save MDA Lens
             </Button>

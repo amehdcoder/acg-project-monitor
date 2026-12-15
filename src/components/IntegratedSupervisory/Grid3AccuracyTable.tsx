@@ -1,3 +1,4 @@
+import { MdaExportGate } from "./MdaLensBoundary";
 import { sanitizeCsvText } from "@/lib/security/csvSafe";
 /**
  * GRID3 Coordinate Accuracy Audit (WHO-standard supervisory register).
@@ -510,9 +511,9 @@ export default function Grid3AccuracyTable({ parents }: { parents: Row[] }) {
               ))}
             </SelectContent>
           </Select>
-          <Button size="sm" variant="outline" className="h-8 text-[11px]" onClick={exportCsv} disabled={!filtered.length}>
+          <MdaExportGate><Button size="sm" variant="outline" className="h-8 text-[11px]" onClick={exportCsv} disabled={!filtered.length}>
             <Download className="mr-1 h-3.5 w-3.5" /> Export audit
-          </Button>
+          </Button></MdaExportGate>
           <Button size="sm" variant="ghost" className="h-8 text-[11px]" onClick={() => setNonce((n) => n + 1)} disabled={running}>
             <RefreshCw className={`mr-1 h-3.5 w-3.5 ${running ? "animate-spin" : ""}`} /> Re-audit
           </Button>

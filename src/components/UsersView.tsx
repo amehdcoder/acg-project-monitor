@@ -30,6 +30,7 @@ import {
   ChevronsUpDown,
   Compass,
 } from "lucide-react";
+import { readAccessRows, assignProjectVerified } from "@/lib/userManagementAccess";
 import MdaLensDialog from "@/components/UserManagement/MdaLensDialog";
 import { Progress } from "@/components/ui/progress";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -546,6 +547,8 @@ const UsersView = () => {
   const [editProfileData, setEditProfileData] = useState<Partial<UserProfile>>({});
   const [impersonating, setImpersonating] = useState<string | null>(null);
   const [newRole, setNewRole] = useState<string>("");
+  const [assigningProject, setAssigningProject] = useState(false);
+  const projectSaveLock = useRef(false);
   const [selectedProject, setSelectedProject] = useState<string>("");
   const [selectedForm, setSelectedForm] = useState<string>("");
   const [selectedStandardForm, setSelectedStandardForm] = useState<string>("");
@@ -626,10 +629,10 @@ const UsersView = () => {
   const fetchAssignments = async () => {
     try {
       const [{ data: pa }, { data: fa }, { data: ca }, { data: sa }] = await withTimeout(Promise.all([
-        supabase.from("user_project_assignments").select("user_id, project_id"),
-        supabase.from("user_form_assignments").select("user_id, form_id"),
-        supabase.from("user_cascade_assignments").select("user_id, form_id, field_key, value, value_label"),
-        (supabase as any).from("user_standard_form_assignments").select("user_id, form_code"),
+        readAccessRows<any>((from, to) => supabase.from("user_project_assignments").select("user_id, project_id").order("id").range(from, to)).then(data => ({ data })),
+        readAccessRows<any>((from, to) => supabase.from("user_form_assignments").select("user_id, form_id").order("id").range(from, to)).then(data => ({ data })),
+        readAccessRows<any>((from, to) => supabase.from("user_cascade_assignments").select("user_id, form_id, field_key, value, value_label").order("id").range(from, to)).then(data => ({ data })),
+        readAccessRows<any>((from, to) => (supabase as any).from("user_standard_form_assignments").select("user_id, form_code").order("id").range(from, to)).then(data => ({ data })),
       ]), 15000, "assignments");
       const pMap: Record<string, string[]> = {};
       (pa || []).forEach((r: any) => {
@@ -705,7 +708,8 @@ const UsersView = () => {
 
   const fetchProjects = async () => {
     try {
-      const { data } = await withTimeout(supabase.from("projects").select("id, name"), 12000, "projects");
+      const { data, error } = await withTimeout(supabase.from("projects").select("id, name").order("name"), 12000, "projects");
+      if (error) throw error;
       setProjects(data || []);
     } catch (err) {
       console.warn("[UsersView] fetchProjects failed", err);
@@ -818,39 +822,21 @@ const UsersView = () => {
   );
 
   const handleAssignProject = async () => {
-    if (!selectedUser || !selectedProject) return;
-
+    if (!selectedUser || !selectedProject || projectSaveLock.current) return;
+    projectSaveLock.current = true;
+    setAssigningProject(true);
     try {
-      const { error } = await supabase
-        .from("user_project_assignments")
-        .insert({
-          user_id: selectedUser.user_id,
-          project_id: selectedProject,
-          assigned_by: currentUserProfile?.user_id,
-        });
-
-      if (error) throw error;
-
-      toast({
-        title: "Project Assigned",
-        description: `User has been assigned to the project.`,
-      });
-
+      await assignProjectVerified(selectedUser.user_id, selectedProject, currentUserProfile?.user_id);
+      setProjectAssign(prev => ({ ...prev, [selectedUser.user_id]: [...new Set([...(prev[selectedUser.user_id] || []), selectedProject])] }));
+      toast({ title: "Project Assigned", description: "The saved project assignment has been confirmed." });
       notifyAssignment(selectedUser, "project", [projectById.get(selectedProject)?.name || "a project"]);
-      setSelectedProject(""); fetchAssignments();
+      setSelectedProject("");
+      await fetchAssignments();
     } catch (error: any) {
-      if (error.code === "23505") {
-        toast({
-          title: "Already Assigned",
-          description: "User is already assigned to this project.",
-        });
-      } else {
-        toast({
-          title: "Error",
-          description: "Failed to assign project",
-          variant: "destructive",
-        });
-      }
+      toast({ title: "Could not assign project", description: error?.message || "Please try again.", variant: "destructive" });
+    } finally {
+      projectSaveLock.current = false;
+      setAssigningProject(false);
     }
   };
 
@@ -897,13 +883,8 @@ const UsersView = () => {
       let ok = true;
       try {
         if (bulkProject) {
-          const { error } = await supabase
-            .from("user_project_assignments")
-            .upsert(
-              { user_id: u.user_id, project_id: bulkProject, assigned_by: currentUserProfile?.user_id },
-              { onConflict: "user_id,project_id", ignoreDuplicates: true }
-            );
-          if (error) throw error;
+          await assignProjectVerified(u.user_id, bulkProject, currentUserProfile?.user_id);
+          setProjectAssign(prev => ({ ...prev, [u.user_id]: [...new Set([...(prev[u.user_id] || []), bulkProject])] }));
           parts.push(projName);
         }
         if (formIds.length > 0) {
@@ -1971,7 +1952,7 @@ const UsersView = () => {
                 variant="acg"
                 className="w-full"
                 onClick={handleAssignProject}
-                disabled={!selectedProject}
+                disabled={!selectedProject || assigningProject}
               >
                 Assign to Project
               </Button>

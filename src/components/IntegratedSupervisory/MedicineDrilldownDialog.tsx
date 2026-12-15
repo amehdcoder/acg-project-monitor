@@ -1,3 +1,4 @@
+import { MdaExportGate } from "./MdaLensBoundary";
 import { sanitizeCsvText } from "@/lib/security/csvSafe";
 /**
  * KPI drill-down dialog for the Medicine Accountability dashboard.
@@ -52,9 +53,9 @@ function DrillTableView({ table }: { table: DrillTable }) {
         </div>
         <div className="flex items-center gap-2">
           <Badge variant="outline" className="text-[10px]">{rows.length.toLocaleString()} rows</Badge>
-          <Button size="sm" variant="outline" className="h-8 text-xs" onClick={exportCsv} disabled={!rows.length}>
+          <MdaExportGate><Button size="sm" variant="outline" className="h-8 text-xs" onClick={exportCsv} disabled={!rows.length}>
             <Download className="h-3.5 w-3.5 mr-1" /> CSV
-          </Button>
+          </Button></MdaExportGate>
         </div>
       </div>
       {table.note && (

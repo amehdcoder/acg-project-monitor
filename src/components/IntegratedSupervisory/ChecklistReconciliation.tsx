@@ -1,3 +1,4 @@
+import { MdaExportGate } from "./MdaLensBoundary";
 import { sanitizeCsvText } from "@/lib/security/csvSafe";
 /**
  * Automated reconciliation report.
@@ -175,9 +176,9 @@ export default function ChecklistReconciliation({ cache, canExport = true }: Pro
             </>
           )}
           {canExport && (
-            <Button size="sm" variant="outline" className="h-7 px-2 text-[11px]" onClick={exportCsv} disabled={issues.length === 0}>
+            <MdaExportGate><Button size="sm" variant="outline" className="h-7 px-2 text-[11px]" onClick={exportCsv} disabled={issues.length === 0}>
               <Download className="h-3.5 w-3.5 mr-1" /> Export
-            </Button>
+            </Button></MdaExportGate>
           )}
         </div>
       </CardHeader>

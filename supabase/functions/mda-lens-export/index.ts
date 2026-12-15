@@ -9,6 +9,7 @@
  * Users without `can_export` get 403 — never a partial or unscoped payload.
  */
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { rowInLensScope, campaignInLensScope } from "../_shared/mdaLensScope.ts";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 
 const SOURCES = {
@@ -39,22 +40,6 @@ const SOURCES = {
 } as const;
 
 type SourceKey = keyof typeof SOURCES;
-
-const norm = (v: unknown) =>
-  String(v ?? "")
-    .toLowerCase()
-    .replace(/^(c__|state_|lga_|ward_)/, "")
-    .replace(/\b(state|lga|ward|local government( area)?)\b/g, "")
-    .replace(/[^a-z0-9]/g, "")
-    .trim();
-
-const inScope = (allowed: string[], value: unknown) => {
-  const list = (allowed || []).map(norm).filter(Boolean);
-  if (!list.length) return true;
-  const v = norm(value);
-  if (!v) return false; // restricted scope: rows without a location are excluded
-  return list.includes(v);
-};
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -100,19 +85,24 @@ Deno.serve(async (req) => {
     const user = userData?.user;
     if (userError || !user) return json({ error: "unauthorized" }, 401);
 
+    const callerClient = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+      global: { headers: { Authorization: authHeader } }, auth: { persistSession: false },
+    });
+    // Reads retain the caller's RLS, including assigned-project defaults.
     // Admins / owners are unrestricted.
     const [{ data: ownerLevel }, { data: adminFlag }] = await Promise.all([
-      admin.rpc("is_owner_level", { _user_id: user.id }),
-      admin.rpc("is_admin", { _user_id: user.id }),
+      callerClient.rpc("is_owner_level", { _user_id: user.id }),
+      callerClient.rpc("is_admin", { _user_id: user.id }),
     ]);
     const unrestricted = ownerLevel === true || adminFlag === true;
 
-    const { data: grant } = await admin
+    const { data: grant, error: grantError } = await callerClient
       .from("mda_lens_grants")
       .select("enabled, states, lgas, wards, project_ids, campaign_types, can_export")
       .eq("user_id", user.id)
       .maybeSingle();
 
+    if (grantError) throw grantError;
     const lensActive = !unrestricted && !!grant?.enabled;
 
     if (!unrestricted && !lensActive) return json({ error: "forbidden" }, 403);
@@ -129,25 +119,27 @@ Deno.serve(async (req) => {
     }
 
     const cfg = SOURCES[source];
-    let query = admin.from(cfg.table).select("*").limit(limit);
+    let query = callerClient.from(cfg.table).select("*");
     if (lensActive) {
       // Narrow server-side wherever the column exists; the row filter below is
       // the belt-and-braces check for value formatting differences.
       if (cfg.project && grant!.project_ids?.length) query = query.in(cfg.project, grant!.project_ids);
     }
-    const { data, error } = await query;
-    if (error) return json({ error: error.message }, 500);
-
-    let rows = (data ?? []) as Record<string, unknown>[];
-    if (lensActive) {
-      rows = rows.filter((r) =>
-        inScope(grant!.states ?? [], r[cfg.state]) &&
-        inScope(grant!.lgas ?? [], r[cfg.lga]) &&
-        inScope(grant!.wards ?? [], r[cfg.ward]) &&
-        (!cfg.campaign || !(grant!.campaign_types ?? []).length || inScope(grant!.campaign_types ?? [], r[cfg.campaign])) &&
-        (!cfg.project || !(grant!.project_ids ?? []).length || (grant!.project_ids ?? []).includes(String(r[cfg.project] ?? "")))
-      );
+    const rows: Record<string, unknown>[] = [];
+    let offset = 0;
+    let truncated = false;
+    while (rows.length <= limit) {
+      const { data, error } = await query.order("id").range(offset, offset + 999);
+      if (error) throw error;
+      if (!data?.length) break;
+      offset += data.length;
+      for (const row of data) {
+        if (!lensActive || (rowInLensScope(grant!, row[cfg.state], row[cfg.lga], row[cfg.ward]) &&
+          campaignInLensScope(grant!, cfg.campaign ? row[cfg.campaign] : null))) rows.push(row);
+      }
     }
+    if (rows.length > limit) { truncated = true; rows.length = limit; }
+    if (format === "csv" && truncated) return json({ error: "export_limit_exceeded", limit }, 400);
 
     await admin.from("mda_lens_access_events").insert({
       user_id: user.id,
@@ -169,7 +161,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    return json({ source, scoped: lensActive, count: rows.length, rows });
+    return json({ source, scoped: lensActive, count: rows.length, truncated, rows });
   } catch (e) {
     return json({ error: String((e as Error)?.message ?? e) }, 500);
   }

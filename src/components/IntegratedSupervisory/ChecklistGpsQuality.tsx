@@ -1,3 +1,4 @@
+import { MdaExportGate } from "./MdaLensBoundary";
 import { neutralizeFormula } from "@/lib/security/csvSafe";
 import { useTableSort } from './tableSort';
 import { useEffect, useMemo, useState } from "react";
@@ -150,7 +151,7 @@ export default function ChecklistGpsQuality({ parents, respondents }: { parents:
             <select value={source} onChange={(e) => setSource(e.target.value as GpsSource | "all")} aria-label="Record type" className="h-9 rounded-md border border-input bg-background px-2 text-xs">
               <option value="all">Communities and households</option><option value="community">Community visits</option><option value="household">Households</option>
             </select>
-            <Button type="button" variant="outline" size="sm" className="h-9 text-xs" onClick={exportCsv} disabled={!filtered.length}><Download className="mr-1.5 h-3.5 w-3.5" /> Export CSV</Button>
+            <MdaExportGate><Button type="button" variant="outline" size="sm" className="h-9 text-xs" onClick={exportCsv} disabled={!filtered.length}><Download className="mr-1.5 h-3.5 w-3.5" /> Export CSV</Button></MdaExportGate>
           </div>
 
           {sort.controls}{filtered.length === 0 ? (

@@ -1,3 +1,4 @@
+import { MdaExportGate } from "./MdaLensBoundary";
 /**
  * At-risk communities — WHO-style accountability register.
  *
@@ -105,14 +106,14 @@ export default function AtRiskCommunitiesTable({
             <Badge variant="outline" className="ml-auto text-[10px]">
               {filtered.length.toLocaleString()} of {flat.length.toLocaleString()} communities
             </Badge>
-            <Button size="sm" variant="outline" className="h-8 text-[11px]" disabled={!exportRows.length}
+            <MdaExportGate><Button size="sm" variant="outline" className="h-8 text-[11px]" disabled={!exportRows.length}
               onClick={() => exportXlsx(exportRows, COLS, null, `At_risk_communities_${stamp}.xlsx`)}>
               <FileSpreadsheet className="mr-1 h-3.5 w-3.5" /> Excel
-            </Button>
-            <Button size="sm" variant="outline" className="h-8 text-[11px]" disabled={!exportRows.length}
+            </Button></MdaExportGate>
+            <MdaExportGate><Button size="sm" variant="outline" className="h-8 text-[11px]" disabled={!exportRows.length}
               onClick={() => exportCsv(exportRows, COLS, null, `At_risk_communities_${stamp}.csv`)}>
               <Download className="mr-1 h-3.5 w-3.5" /> CSV
-            </Button>
+            </Button></MdaExportGate>
           </div>
           <GeoFilterBar
             records={flat}
