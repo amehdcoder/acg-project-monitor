@@ -1,5 +1,10 @@
 # Roadmap
 
+## Precise Out-of-State GPS audit judgements
+- [ ] Separate individual location judgements from team repetition; distinguish coordinate-order review, unresolved GPS destinations, missing accuracy and clear polygon mismatches with specific evidence and next actions.
+- [ ] Reflect the refined judgements consistently in the audit register, map evidence and complete CSV without changing source records, permissions or deferred loading.
+- [ ] Add focused rule/export/presentation regressions and verify the actual served audit on desktop and phone.
+
 ## Checklist whole-word headers and centred pie labels
 - [x] Wrap every Checklist table heading by complete words, including sortable and multi-line headings, with professional alignment and no clipping.
 - [x] Centre percentages inside sufficiently large pie segments using radial/arc clearance; retain small-segment values in the legend and a concise total in the donut centre.

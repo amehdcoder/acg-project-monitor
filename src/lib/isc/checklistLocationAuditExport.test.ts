@@ -54,5 +54,8 @@ describe("Checklist location-audit evidence CSV", () => {
     expect(csv).toContain('"Not requested"');
     expect(csv).toContain("not the device uncertainty radius");
     expect(csv).toContain(report.findings[0].verdictLabel);
+    expect(csv).toContain(report.findings[0].evidenceBasis);
+    expect(csv).toContain(report.findings[0].recommendedAction);
+    expect(csv).toContain("Team pattern");
   });
 });

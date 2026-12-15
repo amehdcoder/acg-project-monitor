@@ -62,11 +62,13 @@ describe("Checklist out-of-State location audit", () => {
       ...Array.from({ length: 5 }, (_, index) => ({ ...input(`ok-${index}`), lat: 12.2, lng: 8.2 + index * 0.01 })),
     ], lgas, states);
     expect(report.findings).toHaveLength(3);
-    expect(report.findings[0].verdict).toBe("repeated-investigate");
+    expect(report.findings[0].verdict).toBe("location-discrepancy-investigate");
+    expect(report.findings[0].teamPattern).toBe("unusual-repetition");
     expect(report.findings[0].teamOutsideCaptureSpots).toBe(3);
     expect(report.findings[0].teamCaptureSpots).toBe(8);
     expect(report.findings[0].pValue).toBeLessThan(0.01);
-    expect(report.findings[0].explanation).toContain("not a conclusion about motive or honesty");
+    expect(report.findings[0].teamPatternExplanation).toContain("does not change the individual GPS judgement");
+    expect(report.findings[0].recommendedAction).toContain("GPS alone does not establish intent or dishonesty");
     expect(LOCATION_INTENT_VERDICT).toContain("not established by GPS evidence");
   });
 
@@ -94,7 +96,8 @@ describe("Checklist out-of-State location audit", () => {
       actualState: "Jigawa", teamChecked: 1, teamOutsideState: 0,
       teamCaptureSpots: 1, teamOutsideCaptureSpots: 0, pValue: 1,
     });
-    expect(report.findings[0].explanation).toContain("not a verified State mismatch");
+    expect(report.findings[0].recommendedAction).toContain("Do not treat this as a confirmed State mismatch");
+    expect(report.findings[0].teamPattern).toBe("not-applicable");
   });
 
   it("withholds an out-of-State finding when neither reported nor GPS geography can be resolved", () => {
@@ -118,8 +121,40 @@ describe("Checklist out-of-State location audit", () => {
   it("recommends investigation when recorded GPS uncertainty cannot reach the reported State", () => {
     const finding = analyseChecklistLocations([input("far")], lgas, states).findings[0];
     expect(finding.verdict).toBe("location-discrepancy-investigate");
-    expect(finding.explanation).toContain("requires corroboration");
-    expect(analyseChecklistLocations([input("unknown-accuracy", 12.25, 9.25, null)], lgas, states).findings[0].verdict).toBe("isolated-inconclusive");
+    expect(finding.recommendedAction).toContain("Corroborate independently");
+    expect(finding.evidenceCompleteness).toBe("complete");
+    expect(finding.uncertaintyClearanceM).toBeGreaterThan(80000);
+    const missingAccuracy = analyseChecklistLocations([input("unknown-accuracy", 12.25, 9.25, null)], lgas, states).findings[0];
+    expect(missingAccuracy.verdict).toBe("accuracy-unrecorded-review");
+    expect(missingAccuracy.decisionLevel).toBe("review");
+    expect(missingAccuracy.uncertaintyClearanceM).toBeNull();
+    expect(missingAccuracy.teamPattern).toBe("single-unexplained-spot");
+  });
+
+  it("separates likely reversed coordinates from unexplained out-of-State repetition", () => {
+    const finding = analyseChecklistLocations([
+      { ...input("reversed"), lat: 8.25, lng: 12.25 },
+      { ...input("inside"), lat: 12.25, lng: 8.25 },
+    ], lgas, states).findings[0];
+    expect(finding).toMatchObject({
+      verdict: "coordinate-order-review", coordinateSwapPlausible: true,
+      decisionLevel: "review", teamOutsideCaptureSpots: 0,
+      teamPattern: "no-unexplained-spot", actualAdminResolved: false,
+    });
+    expect(finding.evidenceBasis).toContain("Reversing the recorded latitude and longitude");
+    expect(finding.recommendedAction).toContain("original KoboCollect GPS field");
+  });
+
+  it("does not invent a destination State when GPS lies outside available polygons", () => {
+    const finding = analyseChecklistLocations([
+      { ...input("outside-references"), lat: 20, lng: 20 },
+    ], lgas, states).findings[0];
+    expect(finding).toMatchObject({
+      verdict: "outside-reference-review", actualState: null,
+      actualAdminResolved: false, decisionLevel: "priority",
+      evidenceCompleteness: "partial",
+    });
+    expect(finding.recommendedAction).toContain("Do not name a destination State");
   });
 
   it("groups identical capture spots as audit clusters without losing their source IDs", () => {
@@ -134,6 +169,9 @@ describe("Checklist out-of-State location audit", () => {
     expect(outOfStateUpperTail(1, 20)).toBeCloseTo(0.64151408, 6);
     expect(outOfStateUpperTail(2, 20)).toBeCloseTo(0.26416046, 6);
     expect(outOfStateUpperTail(3, 20)).toBeCloseTo(0.07548367, 6);
+    expect(outOfStateUpperTail(1, 1)).toBeCloseTo(0.05, 12);
+    expect(outOfStateUpperTail(1, 2)).toBeCloseTo(0.0975, 12);
+    expect(outOfStateUpperTail(2, 2)).toBeCloseTo(0.0025, 12);
   });
 
   it("creates a repeatable SHA-256 input fingerprint independent of input order", async () => {

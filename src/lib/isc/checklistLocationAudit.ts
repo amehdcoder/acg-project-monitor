@@ -20,7 +20,7 @@ import type { CommunityEvidence } from "./checklistCommunityEvidence";
 export const OUT_OF_STATE_SCREENING_RATE = 0.05;
 export const OUT_OF_STATE_SIGNIFICANCE = 0.01;
 export const BOUNDARY_TOLERANCE_M = 100;
-export const CHECKLIST_LOCATION_AUDIT_METHOD = "checklist-location-audit-v3";
+export const CHECKLIST_LOCATION_AUDIT_METHOD = "checklist-location-audit-v4";
 export const CHECKLIST_BOUNDARY_REFERENCE = "OSGOF · OCHA COD-AB v01";
 export const CHECKLIST_SETTLEMENT_REFERENCE = "Bundled GRID3 settlement registry";
 
@@ -52,11 +52,21 @@ export interface ChecklistLocationAuditInput {
 
 export type LocationAuditVerdict =
   | "accuracy-plausible"
-  | "isolated-inconclusive"
-  | "repeated-investigate"
+  | "coordinate-order-review"
+  | "accuracy-unrecorded-review"
+  | "outside-reference-review"
   | "location-discrepancy-investigate"
   | "source-geography-unresolved"
   | "insufficient-evidence";
+
+export type LocationAuditDecisionLevel = "priority" | "review" | "uncertain";
+export type LocationAuditEvidenceCompleteness = "complete" | "partial" | "limited";
+export type LocationAuditTeamPattern =
+  | "unusual-repetition"
+  | "repetition-not-unusual"
+  | "single-unexplained-spot"
+  | "no-unexplained-spot"
+  | "not-applicable";
 
 export interface ChecklistLocationAuditFinding extends ChecklistLocationAuditInput {
   actualState: string | null;
@@ -72,6 +82,18 @@ export interface ChecklistLocationAuditFinding extends ChecklistLocationAuditInp
   reportedStateResolved: boolean;
   actualAdminResolved: boolean;
   accuracyPlausible: boolean;
+  /** Reversing latitude/longitude falls inside the reported State polygon. */
+  coordinateSwapPlausible: boolean;
+  /** Distance beyond recorded accuracy + screening tolerance; null without accuracy. */
+  uncertaintyClearanceM: number | null;
+  evidenceCompleteness: LocationAuditEvidenceCompleteness;
+  decisionLevel: LocationAuditDecisionLevel;
+  /** Record-specific facts, kept separate from team-level repetition. */
+  evidenceBasis: string;
+  recommendedAction: string;
+  teamPattern: LocationAuditTeamPattern;
+  teamPatternLabel: string;
+  teamPatternExplanation: string;
   teamChecked: number;
   teamOutsideState: number;
   teamCaptureSpots: number;
@@ -151,7 +173,7 @@ function logGamma(value: number): number {
   let x = 0.99999999999980993;
   const z = value - 1;
   coefficients.forEach((coefficient, index) => { x += coefficient / (z + index + 1); });
-  const t = z + coefficients.length - 0.5;
+  const t = z + 7.5;
   return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
 }
 
@@ -174,57 +196,139 @@ export function outOfStateUpperTail(
   return Math.min(1, Math.max(0, sum));
 }
 
+const auditDistance = (metres: number | null) => metres == null
+  ? "an unmeasurable distance"
+  : metres >= 1000 ? `${(metres / 1000).toFixed(1)} km` : `${metres.toLocaleString()} m`;
+
+interface LocationJudgementCandidate {
+  reportedState: string;
+  reportedStateResolved: boolean;
+  actualState: string | null;
+  actualAdminResolved: boolean;
+  accuracy: number | null;
+  accuracyPlausible: boolean;
+  coordinateSwapPlausible: boolean;
+  distanceToReportedStateM: number | null;
+  uncertaintyClearanceM: number | null;
+}
+
+/** Individual GPS evidence only. Team repetition never upgrades this judgement. */
 function verdictFor(
-  candidate: {
-    reportedStateResolved: boolean;
-    accuracyPlausible: boolean;
-    accuracyRecorded: boolean;
-    actualAdminResolved: boolean;
-    outsideCaptureSpots: number;
-    pValue: number;
-  },
-): Pick<ChecklistLocationAuditFinding, "verdict" | "verdictLabel" | "explanation"> {
+  candidate: LocationJudgementCandidate,
+): Pick<ChecklistLocationAuditFinding,
+  "verdict" | "verdictLabel" | "explanation" | "evidenceBasis" | "recommendedAction" | "decisionLevel"
+> {
+  const actual = candidate.actualState || "no available State polygon";
+  const distance = auditDistance(candidate.distanceToReportedStateM);
   if (!candidate.reportedStateResolved) {
+    const evidenceBasis = `The reported State “${candidate.reportedState || "Not recorded"}” is absent from the official boundary register; the GPS resolves to ${actual}.`;
     return {
       verdict: "source-geography-unresolved",
-      verdictLabel: "Reported State unresolved — verify source geography",
-      explanation: "The recorded State name could not be matched to the official boundary register. This is a source-geography review, not a verified State mismatch or evidence of misconduct.",
+      verdictLabel: "Reported State unresolved",
+      decisionLevel: "review",
+      evidenceBasis,
+      explanation: evidenceBasis,
+      recommendedAction: "Verify and correct the source State spelling against the assignment register, then rerun the audit. Do not treat this as a confirmed State mismatch.",
+    };
+  }
+  if (candidate.coordinateSwapPlausible) {
+    const evidenceBasis = `Reversing the recorded latitude and longitude places the point inside ${candidate.reportedState}; the unreversed GPS resolves to ${actual}.`;
+    return {
+      verdict: "coordinate-order-review",
+      verdictLabel: "Possible latitude/longitude reversal",
+      decisionLevel: "review",
+      evidenceBasis,
+      explanation: evidenceBasis,
+      recommendedAction: "Inspect the original KoboCollect GPS field and device export for reversed coordinate order before treating this as a field-attendance discrepancy.",
     };
   }
   if (candidate.accuracyPlausible) {
+    const evidenceBasis = candidate.accuracy != null
+      ? `The point is ${distance} from the reported State boundary, within the recorded ±${Math.round(candidate.accuracy)} m accuracy radius plus the ${BOUNDARY_TOLERANCE_M} m screening tolerance.`
+      : `The point is within ${BOUNDARY_TOLERANCE_M} m of the reported State boundary, but device accuracy was not recorded.`;
     return {
       verdict: "accuracy-plausible",
-      verdictLabel: "Accuracy or boundary explanation plausible",
-      explanation: candidate.accuracyRecorded
-        ? "The recorded device accuracy radius and the 100 m screening tolerance can reach the reported State. Treat this as location uncertainty, not evidence of misconduct."
-        : "The point is within 100 m of the reported State boundary, but device accuracy was not recorded. Boundary precision remains plausible; no misconduct inference is supported.",
+      verdictLabel: "Accuracy or boundary overlap",
+      decisionLevel: "uncertain",
+      evidenceBasis,
+      explanation: evidenceBasis,
+      recommendedAction: "Retain as a boundary/accuracy review, not a priority mismatch. Check the original fix only if other field evidence raises a concern.",
     };
   }
-  if (candidate.outsideCaptureSpots >= 3 && candidate.pValue < OUT_OF_STATE_SIGNIFICANCE) {
-    return {
-      verdict: "repeated-investigate",
-      verdictLabel: "Statistically unusual repetition — investigate",
-      explanation: `This monitoring team has ${candidate.outsideCaptureSpots} distinct out-of-State capture spots; the exact binomial screening p-value is below 1% under the stated 5% benchmark. This supports field verification, not a conclusion about motive or honesty.`,
-    };
-  }
-  if (candidate.accuracyRecorded && candidate.actualAdminResolved) {
+  if (candidate.accuracy != null && candidate.actualAdminResolved) {
+    const evidenceBasis = `GPS resolves to ${candidate.actualState}, not ${candidate.reportedState}. The point is ${distance} from the reported State boundary and clears recorded accuracy plus screening tolerance by ${auditDistance(candidate.uncertaintyClearanceM)}.`;
     return {
       verdict: "location-discrepancy-investigate",
-      verdictLabel: "Outside recorded GPS uncertainty — investigate",
-      explanation: "The coordinate resolves to a different State and its recorded accuracy radius plus the 100 m screening tolerance does not reach the reported State. Recorded accuracy alone does not explain this discrepancy. Verify the original GPS fix, device logs, assignment and field attendance; possible evasion or false reporting requires corroboration, not an automatic finding of dishonesty.",
+      verdictLabel: "Clear polygon mismatch — verify",
+      decisionLevel: "priority",
+      evidenceBasis,
+      explanation: evidenceBasis,
+      recommendedAction: "Verify the original GPS fix, assignment, field attendance and device logs with the named staff. Corroborate independently before any personnel decision; GPS alone does not establish intent or dishonesty.",
     };
   }
-  if (candidate.outsideCaptureSpots === 1) {
+  if (candidate.accuracy != null) {
+    const evidenceBasis = `The point lies ${distance} outside ${candidate.reportedState} and beyond recorded accuracy plus screening tolerance, but no available State/LGA polygon resolves its destination.`;
     return {
-      verdict: "isolated-inconclusive",
-      verdictLabel: "Isolated mismatch — inconclusive",
-      explanation: "One distinct out-of-State capture spot does not pass the repeated-mismatch screening rule. Recheck the source form, device accuracy and field itinerary.",
+      verdict: "outside-reference-review",
+      verdictLabel: "Outside reported State; destination unresolved",
+      decisionLevel: "priority",
+      evidenceBasis,
+      explanation: evidenceBasis,
+      recommendedAction: "Check coordinate validity, original device evidence and national boundary coverage. Do not name a destination State or infer misconduct until the GPS geography is resolved.",
     };
   }
+  if (candidate.actualAdminResolved) {
+    const evidenceBasis = `GPS resolves to ${candidate.actualState}, not ${candidate.reportedState}, at ${distance} from the reported State boundary. Device accuracy is missing, so the full location uncertainty cannot be evaluated.`;
+    return {
+      verdict: "accuracy-unrecorded-review",
+      verdictLabel: "Different State polygon; accuracy missing",
+      decisionLevel: "review",
+      evidenceBasis,
+      explanation: evidenceBasis,
+      recommendedAction: "Retrieve the original device accuracy/GPS fix and confirm the field itinerary before deciding whether this mismatch is unexplained.",
+    };
+  }
+  const evidenceBasis = `The point is outside ${candidate.reportedState}, but neither its destination State nor device accuracy is available.`;
   return {
     verdict: "insufficient-evidence",
-    verdictLabel: "Repeated mismatch — statistically inconclusive",
-    explanation: "The distinct capture spots do not pass the 1% repeated-mismatch screening threshold. This is neither proof of an accuracy problem nor proof of misconduct.",
+    verdictLabel: "Location evidence insufficient",
+    decisionLevel: "uncertain",
+    evidenceBasis,
+    explanation: evidenceBasis,
+    recommendedAction: "Recover the original GPS accuracy and validate the coordinates against current boundary references before making a location judgement.",
+  };
+}
+
+function teamPatternFor(
+  reportedStateResolved: boolean,
+  outsideCaptureSpots: number,
+  captureSpots: number,
+  pValue: number,
+): Pick<ChecklistLocationAuditFinding, "teamPattern" | "teamPatternLabel" | "teamPatternExplanation"> {
+  if (!reportedStateResolved) return {
+    teamPattern: "not-applicable",
+    teamPatternLabel: "Team screen not applicable",
+    teamPatternExplanation: "The reported State is unresolved, so this record does not contribute to the team's verified repetition denominator or numerator.",
+  };
+  if (outsideCaptureSpots >= 3 && pValue < OUT_OF_STATE_SIGNIFICANCE) return {
+    teamPattern: "unusual-repetition",
+    teamPatternLabel: "Unusual repeated team pattern",
+    teamPatternExplanation: `${outsideCaptureSpots} of ${captureSpots} distinct team capture spots remain unexplained; the one-sided screening p-value is below 1% under the stated 5% benchmark. This supports team-level verification and does not change the individual GPS judgement.`,
+  };
+  if (outsideCaptureSpots === 0) return {
+    teamPattern: "no-unexplained-spot",
+    teamPatternLabel: "No unexplained team spot",
+    teamPatternExplanation: "This record has an accuracy, boundary or coordinate-order explanation and adds no unexplained capture spot to the team screen.",
+  };
+  if (outsideCaptureSpots === 1) return {
+    teamPattern: "single-unexplained-spot",
+    teamPatternLabel: "One unexplained team spot",
+    teamPatternExplanation: "One distinct capture spot remains after accuracy, boundary and coordinate-order checks; repetition is not established.",
+  };
+  return {
+    teamPattern: "repetition-not-unusual",
+    teamPatternLabel: "Repeated spots; screen inconclusive",
+    teamPatternExplanation: `${outsideCaptureSpots} of ${captureSpots} distinct team capture spots remain unexplained, but the 1% screening threshold is not met. This is not a probability of innocence or guilt.`,
   };
 }
 
@@ -248,13 +352,15 @@ function clusterFindings(findings: ChecklistLocationAuditFinding[]): ChecklistLo
     reportedState: unique(rows.map((row) => row.reportedState)).join(" / ") || "Not recorded",
     actualState: rows[0].actualState,
     actualLga: rows[0].actualLga,
-    verdict: rows.some((row) => row.verdict === "repeated-investigate")
-      ? "repeated-investigate"
-      : rows.some((row) => row.verdict === "location-discrepancy-investigate")
-        ? "location-discrepancy-investigate"
-      : rows.every((row) => row.verdict === "accuracy-plausible")
-        ? "accuracy-plausible"
-        : "insufficient-evidence",
+    verdict: rows.some((row) => row.verdict === "location-discrepancy-investigate")
+      ? "location-discrepancy-investigate"
+      : rows.some((row) => row.verdict === "outside-reference-review")
+        ? "outside-reference-review"
+        : rows.some((row) => row.verdict === "coordinate-order-review")
+          ? "coordinate-order-review"
+          : rows.every((row) => row.verdict === "accuracy-plausible")
+            ? "accuracy-plausible"
+            : "insufficient-evidence",
   })).sort((a, b) => b.count - a.count);
 }
 
@@ -306,43 +412,77 @@ export function analyseChecklistLocations(
     const accuracyAllowance = input.accuracy == null ? 0 : Math.max(0, input.accuracy);
     const accuracyPlausible = distanceToReportedStateM != null
       && distanceToReportedStateM <= accuracyAllowance + BOUNDARY_TOLERANCE_M;
-    if (reported && !accuracyPlausible) team.outsideCaptureSpots.add(spot);
-    return { input, found, reportedStateResolved: !!reported, distanceToReportedStateM, accuracyPlausible };
+    // A reversed point inside the reported State is a concrete data-order lead,
+    // not an unexplained field-location spot in the repetition numerator.
+    const coordinateSwapPlausible = !!reported
+      && Math.abs(input.lng) <= 90
+      && (input.lat !== input.lng)
+      && geometryContains(reported.geometry as never, input.lng, input.lat);
+    const uncertaintyClearanceM = reported && input.accuracy != null && distanceToReportedStateM != null
+      ? Math.max(0, Math.round(distanceToReportedStateM - accuracyAllowance - BOUNDARY_TOLERANCE_M))
+      : null;
+    if (reported && !accuracyPlausible && !coordinateSwapPlausible) team.outsideCaptureSpots.add(spot);
+    return {
+      input, found, reportedStateResolved: !!reported, distanceToReportedStateM,
+      accuracyPlausible, coordinateSwapPlausible, uncertaintyClearanceM,
+    };
   });
 
   const findings = located.flatMap((item) => {
     if (!item) return [];
-    const { input, found, reportedStateResolved, distanceToReportedStateM, accuracyPlausible } = item;
+    const {
+      input, found, reportedStateResolved, distanceToReportedStateM,
+      accuracyPlausible, coordinateSwapPlausible, uncertaintyClearanceM,
+    } = item;
     const team = teams.get(teamKey(input))!;
     const outsideCaptureSpots = team.outsideCaptureSpots.size;
     const captureSpots = team.captureSpots.size;
     const pValue = reportedStateResolved ? outOfStateUpperTail(outsideCaptureSpots, captureSpots) : 1;
+    const actualState = found?.properties.state ?? null;
+    const actualAdminResolved = !!found;
+    const evidenceCompleteness: LocationAuditEvidenceCompleteness = reportedStateResolved && actualAdminResolved && input.accuracy != null
+      ? "complete"
+      : reportedStateResolved && (actualAdminResolved || input.accuracy != null) ? "partial" : "limited";
     return [{
       ...input,
-      actualState: found?.properties.state ?? null,
+      actualState,
       actualLga: found?.properties.lga ?? null,
       actualWard: null,
       actualCommunity: null,
       nearestSettlementM: null,
       distanceToReportedStateM,
       reportedStateResolved,
-      actualAdminResolved: !!found,
+      actualAdminResolved,
       accuracyPlausible,
+      coordinateSwapPlausible,
+      uncertaintyClearanceM,
+      evidenceCompleteness,
+      ...teamPatternFor(reportedStateResolved, outsideCaptureSpots, captureSpots, pValue),
       teamChecked: team.checked,
       teamOutsideState: team.outside,
       teamCaptureSpots: captureSpots,
       teamOutsideCaptureSpots: outsideCaptureSpots,
       pValue,
       ...verdictFor({
+        reportedState: input.reportedState,
         reportedStateResolved,
+        actualState,
+        actualAdminResolved,
+        accuracy: input.accuracy,
         accuracyPlausible,
-        accuracyRecorded: input.accuracy != null,
-        actualAdminResolved: !!found,
-        outsideCaptureSpots,
-        pValue,
+        coordinateSwapPlausible,
+        distanceToReportedStateM,
+        uncertaintyClearanceM,
       }),
     }];
-  }).sort((a, b) => a.pValue - b.pValue || b.teamOutsideCaptureSpots - a.teamOutsideCaptureSpots || a.id.localeCompare(b.id));
+  }).sort((a, b) => {
+    const rank: Record<LocationAuditDecisionLevel, number> = { priority: 0, review: 1, uncertain: 2 };
+    return rank[a.decisionLevel] - rank[b.decisionLevel]
+      || (b.uncertaintyClearanceM ?? -1) - (a.uncertaintyClearanceM ?? -1)
+      || a.pValue - b.pValue
+      || b.teamOutsideCaptureSpots - a.teamOutsideCaptureSpots
+      || a.id.localeCompare(b.id);
+  });
 
   return {
     ...emptyChecklistLocationAuditReport(),
