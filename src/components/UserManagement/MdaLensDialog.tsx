@@ -145,7 +145,8 @@ export default function MdaLensDialog({ open, onOpenChange, userId, userName, us
   const save = async () => {
     setSaving(true);
     try {
-      const payload = { ...draft, user_id: userId, granted_by: user?.id ?? null };
+      const { effective_project_ids: _effectiveProjects, ...savedDraft } = draft;
+      const payload = { ...savedDraft, user_id: userId, granted_by: user?.id ?? null };
       const { data, error } = await supabase.from("mda_lens_grants").upsert(payload, { onConflict: "user_id" }).select("user_id").single();
       if (error) throw error;
       if (!data) throw new Error("Saved MDA Lens was not confirmed.");

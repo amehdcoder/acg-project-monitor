@@ -1,3 +1,4 @@
+import { MdaExportGate } from "@/components/IntegratedSupervisory/MdaLensBoundary";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, Download, Loader2, MapPinCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -112,10 +113,10 @@ function GpsQualityCheck({ entries, projectName, projectId, userId }: { entries:
               <span key={k} className={`rounded-full px-2.5 py-1 text-xs font-medium ${TONE[k]}`}>{LABEL[k]}: <b className="tabular-nums">{report.counts[k].toLocaleString()}</b></span>)}
             {report.missing > 0 && <span className="rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">No GPS: <b>{report.missing.toLocaleString()}</b></span>}
           </div>
-          {report.findings.length > 0 && <Button size="sm" variant="outline" disabled={exporting} onClick={prepared ? download : prepareExport}>
+          {report.findings.length > 0 && <MdaExportGate><Button size="sm" variant="outline" disabled={exporting} onClick={prepared ? download : prepareExport}>
             {exporting ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Download className="mr-1.5 h-4 w-4" />}
             {exporting ? 'Preparing workbook…' : prepared ? 'Download Excel workbook' : 'Download findings'}
-          </Button>}
+          </Button></MdaExportGate>}
         </div>
         <ul className="space-y-1.5">
           {report.insights.map((i, n) => <li key={n} className="flex gap-2 text-sm leading-snug">

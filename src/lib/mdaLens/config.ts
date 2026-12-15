@@ -15,6 +15,7 @@ export interface MdaLensGrant {
   lgas: string[];
   wards: string[];
   project_ids: string[];
+  effective_project_ids?: string[];
   campaign_types: string[];
   can_export: boolean;
 }
@@ -64,7 +65,7 @@ export function enforceLensTab(requestedTab: string, canOpenMicroplanning: boole
  * We compare on the last hierarchy segment, without code prefixes, spacing or
  * punctuation, so an admin's plain "Kano" grant always matches the data.
  */
-export { rowInLensScope, projectInLensScope, campaignInLensScope, readKoboCampaign, readKoboGeo } from "../../../supabase/functions/_shared/mdaLensScope";
+export { rowInLensScope, projectInLensScope, campaignInLensScope, readKoboCampaign, readKoboGeo, readKoboProject } from "../../../supabase/functions/_shared/mdaLensScope";
 
 export function lensCanExport(lensEnabled: boolean, lens: MdaLensGrant | null, ordinaryPermission: boolean): boolean {
   return lensEnabled ? lens?.can_export === true : ordinaryPermission;

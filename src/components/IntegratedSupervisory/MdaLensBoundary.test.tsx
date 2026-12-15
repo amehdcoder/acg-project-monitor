@@ -17,4 +17,27 @@ describe('MDA Lens boundary', () => {
     expect(scopeLensCache(cache, lens)?.results.map((r: any) => r.id)).toEqual([1]);
     expect(scopeLensCache(cache, lens)?.flatResults.map((r: any) => r.id)).toEqual([1]);
   });
+  it('blocks navigation inside asChild download links', () => {
+    const click = vi.fn();
+    render(<MdaLensBoundary canExport={false} lens={lens}><MdaExportGate><a href="/report.csv" onClick={click}>Save linked report</a></MdaExportGate></MdaLensBoundary>);
+    expect(fireEvent.click(screen.getByRole('link', { name: 'Save linked report' }))).toBe(false);
+    expect(click).not.toHaveBeenCalled();
+  });
+  it('preserves enabled download actions without a Lens', () => {
+    const click = vi.fn();
+    render(<MdaLensBoundary canExport={true} lens={null}><MdaExportGate><button onClick={click}>Save permitted report</button></MdaExportGate></MdaLensBoundary>);
+    fireEvent.click(screen.getByRole('button', { name: 'Save permitted report' }));
+    expect(click).toHaveBeenCalledOnce();
+  });
+  it('retains trigger props and handlers supplied by an asChild parent', () => {
+    const original = vi.fn(), trigger = vi.fn();
+    render(<MdaLensBoundary canExport={true} lens={null}><MdaExportGate aria-expanded="false" onClick={trigger}><button onClick={original}>Open export menu</button></MdaExportGate></MdaLensBoundary>);
+    const button = screen.getByRole('button', { name: 'Open export menu' });
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(button); expect(original).toHaveBeenCalledOnce(); expect(trigger).toHaveBeenCalledOnce();
+  });
+  it('excludes cached medicine rows from unassigned projects', () => {
+    const cache: any = { results: [{ State: 'Kano', LGA: 'Dala', project_id: 'p', id: 1 }, { State: 'Kano', LGA: 'Dala', project_id: 'other', id: 2 }, { State: 'Kano', LGA: 'Dala', id: 3 }] };
+    expect(scopeLensCache(cache, { ...lens, effective_project_ids: ['p'] })?.results.map((r: any) => r.id)).toEqual([1]);
+  });
 });

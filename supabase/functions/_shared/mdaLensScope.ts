@@ -1,4 +1,4 @@
-export interface MdaLensScope { states: string[]; lgas: string[]; wards: string[]; project_ids: string[]; campaign_types: string[] }
+export interface MdaLensScope { states: string[]; lgas: string[]; wards: string[]; project_ids: string[]; campaign_types: string[]; effective_project_ids?: string[] }
 
 const norm = (s: unknown) => {
   const value = String(s ?? "").trim();
@@ -35,8 +35,16 @@ export function rowInLensScope(
 
 }
 
-export const projectInLensScope = (lens: MdaLensScope | null, projectId: unknown): boolean =>
-  !lens || lens.project_ids.length === 0 || lens.project_ids.includes(String(projectId ?? ""));
+export const projectInLensScope = (lens: MdaLensScope | null, projectId: unknown): boolean => {
+  if (!lens) return true;
+  const ids = lens.effective_project_ids ?? lens.project_ids;
+  return (!lens.effective_project_ids && ids.length === 0) || ids.includes(String(projectId ?? ""));
+};
+
+export function readKoboProject(row: Record<string, unknown>): unknown {
+  const match = Object.entries(row || {}).find(([key]) => /^(mda_?)?project_?id$/i.test((key.split("/").pop() || key).replace(/\s+/g, "_")));
+  return match?.[1];
+}
 
 export const campaignInLensScope = (lens: MdaLensScope | null, campaign: unknown): boolean => {
   if (!lens || lens.campaign_types.length === 0) return true;

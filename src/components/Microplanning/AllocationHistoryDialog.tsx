@@ -1,3 +1,4 @@
+import { MdaExportGate } from "@/components/IntegratedSupervisory/MdaLensBoundary";
 import { sanitizeCsvText } from "@/lib/security/csvSafe";
 import { useEffect, useMemo, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -304,12 +305,12 @@ const AllocationHistoryDialog = ({ open, onClose, projectId }: Props) => {
               <RotateCcw className="h-3 w-3" /> Reset
             </Button>
             <div className="ml-auto flex items-center gap-1.5">
-              <Button size="sm" variant="outline" className="h-8 text-xs gap-1" onClick={exportCSV}>
+              <MdaExportGate><Button size="sm" variant="outline" className="h-8 text-xs gap-1" onClick={exportCSV}>
                 <FileText className="h-3.5 w-3.5" /> CSV
-              </Button>
-              <Button size="sm" variant="outline" className="h-8 text-xs gap-1" onClick={exportExcel}>
+              </Button></MdaExportGate>
+              <MdaExportGate><Button size="sm" variant="outline" className="h-8 text-xs gap-1" onClick={exportExcel}>
                 <FileSpreadsheet className="h-3.5 w-3.5" /> Excel
-              </Button>
+              </Button></MdaExportGate>
             </div>
           </div>
 

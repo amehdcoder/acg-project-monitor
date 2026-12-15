@@ -1,3 +1,4 @@
+import { MdaExportGate } from "@/components/IntegratedSupervisory/MdaLensBoundary";
 // XLSForm Versions — Super Admin only.
 //
 // Lists every stored XLSForm export tied to the microplanning form, shows
@@ -152,10 +153,10 @@ const XlsFormVersionsDialog = ({ open, onClose }: Props) => {
                     {v.notes && <div className="text-xs text-muted-foreground italic mt-0.5">{v.notes}</div>}
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <Button size="sm" variant="outline" onClick={() => download(v)} disabled={isBusy}>
+                    <MdaExportGate><Button size="sm" variant="outline" onClick={() => download(v)} disabled={isBusy}>
                       {isBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5 mr-1.5" />}
                       Download
-                    </Button>
+                    </Button></MdaExportGate>
                     {!v.is_active && (
                       <Button size="sm" variant="secondary" onClick={() => rollback(v)} disabled={isBusy}>
                         <RotateCw className="h-3.5 w-3.5 mr-1.5" /> Roll back

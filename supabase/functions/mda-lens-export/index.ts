@@ -66,10 +66,11 @@ Deno.serve(async (req) => {
     const body = req.method === "POST" ? await req.json().catch(() => ({})) : {};
     const source = String(body.source ?? url.searchParams.get("source") ?? "") as SourceKey;
     const format = String(body.format ?? url.searchParams.get("format") ?? "json").toLowerCase();
-    const limit = Math.min(Number(body.limit ?? url.searchParams.get("limit") ?? 5000) || 5000, 20000);
+    const limit = Number(body.limit ?? url.searchParams.get("limit") ?? 5000);
 
     if (!SOURCES[source]) return json({ error: "unknown_source" }, 400);
     if (!["json", "csv"].includes(format)) return json({ error: "unsupported_format" }, 400);
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 20000) return json({ error: "invalid_limit" }, 400);
 
     const authHeader = req.headers.get("Authorization") ?? "";
     const token = authHeader.replace(/^Bearer\s+/i, "");
@@ -106,7 +107,7 @@ Deno.serve(async (req) => {
     const lensActive = !unrestricted && !!grant?.enabled;
 
     if (!unrestricted && !lensActive) return json({ error: "forbidden" }, 403);
-    if (lensActive && grant?.can_export === false) {
+    if (lensActive && grant?.can_export !== true) {
       await admin.from("mda_lens_access_events").insert({
         user_id: user.id,
         event_type: "export_blocked",

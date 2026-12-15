@@ -1,3 +1,4 @@
+import { MdaExportGate, MdaLensBoundary } from "@/components/IntegratedSupervisory/MdaLensBoundary";
 import { sanitizeCsvText, neutralizeFormula } from "@/lib/security/csvSafe";
 import { useState, useEffect, useCallback, useRef, useMemo, useDeferredValue, Fragment, memo } from "react";
 import { deriveOnce } from "@/lib/microplanning/derivedCache";
@@ -2483,7 +2484,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
   };
 
   return (
-    <div className={entryOnly ? "space-y-4 py-2" : "dark geo-workspace geo-console min-w-0 space-y-4 font-report"}>
+    <MdaLensBoundary lens={lens} canExport={!loadingLens && grantState !== "failed" && (!lensEnabled || lens?.can_export === true)}><div className={entryOnly ? "space-y-4 py-2" : "dark geo-workspace geo-console min-w-0 space-y-4 font-report"}>
       {!entryOnly && !isUsingDemoData && <AreaEvidenceInspector entries={displayEntries} scopeKey={entriesKey} allowReference={allowAreaReference} />}
       {/* Header */}
       <div className="geo-command flex flex-col items-start justify-between gap-4">
@@ -2525,7 +2526,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
               <DropdownMenuItem onSelect={() => setShowDeleteRequestsPanel(true)}><ShieldCheck className="h-4 w-4 mr-2" /> {(isAdmin || isOwner) ? "Delete Requests" : "My Delete Requests"}</DropdownMenuItem>
               {isSuperAdmin && <DropdownMenuItem onSelect={() => setShowKoboSettings(true)}><HistoryIcon className="h-4 w-4 mr-2" /> Kobo Sync</DropdownMenuItem>}
               {!entryOnly && role === "super_admin" && <DropdownMenuItem disabled={!selectedProjectId} onSelect={() => setShowPopulationSettings(true)}><Target className="h-4 w-4 mr-2" /> Population disaggregation</DropdownMenuItem>}
-              {role === "super_admin" && <DropdownMenuItem asChild><a href={geoMicroplanXlsform.url} download={geoMicroplanXlsform.original_filename}><FileSpreadsheet className="h-4 w-4 mr-2" /> KoboToolbox XLSForm (latest)</a></DropdownMenuItem>}
+              {role === "super_admin" && <MdaExportGate><DropdownMenuItem asChild><a href={geoMicroplanXlsform.url} download={geoMicroplanXlsform.original_filename}><FileSpreadsheet className="h-4 w-4 mr-2" /> KoboToolbox XLSForm (latest)</a></DropdownMenuItem></MdaExportGate>}
             </DropdownMenuContent>
           </DropdownMenu>
           <Button size="sm" onClick={() => { setEditingEntry(null); setShowForm(true); }} className="h-10 font-semibold">
@@ -3085,23 +3086,23 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
 
           {/* Export / Import bar */}
           <div className="geo-exportbar flex items-center gap-2 flex-wrap">
-            <Button size="sm" variant="outline" onClick={() => handleExportTemplate(false)}>
+            <MdaExportGate><Button size="sm" variant="outline" onClick={() => handleExportTemplate(false)}>
               <FileSpreadsheet className="h-3.5 w-3.5 mr-1" /> Download Blank Template
-            </Button>
-            <Button size="sm" variant="outline" onClick={() => handleExportTemplate(true)} disabled={entries.length === 0}>
+            </Button></MdaExportGate>
+            <MdaExportGate><Button size="sm" variant="outline" onClick={() => handleExportTemplate(true)} disabled={entries.length === 0}>
               <Download className="h-3.5 w-3.5 mr-1" /> Export Data as Template
-            </Button>
+            </Button></MdaExportGate>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button size="sm" disabled={filtered.length === 0} className="gap-1">
+                <MdaExportGate><Button size="sm" disabled={filtered.length === 0} className="gap-1">
                   <Download className="h-3.5 w-3.5" /> Export Current Filter ({filtered.length.toLocaleString()})
                   <ChevronDown className="h-3.5 w-3.5" />
-                </Button>
+                </Button></MdaExportGate>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-72">
                 <DropdownMenuLabel className="text-[11px]">Excel export — duplicates flagged</DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem
+                <MdaExportGate><DropdownMenuItem
                   onClick={() => {
                     const r = exportFilteredMicroplan(filtered as Record<string, unknown>[], exportFilterContext, { duplicateMode: "all" });
                     toast({ title: `\u2705 Exported ${r.count.toLocaleString()} records`, description: `${r.fileName} \u2022 ${r.duplicatesFlagged.toLocaleString()} duplicate rows flagged` });
@@ -3111,8 +3112,8 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
                     <span className="text-xs font-medium">All records</span>
                     <span className="text-[10px] text-muted-foreground">Includes duplicates, each labelled in a “Duplicates Flagged” column</span>
                   </div>
-                </DropdownMenuItem>
-                <DropdownMenuItem
+                </DropdownMenuItem></MdaExportGate>
+                <MdaExportGate><DropdownMenuItem
                   onClick={() => {
                     const r = exportFilteredMicroplan(filtered as Record<string, unknown>[], exportFilterContext, { duplicateMode: "kept" });
                     toast({ title: `\u2705 Exported ${r.count.toLocaleString()} records`, description: `${r.fileName} \u2022 ${r.removed.toLocaleString()} duplicate copies excluded` });
@@ -3122,7 +3123,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
                     <span className="text-xs font-medium">Non-duplicate kept set only</span>
                     <span className="text-[10px] text-muted-foreground">Removes exact-population repeats; population conflicts are kept for review</span>
                   </div>
-                </DropdownMenuItem>
+                </DropdownMenuItem></MdaExportGate>
               </DropdownMenuContent>
             </DropdownMenu>
             <span className="text-[10px] text-muted-foreground max-w-[280px] truncate" title={filterScopeLabel(exportFilterContext)}>
@@ -3191,15 +3192,15 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
                   </div>
                   {medicineAllocationData.length > 0 && (
                     <div className="flex items-center gap-1.5">
-                      <Button size="sm" variant="outline" className="h-7 text-[10px] gap-1" onClick={exportMedicineCSV}>
+                      <MdaExportGate><Button size="sm" variant="outline" className="h-7 text-[10px] gap-1" onClick={exportMedicineCSV}>
                         <Download className="h-3 w-3" /> CSV
-                      </Button>
-                      <Button size="sm" variant="outline" className="h-7 text-[10px] gap-1" onClick={exportMedicineExcel}>
+                      </Button></MdaExportGate>
+                      <MdaExportGate><Button size="sm" variant="outline" className="h-7 text-[10px] gap-1" onClick={exportMedicineExcel}>
                         <FileSpreadsheet className="h-3 w-3" /> Excel
-                      </Button>
-                      <Button size="sm" variant="outline" className="h-7 text-[10px] gap-1" onClick={exportMedicinePDF}>
+                      </Button></MdaExportGate>
+                      <MdaExportGate><Button size="sm" variant="outline" className="h-7 text-[10px] gap-1" onClick={exportMedicinePDF}>
                         <Download className="h-3 w-3" /> PDF
-                      </Button>
+                      </Button></MdaExportGate>
                     </div>
                   )}
                 </div>
@@ -3353,9 +3354,9 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
                     Upload a sheet with <strong>State, LGA, Ward, SAC Requiring PC (JRSM-Target People), Medicine Allocated by Ward, Medicine Allocated by LGA</strong>. The app builds every allocation automatically — no need to select the LGA, drill down to the ward, or type the medicine/JRSM. Then download the allocation &amp; expected treatment per community below.
                   </p>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1" onClick={() => exportAllocationPlanTemplate()}>
+                    <MdaExportGate><Button size="sm" variant="outline" className="h-7 text-[11px] gap-1" onClick={() => exportAllocationPlanTemplate()}>
                       <FileSpreadsheet className="h-3 w-3" /> Download Allocation Template
-                    </Button>
+                    </Button></MdaExportGate>
                     <Button size="sm" className="h-7 text-[11px] gap-1 bg-indigo-600 hover:bg-indigo-700" onClick={() => allocUploadRef.current?.click()} disabled={uploadingAlloc}>
                       <Upload className="h-3 w-3" /> {uploadingAlloc ? "Building…" : "Upload Allocation Plan"}
                     </Button>
@@ -3913,7 +3914,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
         projectName={projects.find(p => p.id === selectedProjectId)?.name ?? null}
         projectStates={projectScope?.states ?? []}
       />
-    </div>
+    </div></MdaLensBoundary>
   );
 };
 

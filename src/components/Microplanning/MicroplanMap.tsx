@@ -1,3 +1,4 @@
+import { MdaExportGate } from "@/components/IntegratedSupervisory/MdaLensBoundary";
 import { escapeHtmlText } from "@/lib/security/escapeHtml";
 import { disposeMap } from "@/lib/microplanning/disposeMap";
 import { drawFlhfCatchments } from "@/lib/microplanning/flhfCatchments";
@@ -1168,10 +1169,10 @@ const MicroplanMap = ({ entries, onEntryClick, projectName }: MicroplanMapProps)
               <Focus className="h-3.5 w-3.5 mr-1" />
               Extent
             </Button>
-            <Button variant="outline" size="sm" className="h-9 text-xs px-2" onClick={handleExportPDF} disabled={exportingPDF} title="Export as PDF report">
+            <MdaExportGate><Button variant="outline" size="sm" className="h-9 text-xs px-2" onClick={handleExportPDF} disabled={exportingPDF} title="Export as PDF report">
               {exportingPDF ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : <FileText className="h-3.5 w-3.5 mr-1" />}
               PDF Report
-            </Button>
+            </Button></MdaExportGate>
             <Button variant="ghost" size="icon" className="h-9 w-9" aria-label="Toggle map summary" aria-pressed={showSummaryPanel} onClick={() => setShowSummaryPanel(p => !p)} title="Toggle summary panel">
               <BarChart3 className="h-3.5 w-3.5" />
             </Button>

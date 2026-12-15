@@ -538,6 +538,7 @@ const UsersView = () => {
   const [forms, setForms] = useState<Form[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [assignmentError, setAssignmentError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterDesignation, setFilterDesignation] = useState<"all" | "adhoc">("all");
   const [selectedUser, setSelectedUser] = useState<(UserProfile & { role?: UserRole }) | null>(null);
@@ -658,8 +659,10 @@ const UsersView = () => {
       setFormAssign(fMap);
       setCascadeAssign(cMap);
       setStdFormAssign(sMap);
+      setAssignmentError(null);
     } catch (err) {
       console.warn("[UsersView] fetchAssignments failed", err);
+      setAssignmentError("Project assignments could not be verified. Existing project labels may be incomplete; retry before treating anyone as unassigned.");
     }
   };
 
@@ -1628,6 +1631,10 @@ const UsersView = () => {
       </div>
       {/* Inactive / pending users + blocked attempts audit */}
       <InactiveUsersPanel />
+      {assignmentError && <div role="alert" className="rounded-lg border border-destructive/40 p-3 text-sm">
+        <p>{assignmentError}</p>
+        <Button variant="outline" size="sm" onClick={() => void fetchAssignments()}>Retry project assignments</Button>
+      </div>}
 
 
       {/* Search & Filters */}

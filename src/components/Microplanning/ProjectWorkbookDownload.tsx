@@ -1,3 +1,4 @@
+import { MdaExportGate } from "@/components/IntegratedSupervisory/MdaLensBoundary";
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Download, ExternalLink, FileSpreadsheet, Loader2, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -67,9 +68,9 @@ export default function ProjectWorkbookDownload({ entries, meta }: { entries: Pr
   };
 
   return <>
-    <Button size="sm" variant="secondary" onClick={() => setOpen(true)} disabled={!entries.length || !user?.id} className="h-auto min-h-9 gap-1.5 whitespace-normal">
+    <MdaExportGate><Button size="sm" variant="secondary" onClick={() => setOpen(true)} disabled={!entries.length || !user?.id} className="h-auto min-h-9 gap-1.5 whitespace-normal">
       <Download className="h-4 w-4 shrink-0" />Export complete data (Excel)
-    </Button>
+    </Button></MdaExportGate>
     <Dialog open={open} onOpenChange={value => { setOpen(value); if (!value) { setPrepared(null); setError(''); } }}>
       <DialogContent className="max-w-[min(32rem,calc(100vw-2rem))] rounded-lg">
         <DialogHeader>
@@ -85,8 +86,8 @@ export default function ProjectWorkbookDownload({ entries, meta }: { entries: Pr
           <Button variant="outline" onClick={() => setOpen(false)}>{ready ? 'Close' : 'Cancel'}</Button>
           {!ready && error && <Button onClick={() => setRetry(n => n + 1)}><RotateCcw className="mr-2 h-4 w-4" />Retry</Button>}
           {ready && <>
-            {fileUrl && <Button variant="outline" asChild><a href={fileUrl} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-2 h-4 w-4" />Open Excel</a></Button>}
-            <Button onClick={download}><Download className="mr-2 h-4 w-4" />Download Excel</Button>
+            {fileUrl && <MdaExportGate><Button variant="outline" asChild><a href={fileUrl} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-2 h-4 w-4" />Open Excel</a></Button></MdaExportGate>}
+            <MdaExportGate><Button onClick={download}><Download className="mr-2 h-4 w-4" />Download Excel</Button></MdaExportGate>
           </>}
         </DialogFooter>
       </DialogContent>

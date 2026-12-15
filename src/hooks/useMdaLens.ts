@@ -17,6 +17,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { withTimeout } from "@/lib/withTimeout";
+import { readAccessRows } from "@/lib/userManagementAccess";
 import type { MdaLensGrant } from "@/lib/mdaLens/config";
 import { MICROPLAN_TAB_IDS, SUPERVISORY_TAB_IDS } from "@/lib/mdaLens/config";
 import { logLensEvent, type LensGrantState } from "@/lib/mdaLens/telemetry";
@@ -52,7 +53,7 @@ const testLoader = (): TestLoader | null => {
   return (window as unknown as { __MDA_LENS_TEST_LOADER__?: TestLoader }).__MDA_LENS_TEST_LOADER__ ?? null;
 };
 
-const CACHE_VERSION = "v3";
+const CACHE_VERSION = "v4";
 const CACHE_PREFIX = `amehnities:mda-lens:${CACHE_VERSION}:`;
 /** After this age a cached grant is still rendered but flagged as unverified. */
 const STALE_MS = 5 * 60 * 1000;
@@ -137,9 +138,16 @@ async function fetchLens(userId: string): Promise<MdaLensGrant | null> {
       "mda_lens_timeout",
     );
     if (response.error) throw response.error;
-    return response.data
-      ? ({ wards: [], project_ids: [], campaign_types: [], ...response.data } as MdaLensGrant)
-      : null;
+    if (!response.data) return null;
+    const grant = { wards: [], project_ids: [], campaign_types: [], ...response.data } as MdaLensGrant;
+    if (grant.enabled && !grant.project_ids.length) {
+      const now = new Date().toISOString();
+      const assignments = await readAccessRows<{ project_id: string }>((from, to) => supabase.from("user_project_assignments")
+        .select("project_id").eq("user_id", userId).or(`starts_at.is.null,starts_at.lte.${now}`)
+        .or(`expires_at.is.null,expires_at.gt.${now}`).order("id").range(from, to));
+      grant.effective_project_ids = assignments.map(row => row.project_id);
+    } else grant.effective_project_ids = grant.project_ids;
+    return grant;
   })().finally(() => inFlightLoads.delete(userId));
 
   inFlightLoads.set(userId, request);

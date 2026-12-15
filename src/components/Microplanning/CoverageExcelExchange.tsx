@@ -1,3 +1,4 @@
+import { MdaExportGate } from "@/components/IntegratedSupervisory/MdaLensBoundary";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Download, Upload, FileSpreadsheet, CheckCircle2, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -66,7 +67,7 @@ export default function CoverageExcelExchange({entries,allocations,projectId,pro
   };
   return <>
     <div className="flex flex-wrap gap-2">
-      <Button size="sm" variant="outline" onClick={download} disabled={exporting||busy||!projectId}><Download className="mr-2 h-4 w-4"/>{exporting?"Preparing Excel…":"Coverage Excel template"}</Button>
+      <MdaExportGate><Button size="sm" variant="outline" onClick={download} disabled={exporting||busy||!projectId}><Download className="mr-2 h-4 w-4"/>{exporting?"Preparing Excel…":"Coverage Excel template"}</Button></MdaExportGate>
       <Button size="sm" onClick={()=>input.current?.click()} disabled={busy||readOnly||!projectId||!entriesReady} title={entriesReady?undefined:"Waiting for all project records to load so rows match correctly"}><Upload className="mr-2 h-4 w-4"/>{busy?"Processing…":entriesReady?"Import Coverage Excel":"Loading records…"}</Button>
       <input ref={input} type="file" accept=".xlsx" className="hidden" aria-label="Import Coverage Excel workbook" onChange={e=>void upload(e.target.files?.[0])}/>
       {rows.length>0&&<Button size="sm" variant="ghost" onClick={()=>setOpen(true)}><FileSpreadsheet className="mr-2 h-4 w-4"/>Import review ({rows.length})</Button>}

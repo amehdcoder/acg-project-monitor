@@ -6,7 +6,7 @@
 // (`publish`); the API token itself never leaves this function.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
-import { rowInLensScope, campaignInLensScope, readKoboGeo, readKoboCampaign, type MdaLensScope } from "../_shared/mdaLensScope.ts";
+import { rowInLensScope, campaignInLensScope, projectInLensScope, readKoboProject, readKoboGeo, readKoboCampaign, type MdaLensScope } from "../_shared/mdaLensScope.ts";
 import { isGrantActive, norm, readState, scopeRows } from "./scope.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -61,6 +61,21 @@ async function resolveCaller(req: Request): Promise<Caller | null> {
     (roles ?? []).some((r: { role: string }) => r.role === "super_admin" || r.role === "systems_admin");
 
   const lens = !isAdmin && lensGrant?.enabled ? lensGrant as MdaLensScope : null;
+  if (lens) {
+    lens.effective_project_ids = lens.project_ids;
+    if (!lens.project_ids?.length) {
+      const now = new Date().toISOString();
+      const ids: string[] = [];
+      for (let offset = 0;;) {
+        const { data, error } = await authed.from("user_project_assignments").select("project_id").eq("user_id", userId)
+          .or(`starts_at.is.null,starts_at.lte.${now}`).or(`expires_at.is.null,expires_at.gt.${now}`).order("id").range(offset,offset+999);
+        if (error) throw error;
+        if (!data?.length) break;
+        ids.push(...data.map(row => row.project_id)); offset += data.length;
+      }
+      lens.effective_project_ids = ids;
+    }
+  }
   const active = isGrantActive(grant);
 
   return {
@@ -79,7 +94,7 @@ function scopeCallerRows<T extends Record<string, unknown>>(rows: T[], caller: C
   if (!caller.lens) return scoped;
   return scoped.filter(row => {
     const geo = readKoboGeo(row);
-    return rowInLensScope(caller.lens, geo.state, geo.lga, geo.ward) && campaignInLensScope(caller.lens, readKoboCampaign(row));
+    return rowInLensScope(caller.lens, geo.state, geo.lga, geo.ward) && campaignInLensScope(caller.lens, readKoboCampaign(row)) && projectInLensScope(caller.lens, readKoboProject(row));
   });
 }
 

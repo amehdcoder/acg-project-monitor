@@ -1,3 +1,5 @@
+import { MdaExportGate, MdaLensBoundaryContext } from "@/components/IntegratedSupervisory/MdaLensBoundary";
+import { useContext } from "react";
 import { useTablePagination } from "@/hooks/useTablePagination";
 import DatasetPagination from "./DatasetPagination";
 import { useMemo, useRef, useState, memo } from "react";
@@ -67,6 +69,7 @@ interface RowData {
 }
 
 const HistoricalDataReview = ({ entries }: { entries: Entry[] }) => {
+  const { lens } = useContext(MdaLensBoundaryContext);
   const [baselines, setBaselines] = useState<Record<string, Baseline>>(() => loadBaselines());
   const [search, setSearch] = useState("");
   const [stateFilter, setStateFilter] = useState<string>("all");
@@ -75,6 +78,7 @@ const HistoricalDataReview = ({ entries }: { entries: Entry[] }) => {
   const rowsRef = useRef<RowData[]>([]);
 
   const updateBaseline = (key: string, patch: Partial<Baseline>) => {
+    if (lens) return;
     setBaselines((prev) => {
       const next = { ...prev, [key]: { ...(prev[key] || {}), ...patch } };
       saveBaselines(next);
@@ -145,6 +149,7 @@ const HistoricalDataReview = ({ entries }: { entries: Entry[] }) => {
   };
 
   const importFile = async (file: File) => {
+    if (lens) return;
     try {
       let rows: string[][] = [];
       const name = file.name.toLowerCase();
@@ -436,9 +441,9 @@ const HistoricalDataReview = ({ entries }: { entries: Entry[] }) => {
                 {PLAN_YEARS.map((y) => <SelectItem key={y} value={String(y)}>Plan year {y}</SelectItem>)}
               </SelectContent>
             </Select>
-            <Button size="sm" variant="outline" className="h-8 text-xs gap-1" onClick={exportXlsx} disabled={!filtered.length}>
+            <MdaExportGate><Button size="sm" variant="outline" className="h-8 text-xs gap-1" onClick={exportXlsx} disabled={!filtered.length}>
               <Download className="h-3.5 w-3.5" /> Export
-            </Button>
+            </Button></MdaExportGate>
             <input
               ref={fileInputRef}
               type="file"
@@ -446,7 +451,7 @@ const HistoricalDataReview = ({ entries }: { entries: Entry[] }) => {
               className="hidden"
               onChange={(e) => { const f = e.target.files?.[0]; if (f) importFile(f); }}
             />
-            <Button size="sm" variant="default" className="h-8 text-xs gap-1" onClick={() => fileInputRef.current?.click()}>
+            <Button size="sm" variant="default" className="h-8 text-xs gap-1" disabled={!!lens} onClick={() => fileInputRef.current?.click()}>
               <Upload className="h-3.5 w-3.5" /> Import WorldPop / GRID3
             </Button>
           </div>
@@ -511,6 +516,7 @@ const HistoricalDataReview = ({ entries }: { entries: Entry[] }) => {
                           type="number"
                           inputMode="numeric"
                           value={b.worldpop ?? ""}
+                          disabled={!!lens}
                           onChange={(e) => updateBaseline(r.key, { worldpop: e.target.value ? Number(e.target.value) : null })}
                           placeholder={c.worldpopAuto != null ? c.worldpopAuto.toLocaleString() : "—"}
                           className="h-7 w-24 text-xs text-right ml-auto"
@@ -524,6 +530,7 @@ const HistoricalDataReview = ({ entries }: { entries: Entry[] }) => {
                           type="number"
                           inputMode="numeric"
                           value={b.grid3 ?? ""}
+                          disabled={!!lens}
                           onChange={(e) => updateBaseline(r.key, { grid3: e.target.value ? Number(e.target.value) : null })}
                           placeholder={c.grid3Auto != null ? c.grid3Auto.toLocaleString() : "—"}
                           className="h-7 w-24 text-xs text-right ml-auto"

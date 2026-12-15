@@ -5,6 +5,7 @@ import {
   campaignInLensScope,
   readKoboGeo,
   readKoboCampaign,
+  readKoboProject,
   type MdaLensGrant,
 } from "@/lib/mdaLens/config";
 
@@ -162,6 +163,18 @@ describe("MDA Lens — real-time read cannot be bypassed", () => {
 });
 
 describe('restricted geography needs affirmative evidence', () => {
+  it('restricts default project scope to verified active assignments', () => {
+    const lens = grant({ effective_project_ids: ['assigned-project'] });
+    expect(projectInLensScope(lens, 'assigned-project')).toBe(true);
+    expect(projectInLensScope(lens, 'another-project')).toBe(false);
+    expect(projectInLensScope(lens, null)).toBe(false);
+    expect(projectInLensScope(grant({ effective_project_ids: [] }), 'another-project')).toBe(false);
+  });
+  it('requires project provenance on grouped Kobo responses', () => {
+    expect(readKoboProject({ 'group/project_id': 'assigned-project' })).toBe('assigned-project');
+    expect(readKoboProject({ State: 'Kano' })).toBeUndefined();
+    expect(projectInLensScope(grant({ project_ids: ['assigned-project'] }), readKoboProject({ State: 'Kano' }))).toBe(false);
+  });
   it('excludes missing State, LGA and selected Ward', () => {
     expect(rowInLensScope(grant(), '', 'Dala')).toBe(false);
     expect(rowInLensScope(grant(), 'Kano', '')).toBe(false);

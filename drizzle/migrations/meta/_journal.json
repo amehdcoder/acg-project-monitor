@@ -771,6 +771,13 @@
       "when": 1797298461059,
       "tag": "0109_enforce_mda_lens_scope_evidence",
       "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1797299273392,
+      "tag": "0110_complete_mda_lens_secondary_read_scope",
+      "breakpoints": true
     }
   ]
 }

@@ -1,9 +1,9 @@
 # Roadmap
 
 ## Project assignment and MDA Lens enforcement
-- [ ] Fix complete assignment loading and verified single/bulk project saving.
-- [ ] Enforce restricted geography, assigned-project defaults, feed/media scope and export permissions across MDA paths.
-- [ ] Verify focused tests, live access rules, browser assignment/scope behavior and current build.
+- [x] Complete assignment loading and verified single/bulk project saving; failed assignment reads show a retry warning.
+- [x] Enforce project/geography/campaign evidence across primary and secondary Microplanning tables and Checklist feed/media; gate nested exports in both workspaces and preserve ordinary/admin exemptions. Both affected server functions deployed.
+- [x] Verify 473 passing regression tests (three optional pyxform tests skipped), live restrictive policies, rejected unsigned/invalid server requests, actual single/bulk User Management with isolated network fixtures, and real Lens navigation/filter/read-only/export controls in the development harness; build OK. No live accounts or settled records changed. The requester's authenticated account cannot open live User Management, so real administrator assignment saves and real scoped feed delivery remain unverified. Shared feed rows without project evidence are deliberately excluded from a project-restricted Lens.
 
 ## Restore previous Pegman viewer
 - [x] Restore the pre-quality-upgrade viewer, wider official/contributed coverage search, original controls/layout and loading behavior; remove HD/detail changes while retaining authorized Google loading and Checklist satellite actions.

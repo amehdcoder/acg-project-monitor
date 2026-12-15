@@ -1,3 +1,4 @@
+import { MdaExportGate } from "@/components/IntegratedSupervisory/MdaLensBoundary";
 import { useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -45,9 +46,9 @@ const LgaGeoBreakdownTable = ({ entries, scopeLabel = "All data" }: Props) => {
             <h3 className="text-sm font-bold text-foreground">Geography Coverage per LGA</h3>
             <Badge variant="secondary" className="text-[10px]">{rows.length} LGA{rows.length === 1 ? "" : "s"}</Badge>
           </div>
-          <Button size="sm" variant="outline" className="h-8 text-xs gap-1" onClick={download} disabled={!rows.length}>
+          <MdaExportGate><Button size="sm" variant="outline" className="h-8 text-xs gap-1" onClick={download} disabled={!rows.length}>
             <Download className="h-3.5 w-3.5" /> Export Excel
-          </Button>
+          </Button></MdaExportGate>
         </div>
 
         <div className="max-h-[420px] overflow-auto rounded-lg border border-border/50">

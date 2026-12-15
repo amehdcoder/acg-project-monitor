@@ -1,3 +1,4 @@
+import { MdaExportGate } from "@/components/IntegratedSupervisory/MdaLensBoundary";
 import { escapeHtmlText } from "@/lib/security/escapeHtml";
 import { disposeMap } from "@/lib/microplanning/disposeMap";
 import { drawFlhfCatchments } from "@/lib/microplanning/flhfCatchments";
@@ -343,7 +344,7 @@ const CoverageView = ({ entries, onRefresh, projectId, projectName, allocationRo
           <p className="text-xs text-muted-foreground">Kobo submissions land in <code>microplan_coverage</code> in real time.</p>
           <div className="mt-1"><TabSyncStatus projectId={projectId ?? null} table="microplan_coverage" syncEventStatus="coverage_sync" onResync={onRefresh} /></div>
         </div>
-        <Button
+        <MdaExportGate><Button
           variant="outline" size="sm" className="gap-1.5"
           onClick={() => {
             const file = downloadCoverageXlsForm({});
@@ -352,7 +353,7 @@ const CoverageView = ({ entries, onRefresh, projectId, projectName, allocationRo
         >
           <Download className="h-3.5 w-3.5" />
           Download Coverage XLSForm
-        </Button>
+        </Button></MdaExportGate>
       </div>
       <CoverageExcelExchange key={projectId} entries={entries} allocations={allocationRows} projectId={projectId} projectName={projectName} target={getTargetPop} onRefresh={onRefresh} readOnly={readOnly} entriesReady={entriesReady}/>
       {/* KPI Cards */}

@@ -1,3 +1,4 @@
+import { MdaExportGate } from "@/components/IntegratedSupervisory/MdaLensBoundary";
 import { useSharedMicroplanSetting } from "@/lib/microplanning/sharedSettings";
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Users, Accessibility, Home, Settings2, Save, Download, Filter } from "lucide-react";
@@ -258,9 +259,9 @@ const LargePopulationFlags = ({ entries, readOnly = false, onRefresh }: Props) =
                 </Button>
               </PopoverContent>
             </Popover>
-            <Button variant="outline" size="sm" className="h-8 text-[11px]" onClick={exportRows}>
+            <MdaExportGate><Button variant="outline" size="sm" className="h-8 text-[11px]" onClick={exportRows}>
               <Download className="h-3.5 w-3.5 mr-1" /> Export
-            </Button>
+            </Button></MdaExportGate>
           </div>
         </div>
 

@@ -54,7 +54,7 @@ import {
 import { useChecklistPermissions } from "@/hooks/useChecklistPermissions";
 import { useRealtimeKoboChecklist } from "@/hooks/useRealtimeKoboChecklist";
 import { useMdaLens } from "@/hooks/useMdaLens";
-import { campaignInLensScope, readKoboCampaign, readKoboGeo, rowInLensScope } from "@/lib/mdaLens/config";
+import { campaignInLensScope, projectInLensScope, readKoboProject, readKoboCampaign, readKoboGeo, rowInLensScope } from "@/lib/mdaLens/config";
 import MdaLensExportButton from "@/components/UserManagement/MdaLensExportButton";
 import LensScopeBanner, { lensScopeSummary } from "@/components/MdaLens/LensScopeBanner";
 import {
@@ -84,9 +84,8 @@ export default function IntegratedSupervisoryView() {
   const [usingSharedFeed, setUsingSharedFeed] = useState(false);
 
   /** A user with no local Kobo credentials must read through the shared feed. */
-  const needsSharedFeed = connections.length === 0;
-
   const { lens, lensEnabled, loadingLens, grantState, canOpenSupervisoryTab } = useMdaLens();
+  const needsSharedFeed = lensEnabled || connections.length === 0;
 
   const activeConnection = useMemo(
     () => connections.find((c) => c.id === activeId) ?? null,
@@ -99,7 +98,7 @@ export default function IntegratedSupervisoryView() {
     if (!cache || !lens) return cache;
     const keep = (r: Record<string, unknown>) => {
       const { state, lga, ward } = readKoboGeo(r);
-      return rowInLensScope(lens, state, lga, ward) && campaignInLensScope(lens, readKoboCampaign(r));
+      return rowInLensScope(lens, state, lga, ward) && campaignInLensScope(lens, readKoboCampaign(r)) && projectInLensScope(lens, readKoboProject(r));
     };
     const results = (cache.results || []).filter(keep);
     const flatResults = (cache.flatResults || []).filter(keep);
@@ -219,7 +218,7 @@ export default function IntegratedSupervisoryView() {
   const refresh = useCallback(async (silent = false) => {
     const id = getActiveConnectionId();
     const cfg = loadKoboConfig(id);
-    if (!cfg?.formUid || !cfg?.apiToken) {
+    if (lensEnabled || !cfg?.formUid || !cfg?.apiToken) {
       // Grantees have no local Kobo credentials — read the shared, scoped feed.
       if (feeds.length) return refreshShared(silent);
       if (!silent && perms.canManageIntegrations) { setEditingId(id ?? "new"); setOpenSync(true); }
@@ -247,7 +246,7 @@ export default function IntegratedSupervisoryView() {
       setSyncError({ message: e?.message || "Unable to reach KoboToolbox.", hint: e?.hint });
       if (!silent) toast({ title: "Refresh failed", description: e?.hint || e?.message || "Unable to reach KoboToolbox.", variant: "destructive" });
     } finally { setSyncing(false); setManualSyncing(false); }
-  }, [perms.canManageIntegrations, feeds, refreshShared, applyCache]);
+  }, [perms.canManageIntegrations, feeds, refreshShared, applyCache, lensEnabled]);
 
   /* Load the shared feed registry once the user is known, then hydrate any
      cached scoped payload so grantees paint instantly, offline included. */

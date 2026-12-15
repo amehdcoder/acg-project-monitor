@@ -1,3 +1,4 @@
+import { MdaExportGate } from "@/components/IntegratedSupervisory/MdaLensBoundary";
 // KoboToolbox Sync Settings panel — Super Admin only.
 //
 // Shows the public webhook URL, a masked secret (with Copy),
@@ -464,9 +465,9 @@ const KoboSyncSettingsDialog = ({ open, onClose, projectName, projectStates }: P
             {workbook && report && (
               <div className="space-y-2 border-t pt-2.5">
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <Button size="sm" variant="outline" onClick={handleDownloadCurrent}>
+                  <MdaExportGate><Button size="sm" variant="outline" onClick={handleDownloadCurrent}>
                     <Download className="h-3.5 w-3.5 mr-1.5" /> Download .xlsx
-                  </Button>
+                  </Button></MdaExportGate>
                   <Button size="sm" variant="secondary" onClick={() => handleSaveVersion(false)} disabled={saving}>
                     {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" /> : <History className="h-3.5 w-3.5 mr-1.5" />}
                     Save version

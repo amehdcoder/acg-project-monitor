@@ -1,3 +1,4 @@
+import { MdaExportGate } from "@/components/IntegratedSupervisory/MdaLensBoundary";
 /**
  * Colourful State → LGA → Ward allocation matrix.
  *
@@ -299,14 +300,14 @@ export default function GeoMedicineAllocationTable({
               </p>
             </div>
           </div>
-          <Button
+          <MdaExportGate><Button
             onClick={download}
             disabled={busy || errors.length > 0}
             className="h-10 gap-2 bg-white text-sky-800 hover:bg-white/90 font-bold shadow-lg shrink-0"
           >
             <Download className="h-4 w-4" />
             {busy ? "Building workbook…" : "Download community allocation"}
-          </Button>
+          </Button></MdaExportGate>
         </div>
 
         {/* Controls */}
@@ -393,10 +394,10 @@ export default function GeoMedicineAllocationTable({
             className="h-8 text-[11px] gap-1 text-white hover:bg-white/20">
             <Upload className="h-3.5 w-3.5" /> Import CSV
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => downloadAllocationCsvTemplate(tree, medicine, unit)}
+          <MdaExportGate><Button variant="ghost" size="sm" onClick={() => downloadAllocationCsvTemplate(tree, medicine, unit)}
             className="h-8 text-[11px] gap-1 text-white hover:bg-white/20">
             <FileUp className="h-3.5 w-3.5" /> CSV template
-          </Button>
+          </Button></MdaExportGate>
           <Button variant="secondary" size="sm" disabled={readOnly||!isAdmin||savingPlan||errors.length>0} onClick={()=>void savePlan()}>
             <Save className="mr-1 h-4 w-4"/>{savingPlan?"Saving…":"Save latest allocation"}
           </Button>
@@ -597,9 +598,9 @@ export default function GeoMedicineAllocationTable({
             <Sparkles className="h-3 w-3 text-emerald-600" />
             {describeRounding(rounding)} Ward entries take precedence; the remaining LGA total is shared across wards without an explicit figure.
           </p>
-          <Button onClick={download} disabled={busy || errors.length > 0} size="sm" className="h-8 gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white">
+          <MdaExportGate><Button onClick={download} disabled={busy || errors.length > 0} size="sm" className="h-8 gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white">
             <Download className="h-3.5 w-3.5" /> Download community allocation
-          </Button>
+          </Button></MdaExportGate>
         </div>
       </CardContent>
     </Card>

@@ -1,3 +1,4 @@
+import { MdaExportGate } from "@/components/IntegratedSupervisory/MdaLensBoundary";
 import { useTablePagination } from "@/hooks/useTablePagination";
 import DatasetPagination from "./DatasetPagination";
 import { deriveOnce } from "@/lib/microplanning/derivedCache";
@@ -248,7 +249,7 @@ const ReconciliationView = ({ entries, allocationRows, onRefresh, projectId, rea
           <p className="text-xs text-muted-foreground">Kobo submissions land in <code>microplan_reconciliation</code> in real time.</p>
           <div className="mt-1"><TabSyncStatus projectId={projectId ?? null} table="microplan_reconciliation" syncEventStatus="reconciliation_sync" onResync={onRefresh} /></div>
         </div>
-        <Button
+        <MdaExportGate><Button
           variant="outline" size="sm" className="gap-1.5"
           onClick={() => {
             const file = downloadReconciliationXlsForm({
@@ -271,7 +272,7 @@ const ReconciliationView = ({ entries, allocationRows, onRefresh, projectId, rea
         >
           <Download className="h-3.5 w-3.5" />
           Download Reconciliation XLSForm
-        </Button>
+        </Button></MdaExportGate>
       </div>
 
       {/* KPI strip */}
@@ -329,9 +330,9 @@ const ReconciliationView = ({ entries, allocationRows, onRefresh, projectId, rea
             {lgas.map(l => <SelectItem key={l} value={l}>{l}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Button size="sm" variant="outline" className="h-8 text-xs" onClick={exportExcel}>
+        <MdaExportGate><Button size="sm" variant="outline" className="h-8 text-xs" onClick={exportExcel}>
           Export Excel
-        </Button>
+        </Button></MdaExportGate>
       </div>
 
       {/* Planned vs actual allocation from linked Kobo form */}

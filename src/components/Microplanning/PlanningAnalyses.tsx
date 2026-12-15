@@ -1,3 +1,4 @@
+import { MdaExportGate } from "@/components/IntegratedSupervisory/MdaLensBoundary";
 import { memo, useMemo, useState, type ReactNode } from "react";
 import { BarChart3, ChevronDown, Download, Building2, ShieldCheck, Navigation, Phone, FileCheck2, ClipboardList } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -60,7 +61,7 @@ function Content({ entries, calcTargetPop, targetLabel }: { entries: AnalysisEnt
       <GridTable headers={["Population source", "Recorded planning year", "Records", "Known population"]}>{a.provenance.map(p => <TableRow key={p.key}><TableCell>{p.source}</TableCell><TableCell>{p.year}</TableCell><TableCell>{p.records}</TableCell><TableCell>{integer(p.population)}</TableCell></TableRow>)}</GridTable>
     </Section>
     <Section title="Settlement planning review list" icon={<ClipboardList className="h-4 w-4" />}>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-muted-foreground">{a.actions.length} records with planning checks · ranked by checks, then target population</p><Button variant="outline" size="sm" onClick={exportReview}><Download className="mr-2 h-4 w-4" />Download review</Button></div>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-muted-foreground">{a.actions.length} records with planning checks · ranked by checks, then target population</p><MdaExportGate><Button variant="outline" size="sm" onClick={exportReview}><Download className="mr-2 h-4 w-4" />Download review</Button></MdaExportGate></div>
       <GridTable headers={["Community / settlement", "Population", "Target", "Planning checks"]}>{a.actions.slice(currentPage * 25, currentPage * 25 + 25).map(r => <TableRow key={r.key}><TableCell className="min-w-48"><p className="font-medium">{r.name}</p><p className="text-xs text-muted-foreground">{r.geography}</p></TableCell><TableCell>{r.population == null ? "Not recorded" : integer(r.population)}</TableCell><TableCell>{integer(r.target)}</TableCell><TableCell className="min-w-56 text-xs">{r.reasons.join(" · ")}</TableCell></TableRow>)}</GridTable>
       <div className="mt-3 flex items-center justify-end gap-2"><Button variant="outline" size="sm" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>Previous</Button><span className="text-xs">{currentPage + 1} / {maxPage + 1}</span><Button variant="outline" size="sm" disabled={currentPage === maxPage} onClick={() => setPage(currentPage + 1)}>Next</Button></div>
     </Section>
