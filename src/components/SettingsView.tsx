@@ -641,7 +641,6 @@ const SettingsView = () => {
                       {RESTRICTED_PAGES.map(p => (
                         <SelectItem key={p.id} value={p.id}>{p.label}</SelectItem>
                       ))}
-                      <SelectItem value="dashboard">Dashboard</SelectItem>
                       <SelectItem value="forms">Forms</SelectItem>
                       <SelectItem value="projects">Projects</SelectItem>
                       <SelectItem value="data">Data & Analytics</SelectItem>

@@ -14,9 +14,9 @@ describe("mobile Dashboard visibility", () => {
     expect(screen.queryByRole("tab", { name: "nav.dashboard" })).not.toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "nav.forms, current page" })).toBeInTheDocument();
   });
-  it.each(["Owner", "Co-owner"])("keeps Dashboard for %s", role => {
+  it.each(["Owner", "Co-owner"])("removes Dashboard even for %s", role => {
     auth.isOwner = role === "Owner"; auth.isOwnerLevel = true;
     render(<BottomNavBar activeTab="forms" onTabChange={vi.fn()} onMenuClick={vi.fn()} isAdmin />);
-    expect(screen.getByRole("tab", { name: "nav.dashboard" })).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "nav.dashboard" })).not.toBeInTheDocument();
   });
 });

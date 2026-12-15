@@ -424,3 +424,7 @@
 - [x] Prevent unresolved reported-State names and duplicate capture spots from inflating coordinate-mismatch or repetition findings; use recognized State polygons for denominators and distinct rounded capture spots for the qualified binomial screen.
 - [x] Add exact source submission/map IDs, coordinates, submission-time caveats, approximate-distance labels, boundary provenance, a repeatable SHA-256 input fingerprint and a safe all-findings CSV download.
 - [x] Verify the strengthened rules, complete export, map popups, desktop/phone presentation and existing Checklist regressions without claiming certainty about intent or field attendance: 155 tests passed, typecheck/build clean, and real served components passed duplicate-spot, repeated-spot, unresolved-State, exact-CSV, popup, phone, intelligence-map and interrupted-worker retry checks with no page errors. Representative isolated records were used; the live feed previously contained no Checklist records.
+
+## Remove Dashboard and Supervisor pages
+- [x] Remove both main-page entries and navigation for every account, normalize old links to Forms, and remove Dashboard broadcast targeting. Preserve other dashboards and Integrated Supervisory.
+- [x] Verified 37 focused tests, served Sidebar for user/admin/Owner/Co-owner scenarios and old-link normalization; app compilation clean. Browser scenarios used isolated module fixtures, not live signed-in accounts.

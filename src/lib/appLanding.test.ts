@@ -11,6 +11,10 @@ describe("app landing rules", () => {
     expect(requiredWorkspace(false, false)).toBeNull();
   });
 
+  it.each(["dashboard", "supervisor"])("sends removed %s links to Forms", tab => {
+    expect(initialAppTab(tab)).toBe("forms");
+  });
+
   it("retains intentionally opened tab links", () => {
     expect(initialAppTab("records")).toBe("records");
   });

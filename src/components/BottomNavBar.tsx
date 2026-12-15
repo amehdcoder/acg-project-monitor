@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { LayoutDashboard, FileText, Briefcase, BarChart3, Menu, MessageSquareText, History, MapPin, ClipboardList } from "lucide-react";
+import { FileText, Briefcase, BarChart3, Menu, MessageSquareText, History, MapPin, ClipboardList } from "lucide-react";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useAuth } from "@/hooks/useAuth";
 import { useAudioCues } from "@/hooks/useAudioCues";
@@ -41,7 +41,6 @@ const BottomNavBar = ({ activeTab, onTabChange, onMenuClick, isAdmin, isAdhoc, l
         { id: "my-submissions", label: "Submissions", icon: History },
       ]
     : [
-        { id: "dashboard", label: t("nav.dashboard"), icon: LayoutDashboard },
         { id: "forms", label: t("nav.forms"), icon: FileText },
         { id: "cases", label: t("nav.cases"), icon: Briefcase },
         ...(isAdmin ? [{ id: "data", label: t("nav.analytics"), icon: BarChart3 }] : []),

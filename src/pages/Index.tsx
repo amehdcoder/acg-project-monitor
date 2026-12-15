@@ -21,7 +21,6 @@ import Header from "@/components/Header";
 import Sidebar from "@/components/Sidebar";
 import GeoSetupGate from "@/components/GeoSetupGate";
 const KoboHubPage = React.lazy(() => import("@/components/KoboHub/KoboHubPage"));
-import Dashboard from "@/components/Dashboard";
 import FormsView from "@/components/FormsView";
 import ProjectsView from "@/components/ProjectsView";
 import DataView from "@/components/DataView";
@@ -34,7 +33,6 @@ import { useCanEditDashboards } from "@/hooks/useCanEditDashboards";
 import SubmissionHistory from "@/components/SubmissionHistory";
 import CasesView from "@/components/CasesView";
 import FormTemplatesView from "@/components/FormTemplatesView";
-import { SupervisorDashboard } from "@/components/SupervisorDashboard";
 import MachineLearningView from "@/components/MachineLearningView";
 import MathModelingView from "@/components/MathModelingView";
 import SettingsView from "@/components/SettingsView";
@@ -113,7 +111,6 @@ const Index = () => {
 
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(searchParams.get("project"));
   
-  const [showSubmissionHistory, setShowSubmissionHistory] = useState(false);
 
   const { user, loading, profile, role, isAdmin, isApproved, isPendingApproval, isSuperAdmin, isOwner, isCoOwner, isAdhoc } = useAuth();
   const { canAccessPage, minimalAccess, loadingAccess, microplanAccess, microplanEntryProjectIds } = usePageAccess();
@@ -146,7 +143,7 @@ const Index = () => {
   useEffect(() => {
     const urlTab = searchParams.get("tab");
     const urlProject = searchParams.get("project");
-    if (urlTab) setActiveTab((current) => (current === urlTab ? current : urlTab));
+    if (urlTab) setActiveTab((current) => (current === initialAppTab(urlTab) ? current : initialAppTab(urlTab)));
     if (urlProject !== null || !searchParams.has("tab")) {
       setSelectedProjectId((current) => (current === urlProject ? current : urlProject));
     }
@@ -178,7 +175,7 @@ const Index = () => {
   useCallNotifications(handleJoinCallFromNotification);
 
   const handleTabChange = useCallback((tab: string) => {
-    setActiveTab(tab);
+    setActiveTab(initialAppTab(tab));
     if (isMobile) setSidebarOpen(false);
   }, [isMobile]);
 
@@ -209,17 +206,6 @@ const Index = () => {
   useEffect(() => {
     if (!loading && !user) navigate("/auth");
   }, [user, loading, navigate]);
-
-  // Regular users (not admins, not owner) only have access to the Forms page by
-  // default — land them there instead of the Dashboard they can't view.
-  useEffect(() => {
-    if (loading || !user) return;
-    if (isAdmin || isOwner) return;
-    const urlTab = searchParams.get("tab");
-    if (!urlTab && activeTab === "dashboard") {
-      setActiveTab("forms");
-    }
-  }, [loading, user, isAdmin, isOwner, searchParams, activeTab]);
 
   useEffect(() => {
     if (loading || loadingLens || !user || isAdmin || isOwner || !lensEnabled) return;
@@ -284,23 +270,8 @@ const Index = () => {
     }
 
     switch (activeTab) {
-      case "dashboard":
-        if (showSubmissionHistory) {
-          return <SubmissionHistory onClose={() => setShowSubmissionHistory(false)} />;
-        }
-        return (
-          <Dashboard
-            onOpenDashboardBuilder={isAdmin ? () => handleTabChange("dashboard-builder") : undefined}
-            onOpenDashboardStudio={canEditDashboards ? () => handleTabChange("dashboard-studio") : undefined}
-            onViewSubmissions={() => setShowSubmissionHistory(true)}
-            initialProjectId={selectedProjectId}
-            onProjectSelect={setSelectedProjectId}
-          />
-        );
-
-      case "supervisor": return isAdmin ? <SupervisorDashboard /> : guardedPage("__admin_only__", <></>);
-      case "dashboard-builder": return isAdmin ? <AdminDashboardBuilder onBack={() => setActiveTab("dashboard")} /> : guardedPage("__admin_only__", <></>);
-      case "dashboard-studio": return canEditDashboards ? <StudioLauncher onBack={() => setActiveTab("dashboard")} /> : guardedPage("__admin_only__", <></>);
+      case "dashboard-builder": return isAdmin ? <AdminDashboardBuilder onBack={() => setActiveTab("forms")} /> : guardedPage("__admin_only__", <></>);
+      case "dashboard-studio": return canEditDashboards ? <StudioLauncher onBack={() => setActiveTab("forms")} /> : guardedPage("__admin_only__", <></>);
       case "forms": return <FormsView selectedProjectId={selectedProjectId} />;
       case "project-chat": return <AdhocProjectChatView />;
       case "my-submissions": return <SubmissionHistory onClose={() => setActiveTab("forms")} />;
@@ -530,9 +501,7 @@ const Index = () => {
         <div className="flex flex-1 flex-col min-h-0 w-full overflow-x-hidden">
           <Header onMenuClick={() => setSidebarOpen(true)} profile={profile} />
 
-          <main ref={mainScrollRef} data-app-scroll-root className={`flex-1 overflow-y-auto overflow-x-hidden pb-20 lg:pb-0 max-w-full overscroll-contain ${
-            activeTab === "dashboard" ? "p-0" : "px-1 sm:px-2 md:px-4"
-          } ${activeTab === "records" ? "records-scroll" : ""}`} style={{ WebkitOverflowScrolling: 'touch' }}>
+          <main ref={mainScrollRef} data-app-scroll-root className={`flex-1 overflow-y-auto overflow-x-hidden pb-20 lg:pb-0 max-w-full overscroll-contain px-1 sm:px-2 md:px-4 ${activeTab === "records" ? "records-scroll" : ""}`} style={{ WebkitOverflowScrolling: 'touch' }}>
             {activeTab === "records" && <ScrollRail target={mainScrollRef} />}
             <ErrorBoundary name="Main Content">
               {/*
