@@ -13,6 +13,8 @@ import { TablePagination, usePagedRows } from "./tablePagination";
 
 type Row = Record<string, unknown>;
 const s = (v: unknown) => String(v ?? "").trim();
+const fmtTime = (v: string) => { if (!v) return "Not recorded"; const d = new Date(v); return Number.isNaN(d.getTime()) ? v : d.toLocaleString(undefined, { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }); };
+const spanOf = (a: string, b: string) => { const m = Math.round((new Date(b).getTime() - new Date(a).getTime()) / 60000); return Number.isFinite(m) && m > 0 ? (m < 60 ? `${m} min` : `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`) : ""; };
 
 const FLAG_META: Record<GpsFlag, { label: string; hint: string; tone: string }> = {
   outside_nigeria: { label: "Outside Nigeria", hint: "GPS falls outside the country", tone: "bg-[hsl(var(--chart-danger))] text-primary-foreground" },
@@ -26,11 +28,13 @@ const FLAG_META: Record<GpsFlag, { label: string; hint: string; tone: string }> 
 
 function buildInputs(parents: Row[], respondents: Row[]): GpsInput[] {
   const out: GpsInput[] = [];
-  parents.forEach((p, i) => out.push({
+  parents.forEach((p, i) => { const who = collector(p); out.push({
     id: s(p._id) || `c${i}`, source: "community", name: s(p.COMMUNITIES) || "Community visit",
-    state: s(p.State), lga: s(p.LGA), ward: s(p.Ward), collector: collector(p).value, date: s(p._submission_time).slice(0, 10),
+    state: s(p.State), lga: s(p.LGA), ward: s(p.Ward), collector: who.value, date: s(p._submission_time).slice(0, 10),
     gps: p.GPS ?? p._geolocation,
-  }));
+    // Kobo `start` = checklist opened; `end` = first save on the device (draft, or finalization when never drafted).
+    collectorRole: who.label, started: s(p._start ?? p.start), concluded: s(p._end ?? p.end) || s(p._submission_time),
+  }); });
   respondents.forEach((r, i) => out.push({
     id: `${s(r._parent_id ?? r._id) || "h"}-${i}`, source: "household", name: s(r.COMMUNITIES) || "Household",
     state: s(r.State), lga: s(r.LGA), ward: s(r.Ward), collector: collector(r).value, date: s(r._submission_time).slice(0, 10),
@@ -194,18 +198,24 @@ export default function ChecklistGpsQuality({ parents, respondents }: { parents:
             </div>
             {sharedFiltered.length === 0 ? <p className="p-4 text-xs text-muted-foreground">{sharedPoints.length ? "No shared locations match your search." : "No distinct named communities share a captured GPS point."}</p> : <>
               {sharedSort.controls}<div className="overflow-x-auto">
-                <table className="w-full min-w-[600px] text-xs">
+                <table className="w-full min-w-[760px] text-xs">
                   <thead className="bg-muted/40 text-left text-[10px] uppercase tracking-wide text-muted-foreground"><tr><th className="px-4 py-3">Shared GPS location</th><th className="px-4 py-3">Communities involved</th><th className="px-4 py-3 text-right">Visits</th></tr></thead>
                   <tbody>{sharedPages.pageRows.map((p) => <tr key={`${p.lat}|${p.lng}`} className="border-t align-top even:bg-muted/20">
                     <td className="px-4 py-3"><a className="inline-flex items-center gap-1 font-mono text-primary hover:underline" href={`https://www.google.com/maps?q=${p.lat},${p.lng}`} target="_blank" rel="noopener noreferrer">{p.lat.toFixed(5)}, {p.lng.toFixed(5)}<ExternalLink className="h-3 w-3" /></a><div className="mt-2"><Badge variant="secondary">{p.communities.length} distinct communities</Badge></div></td>
-                    <td className="px-4 py-3"><details><summary className="cursor-pointer font-semibold">{p.communities.slice(0, 2).map((c) => c.name).join(" · ")}{p.communities.length > 2 ? ` +${p.communities.length - 2} more` : ""}<span className="ml-2 text-[10px] font-normal text-primary">View communities</span></summary><ul className="mt-2 max-h-64 space-y-2 overflow-y-auto">{p.communities.map((c) => <li key={`${c.state}|${c.lga}|${c.ward}|${c.name}`} className="rounded-md border bg-background p-2"><div className="flex justify-between gap-3"><span className="font-semibold">{c.name}</span><span className="shrink-0 text-muted-foreground">{c.visits} {c.visits === 1 ? "visit" : "visits"}</span></div><div className="mt-0.5 text-[10px] text-muted-foreground">{[c.ward, c.lga, c.state].filter(Boolean).join(" · ") || "Administrative area not recorded"}</div></li>)}</ul></details></td>
+                    <td className="px-4 py-3"><details><summary className="cursor-pointer font-semibold">{p.communities.slice(0, 2).map((c) => c.name).join(" · ")}{p.communities.length > 2 ? ` +${p.communities.length - 2} more` : ""}<span className="ml-2 text-[10px] font-normal text-primary">View communities</span></summary><ul className="mt-2 max-h-64 space-y-2 overflow-y-auto">{p.communities.map((c) => <li key={`${c.state}|${c.lga}|${c.ward}|${c.name}`} className="rounded-md border bg-background p-2"><div className="flex justify-between gap-3"><span className="font-semibold">{c.name}</span><span className="shrink-0 text-muted-foreground">{c.visits} {c.visits === 1 ? "visit" : "visits"}</span></div><div className="mt-0.5 text-[10px] text-muted-foreground">{[c.ward, c.lga, c.state].filter(Boolean).join(" · ") || "Administrative area not recorded"}</div>
+                      <table className="mt-2 w-full border-collapse text-[11px]"><thead><tr className="border-b text-left text-[10px] uppercase tracking-wide text-muted-foreground"><th className="py-1.5 pr-3 font-semibold">Recorded by</th><th className="py-1.5 pr-3 font-semibold">Started checklist</th><th className="py-1.5 font-semibold">Concluded checklist</th></tr></thead>
+                      <tbody>{[...c.records].sort((a, b) => a.started.localeCompare(b.started)).map((v) => <tr key={v.id} className="border-b last:border-0 align-top">
+                        <td className="py-1.5 pr-3"><div className="font-semibold">{v.collector}</div>{v.role && <div className="text-[10px] text-muted-foreground">{v.role}</div>}</td>
+                        <td className="py-1.5 pr-3 tabular-nums">{fmtTime(v.started)}</td>
+                        <td className="py-1.5 tabular-nums">{fmtTime(v.concluded)}{v.started && v.concluded && spanOf(v.started, v.concluded) && <div className="text-[10px] text-muted-foreground">after {spanOf(v.started, v.concluded)}</div>}</td>
+                      </tr>)}</tbody></table></li>)}</ul></details></td>
                     <td className="px-4 py-3 text-right font-semibold tabular-nums">{p.visits.toLocaleString()}</td>
                   </tr>)}</tbody>
                 </table>
               </div>
               <TablePagination page={sharedPages.page} pageSize={sharedPages.pageSize} total={sharedFiltered.length} onPage={sharedPages.setPage} />
             </>}
-            <p className="border-t bg-muted/20 px-4 py-3 text-[10px] text-muted-foreground">Based on community-visit GPS, rounded to five decimal places (~1 m). Community identity includes State, LGA, ward and name. Shared coordinates need review; they do not prove duplicate or incorrect records.</p>
+            <p className="border-t bg-muted/20 px-4 py-3 text-[10px] text-muted-foreground">Based on community-visit GPS, rounded to five decimal places (~1 m). Community identity includes State, LGA, ward and name. Started = when the checklist was first opened on KoboCollect; concluded = when it was first saved as a draft, or first finalized if never drafted. Shared coordinates need review; they do not prove duplicate or incorrect records.</p>
           </section>
 
           <div className="grid gap-3 lg:grid-cols-2">

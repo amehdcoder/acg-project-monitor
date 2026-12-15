@@ -17,6 +17,8 @@ export const SAME_POINT_DECIMALS = 5;
 export interface GpsInput {
   id: string; source: GpsSource; name: string; state: string; lga: string; ward: string;
   collector: string; date: string; gps: unknown;
+  /** Community visits only: who recorded it and the Kobo started/concluded timestamps. */
+  collectorRole?: string; started?: string; concluded?: string;
 }
 export interface GpsQualityRow extends Omit<GpsInput, "gps"> {
   lat: number; lng: number; accuracy: number | null; flags: GpsFlag[]; primary: GpsFlag;
@@ -25,8 +27,9 @@ export interface GpsQualityRow extends Omit<GpsInput, "gps"> {
 export interface SamePointGroup { lat: number; lng: number; count: number; source: GpsSource; names: string[]; collectors: string[]; lgas: string[] }
 export interface SharedCommunityPoint {
   lat: number; lng: number; visits: number;
-  communities: { name: string; state: string; lga: string; ward: string; visits: number }[];
+  communities: { name: string; state: string; lga: string; ward: string; visits: number; records: SharedVisitRecord[] }[];
 }
+export interface SharedVisitRecord { id: string; collector: string; role: string; started: string; concluded: string }
 /** Separate repeated visits to one community from distinct communities sharing a capture point. */
 export function sharedCommunityPoints(inputs: readonly GpsInput[]): SharedCommunityPoint[] {
   const points = new Map<string, SharedCommunityPoint & { identities: Map<string, SharedCommunityPoint["communities"][number]> }>();
@@ -41,8 +44,9 @@ export function sharedCommunityPoints(inputs: readonly GpsInput[]): SharedCommun
     point.visits++;
     const identity = [input.state, input.lga, input.ward, input.name].map(norm).join("|");
     const community = point.identities.get(identity);
-    if (community) community.visits++;
-    else point.identities.set(identity, { name: input.name.trim(), state: input.state, lga: input.lga, ward: input.ward, visits: 1 });
+    const record: SharedVisitRecord = { id: input.id, collector: input.collector || "—", role: input.collectorRole || "", started: input.started || "", concluded: input.concluded || "" };
+    if (community) { community.visits++; community.records.push(record); }
+    else point.identities.set(identity, { name: input.name.trim(), state: input.state, lga: input.lga, ward: input.ward, visits: 1, records: [record] });
   }
   return [...points.values()].filter((p) => p.identities.size > 1).map(({ identities, ...point }) => ({
     ...point, communities: [...identities.values()].sort((a, b) => a.name.localeCompare(b.name)),
