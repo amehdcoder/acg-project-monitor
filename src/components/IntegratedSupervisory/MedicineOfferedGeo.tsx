@@ -16,6 +16,7 @@ import {
 } from "recharts";
 import { resolveChecklistValue, type RespondentRow } from "./checklistSchema";
 import { CHECKLIST_TOOLTIP_STYLE } from "./charts/ChecklistCharts";
+import { HorizontalBar3D, HorizontalCategoryTick, wrapChartLabel } from "./charts/chart3d";
 
 const nf = (n: number) => Number(n || 0).toLocaleString();
 const OFFERED = "hsl(var(--chart-secondary))";
@@ -75,45 +76,56 @@ function GeoChart({ rows, level }: { rows: GeoRow[]; level: "State" | "LGA" }) {
   if (!shown.length) {
     return <div className="flex h-[220px] items-center justify-center text-xs text-muted-foreground">No medicine responses yet</div>;
   }
+  const max = Math.max(...shown.map((row) => row.total), 1);
+  const maxLabelLines = Math.max(1, ...shown.map((row) => wrapChartLabel(row.name, 18).length));
+  const rowHeight = Math.max(42, maxLabelLines * 13 + 20);
   return (
-    <ResponsiveContainer width="100%" height={Math.max(240, shown.length * 40 + 50)}>
-      <BarChart data={shown} layout="vertical" margin={{ left: 4, right: 68, top: 6, bottom: 22 }}>
+    <div className="checklist-chart-3d w-full min-w-0">
+      <ResponsiveContainer width="100%" height={Math.max(260, shown.length * rowHeight + 64)}>
+        <BarChart data={shown} layout="vertical" margin={{ left: 4, right: 88, top: 14, bottom: 38 }} barCategoryGap={12}>
           <CartesianGrid strokeDasharray="3 5" horizontal={false} stroke="hsl(var(--border))" />
-        <XAxis
-          type="number"
-          allowDecimals={false}
-          tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
-          label={{ value: "Households / classes interviewed", position: "insideBottom", offset: -14, fontSize: 10, fontWeight: 700 }}
-        />
-        <YAxis
-          type="category"
-          dataKey="name"
-          width={140}
-          tick={{ fontSize: 10, fontWeight: 600, fill: "hsl(var(--foreground))" }}
-          tickFormatter={(v: string) => (String(v).length > 22 ? `${String(v).slice(0, 21)}…` : String(v))}
-        />
-        <Tooltip
-          cursor={{ fill: "hsl(var(--muted)/.4)" }}
-          contentStyle={CHECKLIST_TOOLTIP_STYLE}
-          formatter={(v: any, n: any) => [nf(Number(v)), n === "offered" ? "Offered" : "Not offered"]}
-          labelFormatter={(l: any, p: any) => {
-            const row = p?.[0]?.payload as GeoRow | undefined;
-            return row ? `${row.parent ? `${row.parent} · ` : ""}${l} — ${row.offeredPct.toFixed(1)}% offered, ${row.swallowPct.toFixed(1)}% swallowed` : String(l);
-          }}
-        />
-        <Bar dataKey="offered" stackId="a" fill={OFFERED} radius={[0, 0, 0, 0]} maxBarSize={22} isAnimationActive={false}>
-          {shown.map((r) => <Cell key={r.key} fill={OFFERED} />)}
-        </Bar>
-        <Bar dataKey="notOffered" stackId="a" fill={NOT_OFFERED} radius={[0, 5, 5, 0]} maxBarSize={22} isAnimationActive={false}>
-          <LabelList
-            dataKey="offeredPct"
-            position="right"
-            formatter={(v: any) => `${Number(v).toFixed(0)}% offered`}
-            style={{ fontSize: 10, fontWeight: 800, fill: "hsl(var(--foreground))" }}
+          <XAxis
+            type="number"
+            domain={[0, Math.ceil(max * 1.3)]}
+            allowDecimals={false}
+            tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
+            tickLine={false}
+            axisLine={{ stroke: "hsl(var(--border))" }}
+            label={{ value: "Households / classes interviewed", position: "insideBottom", offset: -24, fontSize: 10, fontWeight: 600, fill: "hsl(var(--muted-foreground))" }}
           />
-        </Bar>
-      </BarChart>
-    </ResponsiveContainer>
+          <YAxis
+            type="category"
+            dataKey="name"
+            width={150}
+            interval={0}
+            tick={<HorizontalCategoryTick maxChars={18} />}
+            tickLine={false}
+            axisLine={false}
+          />
+          <Tooltip
+            cursor={{ fill: "hsl(var(--muted)/.4)" }}
+            contentStyle={CHECKLIST_TOOLTIP_STYLE}
+            formatter={(v: any, n: any) => [nf(Number(v)), n === "offered" ? "Offered" : "Not offered"]}
+            labelFormatter={(l: any, p: any) => {
+              const row = p?.[0]?.payload as GeoRow | undefined;
+              return row ? `${row.parent ? `${row.parent} · ` : ""}${l} — ${row.offeredPct.toFixed(1)}% offered, ${row.swallowPct.toFixed(1)}% swallowed` : String(l);
+            }}
+          />
+          <Bar dataKey="offered" stackId="a" fill={OFFERED} shape={<HorizontalBar3D />} maxBarSize={25} isAnimationActive={false}>
+            {shown.map((r) => <Cell key={r.key} fill={OFFERED} />)}
+          </Bar>
+          <Bar dataKey="notOffered" stackId="a" fill={NOT_OFFERED} shape={<HorizontalBar3D />} maxBarSize={25} isAnimationActive={false}>
+            <LabelList
+              dataKey="offeredPct"
+              position="right"
+              offset={10}
+              formatter={(v: any) => `${Number(v).toFixed(0)}% offered`}
+              style={{ fontSize: 10, fontWeight: 800, fill: "hsl(var(--foreground))" }}
+            />
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
   );
 }
 

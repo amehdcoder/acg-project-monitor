@@ -15,8 +15,9 @@ import {
   Gauge, MapPin, Megaphone, Radio, Send, ShieldAlert, Siren, Sparkle, Truck, Zap,
 } from "lucide-react";
 import {
-  Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
+import { HorizontalBar3D, HorizontalCategoryTick, wrapChartLabel } from "./charts/chart3d";
 import {
   anomalies as buildAnomalies, coldspots as buildColdspots, coverage, mapPoints,
   refusalTopics, saeStream, wardRefusalTopics, washHotspots, washMatrix,
@@ -226,15 +227,16 @@ function NlpModule({
           <Bot className="h-4 w-4" style={{ color: AMBER }} /> Primary refusal drivers (rule-based topic extraction)
         </p>
         {topics.length === 0 ? <EmptyBlock label="No non-swallow reasons captured in the current selection." /> : (
-          <ResponsiveContainer width="100%" height={270}>
-            <BarChart data={topics} layout="vertical" margin={{ left: 20, right: 24 }}>
+          <ResponsiveContainer width="100%" height={Math.max(290, topics.length * Math.max(44, ...topics.map((topic) => wrapChartLabel(topic.topic, 20).length * 13 + 20)) + 54)}>
+            <BarChart data={topics} layout="vertical" margin={{ left: 4, right: 62, top: 12, bottom: 34 }} barCategoryGap={12}>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,.08)" horizontal={false} />
-              <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: "#cbd5e1" }} />
-              <YAxis type="category" dataKey="topic" width={150} tick={{ fontSize: 11, fill: "#e2e8f0" }} />
+              <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: "#cbd5e1" }} tickLine={false} label={{ value: "Classified refusal responses", position: "insideBottom", offset: -22, fontSize: 10, fontWeight: 600, fill: "#cbd5e1" }} />
+              <YAxis type="category" dataKey="topic" width={162} interval={0} tick={<HorizontalCategoryTick maxChars={20} fill="hsl(var(--primary-foreground))" />} tickLine={false} axisLine={false} />
               <Tooltip cursor={{ fill: "rgba(255,255,255,.05)" }}
-                contentStyle={{ background: NAVY, border: "1px solid rgba(255,255,255,.12)", borderRadius: 8, fontSize: 12, color: "#e2e8f0" }} />
-              <Bar dataKey="count" radius={[0, 5, 5, 0]} isAnimationActive={false}>
+                contentStyle={{ background: NAVY, border: "1px solid rgba(255,255,255,.12)", borderRadius: 10, fontSize: 12, lineHeight: 1.5, maxWidth: 320, whiteSpace: "normal", overflowWrap: "anywhere", color: "#e2e8f0" }} />
+              <Bar dataKey="count" shape={<HorizontalBar3D />} maxBarSize={25} isAnimationActive={false}>
                 {topics.map((t) => <Cell key={t.topic} fill={t.sentiment < -0.5 ? CRIMSON : AMBER} />)}
+                <LabelList dataKey="count" position="right" offset={10} style={{ fontSize: 11, fontWeight: 700, fill: "hsl(var(--primary-foreground))" }} />
               </Bar>
             </BarChart>
           </ResponsiveContainer>

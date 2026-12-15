@@ -1,5 +1,9 @@
 # Roadmap
 
+## Checklist dashboard 3D charts
+- [x] Apply lightweight, non-animated SVG 3D styling to every Checklist dashboard bar, donut, geographic and trend chart without changing data, filters, drill-downs or deferred loading; no WebGL or animation workload added.
+- [x] Replace truncated chart category and legend text with fully wrapping labels; narrow vertical charts become horizontal 3D rankings to prevent collisions. Actual served chart desktop/390px phone checks passed with long labels, no ellipses/clipping/overflow/page errors and working drill-downs; 191 Checklist tests passed. Temporary verification route removed. Full signed-in live-data dashboard and physical devices not rechecked.
+
 ## Owner and Co-owner exclusive pages
 - [x] Apply mandatory visibility and direct-entry restrictions to the twenty requested pages, overriding administrator and page grants; remove them from grant pickers and mobile Dashboard navigation without changing unrelated pages or saved grants.
 - [x] Verify 68 passing tests and clean app check; actual served Sidebar shows all twenty only for Owner/Co-owner scenarios and hides them for administrator/user scenarios. Real app direct URL checks for Dashboard, Geocoding, LQAS, Sign Language, Security Audit and Coverage 3D deny an isolated non-owner administrator even with explicit grants. Browser fixtures did not change real accounts, permissions or records; live multi-account sessions and physical mobile devices not checked.

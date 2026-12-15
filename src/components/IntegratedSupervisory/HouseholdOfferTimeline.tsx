@@ -1,13 +1,14 @@
 import { MdaExportGate } from "./MdaLensBoundary";
 import { useMemo, useState } from 'react';
 import { CalendarDays, Download, TrendingUp } from 'lucide-react';
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { buildOfferTimeline, dailyLgaSeries, timelineCsv } from '@/lib/isc/householdOfferTimeline';
 import type { HouseholdRow } from '@/lib/isc/householdOfferGaps';
 import { TablePagination, usePagedRows } from './tablePagination';
 import { CHECKLIST_COLORS, CHECKLIST_TOOLTIP_STYLE } from './charts/ChecklistCharts';
+import { Chart3DDot } from './charts/chart3d';
 const dayLabel = (timestamp: number) => new Date(timestamp).toISOString().slice(0, 10).split('-').reverse().slice(0, 2).join('/');
 
 export default function HouseholdOfferTimeline({ respondents }: { respondents: HouseholdRow[] }) {
@@ -40,18 +41,22 @@ export default function HouseholdOfferTimeline({ respondents }: { respondents: H
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-muted/30 px-4 py-3 text-xs text-muted-foreground"><span><strong className="text-foreground">{filtered.length.toLocaleString()} LGAs</strong> · largest total not-offered counts first</span><span>Daily dates · DD/MM · {timeline.rows.length ? `${timeline.rows.reduce((a,r)=>r.period<a?r.period:a,timeline.rows[0].period)} → ${timeline.rows.reduce((a,r)=>r.period>a?r.period:a,timeline.rows[0].period)}` : 'No dated evidence'}</span></div>
     <div className="grid min-w-0 gap-4 xl:grid-cols-2">
       {pager.pageRows.map(g => {
-        const color = CHECKLIST_COLORS[series.indexOf(g) % CHECKLIST_COLORS.length];
+        const seriesIndex = series.indexOf(g);
+        const color = CHECKLIST_COLORS[seriesIndex % CHECKLIST_COLORS.length];
+        const gradientId = `offer-gap-depth-${seriesIndex}`;
         return <article key={g.key} aria-label={`Daily medicine gaps for ${g.scope[1]}, ${g.scope[0]}`} className="min-w-0 overflow-hidden rounded-2xl border bg-card shadow-sm" style={{ borderTop: `4px solid ${color}` }}>
           <div className="flex items-start justify-between gap-3 p-4"><div className="min-w-0"><h4 className="break-words font-display text-base font-bold">{g.scope[1]}</h4><p className="mt-1 text-xs text-muted-foreground">{g.scope[0]} State · {g.rows.length} recorded days</p></div><div className="shrink-0 text-right"><p className="text-2xl font-bold tabular-nums" style={{ color }}>{g.total.toLocaleString()}</p><p className="text-[10px] text-muted-foreground">not-offered interviews</p></div></div>
-          <div className="px-2" role="img" aria-label={`${g.scope[1]} daily trend: ${g.rows.map(r=>`${r.period}: ${r.answered?r.notOffered:'no answered evidence'}`).join('; ')}`}>
-            <ResponsiveContainer width="100%" height={235}>
-              <LineChart data={g.points} margin={{ top: 12, right: 18, bottom: 18, left: 0 }}>
+          <div className="checklist-chart-3d px-2" role="img" aria-label={`${g.scope[1]} daily trend: ${g.rows.map(r=>`${r.period}: ${r.answered?r.notOffered:'no answered evidence'}`).join('; ')}`}>
+            <ResponsiveContainer width="100%" height={255}>
+              <ComposedChart data={g.points} margin={{ top: 18, right: 26, bottom: 34, left: 2 }}>
+                <defs><linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={color} stopOpacity={0.32}/><stop offset="72%" stopColor={color} stopOpacity={0.07}/><stop offset="100%" stopColor={color} stopOpacity={0.01}/></linearGradient></defs>
                 <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeDasharray="3 5"/>
-                <XAxis dataKey="timestamp" type="number" scale="time" domain={domain.dates} ticks={g.rows.length<=5?g.rows.map(r=>Date.parse(`${r.period}T00:00:00Z`)):undefined} tickFormatter={dayLabel} minTickGap={32} tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }} tickLine={false} axisLine={{stroke:'hsl(var(--border))'}} label={{value:'Submission date (day)',position:'insideBottom',offset:-10,fontSize:10,fill:'hsl(var(--muted-foreground))'}}/>
-                <YAxis domain={[0, domain.count]} allowDecimals={false} width={42} tick={{fontSize:10,fill:'hsl(var(--muted-foreground))'}} tickLine={false} axisLine={false}/>
+                <XAxis dataKey="timestamp" type="number" scale="time" domain={domain.dates} ticks={g.rows.length<=5?g.rows.map(r=>Date.parse(`${r.period}T00:00:00Z`)):undefined} tickFormatter={dayLabel} minTickGap={32} tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }} tickLine={false} axisLine={{stroke:'hsl(var(--border))'}} height={46} label={{value:'Submission date (day)',position:'insideBottom',offset:-12,fontSize:10,fontWeight:600,fill:'hsl(var(--muted-foreground))'}}/>
+                <YAxis domain={[0, domain.count]} allowDecimals={false} width={46} tick={{fontSize:10,fill:'hsl(var(--muted-foreground))'}} tickLine={false} axisLine={false}/>
                 <Tooltip contentStyle={CHECKLIST_TOOLTIP_STYLE} labelFormatter={v=>new Date(Number(v)).toISOString().slice(0,10)} formatter={(v:any)=>[Number(v).toLocaleString(),'Not-offered interviews']}/>
-                <Line type="linear" dataKey="count" stroke={color} strokeWidth={3} dot={{r:3,fill:color,stroke:'hsl(var(--card))',strokeWidth:1.5}} activeDot={{r:5}} connectNulls={false} isAnimationActive={false}/>
-              </LineChart>
+                <Area type="linear" dataKey="count" stroke="none" fill={`url(#${gradientId})`} connectNulls={false} isAnimationActive={false}/>
+                <Line type="linear" dataKey="count" stroke={color} strokeWidth={3.5} dot={<Chart3DDot r={3}/>} activeDot={{r:5,fill:color,stroke:'hsl(var(--card))',strokeWidth:2}} connectNulls={false} isAnimationActive={false} style={{filter:'drop-shadow(0 5px 3px hsl(var(--foreground) / .18))'}}/>
+              </ComposedChart>
             </ResponsiveContainer>
           </div>
           <div className="flex items-center gap-2 border-t bg-muted/20 px-4 py-3 text-[11px] text-muted-foreground"><TrendingUp className="h-3.5 w-3.5 shrink-0" style={{color}}/>Daily counts, not cumulative · gaps in the line mean missing answered evidence.</div>

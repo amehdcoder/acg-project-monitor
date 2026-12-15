@@ -142,10 +142,10 @@ const Panel = ({
   return (
     <>
       <Card className="flex min-w-0 flex-col overflow-hidden rounded-xl border-border/80 shadow-sm">
-        <CardHeader className="min-h-14 flex-row items-center justify-between gap-2 space-y-0 border-b bg-muted/30 px-4 py-3">
+        <CardHeader className="min-h-14 flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b bg-muted/30 px-4 py-3">
           <CardTitle className="flex min-w-0 items-center gap-2">
             <Icon className="h-4 w-4 shrink-0 text-primary" />
-            <span className="truncate">{title}</span>
+            <span className="whitespace-normal break-words leading-snug">{title}</span>
           </CardTitle>
           <div className="flex shrink-0 items-center gap-1.5">
             {right}
@@ -973,7 +973,7 @@ function ChecklistDashboardContent({
         title="Status of MDA"
         icon={Activity}
         right={
-          <div className="flex items-center gap-2.5 text-[10px] font-medium text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-2.5 text-[10px] font-medium text-muted-foreground">
             {[["Completed", "hsl(var(--chart-secondary))"], ["Ongoing", "hsl(var(--chart-primary))"], ["Halted", "hsl(var(--chart-highlight))"], ["Not Started", "hsl(var(--chart-danger))"]].map(([l, c]) => (
               <span key={l} className="flex items-center gap-1">
                 <span className="h-2.5 w-2.5 rounded-sm" style={{ background: c }} /> {l}
