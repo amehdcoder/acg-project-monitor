@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { useAuth } from "@/hooks/useAuth";
 import { usePageAccess } from "@/hooks/usePageAccess";
+import { isOwnerOnlyPage } from "@/lib/ownerOnlyPages";
 import { useMdaLens } from "@/hooks/useMdaLens";
 import { enforceLensTab } from "@/lib/mdaLens/config";
 
@@ -269,6 +270,18 @@ const Index = () => {
         </div>
       );
     };
+
+    // Guard direct URL and in-app entry before any selected module mounts.
+    if (isOwnerOnlyPage(activeTab) && !canAccessPage(activeTab)) {
+      return (
+        <div className="flex h-96 items-center justify-center p-6">
+          <div className="max-w-md space-y-2 text-center">
+            <h2 className="font-display text-xl font-bold text-foreground">Access Restricted</h2>
+            <p className="text-sm text-muted-foreground">This page is available only to the Owner and Co-owners.</p>
+          </div>
+        </div>
+      );
+    }
 
     switch (activeTab) {
       case "dashboard":

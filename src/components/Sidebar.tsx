@@ -15,6 +15,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { useLanguage } from "@/hooks/useLanguage";
 import { useAudioCues } from "@/hooks/useAudioCues";
 import { RESTRICTED_PAGE_IDS } from "@/hooks/usePageAccess";
+import { isOwnerOnlyPage } from "@/lib/ownerOnlyPages";
 import acgLogo from "@/assets/acg-logo.png";
 
 type AppRole = "super_admin" | "systems_admin" | "user";
@@ -158,6 +159,8 @@ const Sidebar = ({ isOpen, onClose, activeTab, onTabChange, profile, role, isAdm
   // their project(s), role and owner-granted access unlock.
   const DEFAULT_USER_PAGES = ["forms", "cases", "community-forum", "project-chat"];
   const visibleMenuItems = menuItems.filter(item => {
+    // Apply before every admin/default/adhoc branch; Co-owners pass the shared gate.
+    if (isOwnerOnlyPage(item.id)) return isOwner === true || canAccessPage?.(item.id) === true;
     // Lens confinement outranks adhoc/minimal/default navigation for regular users.
     if (isRegularUser && lensEnabled) return ["microplanning", "integrated-supervisory"].includes(item.id);
     // Adhoc users only ever see: their assigned form, project chat, own submissions.

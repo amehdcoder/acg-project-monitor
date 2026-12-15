@@ -1,5 +1,9 @@
 # Roadmap
 
+## Owner and Co-owner exclusive pages
+- [x] Apply mandatory visibility and direct-entry restrictions to the twenty requested pages, overriding administrator and page grants; remove them from grant pickers and mobile Dashboard navigation without changing unrelated pages or saved grants.
+- [x] Verify 68 passing tests and clean app check; actual served Sidebar shows all twenty only for Owner/Co-owner scenarios and hides them for administrator/user scenarios. Real app direct URL checks for Dashboard, Geocoding, LQAS, Sign Language, Security Audit and Coverage 3D deny an isolated non-owner administrator even with explicit grants. Browser fixtures did not change real accounts, permissions or records; live multi-account sessions and physical mobile devices not checked.
+
 ## ProMIS integration
 - [x] Polish readiness, preparation guide and secure authorization explanation; neutral programme icon used pending official ProMIS artwork. Actual served module desktop/390px browser guide expansion/navigation and blocked connection/sync controls passed; 39 focused tests passed and app check clean. Full authenticated Integrations navigation not exercised. Actual CBM-approved guide, configured consent flow and official logo remain unavailable.
 - [x] Add isolated ProMIS connection card and empty workspace with schema and sync views. Served module desktop/390px browser controls and prerequisite gates passed; focused regression tests passed and app check clean. Full authenticated Integrations navigation not exercised; no external calls, records, credentials or access changes.

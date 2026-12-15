@@ -9,6 +9,7 @@ import { LENS_PAGE_IDS } from "@/lib/mdaLens/config";
 import { resolveMicroplanAccess } from "@/lib/microplanning/microplanAccessLevel";
 import { useMicroplanProjectAccess } from "@/hooks/useMicroplanProjectAccess";
 import { projectAccessIds } from "@/lib/microplanning/projectRoles";
+import { isOwnerOnlyPage, ownerOnlyPageAllowed } from "@/lib/ownerOnlyPages";
 
 
 // Pages that are restricted to owner only (other super admins need explicit grants)
@@ -32,6 +33,7 @@ export const RESTRICTED_PAGES = [
 
 
 export const RESTRICTED_PAGE_IDS = RESTRICTED_PAGES.map(p => p.id);
+export const GRANTABLE_RESTRICTED_PAGES = RESTRICTED_PAGES.filter(p => !isOwnerOnlyPage(p.id));
 type RestrictedPageId = (typeof RESTRICTED_PAGE_IDS)[number];
 
 const isRestrictedPageId = (pageId: string): pageId is RestrictedPageId =>
@@ -281,6 +283,8 @@ export const usePageAccess = () => {
 
   const canAccessPage = useCallback(
     (pageId: string): boolean => {
+      // Mandatory owner-only pages cannot be unlocked by roles, grants or Lens.
+      if (!ownerOnlyPageAllowed(pageId, isOwner, isOwnerLevel)) return false;
       // Owner/admin status comes from auth and resolves independently of the
       // grant fetch, so honour those immediately. While the per-user grants are
       // still loading we DEFAULT-DENY restricted pages instead of default-allow,

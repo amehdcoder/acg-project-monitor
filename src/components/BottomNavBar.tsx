@@ -5,6 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useAudioCues } from "@/hooks/useAudioCues";
 import { supabase } from "@/integrations/supabase/client";
 import { withTimeoutFallback } from "@/lib/withTimeout";
+import { ownerOnlyPageAllowed } from "@/lib/ownerOnlyPages";
 
 interface BottomNavBarProps {
   activeTab: string;
@@ -17,7 +18,7 @@ interface BottomNavBarProps {
 
 const BottomNavBar = ({ activeTab, onTabChange, onMenuClick, isAdmin, isAdhoc, lensEnabled }: BottomNavBarProps) => {
   const { t } = useLanguage();
-  const { user } = useAuth();
+  const { user, isOwner, isOwnerLevel } = useAuth();
   const { playClick, playNavigate, playSwipe } = useAudioCues();
   const [tappedId, setTappedId] = useState<string | null>(null);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
@@ -28,7 +29,7 @@ const BottomNavBar = ({ activeTab, onTabChange, onMenuClick, isAdmin, isAdhoc, l
   const prevCounts = useRef<Record<string, number>>({});
   const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
 
-  const navItems = lensEnabled && !isAdmin
+  const navItems = (lensEnabled && !isAdmin
     ? [
         { id: "microplanning", label: "Microplanning", icon: MapPin },
         { id: "integrated-supervisory", label: "Supervisory", icon: ClipboardList },
@@ -44,7 +45,7 @@ const BottomNavBar = ({ activeTab, onTabChange, onMenuClick, isAdmin, isAdhoc, l
         { id: "forms", label: t("nav.forms"), icon: FileText },
         { id: "cases", label: t("nav.cases"), icon: Briefcase },
         ...(isAdmin ? [{ id: "data", label: t("nav.analytics"), icon: BarChart3 }] : []),
-      ];
+      ]).filter(item => ownerOnlyPageAllowed(item.id, isOwner, isOwnerLevel));
 
   // Swipe between tabs on the bottom nav area
   const currentTabIndex = navItems.findIndex(i => i.id === activeTab);

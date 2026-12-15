@@ -69,7 +69,7 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { RESTRICTED_PAGES } from "@/hooks/usePageAccess";
+import { GRANTABLE_RESTRICTED_PAGES as RESTRICTED_PAGES } from "@/hooks/usePageAccess";
 import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
