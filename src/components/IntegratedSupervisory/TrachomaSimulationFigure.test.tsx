@@ -40,8 +40,8 @@ import TrachomaTransmissionModel from "./TrachomaTransmissionModel";
 describe("transmission model cautions", () => {
   it("flags a projection that the LGA's own survey record contradicts", async () => {
     const rows = Array.from({ length: 40 }, (_, k) => ({ ...household(k), swallow: k ? "Swallowed" : "Did not swallow", fc_n: 0, fc_clean_face: 0, fc_face_known: 0, fc_flies_yes: 0, fc_flies_no: 0 }));
-    const sv = (year: number, tf: number) => ({ state: "Yobe", lga: "Machina", survey_year: year, survey_type: "impact", tf_prevalence: tf, tt_prevalence: null });
-    const lgas = analyseTrachoma(rows, [sv(2017, 28.96), sv(2022, 7.21), sv(2025, 13.89)], (_f, v) => String(v ?? ""), 2026).lgas;
+    const sv = (year: number, tf: number, rounds: number | null = null) => ({ state: "Yobe", lga: "Machina", survey_year: year, survey_type: "impact", tf_prevalence: tf, tt_prevalence: null, mda_rounds_since: rounds });
+    const lgas = analyseTrachoma(rows, [sv(2017, 28.96), sv(2022, 7.21), sv(2025, 13.89, 1)], (_f, v) => String(v ?? ""), 2026).lgas;
     render(<TrachomaTransmissionModel lgas={lgas} selectedKey={lgas[0].key} onSelect={() => {}} submissions={1} latestSubmission={null} />);
     const note = await screen.findByRole("note", { name: "Cautions for this projection" });
     expect(note).toHaveTextContent("Surveyed TF rose from 7.2% in 2022 to 13.9% in 2025");

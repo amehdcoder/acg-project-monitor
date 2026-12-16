@@ -12,7 +12,7 @@
  *
  * Forecasts are transparent scenario models, never survey substitutes:
  * TF_k = TF_last × Π (1 − ε · coverage · fFactor), with ε calibrated from the
- * LGA's own survey history when it has one, else a stated literature prior.
+ * LGA's own survey history with recorded MDA rounds, else a stated planning prior.
  */
 
 export const TF_THRESHOLD = 5; // %
@@ -114,7 +114,7 @@ export interface LgaFindings {
   drivers: Driver[];
   forecast: ForecastPoint[];
   ttForecast: { year: number; value: number; basis: string } | null;
-  epsilon: { value: number; basis: string; source: "recorded" | "assumed" | "prior" };
+  epsilon: { value: number; basis: string; source: "recorded" | "prior" };
   indicativeTf: { value: number; low: number; high: number } | null;
   trend: { annualChange: number; basis: string } | null;
   action: string;
@@ -157,12 +157,7 @@ function swallowState(r: Row, resolve: Resolve): [number, number] {
 
 const n = (v: unknown) => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
 
-/** WHO-scheduled rounds after a survey, limited to one round per year until the next survey. */
-export function assumedRounds(earlierTf: number, years: number): number {
-  return Math.max(0, Math.min(whoRounds(earlierTf), Math.floor(years)));
-}
-
-export interface SurveyInterval { key: string; state: string; lga: string; from: TrachomaSurvey; to: TrachomaSurvey; years: number; recorded: number | null; suggested: number }
+export interface SurveyInterval { key: string; state: string; lga: string; from: TrachomaSurvey; to: TrachomaSurvey; years: number; recorded: number | null; whoReference: number }
 
 /** Consecutive TF surveys of each LGA: the intervals over which MDA rounds are counted. */
 export function surveyIntervals(surveys: TrachomaSurvey[]): SurveyInterval[] {
@@ -179,13 +174,15 @@ export function surveyIntervals(surveys: TrachomaSurvey[]): SurveyInterval[] {
     for (let i = 1; i < list.length; i++) {
       const from = list[i - 1], to = list[i], years = to.survey_year - from.survey_year;
       if (years <= 0) continue;
-      out.push({ key, state: to.state, lga: to.lga, from, to, years, recorded: to.mda_rounds_since ?? null, suggested: assumedRounds(from.tf_prevalence!, years) });
+      // Reference only: the WHO recommendation is never substituted for the actual count.
+      const whoReference = Math.max(0, Math.min(whoRounds(from.tf_prevalence!), Math.floor(years)));
+      out.push({ key, state: to.state, lga: to.lga, from, to, years, recorded: to.mda_rounds_since ?? null, whoReference });
     }
   }
   return out.sort((a, b) => a.state.localeCompare(b.state) || a.lga.localeCompare(b.lga) || a.to.survey_year - b.to.survey_year);
 }
 
-export type EpsilonSource = "recorded" | "assumed" | "prior";
+export type EpsilonSource = "recorded" | "prior";
 function epsilonFor(surveys: TrachomaSurvey[]): { value: number; basis: string; source: EpsilonSource } {
   const pairs = surveyIntervals(surveys).reverse(); // most recent interval first
   const calibrate = (p: SurveyInterval, rounds: number, weight: number) => {
@@ -199,15 +196,13 @@ function epsilonFor(surveys: TrachomaSurvey[]): { value: number; basis: string; 
   const rec = pairs.find((p) => usable(p) && (p.recorded ?? 0) > 0);
   if (rec) {
     const c = calibrate(rec, rec.recorded!, 2);
-    return { value: c.value, source: "recorded", basis: `Calibrated from this LGA's ${rec.from.survey_year}→${rec.to.survey_year} surveys (${rec.recorded} round(s); observed ${(c.perRound * 100).toFixed(0)}% ${c.perRound >= 0 ? "decline" : "rise"} per round), blended with the prior.` };
+    return { value: c.value, source: "recorded", basis: `Calibrated from this LGA's ${rec.from.survey_year}→${rec.to.survey_year} surveys (${rec.recorded} actual round(s); observed ${(c.perRound * 100).toFixed(0)}% ${c.perRound >= 0 ? "decline" : "rise"} per round), blended with the prior.` };
   }
-  // Rounds not recorded: use the observed change with the rounds WHO schedules for the earlier TF level.
-  const est = pairs.find((p) => usable(p) && p.recorded == null && p.suggested > 0);
-  if (est) {
-    const c = calibrate(est, est.suggested, 1);
-    return { value: c.value, source: "assumed", basis: `Estimated from this LGA's ${est.from.survey_year}→${est.to.survey_year} surveys (${est.from.tf_prevalence}% → ${est.to.tf_prevalence}%) assuming ${est.suggested} round(s) under the WHO schedule because the rounds delivered are not recorded (${(c.perRound * 100).toFixed(0)}% ${c.perRound >= 0 ? "decline" : "rise"} per assumed round), blended equally with the prior. Enter the actual rounds to replace the assumption.` };
+  const unknown = pairs.find((p) => usable(p) && p.recorded == null);
+  if (unknown) {
+    return { value: EPSILON_PRIOR, source: "prior", basis: `Actual MDA rounds for ${unknown.from.survey_year}→${unknown.to.survey_year} are unknown. The observed TF change (${unknown.from.tf_prevalence}% → ${unknown.to.tf_prevalence}%) is not converted into a per-round effect; the ${(EPSILON_PRIOR * 100).toFixed(0)}% planning prior applies. Enter the actual count to calibrate this interval.` };
   }
-  return { value: EPSILON_PRIOR, source: "prior", basis: `No paired surveys usable for calibration: literature prior of ${(EPSILON_PRIOR * 100).toFixed(0)}% TF reduction per round at full coverage.` };
+  return { value: EPSILON_PRIOR, source: "prior", basis: `No paired surveys with a recorded positive MDA-round count are usable for calibration: planning prior of ${(EPSILON_PRIOR * 100).toFixed(0)}% TF reduction per round at full coverage.` };
 }
 
 function trendOf(surveys: TrachomaSurvey[]): { annualChange: number; basis: string } | null {

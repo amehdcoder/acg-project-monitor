@@ -57,7 +57,7 @@ describe("TF/TT survey form", () => {
     set("95% CI low", "7"); set("95% CI high", "12.5"); set(/TT prevalence/, "0.28");
     fireEvent.click(screen.getByRole("button", { name: "Save survey" }));
     await waitFor(() => expect(db.rows).toHaveLength(1));
-    expect(db.rows[0]).toMatchObject({ lga: "Dala", tf_prevalence: 9.6, tt_prevalence: 0.28, tf_ci_low: 7 });
+    expect(db.rows[0]).toMatchObject({ lga: "Dala", tf_prevalence: 9.6, tt_prevalence: 0.28, tf_ci_low: 7, mda_rounds_since: null });
 
     // TT-only survey for another LGA (missing TF is allowed)
     fireEvent.click(screen.getByRole("button", { name: /Record TF\/TT survey/ }));
@@ -76,9 +76,14 @@ describe("TF/TT survey form", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "Edit Dala 2024" }));
     expect(screen.getByLabelText(/TF prevalence/)).toHaveValue(9.6);
-    set(/TF prevalence/, "8.9");
+    expect(screen.getByLabelText(/Actual MDA rounds/)).toHaveValue(null);
+    set(/Actual MDA rounds/, "2.5");
+    fireEvent.click(screen.getByRole("button", { name: "Save survey" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/whole number from 0 to 30/);
+    set(/Actual MDA rounds/, "0"); set(/TF prevalence/, "8.9");
     fireEvent.click(screen.getByRole("button", { name: "Save survey" }));
     await waitFor(() => expect(db.rows[0].tf_prevalence).toBe(8.9));
+    expect(db.rows[0].mda_rounds_since).toBe(0);
 
     fireEvent.click(await screen.findByRole("button", { name: "Remove Ungogo 2026".replace("2026", String(new Date().getFullYear())) }));
     await waitFor(() => expect(db.rows).toHaveLength(1));
@@ -89,6 +94,7 @@ describe("TF/TT survey form", () => {
     mount();
     const list = await screen.findByText(/Recorded TF \/ TT surveys/);
     await waitFor(() => expect(within(list.parentElement!).getByText("9.6%")).toBeInTheDocument());
+    expect(within(list.parentElement!).getByText("Unknown")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Record TF\/TT survey/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Edit Dala/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Remove Dala/ })).toBeNull();

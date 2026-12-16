@@ -123,7 +123,7 @@ describe("Trachoma submissions without child observations", () => {
   });
 });
 
-import { surveyIntervals, assumedRounds } from "./trachomaAnalysis";
+import { surveyIntervals } from "./trachomaAnalysis";
 describe("MDA rounds between surveys", () => {
   const hh = (lga: string) => ({ State: "Yobe", LGA: lga, MDA_Campaign_Type: "trachoma" });
   const sv = (lga: string, year: number, tf: number | null, rounds?: number | null) => ({ id: `${lga}${year}`, state: "Yobe", lga, survey_year: year, survey_type: "impact", tf_prevalence: tf, tt_prevalence: 0.3, mda_rounds_since: rounds });
@@ -136,24 +136,22 @@ describe("MDA rounds between surveys", () => {
   const a = analyseTrachoma(["Machina", "Yusufari", "Gulani", "Bade"].map(hh), surveys, resolveChecklistValue, 2026);
   const of = (lga: string) => a.lgas.find((l) => l.lga === lga)!;
 
-  it("suggests WHO-scheduled rounds limited to one per year", () => {
-    expect(assumedRounds(28.96, 5)).toBe(3);
-    expect(assumedRounds(35, 2)).toBe(2);
-    expect(assumedRounds(4.58, 6)).toBe(0);
+  it("keeps actual counts separate from the WHO reference", () => {
     const iv = surveyIntervals(surveys);
-    expect(iv.map((p) => [p.lga, p.from.survey_year, p.to.survey_year, p.recorded, p.suggested])).toEqual([
+    expect(iv.map((p) => [p.lga, p.from.survey_year, p.to.survey_year, p.recorded, p.whoReference])).toEqual([
       ["Gulani", 2017, 2023, null, 0], ["Machina", 2017, 2022, null, 3], ["Machina", 2022, 2025, null, 1], ["Yusufari", 2017, 2022, 3, 3],
     ]);
   });
   it("uses recorded rounds when entered", () => {
     expect(of("Yusufari").epsilon.source).toBe("recorded");
-    expect(of("Yusufari").epsilon.basis).toMatch(/3 round\(s\); observed 26% decline/);
+    expect(of("Yusufari").epsilon.basis).toMatch(/3 actual round\(s\); observed 26% decline/);
   });
-  it("still learns from the observed trend when rounds are not entered, and says it is assumed", () => {
+  it("marks unknown rounds and never infers a per-round effect from the WHO schedule", () => {
     const m = of("Machina");
-    expect(m.epsilon.source).toBe("assumed");
-    expect(m.epsilon.basis).toMatch(/2022→2025.*assuming 1 round/);
-    expect(m.epsilon.value).toBeLessThan(0.25); // TF rose after the last round: weaker expected response than the 45% prior
+    expect(m.epsilon.source).toBe("prior");
+    expect(m.epsilon.basis).toMatch(/2022→2025 are unknown/);
+    expect(m.epsilon.basis).toMatch(/not converted into a per-round effect/);
+    expect(m.epsilon.value).toBe(0.45);
     expect(m.forecast.length).toBeGreaterThan(0);
   });
   it("falls back to the prior with one survey or when no MDA was due between surveys", () => {

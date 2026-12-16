@@ -20,10 +20,13 @@ const box = (name: string) => screen.getByLabelText(name) as HTMLInputElement;
 describe("entering MDA rounds between TF surveys", () => {
   beforeEach(() => { db.updates = {}; db.admin = true; });
 
-  it("lists each survey interval, suggests the WHO schedule and saves only what changed", async () => {
+  it("records actual counts, preserves unknowns and saves only what changed", async () => {
     const onClose = mount();
     expect(box("Rounds for Yusufari 2017 to 2022").value).toBe("3");
     expect(box("Rounds for Machina 2017 to 2022").value).toBe("");
+    expect(box("Rounds for Machina 2017 to 2022").placeholder).toBe("Unknown");
+    expect(screen.queryByRole("button", { name: /Fill empty with WHO schedule/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Unknown (2)" })).toBeInTheDocument();
     expect(screen.queryByLabelText(/Rounds for Bade/)).toBeNull();
     expect(screen.getByRole("button", { name: /Save/ })).toBeDisabled();
 
@@ -32,8 +35,7 @@ describe("entering MDA rounds between TF surveys", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(/whole number/);
 
     fireEvent.change(box("Rounds for Machina 2017 to 2022"), { target: { value: "4" } });
-    fireEvent.click(screen.getByRole("button", { name: /Fill empty with WHO schedule/ }));
-    expect(box("Rounds for Machina 2022 to 2025").value).toBe("1");
+    fireEvent.change(box("Rounds for Machina 2022 to 2025"), { target: { value: "1" } });
     expect(box("Rounds for Machina 2017 to 2022").value).toBe("4");
     fireEvent.change(box("Rounds for Yusufari 2017 to 2022"), { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: "Save 3 changes" }));

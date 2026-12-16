@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Wand2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,12 +36,6 @@ export default function TrachomaRoundsEditor({ open, onClose, surveys }: { open:
   const invalid = changes.find((c) => c.next != null && (!Number.isInteger(c.next) || c.next < 0 || c.next > 30));
   const missing = intervals.filter((p) => valueOf(p.to.id!, p.recorded) === "").length;
 
-  const fillSuggested = () => setDraft((d) => {
-    const next = { ...d };
-    for (const p of intervals) if (valueOf(p.to.id!, p.recorded) === "") next[p.to.id!] = String(p.suggested);
-    return next;
-  });
-
   const save = useMutation({
     mutationFn: async () => {
       if (invalid) throw new Error(`${invalid.p.lga} ${invalid.p.to.survey_year}: rounds must be a whole number from 0 to 30.`);
@@ -67,7 +60,7 @@ export default function TrachomaRoundsEditor({ open, onClose, surveys }: { open:
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>MDA rounds between TF surveys</DialogTitle>
-          <DialogDescription>For each LGA, enter how many azithromycin rounds were delivered between one TF survey and the next. Forecasts then use the decline actually observed per round. Leave a box empty when the number is unknown — the forecast will assume the WHO schedule for that period and say so.</DialogDescription>
+          <DialogDescription>For each LGA, enter the actual number of azithromycin MDA rounds delivered between one TF survey and the next. Enter 0 when none were delivered. Leave the box empty when the count is unknown: it remains explicitly marked “Unknown” and is never replaced with the WHO-recommended number.</DialogDescription>
         </DialogHeader>
 
         {!intervals.length ? (
@@ -76,12 +69,11 @@ export default function TrachomaRoundsEditor({ open, onClose, surveys }: { open:
           <div className="space-y-3">
             <div className="flex flex-wrap items-end gap-2">
               <div className="min-w-[160px] flex-1 space-y-1"><Label htmlFor="tr-rounds-search">Find LGA or State</Label><Input id="tr-rounds-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="e.g. Machina" /></div>
-              <Button type="button" variant={onlyMissing ? "default" : "outline"} size="sm" aria-pressed={onlyMissing} onClick={() => setOnlyMissing((v) => !v)}>Not entered ({missing})</Button>
-              <Button type="button" variant="outline" size="sm" onClick={fillSuggested} disabled={!missing}><Wand2 className="mr-1 h-4 w-4" /> Fill empty with WHO schedule</Button>
+              <Button type="button" variant={onlyMissing ? "default" : "outline"} size="sm" aria-pressed={onlyMissing} onClick={() => setOnlyMissing((v) => !v)}>Unknown ({missing})</Button>
             </div>
             <div className="overflow-x-auto rounded-lg border">
               <table className="w-full min-w-[620px] text-xs">
-                <thead className="bg-muted/40"><tr><th className="p-2 text-left">LGA · State</th><th className="p-2 text-left">Earlier survey</th><th className="p-2 text-left">Later survey</th><th className="p-2 text-right">TF change</th><th className="p-2 text-left">Rounds between</th></tr></thead>
+                <thead className="bg-muted/40"><tr><th className="p-2 text-left">LGA · State</th><th className="p-2 text-left">Earlier survey</th><th className="p-2 text-left">Later survey</th><th className="p-2 text-right">TF change</th><th className="p-2 text-left">Actual rounds between</th></tr></thead>
                 <tbody>{pager.pageRows.map((p) => {
                   const id = p.to.id!, change = p.from.tf_prevalence! > 0 ? ((p.to.tf_prevalence! / p.from.tf_prevalence!) - 1) * 100 : null;
                   return (
@@ -92,8 +84,8 @@ export default function TrachomaRoundsEditor({ open, onClose, surveys }: { open:
                       <td className={`p-2 text-right tabular-nums ${change == null ? "text-muted-foreground" : change <= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400"}`}>{change == null ? "—" : `${change > 0 ? "+" : ""}${change.toFixed(0)}%`}</td>
                       <td className="p-2">
                         <div className="flex items-center gap-2">
-                          <Input type="number" inputMode="numeric" min={0} max={30} step={1} className="h-8 w-20" aria-label={`Rounds for ${p.lga} ${p.from.survey_year} to ${p.to.survey_year}`} placeholder={String(p.suggested)} value={valueOf(id, p.recorded)} onChange={(e) => setDraft((d) => ({ ...d, [id]: e.target.value }))} />
-                          <span className="text-[10px] leading-tight text-muted-foreground">WHO schedule: {p.suggested}<br />over {p.years} yr</span>
+                          <Input type="number" inputMode="numeric" min={0} max={30} step={1} className="h-8 w-24" aria-label={`Rounds for ${p.lga} ${p.from.survey_year} to ${p.to.survey_year}`} placeholder="Unknown" value={valueOf(id, p.recorded)} onChange={(e) => setDraft((d) => ({ ...d, [id]: e.target.value }))} />
+                          <span className="text-[10px] leading-tight text-muted-foreground">{valueOf(id, p.recorded) === "" ? <strong className="text-amber-700 dark:text-amber-400">Unknown</strong> : "Recorded"}<br />WHO reference: {p.whoReference} over {p.years} yr</span>
                         </div>
                       </td>
                     </tr>
@@ -103,7 +95,7 @@ export default function TrachomaRoundsEditor({ open, onClose, surveys }: { open:
             </div>
             {!shown.length && <p className="text-xs text-muted-foreground">No survey intervals match.</p>}
             <TablePagination page={pager.page} pageSize={pager.pageSize} total={shown.length} onPage={pager.setPage} />
-            <p className="text-[11px] leading-relaxed text-muted-foreground">The WHO schedule figure is only a suggestion: rounds recommended for the earlier TF level (5–9.9% → 1, 10–29.9% → 3, 30–49.9% → 5, ≥ 50% → 7), limited to one per year. Replace it with the rounds your programme actually delivered; enter 0 when no MDA took place.</p>
+            <p className="text-[11px] leading-relaxed text-muted-foreground">“WHO reference” is contextual only: rounds recommended for the earlier TF level (5–9.9% → 1, 10–29.9% → 3, 30–49.9% → 5, ≥ 50% → 7), limited to one per year. It is not saved or used as the delivered count. Only a number you enter is treated as actual; blank remains Unknown.</p>
           </div>
         )}
 
