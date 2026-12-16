@@ -37,8 +37,8 @@ describe("backward check of the trachoma model", () => {
     expect(none.variants.previous.error).toBeCloseTo(10, 1);
     expect(two.variants.previous.predicted!).toBeLessThan(15);
     expect(three.variants.previous.predicted!).toBeLessThan(two.variants.previous.predicted!);
-    expect(two.variants.previous.predLow!).toBeLessThanOrEqual(two.variants.previous.predicted!);
-    expect(two.variants.previous.predHigh!).toBeGreaterThanOrEqual(two.variants.previous.predicted!);
+    expect(two.variants.previous.pi!.q025).toBeLessThanOrEqual(two.variants.previous.predicted!);
+    expect(two.variants.previous.pi!.q975).toBeGreaterThanOrEqual(two.variants.previous.predicted!);
   });
 
   it("takes no treatment before a surveillance survey, which equals the no-change benchmark when calibrated to the previous survey", () => {
@@ -75,12 +75,13 @@ describe("backward check of the trachoma model", () => {
   });
 
   it("grades reliance on the stated criteria", () => {
-    const s = (over: Partial<Score>): Score => ({ n: 10, mae: 1, bias: 0, rmse: 1, naiveMae: 2, skill: 0.5, agree: 9, consistent: 0, ...over });
+    const s = (over: Partial<Score>): Score => ({ n: 10, mae: 1, bias: 0, rmse: 1, naiveMae: 2, skill: 0.5, agree: 9, consistent: 0, maeCi: null, vsNoChange: { value: -1, low: -1.5, high: -0.5 }, cover: null, ...over });
     expect(gradeOf(s({ n: HINDCAST.minTests - 1 }))).toBe("insufficient");
     expect(gradeOf(s({}))).toBe("supported");
-    expect(gradeOf(s({ skill: 0 }))).toBe("partial");
+    // An error difference whose interval includes zero is not enough.
+    expect(gradeOf(s({ vsNoChange: { value: -1, low: -1.5, high: 0.2 } }))).toBe("partial");
     expect(gradeOf(s({ agree: 7 }))).toBe("partial");
-    expect(gradeOf(s({ skill: -0.2, agree: 5 }))).toBe("not-supported");
+    expect(gradeOf(s({ mae: 3, agree: 5 }))).toBe("not-supported");
   });
 
   it("holds the result for the same set of areas and ignores areas with one survey", () => {

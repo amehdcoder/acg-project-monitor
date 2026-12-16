@@ -205,7 +205,7 @@ export default function TrachomaHindcast({ lgas, selected, onSelect }: { lgas: L
                   );
                   return (
                     <g key={iv.id}>
-                      <line x1={x(v.predLow!)} x2={x(v.predHigh!)} y1={y(iv.observed)} y2={y(iv.observed)} stroke={C[iv.tier]} strokeWidth={1.25} />
+                      <line x1={x(v.pi?.q025 ?? v.predicted)} x2={x(v.pi?.q975 ?? v.predicted)} y1={y(iv.observed)} y2={y(iv.observed)} stroke={C[iv.tier]} strokeWidth={1.25} />
                       <circle cx={x(v.predicted)} cy={y(iv.observed)} r={4.5} fill={C[iv.tier]} stroke="hsl(var(--background))" strokeWidth={1.25}><title>{`${iv.lga} ${yy(iv)}: predicted ${pc(v.predicted)}, survey ${pc(iv.observed)}`}</title></circle>
                     </g>
                   );
