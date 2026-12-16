@@ -1,9 +1,12 @@
-import { useMemo } from "react";
+import { Suspense, lazy, useMemo } from "react";
 import { Activity } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TablePagination, usePagedRows } from "./tablePagination";
 import { COVERAGE_TARGET, TF_THRESHOLD, type LgaFindings } from "@/lib/isc/trachomaAnalysis";
 import { FE_TARGETS, MODEL, runTransmissionModel, type Scenario, type TransmissionResult } from "@/lib/isc/trachomaTransmissionModel";
+import { ENSEMBLE, SURFACE } from "@/lib/isc/trachomaSimulationFigure";
+
+const TrachomaSimulationFigure = lazy(() => import("./TrachomaSimulationFigure"));
 
 const COLOR: Record<Scenario["id"], string> = {
   none: "hsl(var(--muted-foreground))",
@@ -176,6 +179,13 @@ export default function TrachomaTransmissionModel({ lgas, selectedKey, onSelect,
         <p className="text-[10px] text-muted-foreground">Values at 12, 24 and 36 months are taken immediately before any round due in that month. Impact survey: month {impactMonth}, six months after round {r.rounds}.</p>
       </div>
 
+      <div className="min-w-0 space-y-2">
+        <h5 className="text-xs font-semibold">Simulation results for {r.lga}</h5>
+        <Suspense fallback={<div className="flex min-h-[320px] items-center justify-center rounded-lg border bg-muted/40 text-xs text-muted-foreground" aria-busy="true">Preparing the simulation figure…</div>}>
+          <TrachomaSimulationFigure lga={current} result={r} />
+        </Suspense>
+      </div>
+
       <div className="grid gap-4 lg:grid-cols-2">
         <div>
           <h5 className="text-xs font-semibold">How a projection is produced</h5>
@@ -184,6 +194,7 @@ export default function TrachomaTransmissionModel({ lgas, selectedKey, onSelect,
             <li><span className="text-foreground">Treatment.</span> The campaign now under supervision is round 1. Further rounds follow yearly up to the number WHO schedules for the TF band. At each round, uptake × efficacy of children in I move to S and the same share in A move to D, since clinical signs outlast the infection.</li>
             <li><span className="text-foreground">Transmission between rounds.</span> The four equations are integrated with a fourth-order Runge–Kutta scheme in steps of a quarter of a week. Infection that was not cleared spreads again at a rate set by β, which is why TF recovers between rounds where uptake is low.</li>
             <li><span className="text-foreground">F&E scenario.</span> Children with discharge are taken as {MODEL.uncleanInfectiousness} times as infectious; flies on faces and unimproved water add up to {MODEL.flyWeight * 100}% and {MODEL.waterWeight * 100}% to transmission. β is scaled by the ratio of this factor at target levels to its observed value.</li>
+            <li><span className="text-foreground">Simulation figure.</span> The run is repeated {ENSEMBLE.draws} times with the starting TF, uptake and efficacy drawn from their plausible ranges, giving the shaded ranges and the share of runs below 5%. The grid in panel B repeats it across uptake from {SURFACE.uptake[0]}% to {SURFACE.uptake[SURFACE.uptake.length - 1]}% and transmission reductions up to {SURFACE.reduction[SURFACE.reduction.length - 1]}%.</li>
             <li><span className="text-foreground">Reading the result.</span> Projected TF is read at the impact survey and compared with 5%. The uptake needed to pass is found by repeating the run at different uptake levels. The shaded range repeats it at the confidence limits of observed uptake and at {MODEL.efficacyRange[0] * 100}% and {MODEL.efficacyRange[1] * 100}% efficacy.</li>
           </ol>
         </div>

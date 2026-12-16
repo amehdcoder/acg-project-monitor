@@ -155,6 +155,21 @@ export function targetConditions(c: Conditions): Conditions {
   };
 }
 
+/**
+ * TF (%) at a given week without retaining the trajectory. A round due in the
+ * week being read is not yet applied, matching the scenario tables.
+ */
+export function tfAtWeek(start: Compartments, beta: number, roundWeeks: number[], coverage: number, efficacy: number, week: number): number {
+  const stepsPerWeek = Math.round(1 / MODEL.dt);
+  const rounds = new Set(roundWeeks);
+  let c = start;
+  for (let w = 0; w < week; w++) {
+    if (rounds.has(w)) c = treat(c, coverage, efficacy);
+    for (let k = 0; k < stepsPerWeek; k++) c = step(c, beta);
+  }
+  return tfOf(c);
+}
+
 export type ScenarioId = "none" | "observed" | "target";
 export interface Scenario {
   id: ScenarioId; label: string; coverage: number; betaRatio: number; points: Point[];
@@ -223,8 +238,20 @@ export function inputsFor(l: LgaFindings): TransmissionInputs {
   };
 }
 
-/** Run the three programme scenarios for one LGA. */
+// Findings objects are rebuilt whenever the feed or filters change, so a result
+// held against one is never stale and is released with it.
+const RESULTS = new WeakMap<LgaFindings, TransmissionResult>();
+
+/** Run the three programme scenarios for one LGA (held per findings object). */
 export function runTransmissionModel(l: LgaFindings): TransmissionResult {
+  const held = RESULTS.get(l);
+  if (held) return held;
+  const result = compute(l);
+  RESULTS.set(l, result);
+  return result;
+}
+
+function compute(l: LgaFindings): TransmissionResult {
   const inputs = inputsFor(l);
   const calibration = calibrate(inputs.tf);
   const modifier = transmissionModifier(inputs.conditions);
@@ -251,7 +278,7 @@ export function runTransmissionModel(l: LgaFindings): TransmissionResult {
   const band = best.map((p, k) => ({ week: p.week, low: p.tf, high: worst[k].tf }));
 
   // Lowest uptake that brings TF under 5% at the impact survey (bisection on a monotone response).
-  const impactTf = (cov: number) => at(run(cov, 1, MODEL.efficacy, impactWeek), impactWeek);
+  const impactTf = (cov: number) => tfAtWeek(calibration.state, calibration.beta, roundWeeks, cov / 100, MODEL.efficacy, impactWeek);
   let requiredCoverage: number | null = null;
   if (impactTf(0) < TF_THRESHOLD) requiredCoverage = 0;
   else if (impactTf(100) < TF_THRESHOLD) {
