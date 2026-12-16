@@ -49,3 +49,26 @@ describe("transmission model cautions", () => {
     expect(note).toHaveTextContent("No child face observations");
   });
 });
+
+describe("transmission model structure", () => {
+  it("shows every state and checklist input in the diagram, keeps starting shares in a table and lists the equations", () => {
+    const l = findings(13.9);
+    render(<TrachomaTransmissionModel lgas={[l]} selectedKey={l.key} onSelect={() => {}} submissions={1} latestSubmission={null} />);
+    const diagram = screen.getByRole("img", { name: /Flow diagram of the transmission model/ });
+    for (const label of ["Susceptible", "Infected, incubating", "Infected with TF", "TF after clearance", "Facial cleanliness", "Flies and sanitation", "Water supply"]) expect(diagram).toHaveTextContent(label);
+    expect(diagram).toHaveTextContent(/clean faces p = 50%/);
+    expect(diagram).toHaveTextContent(/flies on faces f = 50%/);
+    expect(diagram).toHaveTextContent(/open defecation o = 100%/);
+    expect(diagram).toHaveTextContent(/unimproved water w = 0%/);
+    expect(diagram).toHaveTextContent(/uptake c = 75%/);
+    const r = runTransmissionModel(l);
+    const share = `${(r.calibration.state.s * 100).toFixed(1)}%`;
+    expect(diagram).not.toHaveTextContent(share);
+    const table = screen.getByRole("table", { name: /Starting state of the model for Machina/ });
+    expect(table).toHaveTextContent(share);
+    expect(table).toHaveTextContent("13.9%");
+    const equations = screen.getByRole("group", { name: /Governing equations/ });
+    expect(equations).toHaveTextContent("(10)");
+    expect(equations).not.toHaveTextContent("(11)");
+  });
+});

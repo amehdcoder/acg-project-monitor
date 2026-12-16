@@ -5,6 +5,7 @@ import { TablePagination, usePagedRows } from "./tablePagination";
 import { COVERAGE_TARGET, TF_THRESHOLD, type LgaFindings } from "@/lib/isc/trachomaAnalysis";
 import { FE_TARGETS, MODEL, runTransmissionModel, type Scenario, type TransmissionResult } from "@/lib/isc/trachomaTransmissionModel";
 import { ENSEMBLE, SURFACE } from "@/lib/isc/trachomaSimulationFigure";
+import { GoverningEquations, ModelDiagram, StartingState } from "./TrachomaModelStructure";
 
 const TrachomaSimulationFigure = lazy(() => import("./TrachomaSimulationFigure"));
 
@@ -67,40 +68,6 @@ function Projection({ r }: { r: TransmissionResult }) {
   );
 }
 
-function Structure({ r }: { r: TransmissionResult }) {
-  const c = r.calibration.state;
-  const boxes: { id: string; name: string; v: number }[] = [
-    { id: "S", name: "Susceptible", v: c.s }, { id: "I", name: "Infected, no signs", v: c.i },
-    { id: "A", name: "Infected with TF", v: c.a }, { id: "D", name: "TF, infection cleared", v: c.d },
-  ];
-  const bw = 132, gap = 40, h = 54, y0 = 44;
-  const bx = (k: number) => 10 + k * (bw + gap);
-  const W = 10 + 4 * bw + 3 * gap + 10;
-  const arrow = ["λ = β(I + A)", `σ = 1/${MODEL.incubationWeeks} wk`, `γ = 1/${MODEL.infectionWeeks} wk`];
-  return (
-    <svg viewBox={`0 0 ${W} 150`} className="h-auto w-full min-w-[520px] max-w-4xl" role="img" aria-label="Model compartments: susceptible, infected without signs, infected with TF, and TF after infection has cleared, with flows between them">
-      <defs><marker id="tm-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="hsl(var(--foreground))" /></marker></defs>
-      {boxes.map((b, k) => (
-        <g key={b.id}>
-          <rect x={bx(k)} y={y0} width={bw} height={h} rx={6} fill="hsl(var(--muted))" stroke="hsl(var(--border))" />
-          <text x={bx(k) + bw / 2} y={y0 + 20} textAnchor="middle" fontSize={13} fontWeight={600} fill="hsl(var(--foreground))">{b.id} · {(b.v * 100).toFixed(1)}%</text>
-          <text x={bx(k) + bw / 2} y={y0 + 38} textAnchor="middle" fontSize={10} fill="hsl(var(--muted-foreground))">{b.name}</text>
-          {k < 3 && <>
-            <line x1={bx(k) + bw + 2} x2={bx(k + 1) - 3} y1={y0 + h / 2} y2={y0 + h / 2} stroke="hsl(var(--foreground))" markerEnd="url(#tm-arrow)" />
-            <text x={bx(k) + bw + gap / 2} y={y0 + h / 2 - 6} textAnchor="middle" fontSize={8.5} fill="hsl(var(--muted-foreground))">{arrow[k].split(" = ")[0]}</text>
-          </>}
-        </g>
-      ))}
-      {/* Recovery D → S and treatment I → S, A → D */}
-      <path d={`M${bx(3) + bw / 2},${y0 + h} V${y0 + h + 30} H${bx(0) + bw / 2} V${y0 + h + 3}`} fill="none" stroke="hsl(var(--foreground))" markerEnd="url(#tm-arrow)" />
-      <text x={(bx(0) + bx(3) + bw) / 2} y={y0 + h + 44} textAnchor="middle" fontSize={9} fill="hsl(var(--muted-foreground))">ρ = 1/{MODEL.residualDiseaseWeeks} wk (signs resolve) · μ = 1/{MODEL.cohortYears} yr (ageing out, replaced by susceptibles)</text>
-      <path d={`M${bx(1) + bw / 2},${y0} V${y0 - 22} H${bx(0) + bw / 2} V${y0 - 3}`} fill="none" stroke="hsl(var(--primary))" strokeDasharray="4 3" markerEnd="url(#tm-arrow)" />
-      <path d={`M${bx(2) + bw / 2},${y0} V${y0 - 22} H${bx(3) + bw / 2} V${y0 - 3}`} fill="none" stroke="hsl(var(--primary))" strokeDasharray="4 3" markerEnd="url(#tm-arrow)" />
-      <text x={W / 2} y={y0 - 28} textAnchor="middle" fontSize={9} fill="hsl(var(--primary))">Azithromycin round: uptake × efficacy of I and A cleared</text>
-    </svg>
-  );
-}
-
 export default function TrachomaTransmissionModel({ lgas, selectedKey, onSelect, submissions, latestSubmission }: {
   lgas: LgaFindings[]; selectedKey: string | null; onSelect: (key: string) => void; submissions: number; latestSubmission: string | null;
 }) {
@@ -130,18 +97,22 @@ export default function TrachomaTransmissionModel({ lgas, selectedKey, onSelect,
   if (inp.coverageBasis === "observed" && inp.coverage >= 90) cautions.push(`Uptake of ${inp.coverage.toFixed(0)}% is what interviewed households reported during supervision. It is not a coverage survey, and the model's result depends heavily on it.`);
   if (inp.conditions.cleanFace == null && inp.conditions.flies == null) cautions.push("No child face observations have been received for this LGA, so the F&E scenario reflects latrine and water answers only.");
 
-  const params: [string, string, string][] = [
-    ["Starting TF prevalence (A + D)", p1(inp.tf), inp.tfBasis === "measured" ? `Recorded TF survey, ${inp.tfYear}` : inp.tfBasis === "modelled" ? "Modelled from checklist face and uptake observations" : "Reference value for an endemic unit (9%)"],
-    ["Transmission coefficient β", `${r.calibration.beta.toFixed(3)} per week`, "Solved so that the endemic equilibrium equals the starting TF"],
-    ["Basic reproduction number R₀", r.calibration.r0.toFixed(2), "Follows from β; equals 1 / S at equilibrium"],
-    ["Azithromycin uptake per round", `${inp.coverage.toFixed(0)}%`, inp.coverageBasis === "observed" ? `Checklist: households that swallowed all medicine offered (95% CI ${inp.coverageLow.toFixed(0)}–${inp.coverageHigh.toFixed(0)}%)` : `No uptake answers yet; WHO minimum of ${COVERAGE_TARGET}% assumed`],
-    ["Children 1–9 with a clean face", opt(inp.conditions.cleanFace), "Checklist: child observation (no ocular or nasal discharge)"],
-    ["Children with flies on the face", opt(inp.conditions.flies), inp.conditions.flies == null && inp.conditions.openDefecation != null ? "Not observed; open defecation used in its place" : "Checklist: child observation"],
-    ["Households practising open defecation", opt(inp.conditions.openDefecation), "Checklist: household latrine question"],
-    ["Households on unimproved water", opt(inp.conditions.unimprovedWater), "Checklist: household water-source question"],
-    ["Transmission relative to F&E targets", inp.hasHygieneData ? `${(1 / r.betaRatioTarget).toFixed(2)} ×` : "1.00 ×", inp.hasHygieneData ? `Face ${r.modifier.face.toFixed(2)} × environment ${r.modifier.environment.toFixed(2)}, against ${FE_TARGETS.cleanFace}% clean faces, ${FE_TARGETS.flies}% flies, ${FE_TARGETS.openDefecation}% open defecation, ${FE_TARGETS.unimprovedWater}% unimproved water` : "No hygiene or WASH observations; F&E scenario equals the uptake scenario"],
-    ["Incubation, infection, residual TF", `${MODEL.incubationWeeks}, ${MODEL.infectionWeeks}, ${MODEL.residualDiseaseWeeks} weeks`, "Fixed; medians from a Gambian cohort examined every two weeks (Grassly et al. 2008), applied as average durations"],
-    ["Azithromycin efficacy per dose", `${MODEL.efficacy * 100}%`, `Fixed; value used by Pinsent & Hollingsworth 2018 from Liu et al. 2014. ${MODEL.efficacyRange[0] * 100}–${MODEL.efficacyRange[1] * 100}% in the sensitivity range`],
+  const params: [string, string, string, string][] = [
+    ["TF₀", "Starting TF prevalence (A + D)", p1(inp.tf), inp.tfBasis === "measured" ? `Recorded TF survey, ${inp.tfYear}` : inp.tfBasis === "modelled" ? "Modelled from checklist face and uptake observations" : "Reference value for an endemic unit (9%)"],
+    ["β", "Transmission coefficient", `${r.calibration.beta.toFixed(3)} per week`, "Solved so that the endemic equilibrium equals the starting TF, equation (10)"],
+    ["R₀", "Basic reproduction number", r.calibration.r0.toFixed(2), "Follows from β; equals 1 / S at equilibrium, equation (10)"],
+    ["c", "Azithromycin uptake per round", `${inp.coverage.toFixed(0)}%`, inp.coverageBasis === "observed" ? `Checklist: households that swallowed all medicine offered (95% CI ${inp.coverageLow.toFixed(0)}–${inp.coverageHigh.toFixed(0)}%)` : `No uptake answers yet; WHO minimum of ${COVERAGE_TARGET}% assumed`],
+    ["n", "Treatment rounds simulated", String(r.rounds), "WHO schedule for the starting TF band; the campaign under supervision is round 1"],
+    ["p", "Children 1–9 with a clean face", opt(inp.conditions.cleanFace), "Checklist: child observation (no ocular or nasal discharge)"],
+    ["f", "Children with flies on the face", opt(inp.conditions.flies), inp.conditions.flies == null && inp.conditions.openDefecation != null ? "Not observed; open defecation used in its place" : "Checklist: child observation"],
+    ["o", "Households practising open defecation", opt(inp.conditions.openDefecation), "Checklist: household latrine question"],
+    ["w", "Households on unimproved water", opt(inp.conditions.unimprovedWater), "Checklist: household water-source question"],
+    ["m / m*", "Transmission relative to F&E targets", inp.hasHygieneData ? `${(1 / r.betaRatioTarget).toFixed(2)} ×` : "1.00 ×", inp.hasHygieneData ? `Face ${r.modifier.face.toFixed(2)} × environment ${r.modifier.environment.toFixed(2)}, against ${FE_TARGETS.cleanFace}% clean faces, ${FE_TARGETS.flies}% flies, ${FE_TARGETS.openDefecation}% open defecation, ${FE_TARGETS.unimprovedWater}% unimproved water` : "No hygiene or WASH observations; F&E scenario equals the uptake scenario"],
+    ["θ", "Relative infectiousness of a child with discharge", String(MODEL.uncleanInfectiousness), "Fixed; working assumption awaiting programme confirmation"],
+    ["φf, φw", "Added transmission at 100% flies on faces, 100% unimproved water", `${MODEL.flyWeight}, ${MODEL.waterWeight}`, "Fixed; working assumptions awaiting programme confirmation"],
+    ["1/σ, 1/γ, 1/ρ", "Incubation, infection, residual TF", `${MODEL.incubationWeeks}, ${MODEL.infectionWeeks}, ${MODEL.residualDiseaseWeeks} weeks`, "Fixed; medians from a Gambian cohort examined every two weeks (Grassly et al. 2008), applied as average durations"],
+    ["1/μ", "Time spent in the 1–9 age group", `${MODEL.cohortYears} years`, "Fixed by the age band surveyed for TF"],
+    ["e", "Azithromycin efficacy per dose", `${MODEL.efficacy * 100}%`, `Fixed; value used by Pinsent & Hollingsworth 2018 from Liu et al. 2014. ${MODEL.efficacyRange[0] * 100}–${MODEL.efficacyRange[1] * 100}% in the sensitivity range`],
   ];
 
   return (
@@ -168,17 +139,25 @@ export default function TrachomaTransmissionModel({ lgas, selectedKey, onSelect,
       )}
 
       <div className="min-w-0 space-y-2">
-        <h5 className="text-xs font-semibold">Structure and state at the start of the run</h5>
-        <div className="overflow-x-auto"><Structure r={r} /></div>
-        <p className="text-[11px] leading-relaxed text-muted-foreground">TF prevalence is A + D; infection prevalence is I + A ({(r.calibration.state.i * 100 + r.calibration.state.a * 100).toFixed(1)}% at the start). The force of infection λ rises with the share of children carrying infection.</p>
+        <h5 className="text-xs font-semibold">Model structure</h5>
+        <figure className="min-w-0">
+          <div className="overflow-x-auto"><ModelDiagram r={r} /></div>
+          <figcaption className="mt-1 max-w-4xl text-[11px] leading-relaxed text-muted-foreground"><span className="font-semibold text-foreground">Structure of the transmission model for {r.lga}.</span> Children aged 1–9 move from susceptible (S) through incubating infection (I) and infection with TF (A) to TF that persists after the infection has cleared (D), and back to S. Infection is acquired at rate λ, which rises with the share of children in I and A. Each azithromycin round moves a fraction c × e of children in I to S and of children in A to D. Facial cleanliness, flies or sanitation, and water supply act on the transmission coefficient β. Children leave every state at rate μ as they pass the age of nine and are replaced by susceptible children.</figcaption>
+        </figure>
+        <StartingState r={r} />
+      </div>
+
+      <div className="min-w-0 space-y-2">
+        <h5 className="text-xs font-semibold">Governing equations</h5>
+        <GoverningEquations />
       </div>
 
       <div>
         <h5 className="text-xs font-semibold">Parameters for {r.lga} and where each comes from</h5>
         <div className="mt-2 overflow-x-auto">
-          <table className="w-full min-w-[640px] text-xs">
-            <thead><tr><th className="text-left">Parameter</th><th className="text-right">Value</th><th className="text-left">Source</th></tr></thead>
-            <tbody>{params.map(([name, value, source]) => <tr key={name}><td>{name}</td><td className="whitespace-nowrap text-right tabular-nums font-semibold">{value}</td><td className="text-muted-foreground">{source}</td></tr>)}</tbody>
+          <table className="w-full min-w-[700px] text-xs">
+            <thead><tr><th className="text-left">Symbol</th><th className="text-left">Parameter</th><th className="text-right">Value</th><th className="text-left">Source</th></tr></thead>
+            <tbody>{params.map(([symbol, name, value, source]) => <tr key={name}><td className="whitespace-nowrap italic" style={{ fontFamily: "'Cambria Math', 'Times New Roman', serif" }}>{symbol}</td><td>{name}</td><td className="whitespace-nowrap text-right tabular-nums font-semibold">{value}</td><td className="text-muted-foreground">{source}</td></tr>)}</tbody>
           </table>
         </div>
       </div>
