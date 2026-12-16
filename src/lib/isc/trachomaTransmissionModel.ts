@@ -4,8 +4,13 @@
  * checklist (facial cleanliness, WASH, azithromycin uptake) and the recorded
  * TF surveys.
  *
- * Structure follows the S–I–A–D formulation used in the trachoma modelling
- * literature (Gambhir et al. 2009; Pinsent & Hollingsworth 2018):
+ * Structure: the four states S, I, ID, D of Pinsent & Hollingsworth (PLoS Negl
+ * Trop Dis 2018;12(10):e0006531), selected in Pinsent & Gambhir (PLoS Negl
+ * Trop Dis 2017;11(2):e0005378), written here as S, I, A, D. It corresponds
+ * to their Model 1 (no reinfection from D) without age structure or the
+ * 'ladder of infection' of Gambhir et al. (PLoS Negl Trop Dis 2009;3(6):e462).
+ * Durations: Grassly et al. (PLoS Negl Trop Dis 2008;2(12):e341). Efficacy:
+ * Liu et al. (Epidemics 2014;6:10–17), as used by Pinsent & Hollingsworth.
  *
  *   S  susceptible
  *   I  infected, no clinical signs yet (incubating)
@@ -29,7 +34,8 @@ import { COVERAGE_TARGET, TF_PRIOR, TF_THRESHOLD, UNCLEAN_FACE_OR, whoRounds, ty
 export const MODEL = {
   incubationWeeks: 2,
   infectionWeeks: 17,
-  residualDiseaseWeeks: 6,
+  /** Post-infection inflammation: 5 weeks (95% CI 3.6–8.0), Grassly et al. 2008. */
+  residualDiseaseWeeks: 5,
   cohortYears: 9,
   /** Probability that a swallowed full dose of azithromycin clears infection. */
   efficacy: 0.85,

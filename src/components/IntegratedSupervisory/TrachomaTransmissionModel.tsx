@@ -8,6 +8,14 @@ import { ENSEMBLE, SURFACE } from "@/lib/isc/trachomaSimulationFigure";
 
 const TrachomaSimulationFigure = lazy(() => import("./TrachomaSimulationFigure"));
 
+const REFERENCES: { text: string; doi: string; use?: string }[] = [
+  { text: "Pinsent A, Hollingsworth TD. Optimising sampling regimes and data collection to inform surveillance for trachoma control. PLoS Negl Trop Dis 2018;12(10):e0006531.", doi: "10.1371/journal.pntd.0006531", use: "model states and treatment efficacy" },
+  { text: "Pinsent A, Gambhir M. Improving our forecasts for trachoma elimination: what else do we need to know? PLoS Negl Trop Dis 2017;11(2):e0005378.", doi: "10.1371/journal.pntd.0005378", use: "comparison and selection of the model structure" },
+  { text: "Gambhir M, Basáñez M-G, Burton MJ, et al. The development of an age-structured model for trachoma transmission dynamics, pathogenesis and control. PLoS Negl Trop Dis 2009;3(6):e462.", doi: "10.1371/journal.pntd.0000462", use: "age-structured ladder-of-infection framework, not reproduced here" },
+  { text: "Grassly NC, Ward ME, Ferris S, Mabey DC, Bailey RL. The natural history of trachoma infection and disease in a Gambian cohort with frequent follow-up. PLoS Negl Trop Dis 2008;2(12):e341.", doi: "10.1371/journal.pntd.0000341", use: "incubation about 2 weeks, infection 17 weeks, post-infection inflammation 5 weeks" },
+  { text: "Liu F, Porco TC, Mkocha HA, et al. The efficacy of oral azithromycin in clearing ocular chlamydia: mathematical modeling from a community-randomized trachoma trial. Epidemics 2014;6:10–17.", doi: "10.1016/j.epidem.2013.12.001", use: "azithromycin efficacy" },
+];
+
 const COLOR: Record<Scenario["id"], string> = {
   none: "hsl(var(--muted-foreground))",
   observed: "hsl(var(--primary))",
@@ -122,8 +130,8 @@ export default function TrachomaTransmissionModel({ lgas, selectedKey, onSelect,
     ["Households practising open defecation", opt(inp.conditions.openDefecation), "Checklist: household latrine question"],
     ["Households on unimproved water", opt(inp.conditions.unimprovedWater), "Checklist: household water-source question"],
     ["Transmission relative to F&E targets", inp.hasHygieneData ? `${(1 / r.betaRatioTarget).toFixed(2)} ×` : "1.00 ×", inp.hasHygieneData ? `Face ${r.modifier.face.toFixed(2)} × environment ${r.modifier.environment.toFixed(2)}, against ${FE_TARGETS.cleanFace}% clean faces, ${FE_TARGETS.flies}% flies, ${FE_TARGETS.openDefecation}% open defecation, ${FE_TARGETS.unimprovedWater}% unimproved water` : "No hygiene or WASH observations; F&E scenario equals the uptake scenario"],
-    ["Incubation, infection, residual TF", `${MODEL.incubationWeeks}, ${MODEL.infectionWeeks}, ${MODEL.residualDiseaseWeeks} weeks`, "Fixed, from published natural-history studies in children"],
-    ["Azithromycin efficacy per dose", `${MODEL.efficacy * 100}%`, `Fixed; ${MODEL.efficacyRange[0] * 100}–${MODEL.efficacyRange[1] * 100}% in the sensitivity range`],
+    ["Incubation, infection, residual TF", `${MODEL.incubationWeeks}, ${MODEL.infectionWeeks}, ${MODEL.residualDiseaseWeeks} weeks`, "Fixed; medians from a Gambian cohort examined every two weeks (Grassly et al. 2008), applied as average durations"],
+    ["Azithromycin efficacy per dose", `${MODEL.efficacy * 100}%`, `Fixed; value used by Pinsent & Hollingsworth 2018 from Liu et al. 2014. ${MODEL.efficacyRange[0] * 100}–${MODEL.efficacyRange[1] * 100}% in the sensitivity range`],
   ];
 
   return (
@@ -237,13 +245,17 @@ export default function TrachomaTransmissionModel({ lgas, selectedKey, onSelect,
         <h5 className="text-xs font-semibold text-foreground">Limits of the model</h5>
         <ul className="mt-1 list-disc space-y-1 pl-4">
           <li>The most recent TF is treated as an equilibrium. A survey taken soon after a treatment round understates transmission, and the projection is then optimistic.</li>
-          <li>Durations of infection and disease, azithromycin efficacy, and the weights given to discharge, flies and water are fixed values from the literature, not estimates from this programme. Results are sensitive to them.</li>
+          <li>Durations of infection and disease and azithromycin efficacy are fixed published values, not estimates from this programme. The weights given to discharge, flies and water and the {MODEL.efficacyRange[0] * 100}–{MODEL.efficacyRange[1] * 100}% efficacy range are working assumptions awaiting programme confirmation. Results are sensitive to all of them.</li>
           <li>Children 1–9 are modelled as one well-mixed group. Infection in older ages, movement between LGAs and clustering within households are not represented.</li>
           <li>Uptake is self-reported in a supervision sample and counts only households that swallowed all medicine offered.</li>
           <li>TT is not part of the model. It reflects scarring accumulated over decades and responds to surgery, not to changes in transmission over this horizon.</li>
           <li>Projections support planning between surveys. Decisions to stop or continue MDA rest on a population-based impact survey.</li>
         </ul>
-        <p className="mt-2">Structure after Gambhir et al., <em>PLoS Negl Trop Dis</em> 2009, and Pinsent &amp; Hollingsworth, <em>PLoS Negl Trop Dis</em> 2018.</p>
+        <h5 className="mt-3 text-xs font-semibold text-foreground">Sources for the model</h5>
+        <p className="mt-1">The four states are those of Pinsent &amp; Hollingsworth (2018), who write them S, I, ID and D; A here is their ID. That structure was compared with three alternatives and selected in Pinsent &amp; Gambhir (2017). The version used here corresponds to their Model 1, in which children in D are not reinfected, and omits two features of the published models: age structure, and the “ladder of infection” introduced by Gambhir et al. (2009), under which each further infection is cleared faster.</p>
+        <ol className="mt-2 list-decimal space-y-1 pl-4">
+          {REFERENCES.map((ref) => <li key={ref.doi}>{ref.text} <a className="underline underline-offset-2" href={`https://doi.org/${ref.doi}`} target="_blank" rel="noreferrer">doi:{ref.doi}</a>{ref.use ? ` — ${ref.use}` : ""}</li>)}
+        </ol>
       </div>
     </section>
   );
