@@ -16,10 +16,11 @@ import { MdaLensBoundaryContext } from "./MdaLensBoundary";
 import { rowInLensScope } from "@/lib/mdaLens/config";
 import { TablePagination, usePagedRows } from "./tablePagination";
 import {
-  analyseTrachoma, trachomaInsights, surveyIntervals, supervisionByLga, eliminationStatus, STATUS_LABEL, TF_THRESHOLD, TT_THRESHOLD, COVERAGE_TARGET, whoRounds,
+  analyseTrachoma, isTrachomaCampaign, trachomaInsights, surveyIntervals, supervisionByLga, eliminationStatus, STATUS_LABEL, TF_THRESHOLD, TT_THRESHOLD, COVERAGE_TARGET, whoRounds,
   type Estimate, type LgaFindings, type TrachomaSurvey,
 } from "@/lib/isc/trachomaAnalysis";
 
+const TrachomaTransmissionModel = lazy(() => import("./TrachomaTransmissionModel"));
 const TrachomaSurveyUpload = lazy(() => import("./TrachomaSurveyUpload"));
 
 const TrachomaRoundsEditor = lazy(() => import("./TrachomaRoundsEditor"));
@@ -243,6 +244,16 @@ export default function TrachomaAnalysis({ respondents, parents = [] }: { respon
     for (const l of analysis.lgas) { const k = eliminationStatus(l); m.set(k, (m.get(k) ?? 0) + 1); }
     return [...m.entries()];
   }, [analysis]);
+  const feed = useMemo(() => {
+    let visits = 0, latest: string | null = null;
+    for (const p of parents) {
+      if (!isTrachomaCampaign(resolveChecklistValue("MDA_Campaign_Type", p.MDA_Campaign_Type) || p.MDA_Campaign_Type)) continue;
+      visits++;
+      const t = String(p._submission_time ?? "");
+      if (t && (!latest || t > latest)) latest = t;
+    }
+    return { visits, latest };
+  }, [parents]);
   const [selected, setSelected] = useState<string | null>(null);
   const [editing, setEditing] = useState<TrachomaSurvey | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -348,6 +359,12 @@ export default function TrachomaAnalysis({ respondents, parents = [] }: { respon
 
         {sel && <LgaDetail l={sel} />}
 
+        {analysis.lgas.length > 0 && (
+          <Suspense fallback={<div className="h-40 animate-pulse rounded-xl border bg-muted/40" />}>
+            <TrachomaTransmissionModel lgas={analysis.lgas} selectedKey={selected} onSelect={setSelected} submissions={feed.visits} latestSubmission={feed.latest} />
+          </Suspense>
+        )}
+
         <div className="rounded-xl border p-4">
           <h4 className="flex items-center gap-2 text-sm font-semibold"><FlaskConical className="h-4 w-4 text-primary" /> Household risk factors for unclean faces (all Trachoma LGAs)</h4>
           <p className="mt-1 text-[11px] text-muted-foreground">Prevalence ratio (PR) of children with ocular or nasal discharge in exposed vs unexposed households, with 95% CI and population attributable fraction (PAF). Associations are cross-sectional and not proof of cause.</p>
@@ -397,6 +414,7 @@ export default function TrachomaAnalysis({ respondents, parents = [] }: { respon
             <li>Clean face = no ocular and no nasal discharge at the visit. Proportions use household-cluster ratio estimates with 95% confidence intervals.</li>
             <li>WHO thresholds: TF &lt; 5% in children 1–9 years and TT &lt; 0.2% in people aged 15+ (elimination as a public-health problem). Rounds before re-survey: TF 5–9.9% → 1, 10–29.9% → 3, 30–49.9% → 5, ≥ 50% → 7; azithromycin coverage target ≥ 80%.</li>
             <li>Forecast: TF after each round = previous TF × (1 − ε × coverage × face-hygiene factor). ε is calibrated from the LGA's own consecutive surveys using the MDA rounds recorded between them; when the rounds are not recorded, the observed change is still used with the rounds WHO schedules for the earlier TF level (at most one per year), given half the weight and labelled as an assumption; with a single survey a 45% prior applies (range 30–60%). The face-hygiene factor ranges from 0.8 (no clean faces) to 1.2 (all clean).</li>
+            <li>Transmission model: the S–I–A–D model in the section above is a separate, mechanistic projection calibrated to the same TF and fed by the same uptake, face and WASH estimates. The per-round forecast in the LGA detail is empirical; where the two disagree, the difference reflects rebound between rounds, which only the transmission model represents.</li>
             <li>Without a survey, an indicative TF is modelled from a 9% endemic prior adjusted by an odds ratio of 2.3 for unclean faces; it guides prioritisation only and never replaces a population-based prevalence survey.</li>
             <li>Household interviews are a supervision sample, not a randomised prevalence survey; coverage is self-reported and counts only households that swallowed all medicine offered. TT changes only through surgery and case management.</li>
           </ul>
