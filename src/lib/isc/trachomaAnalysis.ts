@@ -295,24 +295,23 @@ export function analyseTrachoma(respondents: Row[], surveys: TrachomaSurvey[], r
     if (!b) { b = { rows: [], state, lga }; buckets.set(k, b); }
     b.rows.push(r);
   }
-  // A survey whose LGA spelling differs slightly from the form's (e.g. Geidan / Geidam) joins the
-  // single closest LGA of the same State; ambiguous or distant names stay unmatched.
-  const nearest = new Map<string, string>();
-  const resolveKey = (k: string) => {
-    if (buckets.has(k)) return k;
-    if (nearest.has(k)) return nearest.get(k)!;
+  // A survey whose LGA spelling differs by one letter from the form's (e.g. Geidan / Geidam) joins
+  // that LGA, but only when the LGA has no survey under its own spelling and no second near-spelled
+  // survey name competes for it. Otherwise two real LGAs with similar names (Yunusari / Yusufari)
+  // would share each other's results.
+  const surveyKeys = new Set(surveys.map((sv) => areaKey(sv.state, sv.lga)));
+  const linked = new Map<string, string>();
+  const claims = new Map<string, number>();
+  for (const k of surveyKeys) {
+    if (buckets.has(k)) continue;
     const [st, lg] = k.split("|");
-    let best = k, bestD = lg.length >= 6 ? 2 : lg.length >= 4 ? 1 : 0, tie = false, found = false;
-    for (const bk of buckets.keys()) {
-      const [bs, bl] = bk.split("|");
-      if (bs !== st) continue;
-      const d = editDistance(lg, bl);
-      if (d < bestD || (d === bestD && !found)) { best = bk; bestD = d; tie = false; found = true; } else if (d === bestD) tie = true;
-    }
-    const out = found && !tie ? best : k;
-    nearest.set(k, out);
-    return out;
-  };
+    if (lg.length < 4) continue;
+    const near = [...buckets.keys()].filter((bk) => { const [bs, bl] = bk.split("|"); return bs === st && !surveyKeys.has(bk) && editDistance(lg, bl) === 1; });
+    if (near.length !== 1) continue;
+    linked.set(k, near[0]);
+    claims.set(near[0], (claims.get(near[0]) ?? 0) + 1);
+  }
+  const resolveKey = (k: string) => { const to = linked.get(k); return to && claims.get(to) === 1 ? to : k; };
   const surveyByArea = new Map<string, TrachomaSurvey[]>();
   for (const sv of surveys) {
     const k = resolveKey(areaKey(sv.state, sv.lga));

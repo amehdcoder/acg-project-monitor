@@ -94,4 +94,19 @@ describe("surveys reach the LGA analysis despite spelling differences", () => {
     expect(a.lgas.find((l) => l.lga === "Geidan")!.lastTf!.tf_prevalence).toBe(4.51);
     expect(a.lgas.find((l) => l.lga === "Machina")!.lastTf).toBeNull();
   });
+
+  it("never gives one LGA the surveys of a different LGA with a similar name", () => {
+    const hh = [{ State: "Yobe", LGA: "Yusufari", MDA_Campaign_Type: "Trachoma" }];
+    const yunusari = { state: "Yobe", lga: "Yunusari", survey_year: 2026, survey_type: "impact", tf_prevalence: 16.55, tt_prevalence: 0.439 };
+    const own = { state: "Yobe", lga: "Yusufari", survey_year: 2022, survey_type: "impact", tf_prevalence: 10.55, tt_prevalence: 0.58 };
+    const withOwn = analyseTrachoma(hh, [own, yunusari], () => "", 2026).lgas[0];
+    expect(withOwn.surveys).toHaveLength(1);
+    expect(withOwn.lastTf!.tf_prevalence).toBe(10.55);
+    // Even with no survey of its own, a name two letters away is a different place.
+    expect(analyseTrachoma(hh, [yunusari], () => "", 2026).lgas[0].lastTf).toBeNull();
+    // One letter away is linked only when nothing else competes for the LGA.
+    const geidan = [{ State: "Yobe", LGA: "Geidan", MDA_Campaign_Type: "Trachoma" }];
+    const g = (lga: string) => ({ state: "Yobe", lga, survey_year: 2024, survey_type: "impact", tf_prevalence: 4.5, tt_prevalence: null });
+    expect(analyseTrachoma(geidan, [g("Geidam"), g("Geidat")], () => "", 2026).lgas[0].lastTf).toBeNull();
+  });
 });

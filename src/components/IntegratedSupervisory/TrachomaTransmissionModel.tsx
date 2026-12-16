@@ -120,6 +120,16 @@ export default function TrachomaTransmissionModel({ lgas, selectedKey, onSelect,
       ? `Starting from TF ${p1(inp.tf)} (${basis}), ${roundsText(r.rounds)} at ${inp.coverage.toFixed(0)}% uptake ${r.rounds === 1 ? "brings" : "bring"} projected TF to ${p1(observed.tfAtImpact)} at the impact survey in month ${impactMonth}, below the 5% threshold.${observed.reboundWeek != null ? ` If transmission conditions are unchanged, TF returns above 5% about ${months(observed.reboundWeek - r.roundWeeks[r.roundWeeks.length - 1])} months after the final round.` : " TF remains below 5% to the end of the projection."}`
       : `Starting from TF ${p1(inp.tf)} (${basis}), ${roundsText(r.rounds)} at ${inp.coverage.toFixed(0)}% uptake ${r.rounds === 1 ? "leaves" : "leave"} projected TF at ${p1(observed.tfAtImpact)} at the impact survey in month ${impactMonth}, above the 5% threshold. ${r.requiredCoverage != null ? `Uptake of at least ${Math.ceil(r.requiredCoverage)}% in every round would be needed to pass.` : "Uptake alone does not bring TF under 5% within the scheduled rounds."} With F&E targets met and uptake of ${target.coverage.toFixed(0)}%, the projection is ${p1(target.tfAtImpact)}.`;
 
+  // Checks of the projection against this LGA's own record. They are shown with the result, not in the footnotes.
+  const cautions: string[] = [];
+  const tfHistory = current.surveys.filter((x) => x.tf_prevalence != null).sort((a, b) => a.survey_year - b.survey_year);
+  const [earlier, latest] = tfHistory.slice(-2);
+  if (latest && earlier.tf_prevalence! < latest.tf_prevalence!) cautions.push(`Surveyed TF rose from ${p1(earlier.tf_prevalence!)} in ${earlier.survey_year} to ${p1(latest.tf_prevalence!)} in ${latest.survey_year}. The model assumes transmission conditions are stable and that infection is not brought in from outside the LGA, so it cannot reproduce a rise of this kind. Its projection should be read as the best case.`);
+  const empirical = current.forecast[current.forecast.length - 1];
+  if (empirical && inp.tfBasis === "measured" && empirical.tf >= TF_THRESHOLD !== observed.tfAtImpact >= TF_THRESHOLD) cautions.push(`The two forecasts disagree. The survey-based forecast, which carries forward the change seen between this LGA's past surveys, gives ${p1(empirical.tf)} after ${roundsText(empirical.round)}; the transmission model gives ${p1(observed.tfAtImpact)}. Where past rounds achieved less than the model implies, the survey-based figure is the safer planning basis.`);
+  if (inp.coverageBasis === "observed" && inp.coverage >= 90) cautions.push(`Uptake of ${inp.coverage.toFixed(0)}% is what interviewed households reported during supervision. It is not a coverage survey, and the model's result depends heavily on it.`);
+  if (inp.conditions.cleanFace == null && inp.conditions.flies == null) cautions.push("No child face observations have been received for this LGA, so the F&E scenario reflects latrine and water answers only.");
+
   const params: [string, string, string][] = [
     ["Starting TF prevalence (A + D)", p1(inp.tf), inp.tfBasis === "measured" ? `Recorded TF survey, ${inp.tfYear}` : inp.tfBasis === "modelled" ? "Modelled from checklist face and uptake observations" : "Reference value for an endemic unit (9%)"],
     ["Transmission coefficient β", `${r.calibration.beta.toFixed(3)} per week`, "Solved so that the endemic equilibrium equals the starting TF"],
@@ -150,6 +160,12 @@ export default function TrachomaTransmissionModel({ lgas, selectedKey, onSelect,
       </div>
 
       <p className="rounded-md bg-primary/5 p-3 text-xs leading-relaxed">{reading}</p>
+      {cautions.length > 0 && (
+        <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-xs leading-relaxed" role="note" aria-label="Cautions for this projection">
+          <p className="font-semibold">Read this projection with the following in mind</p>
+          <ul className="mt-1 list-disc space-y-1 pl-4">{cautions.map((c) => <li key={c}>{c}</li>)}</ul>
+        </div>
+      )}
 
       <div className="min-w-0 space-y-2">
         <h5 className="text-xs font-semibold">Structure and state at the start of the run</h5>
