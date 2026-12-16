@@ -1,4 +1,5 @@
-import { MdaExportGate } from "./MdaLensBoundary";
+import { MdaExportGate, MdaLensBoundaryContext } from "./MdaLensBoundary";
+import { rowInLensScope } from "@/lib/mdaLens/config";
 import { sanitizeCsvText } from "@/lib/security/csvSafe";
 /**
  * Human Patterns & Social Networks — Medicine Allocation & Accountability.
@@ -8,7 +9,7 @@ import { sanitizeCsvText } from "@/lib/security/csvSafe";
  * community failure diagnosis (non-distribution, poor coverage, late start)
  * and an answer bank of "rare intelligence" questions.
  */
-import { useDeferredValue, useMemo, useState } from "react";
+import { useContext, useDeferredValue, useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -97,7 +98,13 @@ export default function HumanPatternsPanel({ dataset, checklistRows, scopeLabel,
     try { localStorage.setItem(PROJECT_BINDING_KEY, id); } catch { /* private mode */ }
   };
   const { projects, loading: projectsLoading } = useMicroplanProjects();
-  const { entries, loading: planLoading, fromCache, syncedAt, refresh } = useMicroplanProjectEntries(projectId || null);
+  const { entries: allEntries, loading: planLoading, fromCache, syncedAt, refresh } = useMicroplanProjectEntries(projectId || null);
+  // Location scope: linked planning rows outside the viewer's State / LGA / Ward never show.
+  const { lens: scope } = useContext(MdaLensBoundaryContext);
+  const entries = useMemo(
+    () => (scope ? allEntries.filter((e: any) => rowInLensScope(scope, e.state, e.lga, e.ward)) : allEntries),
+    [allEntries, scope],
+  );
   const { fields, setFields, label: targetLabel, options } = useTargetPopFields();
 
   const targetColumns = useMemo(

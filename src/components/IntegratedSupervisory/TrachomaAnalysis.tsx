@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useContext, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Eye, FlaskConical, ListOrdered, Pencil, Plus, Trash2, TrendingDown, Info, Upload } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,6 +12,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { resolveChecklistValue, type RespondentRow } from "./checklistSchema";
+import { MdaLensBoundaryContext } from "./MdaLensBoundary";
+import { rowInLensScope } from "@/lib/mdaLens/config";
 import { TablePagination, usePagedRows } from "./tablePagination";
 import {
   analyseTrachoma, trachomaInsights, surveyIntervals, supervisionByLga, eliminationStatus, STATUS_LABEL, TF_THRESHOLD, TT_THRESHOLD, COVERAGE_TARGET, whoRounds,
@@ -225,7 +227,14 @@ export default function TrachomaAnalysis({ respondents, parents = [] }: { respon
   });
   const isAdmin = useIsAdmin().data === true;
   const qc = useQueryClient();
-  const surveys = surveysQ.data ?? [];
+  // Location scope: surveys outside the viewer's granted State / LGA never show.
+  const { lens: scope } = useContext(MdaLensBoundaryContext);
+  const surveys = useMemo(() => {
+    const all = surveysQ.data ?? [];
+    if (!scope) return all;
+    const geo = { states: scope.states, lgas: scope.lgas };
+    return all.filter((s) => rowInLensScope(geo, s.state, s.lga));
+  }, [surveysQ.data, scope]);
   const analysis = useMemo(() => analyseTrachoma(respondents, surveys, resolveChecklistValue), [respondents, surveys]);
   const readiness = useMemo(() => supervisionByLga(parents, resolveChecklistValue), [parents]);
   const insights = useMemo(() => trachomaInsights(analysis, readiness), [analysis, readiness]);

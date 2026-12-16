@@ -121,7 +121,7 @@ export default function ChecklistFilters({
 
   // MDA Lens: geography selects are restricted (and locked when a single value
   // is granted) so a scoped user can never widen past their granted scope.
-  const { lens } = useMdaLens();
+  const { scope: lens } = useMdaLens();
   const only = (list: string[] | undefined) => (list?.length ? list : null);
   const keep = (level: "state" | "lga" | "ward", v: string) =>
     rowInLensScope(

@@ -13,7 +13,7 @@
  *  • window focus / regained connectivity trigger a revalidation;
  *  • transient failures never revoke — only a successful empty read does.
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { withTimeout } from "@/lib/withTimeout";
@@ -30,6 +30,15 @@ export interface MdaLensState {
   loadingLens: boolean;
   /** How the current grant value was obtained. */
   grantState: LensGrantState;
+  /**
+   * Location scope for the Checklist pages. Unlike `lens`, this also binds
+   * administrators who were given an enabled scope (State / LGA / Ward /
+   * campaign only — never tabs, pages or project pins). Owners and co-owners
+   * are the only accounts that are never scoped.
+   */
+  scope: MdaLensGrant | null;
+  /** False until the scope is known; data must stay hidden while false. */
+  scopeReady: boolean;
   canOpenMicroplanTab: (tab: string) => boolean;
   canOpenSupervisoryTab: (tab: string) => boolean;
   refetchLens: () => void;
@@ -159,7 +168,8 @@ export function useMdaLens(): MdaLensState {
   const injected = testLens();
   const loader = testLoader();
   const harness = !!injected || !!loader;
-  const unrestricted = harness ? false : !!isOwner || !!isCoOwner || !!isAdmin;
+  const ownerLevel = harness ? false : !!isOwner || !!isCoOwner;
+  const unrestricted = harness ? false : ownerLevel || !!isAdmin;
   const [lens, setLens] = useState<MdaLensGrant | null>(() => (user?.id ? readCache(user.id)?.lens ?? null : null));
   const [loading, setLoading] = useState(true);
   const [grantState, setGrantState] = useState<LensGrantState>("loading");
@@ -302,6 +312,15 @@ export function useMdaLens(): MdaLensState {
 
   const active = !unrestricted && !!lens?.enabled;
 
+  const scope = useMemo<MdaLensGrant | null>(() => {
+    if (ownerLevel || !lens?.enabled) return null;
+    if (active) return lens;
+    // Scoped administrator: geography and campaign only.
+    return { ...lens, project_ids: [], effective_project_ids: undefined };
+  }, [ownerLevel, active, lens]);
+  // Fail closed: a slow or failed scope check never reveals unscoped data.
+  const scopeReady = ownerLevel || (!loading && grantState !== "loading" && grantState !== "failed");
+
   // Flicker / fail-closed detection: access that was granted and is then taken
   // away inside the same session is exactly the symptom users reported.
   useEffect(() => {
@@ -341,6 +360,8 @@ export function useMdaLens(): MdaLensState {
   return {
     lens: active ? lens : null,
     lensEnabled: active,
+    scope,
+    scopeReady,
     loadingLens: loading,
     grantState,
     canOpenMicroplanTab,

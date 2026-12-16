@@ -15,8 +15,9 @@ describe("MDA Lens — page wiring cannot bypass the scope filter", () => {
 
   it("supervisory view builds a lens-scoped cache from the live Kobo cache", () => {
     expect(supervisory).toMatch(/scopedCache\s*=\s*useMemo/);
-    expect(supervisory).toContain("rowInLensScope(lens, state, lga, ward)");
-    expect(supervisory).toContain("campaignInLensScope(lens, readKoboCampaign(r))");
+    expect(supervisory).toContain("rowInLensScope(scope, state, lga, ward)");
+    expect(supervisory).toContain("campaignInLensScope(scope, readKoboCampaign(r))");
+    expect(supervisory).toContain("if (!scopeReady) return null;");
   });
 
   it("supervisory export columns/rows come from the scoped cache, not the raw cache", () => {

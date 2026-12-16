@@ -60,8 +60,13 @@ async function resolveCaller(req: Request): Promise<Caller | null> {
   const isAdmin = !!profile?.is_owner || !!profile?.is_co_owner ||
     (roles ?? []).some((r: { role: string }) => r.role === "super_admin" || r.role === "systems_admin");
 
-  const lens = !isAdmin && lensGrant?.enabled ? lensGrant as MdaLensScope : null;
-  if (lens) {
+  // Location scope binds everyone except owners / co-owners. A scoped
+  // administrator is limited by geography and campaign only (no project pin).
+  const ownerLevel = !!profile?.is_owner || !!profile?.is_co_owner;
+  const lens = !ownerLevel && lensGrant?.enabled
+    ? (isAdmin ? { ...lensGrant, project_ids: [] } : lensGrant) as MdaLensScope
+    : null;
+  if (lens && !isAdmin) {
     lens.effective_project_ids = lens.project_ids;
     if (!lens.project_ids?.length) {
       const now = new Date().toISOString();
@@ -90,7 +95,7 @@ async function resolveCaller(req: Request): Promise<Caller | null> {
 
 
 function scopeCallerRows<T extends Record<string, unknown>>(rows: T[], caller: Caller): T[] {
-  const scoped = scopeRows(rows, caller.scopeStates, caller.isAdmin);
+  const scoped = scopeRows(rows, caller.scopeStates, caller.isAdmin && !caller.lens);
   if (!caller.lens) return scoped;
   return scoped.filter(row => {
     const geo = readKoboGeo(row);
@@ -186,7 +191,7 @@ Deno.serve(async (req) => {
       if (error) return json({ error: error.message }, 400);
       return json({
         feeds: data ?? [],
-        scopeStates: caller.isAdmin ? [] : caller.scopeStates,
+        scopeStates: caller.isAdmin && !caller.lens ? [] : caller.scopeStates,
         isAdmin: caller.isAdmin,
       });
     }
@@ -377,7 +382,7 @@ Deno.serve(async (req) => {
 
       // Non-admins may only read media attached to a submission inside their
       // granted State(s).
-      if (!caller.isAdmin) {
+      if (!caller.isAdmin || caller.lens) {
         const submissionId = String(body?.submission_id ?? "");
         if (!submissionId) return json({ error: "submission_id is required" }, 400);
         const rec = await koboFetch(
@@ -469,7 +474,7 @@ Deno.serve(async (req) => {
 
       // Server-side State scoping — a granted user can never receive rows
       // outside the State(s) their grant allows.
-      const allowed = caller.isAdmin ? [] : caller.scopeStates.map(norm).filter(Boolean);
+      const allowed = caller.isAdmin && !caller.lens ? [] : caller.scopeStates.map(norm).filter(Boolean);
       const scoped = scopeCallerRows(results, caller);
 
       let latest: string | null = since;

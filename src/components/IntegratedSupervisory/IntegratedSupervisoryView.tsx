@@ -84,7 +84,7 @@ export default function IntegratedSupervisoryView() {
   const [usingSharedFeed, setUsingSharedFeed] = useState(false);
 
   /** A user with no local Kobo credentials must read through the shared feed. */
-  const { lens, lensEnabled, loadingLens, grantState, canOpenSupervisoryTab } = useMdaLens();
+  const { lens, lensEnabled, scope, scopeReady, canOpenSupervisoryTab } = useMdaLens();
   const needsSharedFeed = lensEnabled || connections.length === 0;
 
   const activeConnection = useMemo(
@@ -92,18 +92,18 @@ export default function IntegratedSupervisoryView() {
     [connections, activeId],
   );
 
-  /** Lens users only ever see rows inside their granted State / LGA scope. */
+  /** Scoped users and scoped administrators only ever see rows inside their granted State / LGA / Ward. */
   const scopedCache = useMemo<KoboCache | null>(() => {
-    if (loadingLens || grantState === "failed") return null;
-    if (!cache || !lens) return cache;
+    if (!scopeReady) return null;
+    if (!cache || !scope) return cache;
     const keep = (r: Record<string, unknown>) => {
       const { state, lga, ward } = readKoboGeo(r);
-      return rowInLensScope(lens, state, lga, ward) && campaignInLensScope(lens, readKoboCampaign(r)) && projectInLensScope(lens, readKoboProject(r));
+      return rowInLensScope(scope, state, lga, ward) && campaignInLensScope(scope, readKoboCampaign(r)) && projectInLensScope(scope, readKoboProject(r));
     };
     const results = (cache.results || []).filter(keep);
     const flatResults = (cache.flatResults || []).filter(keep);
     return { ...cache, results, flatResults, count: results.length };
-  }, [cache, lens, loadingLens, grantState]);
+  }, [cache, scope, scopeReady]);
 
   const showTab = useCallback((t: string) => canOpenSupervisoryTab(t), [canOpenSupervisoryTab]);
   const defaultTab = useMemo(
@@ -111,7 +111,7 @@ export default function IntegratedSupervisoryView() {
     [showTab],
   );
 
-  const scopeLabel = lensScopeSummary(lens);
+  const scopeLabel = lensScopeSummary(scope);
 
   const exportColumns = useMemo(() => {
     const cols = (scopedCache?.columns ?? []).map((c: any) => ({
@@ -444,7 +444,7 @@ export default function IntegratedSupervisoryView() {
         </CardContent>
       </Card>
 
-      <LensScopeBanner lens={lens} />
+      <LensScopeBanner lens={scope} />
 
       <KoboSchemaUpdateBanner cache={cache} scopeId={usingSharedFeed ? `feed:${feeds[0]?.id ?? ""}` : (activeId ?? "default")} />
 
@@ -479,7 +479,7 @@ export default function IntegratedSupervisoryView() {
         </Card>
       )}
 
-      <MdaLensBoundary canExport={lensCanExport(lensEnabled, lens, perms.canExport)} lens={lens}><Tabs defaultValue={defaultTab} className="w-full">
+      <MdaLensBoundary canExport={lensCanExport(lensEnabled, lens, perms.canExport)} lens={scope}><Tabs defaultValue={defaultTab} className="w-full">
         <TabsList className="flex-wrap h-auto">
           {showTab("checklist") && (
             <TabsTrigger value="checklist"><ClipboardList className="h-4 w-4 mr-1" /> Checklist Dashboard</TabsTrigger>
