@@ -8,6 +8,7 @@ import { ENSEMBLE, SURFACE } from "@/lib/isc/trachomaSimulationFigure";
 import { GoverningEquations, ModelDiagram, StartingState } from "./TrachomaModelStructure";
 
 const TrachomaSimulationFigure = lazy(() => import("./TrachomaSimulationFigure"));
+const TrachomaHindcast = lazy(() => import("./TrachomaHindcast"));
 
 const REFERENCES: { text: string; doi: string; use?: string }[] = [
   { text: "Pinsent A, Hollingsworth TD. Optimising sampling regimes and data collection to inform surveillance for trachoma control. PLoS Negl Trop Dis 2018;12(10):e0006531.", doi: "10.1371/journal.pntd.0006531", use: "model states and treatment efficacy" },
@@ -186,6 +187,13 @@ export default function TrachomaTransmissionModel({ lgas, selectedKey, onSelect,
         <h5 className="text-xs font-semibold">Simulation results for {r.lga}</h5>
         <Suspense fallback={<div className="flex min-h-[320px] items-center justify-center rounded-lg border bg-muted/40 text-xs text-muted-foreground" aria-busy="true">Preparing the simulation figure…</div>}>
           <TrachomaSimulationFigure lga={current} result={r} />
+        </Suspense>
+      </div>
+
+      <div className="min-w-0 space-y-2">
+        <h5 className="text-xs font-semibold">Backward check: can the model reproduce past surveys?</h5>
+        <Suspense fallback={<div className="flex min-h-[200px] items-center justify-center rounded-lg border bg-muted/40 text-xs text-muted-foreground" aria-busy="true">Preparing the backward check…</div>}>
+          <TrachomaHindcast lgas={lgas} selected={current} onSelect={onSelect} />
         </Suspense>
       </div>
 

@@ -267,7 +267,7 @@ function drivers(f: Omit<LgaFindings, "drivers" | "forecast" | "action" | "ttFor
   return out.sort((a, b) => b.severity - a.severity);
 }
 
-function ttForecastFor(surveys: TrachomaSurvey[], year: number): LgaFindings["ttForecast"] {
+export function ttForecastFor(surveys: TrachomaSurvey[], year: number): LgaFindings["ttForecast"] {
   const tt = surveys.filter((x) => x.tt_prevalence != null).sort((a, b) => a.survey_year - b.survey_year);
   if (!tt.length) return null;
   const last = tt[tt.length - 1];
