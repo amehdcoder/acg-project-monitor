@@ -29,7 +29,7 @@ import { buildWgRecord, readWgResult, type WgResult } from "@/lib/programmeModul
 import WgPatientWizard, { emptyWgPatient, type WgPatientDraft } from "./WgPatientWizard";
 import ScrollRail from "@/components/ProgrammeModule/ScrollRail";
 import EyeGpsCapture from "./EyeGpsCapture";
-import { normEyeGps, type EyeGps } from "@/lib/eyeReport/gps";
+import { EYE_GPS_REQUIRED_MESSAGE, eyeGpsRequired, normEyeGps, type EyeGps } from "@/lib/eyeReport/gps";
 import SourcePhotoPreview from './SourcePhotoPreview';
 
 export interface EyeFacility { id: string; name: string; state?: string | null; lga?: string | null }
@@ -290,6 +290,8 @@ export default function EyeDailyReportForm({ projectId, projectName, facilities,
     issues.push(...wgVsSummaryIssues(patients.length, disabledCount, S));
     issues.push(...wgAgeIssues(wgRows, S));
   }
+  const gpsRequired = !wgOnly && eyeGpsRequired({ isNew: !existing, savedGps: existing?.gps });
+  if (gpsRequired && !normEyeGps(f.gps)) issues.unshift({ field: "gps", message: EYE_GPS_REQUIRED_MESSAGE, level: "error" });
   const dup = !wgOnly && otherReports.find((r) => r.id !== existing?.id && r.report_date === f.date && r.facility_name.toLowerCase() === f.facility.trim().toLowerCase());
   if (dup) issues.unshift({ field: "date", message: `A report for ${f.facility} on ${f.date} already exists. Edit that report instead.`, level: "error" });
   const errors = issues.filter((i) => i.level === "error");
@@ -297,7 +299,7 @@ export default function EyeDailyReportForm({ projectId, projectName, facilities,
   const has = (prefix: string) => errors.some((e) => e.field.startsWith(prefix));
   const steps = STEPS.filter((s) => (wgOnly ? (WG_ONLY_STEPS as readonly string[]).includes(s.key) : true));
   const cur = steps[Math.min(step, steps.length - 1)];
-  const stepErrors = (key: string) => errors.filter((e) => (key === "who" ? ["facility", "date", "state", "lga"].includes(e.field) : key === "consult" ? e.field.startsWith("pwd") || e.field.startsWith("consult") || e.field.startsWith("outreach") : key === "screening" ? e.field.startsWith("screen") : key === "surgery" ? e.field.startsWith("surgery") : key === "refraction" ? e.field.startsWith("lenses") || e.field.startsWith("glasses") : key === "referrals" ? e.field.startsWith("refer") : key === "csom" ? e.field.startsWith("csom.") : key === "patients" ? e.field.startsWith("patients") : key === "docs" ? e.field.startsWith("attachments") : key === "review" ? ["prepared", "confirmed"].includes(e.field) : false));
+  const stepErrors = (key: string) => errors.filter((e) => (key === "who" ? ["gps", "facility", "date", "state", "lga"].includes(e.field) : key === "consult" ? e.field.startsWith("pwd") || e.field.startsWith("consult") || e.field.startsWith("outreach") : key === "screening" ? e.field.startsWith("screen") : key === "surgery" ? e.field.startsWith("surgery") : key === "refraction" ? e.field.startsWith("lenses") || e.field.startsWith("glasses") : key === "referrals" ? e.field.startsWith("refer") : key === "csom" ? e.field.startsWith("csom.") : key === "patients" ? e.field.startsWith("patients") : key === "docs" ? e.field.startsWith("attachments") : key === "review" ? ["prepared", "confirmed"].includes(e.field) : false));
 
   const addFiles = async (files: FileList | null) => {
     if (!files?.length) return;
@@ -446,7 +448,7 @@ export default function EyeDailyReportForm({ projectId, projectName, facilities,
             <motion.section key={cur.key} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.22 }} className="space-y-3">
               {cur.key === "who" && (
                 <div className="grid gap-4 md:grid-cols-2">
-                  {!wgOnly && <EyeGpsCapture value={f.gps} onChange={(gps) => setF((previous: typeof initial) => ({ ...previous, gps }))} />}
+                  {!wgOnly && <EyeGpsCapture required={gpsRequired} value={f.gps} onChange={(gps) => setF((previous: typeof initial) => ({ ...previous, gps }))} />}
                   <label className="space-y-1.5 rounded-2xl border bg-card p-4 shadow-sm md:col-span-2">
                     <span className="flex items-center gap-2 text-sm font-bold"><Building2 className="h-4 w-4 text-eye-blue" /> Reporting facility <span className="text-destructive">*</span></span>
                     {!showManualFacility ? (

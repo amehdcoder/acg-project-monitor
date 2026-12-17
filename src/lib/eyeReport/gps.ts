@@ -14,3 +14,12 @@ export function gpsFromPosition(position: GeolocationPosition): EyeGps | null {
   return normEyeGps({ lat: position.coords.latitude, lng: position.coords.longitude,
     accuracy: position.coords.accuracy, captured_at: new Date(position.timestamp).toISOString() });
 }
+
+/**
+ * The reporting GPS location is mandatory on a daily facility report. The one exception is editing a
+ * report saved before GPS was captured: it keeps saving without one, so no location is invented for it.
+ */
+export function eyeGpsRequired(input: { isNew: boolean; savedGps: unknown }): boolean {
+  return input.isNew || normEyeGps(input.savedGps) !== null;
+}
+export const EYE_GPS_REQUIRED_MESSAGE = "Capture the reporting GPS location before saving this report.";
