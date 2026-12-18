@@ -29,6 +29,7 @@ import { buildWgRecord, readWgResult, type WgResult } from "@/lib/programmeModul
 import WgPatientWizard, { emptyWgPatient, type WgPatientDraft } from "./WgPatientWizard";
 import ScrollRail from "@/components/ProgrammeModule/ScrollRail";
 import EyeGpsCapture from "./EyeGpsCapture";
+import { useEyeGpsCapture } from "./useEyeGpsCapture";
 import { EYE_GPS_REQUIRED_MESSAGE, eyeGpsRequired, normEyeGps, type EyeGps } from "@/lib/eyeReport/gps";
 import SourcePhotoPreview from './SourcePhotoPreview';
 
@@ -175,7 +176,7 @@ export default function EyeDailyReportForm({ projectId, projectName, facilities,
     void loadEyeDraft<typeof initial & { patients?: PatientEntry[]; submissionId?: string }>(draftKey).then((saved) => {
       if (!live) return;
       const draft = saved ?? initial;
-      if (saved) setF({ ...saved, summary: normSummary(saved.summary), csom: normCsom(saved.csom), attachments: normAttachments(saved.attachments), gps: normEyeGps(saved.gps) });
+      if (saved) setF((previous: typeof initial) => ({ ...saved, summary: normSummary(saved.summary), csom: normCsom(saved.csom), attachments: normAttachments(saved.attachments), gps: normEyeGps(saved.gps) ?? previous.gps }));
       setPatients(restoredPatients(draft, [], false));
       if (saved?.submissionId) submissionId.current = saved.submissionId;
       setDraftReady(true);
@@ -187,11 +188,23 @@ export default function EyeDailyReportForm({ projectId, projectName, facilities,
     draftWrites.current = draftWrites.current.then(() => saveEyeDraft(draftKey, { ...f, patients, submissionId: submissionId.current })).catch(() => { toast.error("Could not keep this draft on your device. Please check available storage."); });
   }, [f, patients, existing, draftKey, draftReady]);
 
+  // The capture lives here, not in the step that shows it, so a fix arriving after the reporter moves on is kept.
+  const gpsCapture = useEyeGpsCapture((gps) => setF((previous: typeof initial) => ({ ...previous, gps })));
+  const autoGps = useRef(false);
+  useEffect(() => {
+    // Start on opening a new report when this device has already allowed location; otherwise wait for the tap.
+    if (existing || wgOnly || !draftReady || autoGps.current) return;
+    autoGps.current = true;
+    if (normEyeGps(f.gps)) return;
+    let live = true;
+    void navigator.permissions?.query({ name: "geolocation" as PermissionName }).then((status) => { if (live && status.state === "granted") gpsCapture.capture(); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [draftReady]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const selectFacility = (facility: EyeFacility) => {
     const defaults = facilityEntryDefaults(!!existing, f.date, patients);
     setF((previous) => ({
       ...previous, facilityId: facility.id, facility: facility.name,
-      gps: null,
       state: facility.state ?? "", lga: facility.lga ?? "", date: defaults.date,
       summary: existing ? previous.summary : { ...previous.summary, pwd: { m: 0, f: 0 }, pwdAge: emptySummary().pwdAge },
     }));
@@ -448,7 +461,7 @@ export default function EyeDailyReportForm({ projectId, projectName, facilities,
             <motion.section key={cur.key} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.22 }} className="space-y-3">
               {cur.key === "who" && (
                 <div className="grid gap-4 md:grid-cols-2">
-                  {!wgOnly && <EyeGpsCapture required={gpsRequired} value={f.gps} onChange={(gps) => setF((previous: typeof initial) => ({ ...previous, gps }))} />}
+                  {!wgOnly && <EyeGpsCapture required={gpsRequired} value={f.gps} busy={gpsCapture.busy} error={gpsCapture.error} onCapture={gpsCapture.capture} onRemove={() => { gpsCapture.cancel(); setF((previous: typeof initial) => ({ ...previous, gps: null })); }} />}
                   <label className="space-y-1.5 rounded-2xl border bg-card p-4 shadow-sm md:col-span-2">
                     <span className="flex items-center gap-2 text-sm font-bold"><Building2 className="h-4 w-4 text-eye-blue" /> Reporting facility <span className="text-destructive">*</span></span>
                     {!showManualFacility ? (

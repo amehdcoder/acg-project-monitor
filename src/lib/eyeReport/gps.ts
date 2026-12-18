@@ -11,8 +11,11 @@ export function normEyeGps(raw: unknown): EyeGps | null {
 }
 
 export function gpsFromPosition(position: GeolocationPosition): EyeGps | null {
+  // Some devices report a missing or implausible fix time; the capture time is then the honest value.
+  const now = Date.now();
+  const stamp = Number.isFinite(position.timestamp) && position.timestamp > 0 && Math.abs(now - position.timestamp) < 86_400_000 * 366 * 50 && position.timestamp - now < 86_400_000 ? position.timestamp : now;
   return normEyeGps({ lat: position.coords.latitude, lng: position.coords.longitude,
-    accuracy: position.coords.accuracy, captured_at: new Date(position.timestamp).toISOString() });
+    accuracy: Number.isFinite(position.coords.accuracy) && position.coords.accuracy >= 0 ? position.coords.accuracy : 9999, captured_at: new Date(stamp).toISOString() });
 }
 
 /**
