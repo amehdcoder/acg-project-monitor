@@ -21,6 +21,7 @@ import {
 } from "@/lib/isc/trachomaAnalysis";
 
 const TrachomaTransmissionModel = lazy(() => import("./TrachomaTransmissionModel"));
+const TrachomaJointRiskSimulation = lazy(() => import("./TrachomaJointRiskSimulation"));
 const TrachomaSurveyUpload = lazy(() => import("./TrachomaSurveyUpload"));
 
 const TrachomaRoundsEditor = lazy(() => import("./TrachomaRoundsEditor"));
@@ -382,6 +383,9 @@ export default function TrachomaAnalysis({ respondents, parents = [] }: { respon
               ))}</tbody>
             </table>
           </div>
+          <Suspense fallback={<div className="mt-4 h-52 animate-pulse rounded-xl border bg-muted/40" />}>
+            <TrachomaJointRiskSimulation associations={analysis.associations} riskHouseholds={analysis.riskHouseholds} />
+          </Suspense>
         </div>
 
         <div className="rounded-xl border p-4">

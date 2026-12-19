@@ -123,12 +123,16 @@ export interface LgaFindings {
 export interface Driver { id: string; label: string; value: number | null; benchmark: string; severity: number; explanation: string }
 export interface ForecastPoint { round: number; year: number; tf: number; low: number; high: number; belowThreshold: boolean }
 
-export interface Association { factor: string; exposedPct: number | null; prevalenceRatio: number | null; low: number | null; high: number | null; paf: number | null; households: number }
+export interface Association { id: string; bit: number; factor: string; exposedPct: number | null; prevalenceRatio: number | null; low: number | null; high: number | null; paf: number | null; households: number }
+
+/** Aggregated household exposure pattern; bit positions match Association.bit. */
+export interface RiskHousehold { mask: number; knownMask: number; children: number; unclean: number }
 
 export interface TrachomaAnalysis {
   lgas: LgaFindings[];
   totals: { households: number; childrenObserved: number; lgas: number; measuredLgas: number; cleanFace: Estimate; noFlies: Estimate; coverage: Estimate };
   associations: Association[];
+  riskHouseholds: RiskHousehold[];
 }
 
 type Resolve = (field: string, raw: unknown) => string;
@@ -362,35 +366,51 @@ export function analyseTrachoma(respondents: Row[], surveys: TrachomaSurvey[], r
   lgas.sort((a, c) => (c.drivers[0]?.severity ?? 0) - (a.drivers[0]?.severity ?? 0) || a.lga.localeCompare(c.lga));
 
   // Pooled household-level associations: prevalence ratio of unclean faces by exposure.
+  // Evaluate each exposure once; the same aggregated patterns drive joint PR/PAF scenarios.
   const assoc: Association[] = [];
   const withKids = all.filter((r) => n(r.fc_face_known) > 0);
-  const exposures: { factor: string; test: (r: Row) => boolean | null }[] = [
-    { factor: "Open defecation / no latrine", test: (r) => householdFlags(r, resolve).od },
-    { factor: "Unimproved water source", test: (r) => householdFlags(r, resolve).water },
-    { factor: "Dirty water disposed around dwelling", test: (r) => householdFlags(r, resolve).waste },
-    { factor: "Flies seen on a child's face", test: (r) => (n(r.fc_flies_yes) + n(r.fc_flies_no) ? n(r.fc_flies_no) > 0 : null) },
-    { factor: "Household did not swallow MDA", test: (r) => { const [y, d] = swallowState(r, resolve); return d ? y === 0 : null; } },
+  const exposures: { id: string; factor: string; test: (r: Row) => boolean | null }[] = [
+    { id: "open-defecation", factor: "Open defecation / no latrine", test: (r) => householdFlags(r, resolve).od },
+    { id: "unimproved-water", factor: "Unimproved water source", test: (r) => householdFlags(r, resolve).water },
+    { id: "waste-water", factor: "Dirty water disposed around dwelling", test: (r) => householdFlags(r, resolve).waste },
+    { id: "flies", factor: "Flies seen on a child's face", test: (r) => (n(r.fc_flies_yes) + n(r.fc_flies_no) ? n(r.fc_flies_no) > 0 : null) },
+    { id: "mda-not-swallowed", factor: "Household did not swallow MDA", test: (r) => { const [y, d] = swallowState(r, resolve); return d ? y === 0 : null; } },
   ];
-  for (const e of exposures) {
-    let a = 0, an = 0, c = 0, cn = 0, h = 0;
-    for (const r of withKids) {
-      const x = e.test(r); if (x == null) continue; h++;
-      const unclean = n(r.fc_face_known) - n(r.fc_clean_face), tot = n(r.fc_face_known);
-      if (x) { a += unclean; an += tot; } else { c += unclean; cn += tot; }
+  const evaluated = withKids.map((r) => ({
+    flags: exposures.map((e) => e.test(r)),
+    children: n(r.fc_face_known),
+    unclean: n(r.fc_face_known) - n(r.fc_clean_face),
+  }));
+  const riskHouseholds: RiskHousehold[] = evaluated.map((r) => {
+    let mask = 0, knownMask = 0;
+    r.flags.forEach((flag, i) => {
+      if (flag == null) return;
+      knownMask |= 1 << i;
+      if (flag) mask |= 1 << i;
+    });
+    return { mask, knownMask, children: r.children, unclean: r.unclean };
+  });
+  for (const [i, e] of exposures.entries()) {
+    const bit = 1 << i;
+    let a = 0, an = 0, c = 0, cn = 0, h = 0, exposedHouseholds = 0;
+    for (const r of evaluated) {
+      const x = r.flags[i]; if (x == null) continue; h++;
+      if (x) { a += r.unclean; an += r.children; exposedHouseholds++; } else { c += r.unclean; cn += r.children; }
     }
-    const exposedPct = h ? (withKids.filter((r) => e.test(r) === true).length / h) * 100 : null;
-    if (!an || !cn || !a || !c) { assoc.push({ factor: e.factor, exposedPct, prevalenceRatio: null, low: null, high: null, paf: null, households: h }); continue; }
+    const exposedPct = h ? (exposedHouseholds / h) * 100 : null;
+    if (!an || !cn || !a || !c) { assoc.push({ id: e.id, bit, factor: e.factor, exposedPct, prevalenceRatio: null, low: null, high: null, paf: null, households: h }); continue; }
     const pr = (a / an) / (c / cn);
     const se = Math.sqrt(1 / a - 1 / an + 1 / c - 1 / cn);
     const pe = an / (an + cn);
     const paf = pr > 1 ? (pe * (pr - 1)) / (1 + pe * (pr - 1)) * 100 : 0;
-    assoc.push({ factor: e.factor, exposedPct, prevalenceRatio: pr, low: pr * Math.exp(-1.96 * se), high: pr * Math.exp(1.96 * se), paf, households: h });
+    assoc.push({ id: e.id, bit, factor: e.factor, exposedPct, prevalenceRatio: pr, low: pr * Math.exp(-1.96 * se), high: pr * Math.exp(1.96 * se), paf, households: h });
   }
   assoc.sort((x, y) => (y.paf ?? -1) - (x.paf ?? -1));
 
   return {
     lgas,
     associations: assoc,
+    riskHouseholds,
     totals: {
       households: all.length,
       childrenObserved: all.reduce((t, r) => t + n(r.fc_n), 0),
