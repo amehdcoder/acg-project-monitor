@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import { resolveChecklistValue, type RespondentRow } from "./checklistSchema";
 import { MdaLensBoundaryContext } from "./MdaLensBoundary";
+import { useAuth } from "@/hooks/useAuth";
 import { rowInLensScope } from "@/lib/mdaLens/config";
 import { TablePagination, usePagedRows } from "./tablePagination";
 import {
@@ -25,6 +26,13 @@ const TrachomaJointRiskSimulation = lazy(() => import("./TrachomaJointRiskSimula
 const TrachomaSurveyUpload = lazy(() => import("./TrachomaSurveyUpload"));
 
 const TrachomaRoundsEditor = lazy(() => import("./TrachomaRoundsEditor"));
+
+/** The mathematical model, its simulations and every forecast derived from them
+ *  are for the Owner (and Co-owners) and Super Admins only. */
+export function canViewTrachomaModel(a: { isOwner?: boolean; isOwnerLevel?: boolean; isSuperAdmin?: boolean }): boolean {
+  return a.isOwner === true || a.isOwnerLevel === true || a.isSuperAdmin === true;
+}
+
 const SURVEY_TYPES: Record<string, string> = { baseline: "Baseline survey", impact: "Impact survey (TIS)", surveillance: "Surveillance survey (TSS)", other: "Other / routine estimate" };
 
 const pct = (e: Estimate | null | undefined, digits = 0) => (e?.pct == null ? "—" : `${e.pct.toFixed(digits)}%`);
@@ -229,6 +237,7 @@ export default function TrachomaAnalysis({ respondents, parents = [] }: { respon
     },
   });
   const isAdmin = useIsAdmin().data === true;
+  const showModel = canViewTrachomaModel(useAuth());
   const qc = useQueryClient();
   // Location scope: surveys outside the viewer's granted State / LGA never show.
   const { lens: scope } = useContext(MdaLensBoundaryContext);
@@ -239,15 +248,18 @@ export default function TrachomaAnalysis({ respondents, parents = [] }: { respon
     return all.filter((s) => rowInLensScope(geo, s.state, s.lga));
   }, [surveysQ.data, scope]);
   const analysis = useMemo(() => analyseTrachoma(respondents, surveys, resolveChecklistValue), [respondents, surveys]);
-  const readiness = useMemo(() => supervisionByLga(parents, resolveChecklistValue), [parents]);
-  const insights = useMemo(() => trachomaInsights(analysis, readiness), [analysis, readiness]);
+  // Model-side work is skipped entirely for viewers who cannot see it.
+  const readiness = useMemo(() => (showModel ? supervisionByLga(parents, resolveChecklistValue) : new Map()), [parents, showModel]);
+  const insights = useMemo(() => (showModel ? trachomaInsights(analysis, readiness) : []), [analysis, readiness, showModel]);
   const statusCounts = useMemo(() => {
     const m = new Map<string, number>();
+    if (!showModel) return [];
     for (const l of analysis.lgas) { const k = eliminationStatus(l); m.set(k, (m.get(k) ?? 0) + 1); }
     return [...m.entries()];
-  }, [analysis]);
+  }, [analysis, showModel]);
   const feed = useMemo(() => {
     let visits = 0, latest: string | null = null;
+    if (!showModel) return { visits, latest };
     for (const p of parents) {
       if (!isTrachomaCampaign(resolveChecklistValue("MDA_Campaign_Type", p.MDA_Campaign_Type) || p.MDA_Campaign_Type)) continue;
       visits++;
@@ -255,7 +267,7 @@ export default function TrachomaAnalysis({ respondents, parents = [] }: { respon
       if (t && (!latest || t > latest)) latest = t;
     }
     return { visits, latest };
-  }, [parents]);
+  }, [parents, showModel]);
   const [selected, setSelected] = useState<string | null>(null);
   const [editing, setEditing] = useState<TrachomaSurvey | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -282,8 +294,8 @@ export default function TrachomaAnalysis({ respondents, parents = [] }: { respon
       <CardHeader className="space-y-2">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <CardTitle className="flex items-center gap-2 text-base"><Eye className="h-4 w-4 text-primary" /> Trachoma elimination analysis — Facial cleanliness (children 1–9) & TF/TT outlook by LGA</CardTitle>
-            <p className="mt-1 max-w-3xl text-xs leading-relaxed text-muted-foreground">Applies WHO SAFE-strategy indicators to households interviewed in Trachoma campaigns: clean faces, flies, hygiene, sanitation, water and azithromycin coverage, combined with recorded TF and TT surveys to identify drivers and project prevalence.</p>
+            <CardTitle className="flex items-center gap-2 text-base"><Eye className="h-4 w-4 text-primary" /> {showModel ? "Trachoma elimination analysis — Facial cleanliness (children 1–9) & TF/TT outlook by LGA" : "Trachoma — household risk factors for unclean faces & recorded TF/TT surveys"}</CardTitle>
+            <p className="mt-1 max-w-3xl text-xs leading-relaxed text-muted-foreground">{!showModel ? "Household risk factors for unclean faces among children 1–9 years in Trachoma campaigns, singly and combined, alongside the TF and TT surveys recorded for each LGA." : <>Applies WHO SAFE-strategy indicators to households interviewed in Trachoma campaigns: clean faces, flies, hygiene, sanitation, water and azithromycin coverage, combined with recorded TF and TT surveys to identify drivers and project prevalence.</>}</p>
           </div>
           {isAdmin && <div className="flex flex-wrap gap-2">
             {roundsMissing.total > 0 && <Button size="sm" variant="outline" onClick={() => setRoundsOpen(true)}><ListOrdered className="mr-1 h-4 w-4" /> MDA rounds{roundsMissing.missing ? ` (${roundsMissing.missing} unknown)` : ""}</Button>}
@@ -293,6 +305,7 @@ export default function TrachomaAnalysis({ respondents, parents = [] }: { respon
         </div>
       </CardHeader>
       <CardContent className="space-y-5">
+        {showModel && <>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
           <Tile label="Households (Trachoma)" value={t.households.toLocaleString()} sub={`${t.lgas} LGA(s)`} />
           <Tile label="Children 1–9 observed" value={t.childrenObserved.toLocaleString()} sub={t.households > 0 && !t.childrenObserved ? "Not collected in these submissions" : undefined} />
@@ -322,9 +335,11 @@ export default function TrachomaAnalysis({ respondents, parents = [] }: { respon
             </ul>
           ) : <p className="text-xs text-muted-foreground">No Trachoma households in the current filters yet.</p>}
         </section>
+        </>}
 
-        {surveysQ.isError && <p role="alert" className="rounded-md border border-amber-400/50 bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">Recorded TF/TT surveys could not be loaded, so every LGA is shown with modelled estimates. <button className="underline" onClick={() => surveysQ.refetch()}>Retry</button></p>}
+        {surveysQ.isError && <p role="alert" className="rounded-md border border-amber-400/50 bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">Recorded TF/TT surveys could not be loaded, {showModel ? "so every LGA is shown with modelled estimates." : "so the survey table below is empty."} <button className="underline" onClick={() => surveysQ.refetch()}>Retry</button></p>}
 
+        {showModel && <>
         <div className="overflow-x-auto rounded-xl border">
           <table className="w-full min-w-[920px] text-xs">
             <thead>
@@ -366,6 +381,7 @@ export default function TrachomaAnalysis({ respondents, parents = [] }: { respon
             <TrachomaTransmissionModel lgas={analysis.lgas} selectedKey={selected} onSelect={setSelected} submissions={feed.visits} latestSubmission={feed.latest} />
           </Suspense>
         )}
+        </>}
 
         <div className="rounded-xl border p-4">
           <h4 className="flex items-center gap-2 text-sm font-semibold"><FlaskConical className="h-4 w-4 text-primary" /> Household risk factors for unclean faces (all Trachoma LGAs)</h4>
@@ -418,10 +434,14 @@ export default function TrachomaAnalysis({ respondents, parents = [] }: { respon
           <ul className="mt-2 list-disc space-y-1 pl-4">
             <li>Only households in submissions whose MDA Campaign Type is Trachoma are analysed; the LGA is the evaluation unit.</li>
             <li>Clean face = no ocular and no nasal discharge at the visit. Proportions use household-cluster ratio estimates with 95% confidence intervals.</li>
+            {showModel && <>
             <li>WHO thresholds: TF &lt; 5% in children 1–9 years and TT &lt; 0.2% in people aged 15+ (elimination as a public-health problem). Rounds before re-survey: TF 5–9.9% → 1, 10–29.9% → 3, 30–49.9% → 5, ≥ 50% → 7; azithromycin coverage target ≥ 80%.</li>
             <li>Forecast: TF after each round = previous TF × (1 − ε × coverage × face-hygiene factor). ε is calibrated from the LGA's own consecutive surveys only when the actual MDA rounds between them are recorded. Blank counts remain explicitly Unknown: WHO-recommended rounds are shown for reference but never substituted, and the observed change is not converted into a per-round effect. Without a usable recorded count, the 45% planning prior applies (range 30–60%). The face-hygiene factor ranges from 0.8 (no clean faces) to 1.2 (all clean).</li>
             <li>Transmission model: the S–I–A–D model in the section above is a separate, mechanistic projection calibrated to the same TF and fed by the same uptake, face and WASH estimates. The per-round forecast in the LGA detail is empirical; where the two disagree, the difference reflects rebound between rounds, which only the transmission model represents.</li>
             <li>Without a survey, an indicative TF is modelled from a 9% endemic prior adjusted by an odds ratio of 2.3 for unclean faces; it guides prioritisation only and never replaces a population-based prevalence survey.</li>
+            </>}
+            {!showModel && <li>WHO thresholds: TF &lt; 5% in children 1–9 years and TT &lt; 0.2% in people aged 15+ (elimination as a public-health problem).</li>}
+            <li>Prevalence ratios compare households with and without each exposure; the combined table uses the observed overlap of exposures, so single-factor PAFs are never added together. Associations are cross-sectional and not proof of cause.</li>
             <li>Household interviews are a supervision sample, not a randomised prevalence survey; coverage is self-reported and counts only households that swallowed all medicine offered. TT changes only through surgery and case management.</li>
           </ul>
         </details>

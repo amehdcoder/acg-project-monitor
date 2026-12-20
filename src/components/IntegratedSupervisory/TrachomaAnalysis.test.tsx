@@ -5,6 +5,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 type Row = Record<string, any>;
 const db: { rows: Row[]; admin: boolean } = { rows: [], admin: false };
 
+const viewer = { isOwner: false, isOwnerLevel: false, isSuperAdmin: true };
+vi.mock("@/hooks/useAuth", () => ({ useAuth: () => viewer }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/integrations/supabase/client", () => {
   const chain = (exec: (f?: any) => any) => {
@@ -35,14 +37,14 @@ vi.mock("@/integrations/supabase/client", () => {
   };
 });
 
-import TrachomaAnalysis from "./TrachomaAnalysis";
+import TrachomaAnalysis, { canViewTrachomaModel } from "./TrachomaAnalysis";
 
 const respondents: any[] = ["Dala", "Ungogo"].map((lga) => ({ State: "Kano", LGA: lga, MDA_Campaign_Type: "trachoma", swallow: "Swallowed_all_offered_1", fc_n: 2, fc_face_known: 2, fc_clean_face: 1 }));
 const mount = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><TrachomaAnalysis respondents={respondents} /></QueryClientProvider>);
 const set = (label: RegExp | string, v: string) => fireEvent.change(screen.getByLabelText(label), { target: { value: v } });
 
 describe("TF/TT survey form", () => {
-  beforeEach(() => { db.rows = []; db.admin = false; vi.spyOn(window, "confirm").mockReturnValue(true); });
+  beforeEach(() => { db.rows = []; db.admin = false; Object.assign(viewer, { isOwner: false, isOwnerLevel: false, isSuperAdmin: true }); vi.spyOn(window, "confirm").mockReturnValue(true); });
 
   it("administrator records, edits and deletes surveys, with validation", async () => {
     db.admin = true;
@@ -98,5 +100,32 @@ describe("TF/TT survey form", () => {
     expect(screen.queryByRole("button", { name: /Record TF\/TT survey/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Edit Dala/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Remove Dala/ })).toBeNull();
+  });
+  it("shows the model, forecasts and simulations only to the Owner and Super Admins", async () => {
+    db.rows = [{ id: "s1", state: "Kano", lga: "Dala", survey_year: 2024, survey_type: "impact", tf_prevalence: 9.6, tt_prevalence: 0.28 }];
+    const first = mount();
+    expect(await screen.findByText(/Transmission model: projected TF/)).toBeInTheDocument();
+    expect(screen.getByText(/Deep-dive: what the data say/)).toBeInTheDocument();
+    expect(screen.getByText("TF after next round")).toBeInTheDocument();
+    first.unmount();
+
+    // A systems administrator who is neither Owner nor Super Admin.
+    Object.assign(viewer, { isSuperAdmin: false }); db.admin = true;
+    mount();
+    expect(await screen.findByText("9.6%")).toBeInTheDocument();
+    expect(await screen.findByText(/Combined risk-factor intervention simulation/)).toBeInTheDocument();
+    expect(screen.getByText(/Household risk factors for unclean faces \(all Trachoma LGAs\)/)).toBeInTheDocument();
+    expect(screen.queryByText(/Transmission model/)).toBeNull();
+    expect(screen.queryByText(/Deep-dive/)).toBeNull();
+    expect(screen.queryByText("TF after next round")).toBeNull();
+    expect(screen.queryByText(/modelled/i)).toBeNull();
+  });
+
+  it("treats the Owner and Co-owners like Super Admins, and nobody else", () => {
+    expect(canViewTrachomaModel({ isOwner: true })).toBe(true);
+    expect(canViewTrachomaModel({ isOwnerLevel: true })).toBe(true);
+    expect(canViewTrachomaModel({ isSuperAdmin: true })).toBe(true);
+    expect(canViewTrachomaModel({ isOwner: false, isOwnerLevel: false, isSuperAdmin: false })).toBe(false);
+    expect(canViewTrachomaModel({})).toBe(false);
   });
 });
