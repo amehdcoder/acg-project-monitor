@@ -90,7 +90,7 @@ export function buildSimulationFigure(l: LgaFindings, r: TransmissionResult, dra
     const coverage = Math.min(100, Math.max(0, r.inputs.coverage + sd * normal(u))) / 100;
     const efficacy = effLow + (effHigh - effLow) * u();
     const c = calibrate(tf);
-    const points = simulate({ start: c.state, beta: c.beta, weeks: r.horizonWeeks, roundWeeks: r.roundWeeks, coverage, efficacy });
+    const points = simulate({ start: c.state, beta: c.beta * r.history.lift, weeks: r.horizonWeeks, roundWeeks: r.roundWeeks, coverage, efficacy });
     if (!k) weeks = points.map((p) => p.week);
     runs.push(Float64Array.from(points, (p) => p.tf));
   }

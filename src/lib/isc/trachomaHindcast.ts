@@ -26,7 +26,9 @@
  * earlier ones with the same rule the dashboard uses to project TT.
  */
 import { COVERAGE_TARGET, TF_THRESHOLD, TT_THRESHOLD, ttForecastFor, whoRounds, type LgaFindings, type TrachomaSurvey } from "./trachomaAnalysis";
-import { MODEL, calibrate, simulate, tfAtWeek, type Compartments, type Point } from "./trachomaTransmissionModel";
+import { MODEL, calibrate, roundSchedule, simulate, stateAt, tfAtWeek, type Compartments, type Point } from "./trachomaTransmissionModel";
+
+export { roundSchedule };
 import { ENSEMBLE } from "./trachomaSimulationFigure";
 
 export const HINDCAST = {
@@ -119,22 +121,6 @@ export interface Hindcast {
   grade: Record<VariantId, Grade>;
   rises: RiseRequirement[];
   tt: { checks: TtCheck[]; score: Score; trend: number; carried: number; grade: Grade };
-}
-
-/** Weeks at which k rounds fall in an interval, the last one six months before the later survey. */
-export function roundSchedule(weeks: number, k: number): number[] {
-  if (k <= 0) return [];
-  const last = Math.max(0, weeks - MODEL.impactLagWeeks);
-  const spacing = k > 1 ? Math.min(52, last / (k - 1)) : 52;
-  return [...new Set(Array.from({ length: k }, (_, j) => Math.round(last - j * spacing)))].sort((a, b) => a - b);
-}
-
-/** Equilibrium composition rescaled so that A + D equals the surveyed TF. */
-function stateAt(composition: Compartments, tfPct: number): Compartments {
-  const tf = Math.min(0.9, Math.max(MODEL.tfFloor, tfPct) / 100);
-  const f = tf / (composition.a + composition.d);
-  const i = composition.i * f, a = composition.a * f, d = composition.d * f;
-  return { s: Math.max(0, 1 - i - a - d), i, a, d };
 }
 
 /** Transmission settles at a TF between the previous survey (w = 0) and the first (w = 1); the run starts at the previous survey's TF. */

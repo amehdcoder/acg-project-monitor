@@ -9,6 +9,7 @@ import { GoverningEquations, ModelDiagram, StartingState } from "./TrachomaModel
 
 const TrachomaSimulationFigure = lazy(() => import("./TrachomaSimulationFigure"));
 const TrachomaHindcast = lazy(() => import("./TrachomaHindcast"));
+const TrachomaCalibration = lazy(() => import("./TrachomaCalibration"));
 
 const REFERENCES: { text: string; doi: string; use?: string }[] = [
   { text: "Pinsent A, Hollingsworth TD. Optimising sampling regimes and data collection to inform surveillance for trachoma control. PLoS Negl Trop Dis 2018;12(10):e0006531.", doi: "10.1371/journal.pntd.0006531", use: "model states and treatment efficacy" },
@@ -92,7 +93,7 @@ export default function TrachomaTransmissionModel({ lgas, selectedKey, onSelect,
   const cautions: string[] = [];
   const tfHistory = current.surveys.filter((x) => x.tf_prevalence != null).sort((a, b) => a.survey_year - b.survey_year);
   const [earlier, latest] = tfHistory.slice(-2);
-  if (latest && earlier.tf_prevalence! < latest.tf_prevalence!) cautions.push(`Surveyed TF rose from ${p1(earlier.tf_prevalence!)} in ${earlier.survey_year} to ${p1(latest.tf_prevalence!)} in ${latest.survey_year}. The model assumes transmission conditions are stable and that infection is not brought in from outside the LGA, so it cannot reproduce a rise of this kind. Its projection should be read as the best case.`);
+  if (latest && earlier.tf_prevalence! < latest.tf_prevalence!) cautions.push(`Surveyed TF rose from ${p1(earlier.tf_prevalence!)} in ${earlier.survey_year} to ${p1(latest.tf_prevalence!)} in ${latest.survey_year}. ${r.history.carried ? `The projection therefore carries forward the transmission level fitted to that rise (R₀ ${r.calibration.r0.toFixed(2)}, which settles at TF ${p1(r.calibration.setPointTf)} untreated) in place of the level that would only sustain the latest survey. What caused the rise is not known, and the level may not persist.` : "The model assumes transmission conditions are stable and that infection is not brought in from outside the LGA. Its projection should be read as the best case."}`);
   const empirical = current.forecast[current.forecast.length - 1];
   if (empirical && inp.tfBasis === "measured" && empirical.tf >= TF_THRESHOLD !== observed.tfAtImpact >= TF_THRESHOLD) cautions.push(`The two forecasts disagree. The survey-based forecast gives ${p1(empirical.tf)} after ${roundsText(empirical.round)} using the calibration basis stated in the TF/TT outlook; the transmission model gives ${p1(observed.tfAtImpact)}. When the survey-based figure is less favourable, it is the safer planning basis.`);
   if (inp.coverageBasis === "observed" && inp.coverage >= 90) cautions.push(`Uptake of ${inp.coverage.toFixed(0)}% is what interviewed households reported during supervision. It is not a coverage survey, and the model's result depends heavily on it.`);
@@ -100,8 +101,8 @@ export default function TrachomaTransmissionModel({ lgas, selectedKey, onSelect,
 
   const params: [string, string, string, string][] = [
     ["TF₀", "Starting TF prevalence (A + D)", p1(inp.tf), inp.tfBasis === "measured" ? `Recorded TF survey, ${inp.tfYear}` : inp.tfBasis === "modelled" ? "Modelled from checklist face and uptake observations" : "Reference value for an endemic unit (9%)"],
-    ["β", "Transmission coefficient", `${r.calibration.beta.toFixed(3)} per week`, "Solved so that the endemic equilibrium equals the starting TF, equation (10)"],
-    ["R₀", "Basic reproduction number", r.calibration.r0.toFixed(2), "Follows from β; equals 1 / S at equilibrium, equation (10)"],
+    ["β", "Transmission coefficient", `${r.calibration.beta.toFixed(3)} per week`, r.history.carried ? `Fitted to the ${r.history.fit!.intervals[r.history.fit!.intervals.length - 1].from.survey_year}–${inp.tfYear} surveys; ${((r.history.lift - 1) * 100).toFixed(1)}% above the level that sustains the starting TF` : "Solved so that the endemic equilibrium equals the starting TF, equation (10)"],
+    ["R₀", "Basic reproduction number", r.calibration.r0.toFixed(2), r.history.carried ? `Follows from β; this level settles at TF ${p1(r.calibration.setPointTf)} untreated` : "Follows from β; equals 1 / S at equilibrium, equation (10)"],
     ["c", "Azithromycin uptake per round", `${inp.coverage.toFixed(0)}%`, inp.coverageBasis === "observed" ? `Checklist: households that swallowed all medicine offered (95% CI ${inp.coverageLow.toFixed(0)}–${inp.coverageHigh.toFixed(0)}%)` : `No uptake answers yet; WHO minimum of ${COVERAGE_TARGET}% assumed`],
     ["n", "Treatment rounds simulated", String(r.rounds), "WHO schedule for the starting TF band; the campaign under supervision is round 1"],
     ["p", "Children 1–9 with a clean face", opt(inp.conditions.cleanFace), "Checklist: child observation (no ocular or nasal discharge)"],
@@ -191,6 +192,13 @@ export default function TrachomaTransmissionModel({ lgas, selectedKey, onSelect,
       </div>
 
       <div className="min-w-0 space-y-2">
+        <h5 className="text-xs font-semibold">Calibration to the recorded TF surveys</h5>
+        <Suspense fallback={<div className="flex min-h-[200px] items-center justify-center rounded-lg border bg-muted/40 text-xs text-muted-foreground" aria-busy="true">Preparing the calibration…</div>}>
+          <TrachomaCalibration lgas={lgas} selected={current} onSelect={onSelect} />
+        </Suspense>
+      </div>
+
+      <div className="min-w-0 space-y-2">
         <h5 className="text-xs font-semibold">Backward check: can the model reproduce past surveys?</h5>
         <Suspense fallback={<div className="flex min-h-[200px] items-center justify-center rounded-lg border bg-muted/40 text-xs text-muted-foreground" aria-busy="true">Preparing the backward check…</div>}>
           <TrachomaHindcast lgas={lgas} selected={current} onSelect={onSelect} />
@@ -201,7 +209,7 @@ export default function TrachomaTransmissionModel({ lgas, selectedKey, onSelect,
         <div>
           <h5 className="text-xs font-semibold">How a projection is produced</h5>
           <ol className="mt-2 list-decimal space-y-1.5 pl-4 text-[11px] leading-relaxed text-muted-foreground">
-            <li><span className="text-foreground">Calibration.</span> The most recent TF for the LGA is taken as the level its present conditions sustain. β is solved so that the model at equilibrium returns exactly that TF, which also fixes the starting share of children in S, I, A and D.</li>
+            <li><span className="text-foreground">Calibration.</span> The most recent TF for the LGA is taken as the level its present conditions sustain. β is solved so that the model at equilibrium returns exactly that TF, which also fixes the starting share of children in S, I, A and D. Where the LGA has earlier TF surveys, β is also fitted to the interval ending at the latest survey, and the higher of the two values is used.</li>
             <li><span className="text-foreground">Treatment.</span> The campaign now under supervision is round 1. Further rounds follow yearly up to the number WHO schedules for the TF band. At each round, uptake × efficacy of children in I move to S and the same share in A move to D, since clinical signs outlast the infection.</li>
             <li><span className="text-foreground">Transmission between rounds.</span> The four equations are integrated with a fourth-order Runge–Kutta scheme in steps of a quarter of a week. Infection that was not cleared spreads again at a rate set by β, which is why TF recovers between rounds where uptake is low.</li>
             <li><span className="text-foreground">F&E scenario.</span> Children with discharge are taken as {MODEL.uncleanInfectiousness} times as infectious; flies on faces and unimproved water add up to {MODEL.flyWeight * 100}% and {MODEL.waterWeight * 100}% to transmission. β is scaled by the ratio of this factor at target levels to its observed value.</li>
@@ -215,7 +223,7 @@ export default function TrachomaTransmissionModel({ lgas, selectedKey, onSelect,
             <li>Each checklist submission carries one supervision visit and its household interviews, including the observation of every child aged 1–9. The dashboard receives new submissions as KoboToolbox reports them, and checks for missed ones about once a minute.</li>
             <li>On arrival, interviews from Trachoma campaigns are grouped by LGA. Uptake, clean faces, flies, latrine use and water source are re-estimated with household-cluster confidence intervals.</li>
             <li>Those estimates are the model inputs listed above. When any of them changes, the LGA is calibrated and simulated again; nothing is stored, so the figures always match the submissions on screen and the filters applied.</li>
-            <li>Recorded TF surveys enter the same way: adding or correcting one changes the starting prevalence and the run repeats.</li>
+            <li>Recorded TF surveys enter the same way: adding or correcting one changes the starting prevalence, the LGA is fitted again to its survey record and the run repeats. The record is re-read about once a minute.</li>
           </ol>
           <p className="mt-2 rounded-md border bg-muted/40 p-2 text-[11px] leading-relaxed"><strong>Data in this run:</strong> {inp.households.toLocaleString()} household interview(s) and {inp.childrenObserved.toLocaleString()} child observation(s) in {r.lga}; {submissions.toLocaleString()} Trachoma supervision visit(s) in the current filters{latestSubmission ? `, the latest received ${new Date(latestSubmission).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}` : ""}.</p>
         </div>
@@ -247,7 +255,7 @@ export default function TrachomaTransmissionModel({ lgas, selectedKey, onSelect,
       <div className="text-[11px] leading-relaxed text-muted-foreground">
         <h5 className="text-xs font-semibold text-foreground">Limits of the model</h5>
         <ul className="mt-1 list-disc space-y-1 pl-4">
-          <li>The most recent TF is treated as an equilibrium. A survey taken soon after a treatment round understates transmission, and the projection is then optimistic.</li>
+          <li>The most recent TF is treated as an equilibrium unless the LGA's earlier surveys require a higher transmission level. A survey taken soon after a treatment round that is not on record understates transmission, and the projection is then optimistic.</li>
           <li>Durations of infection and disease and azithromycin efficacy are fixed published values, not estimates from this programme. The weights given to discharge, flies and water and the {MODEL.efficacyRange[0] * 100}–{MODEL.efficacyRange[1] * 100}% efficacy range are working assumptions awaiting programme confirmation. Results are sensitive to all of them.</li>
           <li>Children 1–9 are modelled as one well-mixed group. Infection in older ages, movement between LGAs and clustering within households are not represented.</li>
           <li>Uptake is self-reported in a supervision sample and counts only households that swallowed all medicine offered.</li>

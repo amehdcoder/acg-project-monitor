@@ -225,6 +225,10 @@ export default function TrachomaAnalysis({ respondents, parents = [] }: { respon
   const surveysQ = useQuery({
     queryKey: ["trachoma-lga-surveys"],
     staleTime: 60_000,
+    // Surveys recorded elsewhere reach the calibration within about a minute; unchanged results keep
+    // their identity (structural sharing), so an idle re-read triggers no recalculation.
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
     queryFn: async () => {
       const out: TrachomaSurvey[] = [];
       for (let from = 0; ; from += 1000) {

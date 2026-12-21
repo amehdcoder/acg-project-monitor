@@ -29,7 +29,7 @@
  * The natural-history constants below are fixed literature assumptions, not
  * estimates from the checklist. Everything else is derived from the data.
  */
-import { COVERAGE_TARGET, TF_PRIOR, TF_THRESHOLD, UNCLEAN_FACE_OR, whoRounds, type LgaFindings } from "./trachomaAnalysis";
+import { COVERAGE_TARGET, TF_PRIOR, TF_THRESHOLD, UNCLEAN_FACE_OR, whoRounds, type LgaFindings, type TrachomaSurvey } from "./trachomaAnalysis";
 
 export const MODEL = {
   incubationWeeks: 2,
@@ -83,6 +83,17 @@ export function calibrate(tfPct: number): Calibration {
   const a = aPerI * i, d = dPerI * i, s = 1 - i - a - d;
   const lambda = (s1 * i) / s;
   return { beta: lambda / (i + a), r0: 1 / s, state: { s, i, a, d }, setPointTf: tf * 100 };
+}
+
+const infectiousWeeks = 1 / (R.sigma + R.mu) + R.sigma / ((R.sigma + R.mu) * (R.gamma + R.mu));
+/** Basic reproduction number implied by a transmission coefficient. */
+export const r0Of = (beta: number) => beta * infectiousWeeks;
+/** TF (%) at which a transmission coefficient settles when nothing else changes; 0 when R0 ≤ 1. */
+export function equilibriumTf(beta: number): number {
+  const r0 = r0Of(beta);
+  if (r0 <= 1) return 0;
+  const aPerI = R.sigma / (R.gamma + R.mu), dPerI = aPerI * (R.gamma / (R.rho + R.mu));
+  return ((1 - 1 / r0) / (1 + aPerI + dPerI)) * (aPerI + dPerI) * 100;
 }
 
 function derivs(c: Compartments, beta: number): Compartments {
@@ -176,6 +187,148 @@ export function tfAtWeek(start: Compartments, beta: number, roundWeeks: number[]
   return tfOf(c);
 }
 
+/** Weeks at which k rounds fall in an interval, the last one six months before the later survey. */
+export function roundSchedule(weeks: number, k: number): number[] {
+  if (k <= 0) return [];
+  const last = Math.max(0, weeks - MODEL.impactLagWeeks);
+  const spacing = k > 1 ? Math.min(52, last / (k - 1)) : 52;
+  return [...new Set(Array.from({ length: k }, (_, j) => Math.round(last - j * spacing)))].sort((a, b) => a - b);
+}
+
+/** Composition of a state rescaled so that A + D equals a given TF (%). */
+export function stateAt(composition: Compartments, tfPct: number): Compartments {
+  const tf = Math.min(0.9, Math.max(MODEL.tfFloor, tfPct) / 100);
+  const f = tf / (composition.a + composition.d);
+  const i = composition.i * f, a = composition.a * f, d = composition.d * f;
+  return { s: Math.max(0, 1 - i - a - d), i, a, d };
+}
+
+/**
+ * Calibration to the recorded survey history.
+ *
+ * Between each pair of consecutive TF surveys of an LGA one transmission
+ * coefficient is solved so that the model, started at the earlier survey,
+ * arrives at the later one. Treatment in the interval is applied only where
+ * it is known: the recorded number of rounds, or none before a surveillance
+ * survey. Where the number of rounds is unknown none is applied, and the
+ * coefficient is then transmission net of whatever treatment took place — a
+ * lower bound on the underlying level. Nothing here is specific to an LGA:
+ * any LGA with two or more TF surveys is fitted from its own record.
+ */
+export const HISTORY = {
+  /** Uptake applied to recorded past rounds, for which no uptake record exists. */
+  uptake: COVERAGE_TARGET,
+  /** A survey counts as reproduced when the model is within this many percentage points. */
+  tolerance: 0.05,
+  /** Upper bound on the fitted R0. */
+  maxR0: 15,
+};
+export type HistoryTreatment = "recorded" | "surveillance" | "unknown";
+export interface FittedInterval {
+  from: TrachomaSurvey; to: TrachomaSurvey; years: number; weeks: number;
+  treatment: HistoryTreatment; rounds: number; roundWeeks: number[];
+  beta: number; r0: number;
+  /** TF (%) this transmission level would settle at with no treatment. */
+  sustainedTf: number;
+  start: Compartments;
+  observed: number; modelTf: number; difference: number; reproduced: boolean;
+  /** Set when the survey lies outside what the model can reach in the interval. */
+  bound: "floor" | "ceiling" | null;
+}
+export interface ConstantFit { beta: number; r0: number; sustainedTf: number; modelTf: number[]; rmse: number }
+export interface HistoryFit {
+  /** TF surveys used, one per year, oldest first. */
+  surveys: TrachomaSurvey[];
+  intervals: FittedInterval[];
+  reproduced: number;
+  maxAbsDifference: number;
+  /** One transmission level held over the whole record, for comparison (three or more surveys). */
+  constant: ConstantFit | null;
+}
+
+const FITS = new Map<string, HistoryFit>();
+const MAX_HELD_FITS = 400;
+
+export function tfHistory(surveys: TrachomaSurvey[]): TrachomaSurvey[] {
+  const byYear = new Map<number, TrachomaSurvey>();
+  for (const sv of surveys) if (sv.tf_prevalence != null && Number.isFinite(sv.tf_prevalence) && Number.isFinite(sv.survey_year)) byYear.set(sv.survey_year, sv);
+  return [...byYear.values()].sort((a, b) => a.survey_year - b.survey_year);
+}
+
+/** Fit the model to an LGA's recorded TF surveys. Held by the content of the record, so an unchanged history is never refitted. */
+export function fitHistory(surveys: TrachomaSurvey[]): HistoryFit {
+  const tf = tfHistory(surveys);
+  const signature = tf.map((x) => `${x.survey_year}:${x.tf_prevalence}:${x.tf_ci_low ?? ""}:${x.tf_ci_high ?? ""}:${x.mda_rounds_since ?? "?"}:${x.survey_type}`).join("|");
+  const held = FITS.get(signature);
+  if (held) return held;
+
+  const betaMax = HISTORY.maxR0 / infectiousWeeks;
+  const plan = tf.slice(1).map((to, j) => {
+    const from = tf[j], years = to.survey_year - from.survey_year, weeks = years * 52;
+    const recorded = to.mda_rounds_since ?? null;
+    const treatment: HistoryTreatment = recorded != null ? "recorded" : /surveillance/i.test(to.survey_type) ? "surveillance" : "unknown";
+    const rounds = treatment === "recorded" ? Math.max(0, Math.round(recorded!)) : 0;
+    return { from, to, years, weeks, treatment, rounds, roundWeeks: roundSchedule(weeks, rounds) };
+  });
+  const advance = (start: Compartments, beta: number, p: (typeof plan)[number]) => {
+    const stepsPerWeek = Math.round(1 / MODEL.dt), due = new Set(p.roundWeeks);
+    let c = start;
+    for (let w = 0; w < p.weeks; w++) {
+      if (due.has(w)) c = treat(c, HISTORY.uptake / 100, MODEL.efficacy);
+      for (let k = 0; k < stepsPerWeek; k++) c = step(c, beta);
+    }
+    return c;
+  };
+  const firstState = tf.length ? stateAt(calibrate(tf[0].tf_prevalence!).state, tf[0].tf_prevalence!) : null;
+
+  const intervals: FittedInterval[] = [];
+  let start = firstState;
+  for (const p of plan) {
+    const observed = p.to.tf_prevalence!, target = Math.max(MODEL.tfFloor, observed);
+    let beta: number, end: Compartments, bound: FittedInterval["bound"] = null;
+    const atZero = advance(start!, 0, p);
+    if (tfOf(atZero) >= target) { beta = 0; end = atZero; if (tfOf(atZero) - target > HISTORY.tolerance) bound = "floor"; }
+    else {
+      const atMax = advance(start!, betaMax, p);
+      if (tfOf(atMax) <= target) { beta = betaMax; end = atMax; if (target - tfOf(atMax) > HISTORY.tolerance) bound = "ceiling"; }
+      else {
+        let lo = 0, hi = betaMax;
+        end = atMax;
+        for (let k = 0; k < 34; k++) { const mid = (lo + hi) / 2; end = advance(start!, mid, p); if (tfOf(end) < target) lo = mid; else hi = mid; if (Math.abs(tfOf(end) - target) < 1e-4) { lo = hi = mid; break; } }
+        beta = (lo + hi) / 2;
+      }
+    }
+    const modelTf = tfOf(end), difference = modelTf - observed;
+    intervals.push({ ...p, beta, r0: r0Of(beta), sustainedTf: equilibriumTf(beta), start: start!, observed, modelTf, difference, reproduced: Math.abs(modelTf - target) <= HISTORY.tolerance, bound });
+    // The next interval starts from the model's own state, rescaled only if the survey was not reached.
+    start = end.a + end.d > 1e-9 ? stateAt(end, observed) : stateAt(calibrate(observed).state, observed);
+  }
+
+  let constant: ConstantFit | null = null;
+  if (tf.length >= 3 && firstState) {
+    const trace = (beta: number) => { let c = firstState; return plan.map((p) => { c = advance(c, beta, p); return tfOf(c); }); };
+    const loss = (beta: number) => trace(beta).reduce((s, v, k) => s + Math.log((v + 0.1) / (plan[k].to.tf_prevalence! + 0.1)) ** 2, 0);
+    const grid = Array.from({ length: 25 }, (_, k) => (betaMax / 3) * (k / 24) ** 2);
+    let best = 0;
+    const costs = grid.map(loss);
+    costs.forEach((c, k) => { if (c < costs[best]) best = k; });
+    let lo = grid[Math.max(0, best - 1)], hi = grid[Math.min(grid.length - 1, best + 1)];
+    const g = (Math.sqrt(5) - 1) / 2;
+    let x1 = hi - g * (hi - lo), x2 = lo + g * (hi - lo), f1 = loss(x1), f2 = loss(x2);
+    for (let k = 0; k < 22; k++) {
+      if (f1 < f2) { hi = x2; x2 = x1; f2 = f1; x1 = hi - g * (hi - lo); f1 = loss(x1); }
+      else { lo = x1; x1 = x2; f1 = f2; x2 = lo + g * (hi - lo); f2 = loss(x2); }
+    }
+    const beta = (lo + hi) / 2, modelTf = trace(beta);
+    constant = { beta, r0: r0Of(beta), sustainedTf: equilibriumTf(beta), modelTf, rmse: Math.sqrt(modelTf.reduce((s, v, k) => s + (v - plan[k].to.tf_prevalence!) ** 2, 0) / modelTf.length) };
+  }
+
+  const fit: HistoryFit = { surveys: tf, intervals, reproduced: intervals.filter((x) => x.reproduced).length, maxAbsDifference: intervals.reduce((m, x) => Math.max(m, Math.abs(x.difference)), 0), constant };
+  if (FITS.size >= MAX_HELD_FITS) FITS.delete(FITS.keys().next().value as string);
+  FITS.set(signature, fit);
+  return fit;
+}
+
 export type ScenarioId = "none" | "observed" | "target";
 export interface Scenario {
   id: ScenarioId; label: string; coverage: number; betaRatio: number; points: Point[];
@@ -197,6 +350,12 @@ export interface TransmissionResult {
   key: string; state: string; lga: string;
   inputs: TransmissionInputs;
   calibration: Calibration;
+  /**
+   * How the recorded surveys set the transmission level carried into the
+   * projection. `carried` is true when the level fitted to the latest interval
+   * exceeds the one that merely sustains the latest TF, and is used instead.
+   */
+  history: { fit: HistoryFit | null; carried: boolean; equilibriumBeta: number; lift: number };
   modifier: { face: number; environment: number; total: number };
   betaRatioTarget: number;
   rounds: number; roundWeeks: number[]; impactWeek: number; horizonWeeks: number;
@@ -259,7 +418,13 @@ export function runTransmissionModel(l: LgaFindings): TransmissionResult {
 
 function compute(l: LgaFindings): TransmissionResult {
   const inputs = inputsFor(l);
-  const calibration = calibrate(inputs.tf);
+  const base = calibrate(inputs.tf);
+  // Transmission is never taken below what the LGA's own survey record requires.
+  const fit = inputs.tfBasis === "measured" ? fitHistory(l.surveys) : null;
+  const latest = fit?.intervals[fit.intervals.length - 1] ?? null;
+  const carried = !!latest && latest.to.survey_year === inputs.tfYear && latest.to.tf_prevalence === inputs.tf && latest.beta > base.beta * 1.001;
+  const calibration: Calibration = carried ? { beta: latest!.beta, r0: r0Of(latest!.beta), state: base.state, setPointTf: latest!.sustainedTf } : base;
+  const history = { fit, carried, equilibriumBeta: base.beta, lift: calibration.beta / base.beta };
   const modifier = transmissionModifier(inputs.conditions);
   const betaRatioTarget = transmissionModifier(targetConditions(inputs.conditions)).total / modifier.total;
   // The campaign under supervision is round 1 (week 0); later rounds are annual.
@@ -293,5 +458,5 @@ function compute(l: LgaFindings): TransmissionResult {
     requiredCoverage = hi;
   }
 
-  return { key: l.key, state: l.state, lga: l.lga, inputs, calibration, modifier, betaRatioTarget, rounds, roundWeeks, impactWeek, horizonWeeks, scenarios, band, requiredCoverage };
+  return { key: l.key, state: l.state, lga: l.lga, inputs, calibration, history, modifier, betaRatioTarget, rounds, roundWeeks, impactWeek, horizonWeeks, scenarios, band, requiredCoverage };
 }
