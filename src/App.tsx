@@ -29,6 +29,7 @@ import DataCleaner from "./pages/DataCleaner";
 import KoboHubPage from "./components/KoboHub/KoboHubPage";
 import MdaAnalysesHarness from "./pages/MdaAnalysesHarness";
 import MdaLensHarness from "./pages/MdaLensHarness";
+import TmsHarness from "./pages/TmsHarness";
 
 import MicroplanKpiHarness from "./pages/MicroplanKpiHarness";
 import XlsFormCoverHarness from "./pages/XlsFormCoverHarness";
@@ -201,6 +202,7 @@ const WorkspaceApp = () => (
                    <Route path="/amehnities-ai/c/:conversationId" element={<ProtectedRoute><Suspense fallback={null}><AmehnitiesAI /></Suspense></ProtectedRoute>} />
                     <Route path="/__test/mda-analyses" element={<MdaAnalysesHarness />} />
                     <Route path="/__test/mda-lens" element={<MdaLensHarness />} />
+<Route path="/__test/tms" element={<TmsHarness />} />
                     {/* Extra path segments must not unlock anything — same guarded harness. */}
                     <Route path="/__test/mda-lens/*" element={<MdaLensHarness />} />
 

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { TablePagination, usePagedRows } from "./tablePagination";
 import { TF_THRESHOLD, TT_THRESHOLD, type LgaFindings } from "@/lib/isc/trachomaAnalysis";
-import { HINDCAST, VARIANT_LABEL, replay, runHindcast, type Grade, type Hindcast, type HindcastInterval, type Score, type VariantId } from "@/lib/isc/trachomaHindcast";
+import { BASELINE_LABEL, HINDCAST, VARIANTS, VARIANT_LABEL, replay, runHindcast, type BaselineId, type Grade, type Hindcast, type HindcastInterval, type RiseRequirement, type Score, type VariantId } from "@/lib/isc/trachomaHindcast";
+import { MODEL } from "@/lib/isc/trachomaTransmissionModel";
 import { ENSEMBLE } from "@/lib/isc/trachomaSimulationFigure";
 
 const INK = "hsl(var(--foreground))";
@@ -131,6 +132,74 @@ function Reach({ intervals, variant }: { intervals: HindcastInterval[]; variant:
   );
 }
 
+const BASELINES: BaselineId[] = ["nochange", "trend", "pooled"];
+const ci = (r: [number, number] | null, d = 1) => (r ? `${r[0].toFixed(d)}–${r[1].toFixed(d)}` : "—");
+const SHORT: Record<VariantId | BaselineId, string> = {
+  previous: "Model · previous survey", first: "Model · first survey", open: "Model · return left open",
+  nochange: "No change", trend: "Previous trend continued", pooled: "Average change elsewhere",
+};
+
+/** Mean absolute error of each forecast with its 95% confidence interval, on one scale. */
+function Forest({ h, variant }: { h: Hindcast; variant: VariantId }) {
+  const rows: { id: VariantId | BaselineId; s: Score; model: boolean }[] = [...VARIANTS.map((v) => ({ id: v, s: h.point[v], model: true })), ...BASELINES.map((b) => ({ id: b, s: h.baselines[b], model: false }))];
+  const W = 420, L = 148, R = 92, T = 20, rowH = 30, B = 30, H = T + rows.length * rowH + B;
+  const max = Math.max(1, ...rows.map((r) => Math.max(r.s.mae ?? 0, r.s.maeCi?.[1] ?? 0))) * 1.08;
+  const x = (v: number) => L + (Math.min(max, v) / max) * (W - L - R);
+  const step = max > 6 ? 2 : max > 3 ? 1 : 0.5;
+  const ref = h.baselines.nochange.mae;
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full min-w-[320px]" role="img" aria-label="Mean absolute error of the model and of simple forecasts, with 95% confidence intervals">
+      {Array.from({ length: Math.floor(max / step) + 1 }, (_, k) => k * step).map((t) => <g key={t}><line x1={x(t)} x2={x(t)} y1={T - 4} y2={H - B} stroke={RULE} /><text x={x(t)} y={H - B + 13} textAnchor="middle" fontSize={9.5} fill={SOFT}>{t}</text></g>)}
+      {ref != null && <line x1={x(ref)} x2={x(ref)} y1={T - 4} y2={H - B} stroke={INK} strokeDasharray="4 3" strokeOpacity={0.6} />}
+      <line x1={L - 140} x2={W - 4} y1={T + VARIANTS.length * rowH} y2={T + VARIANTS.length * rowH} stroke={RULE} />
+      {rows.map((r, k) => {
+        const cy = T + k * rowH + rowH / 2, colour = r.model ? C.ribbon : SOFT, on = r.id === variant;
+        return (
+          <g key={r.id}>
+            {on && <rect x={2} y={cy - rowH / 2 + 2} width={W - 4} height={rowH - 4} rx={4} fill={C.ribbon} fillOpacity={0.08} />}
+            <text x={8} y={cy + 3} fontSize={10} fontWeight={on ? 700 : 400} fill={INK}>{SHORT[r.id]}</text>
+            {r.s.maeCi && <line x1={x(r.s.maeCi[0])} x2={x(r.s.maeCi[1])} y1={cy} y2={cy} stroke={colour} strokeWidth={2} strokeLinecap="round" />}
+            {r.s.mae != null && (r.model ? <rect x={x(r.s.mae) - 4.5} y={cy - 4.5} width={9} height={9} fill={colour} stroke="hsl(var(--background))" /> : <circle cx={x(r.s.mae)} cy={cy} r={4.5} fill="hsl(var(--background))" stroke={colour} strokeWidth={2} />)}
+            <text x={W - 4} y={cy + 3} textAnchor="end" fontSize={9.5} fill={INK} className="tabular-nums">{r.s.mae == null ? "—" : `${r.s.mae.toFixed(2)} (${ci(r.s.maeCi, 2)})`}</text>
+          </g>
+        );
+      })}
+      <text x={(L + W - R) / 2} y={H - 4} textAnchor="middle" fontSize={10} fill={SOFT}>Mean absolute error, percentage points</text>
+    </svg>
+  );
+}
+
+/** Share of survey results that fell inside the 50%, 80% and 95% prediction intervals, against the share expected. */
+function Coverage({ s }: { s: Score }) {
+  const cover = s.cover!;
+  const W = 420, L = 44, R = 14, T = 16, B = 46, H = 250;
+  const bars: [number, number][] = [[50, cover.p50], [80, cover.p80], [95, cover.p95]];
+  const y = (v: number) => T + (1 - v / 100) * (H - T - B), band = (W - L - R) / bars.length;
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full min-w-[320px]" role="img" aria-label="Share of survey results inside the model's 50%, 80% and 95% prediction intervals, against the share expected">
+      {[0, 25, 50, 75, 100].map((t) => <g key={t}><line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke={RULE} /><text x={L - 5} y={y(t) + 3} textAnchor="end" fontSize={9.5} fill={SOFT}>{t}%</text></g>)}
+      {bars.map(([nominal, inside], k) => {
+        const share = (inside / s.n) * 100, cx = L + band * (k + 0.5), short = share < nominal - 100 / s.n;
+        return (
+          <g key={nominal}>
+            <rect x={cx - band * 0.28} y={y(share)} width={band * 0.56} height={Math.max(1, y(0) - y(share))} rx={3} fill={short ? C.miss : C.ok} fillOpacity={0.85}><title>{`${inside} of ${s.n} survey results inside the ${nominal}% interval`}</title></rect>
+            <line x1={cx - band * 0.4} x2={cx + band * 0.4} y1={y(nominal)} y2={y(nominal)} stroke={INK} strokeWidth={2} strokeDasharray="5 3" />
+            <text x={cx} y={y(share) - 5} textAnchor="middle" fontSize={10} fontWeight={600} fill={INK}>{inside} of {s.n}</text>
+            <text x={cx} y={H - B + 14} textAnchor="middle" fontSize={10} fill={SOFT}>{nominal}% interval</text>
+          </g>
+        );
+      })}
+      <text x={(L + W - R) / 2} y={H - 8} textAnchor="middle" fontSize={10} fill={SOFT}>Dashed line: share expected if the intervals are honest</text>
+    </svg>
+  );
+}
+
+const riseText = (r: RiseRequirement): [string, string] => {
+  if (r.minReturn == null) return ["Not reachable", "Outside the model even with no treatment and transmission fully returned to the level of the first survey"];
+  if (r.minReturn <= 0.001) return ["Reachable without any return", "No treatment in the interval"];
+  return [`At least ${Math.ceil(r.minReturn * 100)}% of the way back`, r.maxRoundsAtFullReturn == null ? "No treatment in the interval" : r.maxRoundsAtFullReturn === 0 ? "No treatment round in the interval" : `No more than ${r.maxRoundsAtFullReturn} treatment round${r.maxRoundsAtFullReturn === 1 ? "" : "s"}, and then only with a full return`];
+};
+
 const Key = ({ color, shape = "dot", children }: { color: string; shape?: "dot" | "bar" | "line" | "ring"; children: ReactNode }) => (
   <span className="inline-flex items-center gap-1.5">
     <span className={shape === "bar" ? "inline-block h-1.5 w-5 rounded-full" : shape === "line" ? "inline-block h-3 w-0.5" : "inline-block h-2.5 w-2.5 rounded-full"} style={shape === "ring" ? { border: `1.5px solid ${color}` } : { background: color }} />{children}
@@ -154,6 +223,8 @@ export default function TrachomaHindcast({ lgas, selected, onSelect }: { lgas: L
   if (p.n) {
     verdict.push(`${p.n} past TF result${p.n === 1 ? "" : "s"} could be predicted outright (${[h.tiers.recorded ? `${h.tiers.recorded} with the rounds between surveys recorded` : "", h.tiers.surveillance ? `${h.tiers.surveillance} ending in a surveillance survey, before which no treatment is expected` : ""].filter(Boolean).join("; ")}). The mean absolute error was ${pp(p.mae)} percentage points, against ${pp(p.naiveMae)} for assuming TF had not changed, and ${p.agree} of ${p.n} predictions fell on the correct side of the 5% threshold.`);
     verdict.push(p.skill == null ? "" : p.skill > 0 ? "The model was closer to the later survey than the no-change assumption." : p.skill === 0 ? "With no treatment in the interval this configuration holds TF at its starting level, so here it is identical to the no-change assumption and adds no information." : "Assuming no change would have been closer than the model.");
+    const best = h.baselines[h.bestBaseline];
+    if (p.maeCi) verdict.push(`The 95% confidence interval of the model's error is ${ci(p.maeCi)} points${p.cover ? `, and ${p.cover.p95} of ${p.n} survey results fell inside the model's 95% prediction range` : ""}. The closest simple forecast, ${BASELINE_LABEL[h.bestBaseline].toLowerCase()}, had an error of ${pp(best.mae)} (${ci(best.maeCi)}).${p.vsNoChange && p.vsNoChange.low <= 0 && p.vsNoChange.high >= 0 ? " The difference from the no-change forecast cannot be told apart from zero." : ""}`);
   } else if (h.intervals.length) verdict.push("No interval between TF surveys has a known treatment history, so the accuracy of the model cannot yet be scored.");
   if (u.n) verdict.push(`For ${u.n} interval${u.n === 1 ? "" : "s"} the number of rounds delivered is unknown. In ${u.consistent} of them the surveyed TF lies within what the model can produce between no treatment and a round every year.${u.outside.length ? ` It cannot reproduce ${u.outside.map((x) => `${x.lga} ${yy(x)}`).join(", ")}${rises === u.outside.length ? ", where TF rose between surveys" : ""}.` : ""}`);
   const reliance = g === "supported" ? "On the criteria below, past surveys support using this configuration to plan between surveys."
@@ -161,10 +232,20 @@ export default function TrachomaHindcast({ lgas, selected, onSelect }: { lgas: L
     : g === "not-supported" ? "On the criteria below, past surveys do not support this configuration as a forecast of survey results."
     : `Fewer than ${HINDCAST.minTests} results could be predicted outright, so reliance cannot be judged yet.`;
 
+  const assumptions: [string, string, string, string][] = [
+    ["Rounds between surveys", "Recorded count where entered; none before a surveillance survey; otherwise unknown", "Survey register; WHO schedules surveillance two or more years after MDA stops", "Unknown intervals are not scored. An unrecorded round before a surveillance survey makes the model too high."],
+    ["Uptake in past rounds", `${HINDCAST.uptake}% (${HINDCAST.uptakeRange[0]}–${HINDCAST.uptakeRange[1]}% in the intervals)`, "WHO minimum; no uptake record exists for past rounds", "Higher true uptake makes the model too high, lower makes it too low."],
+    ["Azithromycin efficacy", `${(MODEL.efficacy * 100).toFixed(0)}% (${MODEL.efficacyRange[0] * 100}–${MODEL.efficacyRange[1] * 100}% in the intervals)`, "Published value; range is a working assumption", "Moves every treated interval in the same direction."],
+    ["Timing of rounds", "Yearly, the last one six months before the later survey", "WHO impact-survey timing; round dates are not on record", "Earlier rounds leave more time for TF to recover."],
+    ["Level transmission returns to", "Three fixed set-ups: the previous survey, the first survey, or anywhere between drawn evenly", "Not estimated from the surveys being predicted", "This is the largest source of difference between the set-ups; none is tuned to the result."],
+    ["Survey sampling error", `Reported confidence interval, or ±${ENSEMBLE.tfSpreadUnreported * 100}% of the value where none was reported`, "Survey register", "Narrower true intervals would count fewer results as reproduced."],
+    ["Date of each survey", "The survey year", "Month is not recorded", "Up to a year of error in the length of an interval."],
+    ["Uncertainty", `${HINDCAST.draws} seeded runs per scored interval; ${HINDCAST.resamples.toLocaleString()} resamples of whole LGAs for the scores`, "Repeated surveys of one LGA are kept together", "With few LGAs the confidence intervals are themselves approximate."],
+  ];
   const tiles: [string, string, string][] = [
     ["Intervals between TF surveys", String(h.intervals.length), `${h.lgas} LGA${h.lgas === 1 ? "" : "s"} with two or more surveys`],
     ["Predicted outright", String(p.n), `${h.tiers.recorded} with rounds recorded, ${h.tiers.surveillance} before a surveillance survey`],
-    ["Mean absolute error", p.n ? `${pp(p.mae)} pts` : "—", p.n ? `No-change assumption ${pp(p.naiveMae)} pts; bias ${signed(p.bias)}` : "Needs a known treatment history"],
+    ["Mean absolute error", p.n ? `${pp(p.mae)} pts` : "—", p.n ? `95% CI ${ci(p.maeCi)}; no change ${pp(p.naiveMae)}; bias ${signed(p.bias)}` : "Needs a known treatment history"],
     ["Correct side of 5%", p.n ? `${p.agree} of ${p.n}` : "—", "Predictions that match the survey's programme decision"],
     ["Within the model's reach", u.n ? `${u.consistent} of ${u.n}` : "—", "Intervals with rounds unknown"],
   ];
@@ -230,6 +311,16 @@ export default function TrachomaHindcast({ lgas, selected, onSelect }: { lgas: L
               <Reach intervals={h.intervals} variant={variant} />
             </Panel>
           )}
+          {p.n > 0 && (
+            <Panel tag="E" title="Model against simple forecasts" note="Marker: mean absolute error on the scored intervals. Line: its 95% confidence interval. Dashed line: the no-change forecast. Overlapping lines mean the forecasts cannot be told apart.">
+              <Forest h={h} variant={variant} />
+            </Panel>
+          )}
+          {p.n > 0 && p.cover && (
+            <Panel tag="F" title="Are the prediction ranges honest?" note={`Survey results inside the model's prediction intervals, ${VARIANT_LABEL[variant].toLowerCase()}. Bars below the dashed lines mean the ranges are too narrow. Mean width of the 95% range: ${pp(p.cover.width95)} points.`}>
+              <Coverage s={p} />
+            </Panel>
+          )}
         </div>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-muted-foreground">
           <Key color={C.recorded}>Predicted, rounds recorded</Key>
@@ -240,31 +331,57 @@ export default function TrachomaHindcast({ lgas, selected, onSelect }: { lgas: L
           <Key color={C.trend}>TT from trend</Key>
           <Key color={C.carried}>TT carried forward</Key>
         </div>
-        <figcaption className="max-w-4xl text-[11px] leading-relaxed text-muted-foreground"><span className="font-semibold text-foreground">Backward check of the model against {h.intervals.length} interval{h.intervals.length === 1 ? "" : "s"} between TF surveys in {h.lgas} LGA{h.lgas === 1 ? "" : "s"}.</span> Axes in A, B and D are on a square-root scale so that values near the thresholds can be read. Past rounds are run at {HINDCAST.uptake}% uptake ({HINDCAST.uptakeRange[0]}–{HINDCAST.uptakeRange[1]}% for the range), with the last round six months before the later survey. Whiskers on survey results are the reported confidence interval, or ±{ENSEMBLE.tfSpreadUnreported * 100}% of the value where none was reported.</figcaption>
+        <figcaption className="max-w-4xl text-[11px] leading-relaxed text-muted-foreground"><span className="font-semibold text-foreground">Backward check of the model against {h.intervals.length} interval{h.intervals.length === 1 ? "" : "s"} between TF surveys in {h.lgas} LGA{h.lgas === 1 ? "" : "s"}.</span> Axes in A, B and D are on a square-root scale so that values near the thresholds can be read. Horizontal lines through the points in A are 95% prediction intervals. Past rounds are run at {HINDCAST.uptake}% uptake ({HINDCAST.uptakeRange[0]}–{HINDCAST.uptakeRange[1]}% for the range), with the last round six months before the later survey. Whiskers on survey results are the reported confidence interval, or ±{ENSEMBLE.tfSpreadUnreported * 100}% of the value where none was reported.</figcaption>
       </figure>
 
       <div>
         <h6 className="text-xs font-semibold">Scores</h6>
         <div className="mt-1 overflow-x-auto">
           <table className="w-full min-w-[720px] text-xs" aria-label="Scores of the backward check">
-            <thead><tr><th className="text-left">Test</th><th className="text-right">Predictions</th><th className="text-right">Mean abs. error</th><th className="text-right">Bias</th><th className="text-right">No-change error</th><th className="text-right">Gain over no change</th><th className="text-right">Correct side of threshold</th><th className="text-left">Reading</th></tr></thead>
+            <thead><tr><th className="text-left">Forecast</th><th className="text-right">Predictions</th><th className="text-right">Mean abs. error (95% CI)</th><th className="text-right">Bias</th><th className="text-right">Difference from no change (95% CI)</th><th className="text-right">Correct side of threshold</th><th className="text-right">Inside 95% range</th><th className="text-left">Reading</th></tr></thead>
             <tbody>
-              {(Object.keys(VARIANT_LABEL) as VariantId[]).map((v) => { const s = h.point[v]; return (
-                <tr key={v} className={v === variant ? "bg-primary/5" : undefined}><td>TF · {VARIANT_LABEL[v].toLowerCase()}</td><td className="text-right tabular-nums">{s.n}</td><td className="text-right tabular-nums">{pp(s.mae)}</td><td className="text-right tabular-nums">{signed(s.bias)}</td><td className="text-right tabular-nums">{pp(s.naiveMae)}</td><td className="text-right tabular-nums">{skillText(s)}</td><td className="text-right tabular-nums">{s.n ? `${s.agree} of ${s.n}` : "—"}</td><td>{GRADE[h.grade[v]].label}</td></tr>
+              {VARIANTS.map((v) => { const s = h.point[v]; return (
+                <tr key={v} className={v === variant ? "bg-primary/5" : undefined}><td>TF · model, {VARIANT_LABEL[v].toLowerCase()}</td><td className="text-right tabular-nums">{s.n}</td><td className="whitespace-nowrap text-right tabular-nums">{pp(s.mae, 2)} ({ci(s.maeCi, 2)})</td><td className="text-right tabular-nums">{signed(s.bias)}</td><td className="whitespace-nowrap text-right tabular-nums">{s.vsNoChange ? `${signed(s.vsNoChange.value, 2)} (${signed(s.vsNoChange.low, 2)} to ${signed(s.vsNoChange.high, 2)})` : "—"}</td><td className="text-right tabular-nums">{s.n ? `${s.agree} of ${s.n}` : "—"}</td><td className="text-right tabular-nums">{s.cover ? `${s.cover.p95} of ${s.n}` : "—"}</td><td>{GRADE[h.grade[v]].label}</td></tr>
               ); })}
-              <tr><td>TT · rule used for the TT outlook</td><td className="text-right tabular-nums">{tt.n}</td><td className="text-right tabular-nums">{pp(tt.mae, 2)}</td><td className="text-right tabular-nums">{signed(tt.bias, 2)}</td><td className="text-right tabular-nums">{pp(tt.naiveMae, 2)}</td><td className="text-right tabular-nums">{skillText(tt)}</td><td className="text-right tabular-nums">{tt.n ? `${tt.agree} of ${tt.n}` : "—"}</td><td>{GRADE[h.tt.grade].label}</td></tr>
+              {p.n > 0 && BASELINES.map((b) => { const s = h.baselines[b]; return (
+                <tr key={b}><td>TF · {BASELINE_LABEL[b].toLowerCase()}{b === h.bestBaseline ? " (closest simple forecast)" : ""}</td><td className="text-right tabular-nums">{s.n}</td><td className="whitespace-nowrap text-right tabular-nums">{pp(s.mae, 2)} ({ci(s.maeCi, 2)})</td><td className="text-right tabular-nums">{signed(s.bias)}</td><td className="whitespace-nowrap text-right tabular-nums">{b === "nochange" || !s.vsNoChange ? "—" : `${signed(s.vsNoChange.value, 2)} (${signed(s.vsNoChange.low, 2)} to ${signed(s.vsNoChange.high, 2)})`}</td><td className="text-right tabular-nums">{s.n ? `${s.agree} of ${s.n}` : "—"}</td><td className="text-right tabular-nums">—</td><td className="text-muted-foreground">Benchmark; needs no model</td></tr>
+              ); })}
+              <tr><td>TT · rule used for the TT outlook</td><td className="text-right tabular-nums">{tt.n}</td><td className="whitespace-nowrap text-right tabular-nums">{pp(tt.mae, 2)} ({ci(tt.maeCi, 2)})</td><td className="text-right tabular-nums">{signed(tt.bias, 2)}</td><td className="whitespace-nowrap text-right tabular-nums">{tt.vsNoChange ? `${signed(tt.vsNoChange.value, 2)} (${signed(tt.vsNoChange.low, 2)} to ${signed(tt.vsNoChange.high, 2)})` : "—"}</td><td className="text-right tabular-nums">{tt.n ? `${tt.agree} of ${tt.n}` : "—"}</td><td className="text-right tabular-nums">—</td><td>{GRADE[h.tt.grade].label}</td></tr>
             </tbody>
           </table>
         </div>
-        <p className="mt-1 text-[10px] leading-snug text-muted-foreground">Errors are in percentage points. Bias is model minus survey, so a positive value means the model was too high. Reliance criteria, fixed before the comparison was read: at least {HINDCAST.minTests} scored predictions, a smaller mean error than assuming no change, and at least {HINDCAST.minAgreement * 100}% of predictions on the correct side of the threshold. Meeting both of the last two reads as supported, one as partly supported.</p>
+        <p className="mt-1 text-[10px] leading-snug text-muted-foreground">Errors are in percentage points. Bias is forecast minus survey, so a positive value means the forecast was too high. A negative difference from no change favours the forecast; where its interval includes zero the two cannot be told apart. Confidence intervals come from resampling whole LGAs.{h.trendFallbacks > 0 ? ` For ${h.trendFallbacks} of ${p.n} scored intervals there was no earlier pair of surveys, so the trend forecast falls back to no change there.` : ""} Reliance criteria, fixed before the comparison was read: at least {HINDCAST.minTests} scored predictions; an error whose difference from the no-change forecast lies wholly below zero; no simple forecast with a smaller error; and at least {HINDCAST.minAgreement * 100}% of predictions on the correct side of the threshold. All three read as supported; either of the last two alone as partly supported.</p>
       </div>
+
+      {h.rises.length > 0 && (
+        <div>
+          <h6 className="text-xs font-semibold">Rises in TF between surveys: what the model needs in order to reproduce them</h6>
+          <div className="mt-1 overflow-x-auto">
+            <table className="w-full min-w-[760px] text-xs" aria-label="Conditions under which the model reproduces a rise in TF">
+              <thead><tr><th className="text-left">LGA</th><th className="text-left">Surveys</th><th className="text-right">TF at start</th><th className="text-right">TF found</th><th className="text-right">First survey</th><th className="text-left">Return of transmission needed</th><th className="text-left">Treatment compatible with the rise</th></tr></thead>
+              <tbody>{h.rises.map((r) => { const [need, rounds] = riseText(r), iv = r.interval; return (
+                <tr key={iv.id} className={`cursor-pointer ${iv.key === selected.key ? "bg-primary/10" : "hover:bg-muted/50"}`} onClick={() => onSelect(iv.key)}>
+                  <td><span className="font-semibold">{iv.lga}</span><span className="block text-[10px] text-muted-foreground">{iv.state}</span></td>
+                  <td className="whitespace-nowrap">{iv.from.survey_year} → {iv.to.survey_year}</td>
+                  <td className="text-right tabular-nums">{pc(iv.from.tf_prevalence!)}</td>
+                  <td className="text-right tabular-nums font-semibold">{pc(iv.observed)}</td>
+                  <td className="text-right tabular-nums">{pc(iv.firstTf)}</td>
+                  <td className={r.minReturn == null ? "text-rose-700 dark:text-rose-400" : undefined}>{need}</td>
+                  <td>{rounds}</td>
+                </tr>
+              ); })}</tbody>
+            </table>
+          </div>
+          <p className="mt-1 text-[10px] leading-snug text-muted-foreground">A model calibrated to the previous survey holds TF at or below that level and cannot produce a rise. With the return of transmission left open the model can, and this table states how far transmission must have returned towards the level of the LGA's first survey, and how little treatment the interval can have contained, for the rise to be reached. These are conditions, not findings: the return is not estimated from the survey being reproduced, so the table shows that a rise is within the model's reach, not that the model would have predicted it.</p>
+        </div>
+      )}
 
       {h.intervals.length > 0 && (
         <div>
           <h6 className="text-xs font-semibold">Interval by interval</h6>
           <div className="mt-1 overflow-x-auto">
-            <table className="w-full min-w-[860px] text-xs" aria-label="Backward check by interval">
-              <thead><tr><th className="text-left">LGA</th><th className="text-left">Surveys</th><th className="text-right">TF at start</th><th className="text-right">TF found</th><th className="text-left">Treatment between</th><th className="text-right">Model range</th><th className="text-right">Predicted</th><th className="text-right">Error</th><th className="text-right">Rounds that fit best</th><th className="text-left">Result</th></tr></thead>
+            <table className="w-full min-w-[980px] text-xs" aria-label="Backward check by interval">
+              <thead><tr><th className="text-left">LGA</th><th className="text-left">Surveys</th><th className="text-right">TF at start</th><th className="text-right">TF found</th><th className="text-left">Treatment between</th><th className="text-right">Model range</th><th className="text-right">Predicted</th><th className="text-right">95% prediction range</th><th className="text-right">Error</th><th className="text-right">Rounds that fit best</th><th className="text-left">Result</th></tr></thead>
               <tbody>{pager.pageRows.map((iv) => { const v = iv.variants[variant]; const good = v.predicted != null ? v.thresholdAgree : v.consistent; return (
                 <tr key={iv.id} className={`cursor-pointer ${iv.key === selected.key ? "bg-primary/10" : "hover:bg-muted/50"}`} onClick={() => onSelect(iv.key)}>
                   <td><span className="font-semibold">{iv.lga}</span><span className="block text-[10px] text-muted-foreground">{iv.state}</span></td>
@@ -274,9 +391,10 @@ export default function TrachomaHindcast({ lgas, selected, onSelect }: { lgas: L
                   <td className={iv.tier === "unknown" ? "text-amber-700 dark:text-amber-400" : undefined}>{treatment(iv)}</td>
                   <td className="whitespace-nowrap text-right tabular-nums">{pc(v.low)} – {pc(v.high)}</td>
                   <td className="text-right tabular-nums">{v.predicted == null ? "—" : pc(v.predicted)}</td>
+                  <td className="whitespace-nowrap text-right tabular-nums">{v.pi ? `${pc(v.pi.q025)} – ${pc(v.pi.q975)}` : "—"}</td>
                   <td className="text-right tabular-nums">{signed(v.error)}</td>
                   <td className="whitespace-nowrap text-right tabular-nums">{v.impliedRounds} of {iv.maxRounds}<span className="block text-[10px] text-muted-foreground">WHO reference {iv.whoReference}</span></td>
-                  <td className={good ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400"}>{v.predicted != null ? (v.thresholdAgree ? "Correct side of 5%" : "Wrong side of 5%") : v.consistent ? "Within the model's range" : "Not reproduced"}</td>
+                  <td className={good ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400"}>{v.predicted != null ? (v.thresholdAgree ? "Correct side of 5%" : "Wrong side of 5%") : v.consistent ? "Within the model's range" : "Not reproduced"}{v.predicted != null && v.pi && <span className="block text-[10px] text-muted-foreground">Survey {v.consistent ? "inside" : "outside"} the 95% range</span>}</td>
                 </tr>
               ); })}</tbody>
             </table>
@@ -286,6 +404,16 @@ export default function TrachomaHindcast({ lgas, selected, onSelect }: { lgas: L
         </div>
       )}
 
+      <div>
+        <h6 className="text-xs font-semibold">Assumptions made in the backward check</h6>
+        <div className="mt-1 overflow-x-auto">
+          <table className="w-full min-w-[820px] text-xs" aria-label="Assumptions of the backward check">
+            <thead><tr><th className="text-left">Assumption</th><th className="text-left">Value used</th><th className="text-left">Basis</th><th className="text-left">If it is wrong</th></tr></thead>
+            <tbody>{assumptions.map(([a, v, b, e]) => <tr key={a} className="align-top"><td className="font-semibold">{a}</td><td>{v}</td><td className="text-muted-foreground">{b}</td><td className="text-muted-foreground">{e}</td></tr>)}</tbody>
+          </table>
+        </div>
+      </div>
+
       <div className="text-[11px] leading-relaxed text-muted-foreground">
         <h6 className="text-xs font-semibold text-foreground">What this check can and cannot show</h6>
         <ul className="mt-1 list-disc space-y-1 pl-4">
@@ -293,6 +421,8 @@ export default function TrachomaHindcast({ lgas, selected, onSelect }: { lgas: L
           <li>No treatment is taken for intervals that end in a surveillance survey, because WHO schedules that survey at least two years after MDA stops. Where rounds were in fact delivered, entering them replaces this reading.</li>
           <li>Uptake in past rounds is not on record. {HINDCAST.uptake}% is applied, with {HINDCAST.uptakeRange[0]}–{HINDCAST.uptakeRange[1]}% for the range; the supervision checklist describes the current campaign only.</li>
           <li>“Calibrated to the previous survey” treats that survey as a settled level and therefore cannot produce a rise. The forward projection does the same unless the calibration above finds that the latest interval requires a higher level. “Transmission fixed at the first survey” allows TF to return towards its first surveyed level once treatment stops; it assumes the first survey was itself a settled level, which does not hold where it followed earlier rounds.</li>
+          <li>“Return towards the first survey left open” does not choose between the two. Its prediction ranges are correspondingly wide, so a survey falling inside them is weak evidence. Where it reproduces a rise, it does so only under the conditions listed in the table of rises.</li>
+          <li>A model that does no better than assuming no change has not been shown to forecast. Its use is then in comparing scenarios on a common footing, not in stating what the next survey will find.</li>
           <li>Surveys are dated by year. A result is counted as reproduced when the model's range meets the survey's confidence interval, or ±{ENSEMBLE.tfSpreadUnreported * 100}% of its value where none was reported.</li>
           <li>TT is checked against the rule used for the TT outlook, not the transmission model, which does not represent TT.</li>
         </ul>
