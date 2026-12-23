@@ -91,4 +91,55 @@ describe("backward check of the trachoma model", () => {
     expect(h.lgas).toBe(1);
     expect(h.intervals).toHaveLength(1);
   });
+
+  it("compares every simple forecast on the same intervals and quantifies error and interval uncertainty", () => {
+    const lgas = [
+      area("Bade", [sv(2017, 10.84), sv(2021, 4.1), sv(2023, 3.41, null, "surveillance")]),
+      area("Gujba", [sv(2017, 10.06), sv(2020, 4, null, "impact", 2)]),
+    ];
+    const h = runHindcast(lgas);
+    const model = h.point.previous;
+    expect(model.n).toBe(2);
+    expect(model.maeCi).not.toBeNull();
+    expect(model.vsNoChange).not.toBeNull();
+    expect(model.cover).not.toBeNull();
+    expect(model.cover!.p50).toBeLessThanOrEqual(model.cover!.p80);
+    expect(model.cover!.p80).toBeLessThanOrEqual(model.cover!.p95);
+    expect(model.cover!.p95).toBeLessThanOrEqual(model.n);
+    expect(model.cover!.width95).toBeGreaterThan(0);
+    for (const id of ["nochange", "trend", "pooled"] as const) {
+      expect(h.baselines[id].n).toBe(model.n);
+      expect(h.baselines[id].mae).not.toBeNull();
+      expect(h.baselines[id].maeCi).not.toBeNull();
+      expect(h.baselines[id].cover).toBeNull();
+    }
+    expect(h.baselines.nochange.mae).toBe(model.naiveMae);
+    expect(["nochange", "trend", "pooled"]).toContain(h.bestBaseline);
+    // Fresh but identical survey arrays must produce the same seeded intervals and bootstrap ranges.
+    const repeat = runHindcast(lgas.map((l) => area(l.lga, l.surveys.map((s) => ({ ...s })))));
+    expect(repeat.point.previous).toEqual(model);
+    expect(repeat.baselines).toEqual(h.baselines);
+  });
+
+  it("states the conditions needed for the observed Bursari, Machina and Yunusari rises without filling unknown rounds", () => {
+    const lgas = [
+      area("Machina", [sv(2017, 28.96), sv(2022, 7.21), sv(2025, 13.89)]),
+      area("Bursari", [sv(2017, 17.87), sv(2021, 5.19), sv(2023, 9.48), sv(2025, 3.12)]),
+      area("Yunusari", [sv(2017, 25.79), sv(2024, 8.56), sv(2026, 16.55)]),
+    ];
+    const h = runHindcast(lgas);
+    expect(h.rises.map((r) => r.interval.lga)).toEqual(["Machina", "Bursari", "Yunusari"]);
+    for (const rise of h.rises) {
+      expect(rise.interval.tier).toBe("unknown");
+      expect(rise.interval.rounds).toBeNull();
+      expect(rise.interval.variants.previous.consistent).toBe(false);
+      expect(rise.interval.variants.open.consistent).toBe(true);
+      expect(rise.minReturn).not.toBeNull();
+      expect(rise.minReturn!).toBeGreaterThan(0);
+      expect(rise.minReturn!).toBeLessThanOrEqual(1);
+    }
+    expect(h.rises.find((r) => r.interval.lga === "Machina")!.maxRoundsAtFullReturn).toBe(1);
+    expect(h.rises.find((r) => r.interval.lga === "Bursari")!.maxRoundsAtFullReturn).toBe(0);
+    expect(h.rises.find((r) => r.interval.lga === "Yunusari")!.maxRoundsAtFullReturn).toBe(0);
+  });
 });

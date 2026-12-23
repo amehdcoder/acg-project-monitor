@@ -21,7 +21,6 @@ const pc = (v: number, d = 1) => `${v.toFixed(d)}%`;
 const signed = (v: number | null, d = 1) => (v == null ? "—" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(d)}`);
 const yy = (iv: HindcastInterval) => `${iv.from.survey_year}–${String(iv.to.survey_year).slice(2)}`;
 const treatment = (iv: HindcastInterval) => (iv.tier === "recorded" ? `${iv.recorded} round${iv.recorded === 1 ? "" : "s"} recorded` : iv.tier === "surveillance" ? "Not recorded; none expected before a surveillance survey" : "Unknown");
-const skillText = (s: Score) => (s.skill == null ? "—" : `${s.skill > 0 ? "+" : s.skill < 0 ? "−" : ""}${Math.abs(s.skill * 100).toFixed(0)}%`);
 
 function Panel({ tag, title, note, wide, children }: { tag: string; title: string; note?: string; wide?: boolean; children: ReactNode }) {
   return (

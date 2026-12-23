@@ -22,6 +22,14 @@ describe("TrachomaHindcast", () => {
     expect(status).toHaveTextContent("It cannot reproduce Machina 2022–25, where TF rose between surveys.");
     expect(status).toHaveTextContent("TT:");
     expect(screen.getByRole("img", { name: /Replay of the model between TF surveys in Machina/ })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Mean absolute error of the model and of simple forecasts, with 95% confidence intervals" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Share of survey results inside the model's 50%, 80% and 95% prediction intervals, against the share expected" })).toBeInTheDocument();
+    expect(screen.getByRole("table", { name: "Scores of the backward check" })).toHaveTextContent("previous trend continued");
+    expect(screen.getByRole("table", { name: "Scores of the backward check" })).toHaveTextContent("average change seen in the other lgas");
+    expect(screen.getByRole("table", { name: "Conditions under which the model reproduces a rise in TF" })).toHaveTextContent("Machina");
+    const assumptions = screen.getByRole("table", { name: "Assumptions of the backward check" });
+    expect(assumptions).toHaveTextContent("80% (60–95% in the intervals)");
+    expect(assumptions).toHaveTextContent("Yearly, the last one six months before the later survey");
     const table = screen.getByRole("table", { name: "Backward check by interval" });
     expect(within(table).getAllByText("Unknown")).toHaveLength(3);
     expect(within(table).getByText("2 rounds recorded")).toBeInTheDocument();
