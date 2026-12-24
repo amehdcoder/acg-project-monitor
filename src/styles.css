@@ -1,3 +1,125 @@
+/*
+ * Tailwind v4 entry: config lives here, with no tailwind.config.js or PostCSS plugin.
+ * - Keep every @import in this top block, above @theme and the rest of the file. Install an
+ *   npm package before @importing its CSS. Never @import a remote URL (web fonts, CDN CSS): the
+ *   build resolves @import from the filesystem. Load those with a <link> in the head() of
+ *   src/routes/__root.tsx and name the family in a --font-* token in @theme inline below.
+ */
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --breakpoint-xs: 25rem;
+  --font-sans: Inter, system-ui, sans-serif;
+  --font-display: Inter, system-ui, sans-serif;
+  --font-report: Manrope, system-ui, sans-serif;
+  --font-report-display: Sora, system-ui, sans-serif;
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-sidebar: hsl(var(--sidebar-background));
+  --color-sidebar-foreground: hsl(var(--sidebar-foreground));
+  --color-sidebar-primary: hsl(var(--sidebar-primary));
+  --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
+  --color-sidebar-accent: hsl(var(--sidebar-accent));
+  --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
+  --color-sidebar-border: hsl(var(--sidebar-border));
+  --color-sidebar-ring: hsl(var(--sidebar-ring));
+  --color-eye-blue: hsl(var(--eye-blue));
+  --color-eye-deep: hsl(var(--eye-deep));
+  --color-eye-sky: hsl(var(--eye-sky));
+  --color-eye-teal: hsl(var(--eye-teal));
+  --color-eye-mint: hsl(var(--eye-mint));
+  --color-eye-violet: hsl(var(--eye-violet));
+  --color-eye-orange: hsl(var(--eye-orange));
+  --color-eye-gold: hsl(var(--eye-gold));
+  --color-eye-rose: hsl(var(--eye-rose));
+  --color-eye-ink: hsl(var(--eye-ink));
+  --color-eye-paper: hsl(var(--eye-paper));
+  --color-acg-green-dark: hsl(var(--acg-green-dark));
+  --color-acg-green-light: hsl(var(--acg-green-light));
+  --color-acg-gold: hsl(var(--acg-gold));
+  --color-acg-gold-light: hsl(var(--acg-gold-light));
+  --color-acg-cream: hsl(var(--acg-cream));
+  --color-update: hsl(var(--update-green));
+  --color-update-foreground: hsl(var(--update-green-foreground));
+  --color-status-success: hsl(var(--status-success));
+  --color-status-warning: hsl(var(--status-warning));
+  --color-status-danger: hsl(var(--status-danger));
+  --color-status-info: hsl(var(--status-info));
+  --color-chart-primary: hsl(var(--chart-primary));
+  --color-chart-secondary: hsl(var(--chart-secondary));
+  --color-chart-accent: hsl(var(--chart-accent));
+  --color-chart-highlight: hsl(var(--chart-highlight));
+  --color-chart-danger: hsl(var(--chart-danger));
+  --color-health-blue: hsl(var(--health-blue));
+  --color-health-teal: hsl(var(--health-teal));
+  --color-health-amber: hsl(var(--health-amber));
+  --color-health-red: hsl(var(--health-red));
+  --color-health-surface: hsl(var(--health-surface));
+  --color-health-ink: hsl(var(--health-ink));
+  --color-records-blue: hsl(var(--records-blue));
+  --color-records-teal: hsl(var(--records-teal));
+  --color-records-cyan: hsl(var(--records-cyan));
+  --color-records-green: hsl(var(--records-green));
+  --color-records-amber: hsl(var(--records-amber));
+  --color-records-red: hsl(var(--records-red));
+  --color-records-purple: hsl(var(--records-purple));
+  --color-ring-offset-background: hsl(var(--background));
+  --animate-fade-in: fade-in 0.4s ease-out;
+  --animate-accordion-down: accordion-down 0.2s ease-out;
+  --animate-accordion-up: accordion-up 0.2s ease-out;
+  --animate-shimmer: shimmer 2s linear infinite;
+  --animate-badge-bounce: badge-bounce 0.5s ease-out;
+  @keyframes accordion-down { from { height: 0; } to { height: var(--radix-accordion-content-height); } }
+  @keyframes accordion-up { from { height: var(--radix-accordion-content-height); } to { height: 0; } }
+  @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+}
+
+/* Ported from tailwind.config.ts (theme.extend.boxShadow / backgroundImage / container). */
+@utility shadow-soft { box-shadow: var(--shadow-soft); }
+@utility shadow-card { box-shadow: var(--shadow-card); }
+@utility shadow-glow { box-shadow: var(--shadow-glow); }
+@utility bg-gradient-hero { background-image: var(--gradient-hero); }
+@utility bg-gradient-gold { background-image: var(--gradient-gold); }
+@utility bg-gradient-card { background-image: var(--gradient-card); }
+@utility container {
+  margin-inline: auto;
+  padding-inline: 2rem;
+  max-width: none;
+  @media (min-width: 1400px) { max-width: 1400px; }
+}
+
+/* Tailwind v3 defaults the app was designed against. */
+@layer base {
+  *, ::after, ::before, ::backdrop, ::file-selector-button { border-color: hsl(var(--border)); }
+  button:not(:disabled), [role="button"]:not(:disabled) { cursor: pointer; }
+  input::placeholder, textarea::placeholder { color: var(--color-gray-400); }
+}
+
+/* ===== Ported from the pre-migration src/index.css ===== */
 /* Fonts loaded via index.html <link> tags */
 .geo-settlement-pin { background: transparent; border: 0; }
 .geo-settlement-pin > span { display: block; width: 22px; height: 22px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: hsl(var(--chart-secondary)); border: 2px solid hsl(var(--card)); box-shadow: 0 2px 5px hsl(var(--foreground) / .3); }
@@ -246,9 +368,6 @@
   .overview-art { position: relative; align-self: flex-end; width: 75%; height: 115px; margin-bottom: -8px; order: 1; }
 }
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
 
 @layer base {
   :root {
@@ -1033,7 +1152,7 @@ button.animate-bounce:active,
 
 /* ── Enhanced Form Styling ── */
 .form-card {
-  @apply rounded-xl border border-border/60 bg-card shadow-sm transition-all duration-200;
+  @apply rounded-xl border border-border/60 bg-card shadow-xs transition-all duration-200;
   background: linear-gradient(180deg, hsl(var(--card)) 0%, hsl(var(--card) / 0.97) 100%);
 }
 .form-card:hover {
@@ -1321,7 +1440,7 @@ button[role="combobox"]:focus {
   @apply rounded-xl bg-muted/60 p-1;
 }
 [role="tab"][data-state="active"] {
-  @apply rounded-lg shadow-sm;
+  @apply rounded-lg shadow-xs;
 }
 
 /* Badge polish */

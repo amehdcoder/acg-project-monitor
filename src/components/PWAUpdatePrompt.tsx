@@ -1,62 +1,19 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { flushSync } from 'react-dom';
-import { useRegisterSW } from "virtual:pwa-register/react";
 import { toast } from "sonner";
 import AppUpdateNotification from "@/components/AppUpdateNotification";
 import {
   hardReloadToLatest,
-  markServiceWorkerUpdateAvailable,
-  registerServiceWorkerUpdater,
   shouldSkipServiceWorker,
   startAppUpdatePolling,
   subscribeToAppUpdates,
   getAppUpdateState,
 } from "@/lib/appUpdateManager";
 import { hasActiveUserFormProgress } from "@/lib/formProgressPersistence";
-import { activateAppWorker } from '@/lib/serviceWorkerUpdate';
 
-interface InnerProps {
-  onAvailable: () => void;
-  registerSelf: (fn: (signal: AbortSignal) => Promise<void>) => void;
-}
-
-const SwRegistrar = ({ onAvailable, registerSelf }: InnerProps) => {
-  const removeFocusListener = useRef<(() => void) | null>(null);
-  const {
-    needRefresh: [needRefresh],
-  } = useRegisterSW({
-    // The manager owns the only navigation; Workbox must not reload too.
-    onNeedReload() {},
-    onRegisteredSW(_swUrl, registration) {
-      if (!registration) return;
-      removeFocusListener.current?.();
-      const onFocus = () => registration.update().catch(() => {});
-      window.addEventListener("focus", onFocus);
-      removeFocusListener.current = () => window.removeEventListener("focus", onFocus);
-      registration.update().catch(() => {});
-    },
-    onRegisterError(error) {
-      console.error("SW registration error:", error);
-    },
-  });
-
-  useEffect(() => {
-    registerSelf(async (signal) => {
-      const registration = await navigator.serviceWorker.getRegistration();
-      if (!registration || signal.aborted) return;
-      await activateAppWorker(registration, signal);
-    });
-  }, [registerSelf]);
-
-  useEffect(() => () => removeFocusListener.current?.(), []);
-
-  useEffect(() => {
-    if (needRefresh) onAvailable();
-  }, [needRefresh, onAvailable]);
-
-  return null;
-};
-
+// The offline app-shell worker is no longer built, so there is nothing to
+// register here. Update detection continues through the /version.json polling
+// in appUpdateManager.
 const PWAUpdatePrompt = () => {
   const [updateState, setUpdateState] = useState(getAppUpdateState());
   const [isUpdating, setIsUpdating] = useState(false);
@@ -86,8 +43,6 @@ const PWAUpdatePrompt = () => {
     };
   }, []);
 
-  const handleAvailable = useCallback(() => markServiceWorkerUpdateAvailable(), []);
-
   const handleUpdate = async () => {
     if (isUpdating || getAppUpdateState().status === "updating") return;
     flushSync(() => setIsUpdating(true));
@@ -99,12 +54,8 @@ const PWAUpdatePrompt = () => {
     }
   };
 
-  const registerSelf = useCallback((fn: (signal: AbortSignal) => Promise<void>) => registerServiceWorkerUpdater(fn), []);
-
   return (
     <>
-      {!shouldSkipServiceWorker && <SwRegistrar onAvailable={handleAvailable} registerSelf={registerSelf} />}
-
       {updateState.updateAvailable && !activeFormProgress && dismissedBuild !== updateState.latestBuildId && (
         <AppUpdateNotification
           error={updateState.error}
