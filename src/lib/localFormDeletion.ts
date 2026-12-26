@@ -33,21 +33,21 @@ export async function listDeletableSavedForms(userId: string, formNames: Record<
     rows.push(row); return row;
   };
   for (const record of special) {
-    const row = findMirror(record.mirrorEntryId, record.row.id) || add(`special:${record.id}`, names[record.table] || "Saved form", record.row.status === "draft" ? "draft" : "finalized", record.created_at, record.row.project_id);
-    row.specialIds.push(record.id); row.status = record.row.status === "draft" ? "draft" : "finalized";
+    const row = findMirror(record.mirrorEntryId, record.row["id"]) || add(`special:${record.id}`, names[record.table] || "Saved form", record.row["status"] === "draft" ? "draft" : "finalized", record.created_at, record.row["project_id"]);
+    row.specialIds.push(record.id); row.status = record.row["status"] === "draft" ? "draft" : "finalized";
   }
   for (const item of listQueued().filter(row => row.user_id === userId && isFormCollectionQueueItem(row))) {
     const payload = item.payload as Record<string, any>;
-    const values = payload.values || payload.operations?.[0]?.values || {};
-    const row = findMirror(undefined, values.id) || add(`operation:${item.submission_uuid}`, names[payload.table] || "Saved form", "finalized", item.queued_at, values.project_id);
+    const values = payload["values"] || payload["operations"]?.[0]?.values || {};
+    const row = findMirror(undefined, values.id) || add(`operation:${item.submission_uuid}`, names[payload["table"]] || "Saved form", "finalized", item.queued_at, values.project_id);
     row.operationIds.push(item.submission_uuid); row.status = "finalized";
   }
   for (const record of legacy.pending) {
-    const row = findMirror(record.id, record.submission_uuid || record.id) || add(`pending:${record.id}`, record.form_name || formNames[record.form_id] || "Saved form", "finalized", record.created_at);
-    row.pendingIds.push(record.id); row.status = "finalized";
+    const row = findMirror(record["id"], record["submission_uuid"] || record["id"]) || add(`pending:${record["id"]}`, record["form_name"] || formNames[record["form_id"]] || "Saved form", "finalized", record["created_at"]);
+    row.pendingIds.push(record["id"]); row.status = "finalized";
   }
   for (const record of legacy.drafts) {
-    add(`draft:${record.id}`, formNames[record.form_id] || "Autosaved draft", "draft", record.updated_at).draftIds.push(record.id);
+    add(`draft:${record["id"]}`, formNames[record["form_id"]] || "Autosaved draft", "draft", record["updated_at"]).draftIds.push(record["id"]);
   }
   return rows.sort((a, b) => b.date.localeCompare(a.date));
 }

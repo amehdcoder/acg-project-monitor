@@ -75,7 +75,7 @@ function buildMap(q: unknown): NameToId {
 }
 
 /* ---------------------------------------------------------------- gauge */
-function Gauge({ value, size = 230 }: { value: number; size?: number }) {
+function Gauge({ value, size = 230 }: { value: number; size?: number | undefined }) {
   const v = Math.min(100, Math.max(0, value));
   const stroke = 22;
   const r = size / 2 - stroke / 2 - 6;
@@ -116,7 +116,7 @@ function Gauge({ value, size = 230 }: { value: number; size?: number }) {
   );
 }
 
-function Donut({ data, center, sub }: { data: { name: string; value: number; color: string }[]; center: string; sub?: string }) {
+function Donut({ data, center, sub }: { data: { name: string; value: number; color: string }[]; center: string; sub?: string | undefined }) {
   const has = data.some((d) => d.value > 0);
   return (
     <div className="relative" style={{ width: 150, height: 150 }}>
@@ -138,9 +138,9 @@ function Donut({ data, center, sub }: { data: { name: string; value: number; col
 
 
 
-function Panel({ title, children, right, className = "" }: { title?: React.ReactNode; children: React.ReactNode; right?: React.ReactNode; className?: string }) {
+function Panel({ title, children, right, className = "" }: { title?: React.ReactNode | undefined; children: React.ReactNode; right?: React.ReactNode | undefined; className?: string | undefined }) {
   return (
-    <div className={`rounded-xl border bg-white p-5 shadow-sm ${className}`} style={{ borderColor: C.line }}>
+    <div className={`rounded-xl border bg-white p-5 shadow-xs ${className}`} style={{ borderColor: C.line }}>
       {(title || right) && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div className="text-sm font-bold uppercase tracking-wide" style={{ color: C.ink }}>{title}</div>
@@ -185,7 +185,7 @@ export default function SarmaanAcsmDashboard({ form, onClose }: Props) {
   const [busy, setBusy] = useState<"archive" | "delete" | null>(null);
 
 
-  const load = useCallback(async (opts?: { live?: boolean }) => {
+  const load = useCallback(async (opts?: { live?: boolean | undefined }) => {
     if (!opts?.live) setLoading(true);
     const { data: self } = await supabase.from("forms").select("id, project_id, questions").eq("id", form.id).maybeSingle();
     const projectId = (self as any)?.project_id ?? null;
@@ -294,7 +294,7 @@ export default function SarmaanAcsmDashboard({ form, onClose }: Props) {
       const { data: auth } = await supabase.auth.getUser();
       const rows = chosen.map((s) => ({
         original_submission_id: s.id, form_id: s.formId, submitted_by: s.user_id,
-        data: s.data as any, original_created_at: s.created_at, archived_by: auth.user?.id,
+        data: s.data as any, original_created_at: s.created_at, archived_by: auth.user?.id!,
       }));
       const { error: insErr } = await supabase.from("sarmaan_acsm_archived_submissions").insert(rows);
       if (insErr) throw insErr;
@@ -384,7 +384,7 @@ export default function SarmaanAcsmDashboard({ form, onClose }: Props) {
       const score = overallScoreOf(g.subs, maps);
       pts.push({
         lat: g.lat / g.n, lng: g.lng / g.n, score,
-        ward: key.split("|")[1], lga: g.lga || "—",
+        ward: key.split("|")[1]!, lga: g.lga || "—",
         color: BAND_META[bandOf(score)].color,
       });
     });
@@ -433,11 +433,11 @@ export default function SarmaanAcsmDashboard({ form, onClose }: Props) {
           <Select value={filters.state} onChange={(v) => setFilters((f) => ({ ...f, state: v }))} placeholder={stateLabel} options={options.states} allLabel="All States" />
           <Select value={filters.lga} onChange={(v) => setFilters((f) => ({ ...f, lga: v }))} placeholder="All LGAs" options={options.lgas} allLabel="All LGAs" />
           <Select value={filters.ward} onChange={(v) => setFilters((f) => ({ ...f, ward: v }))} placeholder="All Wards" options={options.wards} allLabel="All Wards" />
-          <button onClick={handleExport} disabled={exporting} className="flex items-center gap-1.5 rounded-lg px-3 py-2.5 text-xs font-bold text-white shadow-sm disabled:opacity-60" style={{ background: C.green }}>
+          <button onClick={handleExport} disabled={exporting} className="flex items-center gap-1.5 rounded-lg px-3 py-2.5 text-xs font-bold text-white shadow-xs disabled:opacity-60" style={{ background: C.green }}>
             {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Export
           </button>
           {isOwner && (
-            <button onClick={() => { clearSel(); setManageOpen(true); }} className="flex items-center gap-1.5 rounded-lg px-3 py-2.5 text-xs font-bold text-white shadow-sm" style={{ background: C.red }}>
+            <button onClick={() => { clearSel(); setManageOpen(true); }} className="flex items-center gap-1.5 rounded-lg px-3 py-2.5 text-xs font-bold text-white shadow-xs" style={{ background: C.red }}>
               <Archive className="h-4 w-4" /> Manage Data
             </button>
           )}
@@ -865,11 +865,11 @@ export default function SarmaanAcsmDashboard({ form, onClose }: Props) {
 
             <div className="flex flex-wrap items-center justify-end gap-2 border-t px-4 py-3 sm:px-5" style={{ borderColor: C.line, paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
               <button onClick={archiveSelected} disabled={!!busy || selectedIds.size === 0}
-                className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2.5 text-xs font-bold text-white shadow-sm disabled:opacity-50" style={{ background: C.blue }}>
+                className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2.5 text-xs font-bold text-white shadow-xs disabled:opacity-50" style={{ background: C.blue }}>
                 {busy === "archive" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Archive className="h-4 w-4" />} Archive selected
               </button>
               <button onClick={deleteSelected} disabled={!!busy || selectedIds.size === 0}
-                className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2.5 text-xs font-bold text-white shadow-sm disabled:opacity-50" style={{ background: C.red }}>
+                className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2.5 text-xs font-bold text-white shadow-xs disabled:opacity-50" style={{ background: C.red }}>
                 {busy === "delete" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />} Permanently delete
               </button>
             </div>
@@ -884,11 +884,11 @@ export default function SarmaanAcsmDashboard({ form, onClose }: Props) {
 
 /* ---------------------------------------------------------------- helpers */
 function Kpi({ icon: Icon, tint, title, main, sub2, badge, bar, barColor, footer, footerColor }: {
-  icon: any; tint: string; title: string; main: string; sub2?: string; badge?: string;
-  bar?: number; barColor?: string; footer: string; footerColor: string;
+  icon: any; tint: string; title: string; main: string; sub2?: string | undefined; badge?: string | undefined;
+  bar?: number | undefined; barColor?: string | undefined; footer: string; footerColor: string;
 }) {
   return (
-    <div className="rounded-xl border bg-white p-4 shadow-sm" style={{ borderColor: C.line }}>
+    <div className="rounded-xl border bg-white p-4 shadow-xs" style={{ borderColor: C.line }}>
       <div className="flex items-center gap-2.5">
         <span className="flex h-10 w-10 items-center justify-center rounded-xl" style={{ background: `${tint}1A` }}>
           <Icon className="h-5 w-5" style={{ color: tint }} />
@@ -913,7 +913,7 @@ function Kpi({ icon: Icon, tint, title, main, sub2, badge, bar, barColor, footer
   );
 }
 
-function Legend({ color, label, pct, n }: { color: string; label: string; pct: number; n?: number }) {
+function Legend({ color, label, pct, n }: { color: string; label: string; pct: number; n?: number | undefined }) {
   return (
     <div className="flex items-center gap-1.5">
       <span className="h-2.5 w-2.5 rounded-full" style={{ background: color }} />
@@ -930,7 +930,7 @@ function Select({ value, onChange, placeholder, options, allLabel }: {
   return (
     <div className="relative">
       <select value={value} onChange={(e) => onChange(e.target.value)}
-        className="appearance-none rounded-lg border bg-white px-3 py-2 pr-7 text-xs font-semibold outline-none"
+        className="appearance-none rounded-lg border bg-white px-3 py-2 pr-7 text-xs font-semibold outline-hidden"
         style={{ borderColor: C.line, color: C.ink }}>
         <option value="">{allLabel}</option>
         {options.map((o) => <option key={o} value={o}>{o}</option>)}

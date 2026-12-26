@@ -10,7 +10,7 @@ const AMBER: [number, number, number] = [230, 145, 30];
 const RED: [number, number, number] = [196, 40, 40];
 const GREEN: [number, number, number] = [30, 140, 80];
 
-export interface FormContext { projectName: string; level: EuLevel; target: number; sample: number; indicator: string; roundId?: string; eligibility?: string; campaignReference?: string }
+export interface FormContext { projectName: string; level: EuLevel; target: number; sample: number; indicator: string; roundId?: string | undefined; eligibility?: string | undefined; campaignReference?: string | undefined }
 
 function header(doc: jsPDF, title: string, subtitle: string, ctx: FormContext, color = WHO_BLUE) {
   const w = doc.internal.pageSize.getWidth();
@@ -108,7 +108,7 @@ function summarySheet(doc: jsPDF, plans: EuPlan[], ctx: FormContext) {
   });
 }
 
-export function buildPaperPack(plans: EuPlan[], ctx: FormContext, opts: { securityOnly?: boolean } = {}) {
+export function buildPaperPack(plans: EuPlan[], ctx: FormContext, opts: { securityOnly?: boolean | undefined } = {}) {
   if (plans.some((p) => p.frameMissing || p.sample.length !== ctx.sample)) throw new Error("Sampling frame has missing community names or population weights.");
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const list = opts.securityOnly ? plans.filter((p) => p.securityMode) : plans;

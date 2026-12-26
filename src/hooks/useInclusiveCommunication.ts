@@ -7,16 +7,16 @@ export interface InclusiveQuestion {
   id: string;
   label: string;
   type: string;
-  required?: boolean;
-  options?: { label: string; value: string }[];
-  hint?: string;
-  groupId?: string;
+  required?: boolean | undefined;
+  options?: { label: string; value: string }[] | undefined;
+  hint?: string | undefined;
+  groupId?: string | undefined;
 }
 
 export interface QuestionChunk {
   text: string;
-  iconHint?: string; // e.g. "calendar", "symptom", "number"
-  isOptions?: boolean;
+  iconHint?: string | undefined; // e.g. "calendar", "symptom", "number"
+  isOptions?: boolean | undefined;
 }
 
 export interface ConfirmedResponse {
@@ -34,7 +34,7 @@ export function chunkQuestion(label: string, options?: { label: string; value: s
   // Detect time-frame phrases and split them out
   const timeFrameMatch = label.match(/(in the (?:last|past) \d+ (?:days?|weeks?|months?|years?))/i);
   if (timeFrameMatch) {
-    chunks.push({ text: timeFrameMatch[1], iconHint: "calendar" });
+    chunks.push({ text: timeFrameMatch[1]!, iconHint: "calendar" });
     const remainder = label.replace(timeFrameMatch[0], "").replace(/^\s*,?\s*/, "").trim();
     if (remainder) chunks.push({ text: remainder });
   } else {
@@ -80,7 +80,7 @@ export function simplifyQuestion(label: string): string {
   if (simplified.length > 80) {
     const sentences = simplified.split(/[.!]/);
     if (sentences.length > 1) {
-      simplified = sentences[0].trim() + "?";
+      simplified = sentences[0]!.trim() + "?";
     }
   }
   

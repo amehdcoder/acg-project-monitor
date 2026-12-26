@@ -17,8 +17,8 @@ export interface HealthFacility {
   lga: string;
   state: string;
   type: "PHC" | "Health Post" | "Dispensary" | "Clinic" | "General Hospital" | "Cottage Hospital";
-  latitude?: number;
-  longitude?: number;
+  latitude?: number | undefined;
+  longitude?: number | undefined;
 }
 
 export interface FacilityWithCoords {

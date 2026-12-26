@@ -171,7 +171,7 @@ export default function IrfFieldAnalysis({ rows }: { rows: IrfReport[] }) {
         <div className="ml-auto flex items-center gap-1 rounded-lg bg-muted p-0.5 text-xs">
           {(["all", "categorical", "numeric"] as const).map((t) => (
             <button key={t} onClick={() => setTab(t)}
-              className={`rounded-md px-2.5 py-1 capitalize transition-colors ${tab === t ? "bg-background font-medium text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
+              className={`rounded-md px-2.5 py-1 capitalize transition-colors ${tab === t ? "bg-background font-medium text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"}`}>
               {t === "categorical" ? "Distributions" : t === "numeric" ? "Quantitative" : "All"}
             </button>
           ))}

@@ -22,7 +22,7 @@ describe("Programme Report entry tools", () => {
   it("keeps entered values when officers search and clear the indicator filter", { timeout: 15000 }, async () => {
     render(<ProgrammeReportForm projectId="test-project" canManage={false} />);
     const value = await screen.findAllByLabelText("Value this period", {}, { timeout: 5000 });
-    fireEvent.change(value[0], { target: { value: "42" } });
+    fireEvent.change(value[0]!, { target: { value: "42" } });
     fireEvent.change(screen.getByRole("textbox", { name: "Search report indicators" }), { target: { value: "no matching indicator" } });
     expect(screen.queryAllByLabelText("Value this period")).toHaveLength(0);
     fireEvent.change(screen.getByRole("textbox", { name: "Search report indicators" }), { target: { value: "" } });

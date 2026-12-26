@@ -84,7 +84,7 @@ export async function migrateReadyToSendBloomberg(
       while (idx < items.length) {
         const i = idx++;
         try {
-          await worker(items[i]);
+          await worker(items[i]!);
         } catch {
           // Per-item failures are non-fatal; the entry stays for a later retry.
         }
@@ -109,8 +109,8 @@ export async function migrateReadyToSendBloomberg(
 
     const baseData = (e.submissionData || {}) as Record<string, any>;
     const verification = {
-      ...((baseData.verification && typeof baseData.verification === "object"
-        ? baseData.verification
+      ...((baseData["verification"] && typeof baseData["verification"] === "object"
+        ? baseData["verification"]
         : {}) as Record<string, any>),
       _recovered_from_ready_to_send: true,
       _recovered_at: nowIso(),

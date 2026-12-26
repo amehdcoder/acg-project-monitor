@@ -50,7 +50,11 @@ const GpsWarmer = () => {
 };
 
 const WorkspaceApp = ({ children }: { children: ReactNode }) => (
-  <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} storageKey="amehnities-theme" disableTransitionOnChange >
+  <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} storageKey="amehnities-theme" disableTransitionOnChange
+    // The page header restores the saved theme before first paint; a non-executable type
+    // keeps the provider's own inline script from being flagged in the browser.
+    scriptProps={{ type: "application/json" }}
+  >
     <LanguageProvider>
       <TooltipProvider>
         <Toaster />

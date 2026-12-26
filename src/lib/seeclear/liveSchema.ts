@@ -57,7 +57,7 @@ function mergeYesNo(
     if (known.has(name)) return;
     const belongs = prefix
       ? prefix.test(name)
-      : !SECTION_PREFIX.hr.test(name) && !SECTION_PREFIX.infra.test(name);
+      : !SECTION_PREFIX["hr"]!.test(name) && !SECTION_PREFIX["infra"]!.test(name);
     if (!belongs) return;
     added.push({ key: name, label: clean(f.label) || name, good: "yes" });
   });

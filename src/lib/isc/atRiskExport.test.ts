@@ -25,9 +25,9 @@ const checklist = (over: Record<string, unknown> = {}) => ({
 
 /** One logistics submission with a Level 3 (facility → CDD) repeat. */
 const logisticsRaw = (over: {
-  state?: string; lga?: string; ward?: string; community?: string;
-  cdd?: string; cddPhone?: unknown; inCharge?: string; inChargePhone?: unknown;
-  medicine?: string; qty?: number;
+  state?: string | undefined; lga?: string | undefined; ward?: string | undefined; community?: string | undefined;
+  cdd?: string | undefined; cddPhone?: unknown; inCharge?: string | undefined; inChargePhone?: unknown;
+  medicine?: string | undefined; qty?: number | undefined;
 } = {}) => ({
   State: over.state ?? "Kano",
   LGA: over.lga ?? "Dala",
@@ -67,49 +67,49 @@ describe("at-risk export — rows", () => {
   it("projects every declared column into the export payload", () => {
     const out = buildAtRiskExportRows(build([checklist()], [logisticsRaw()]));
     expect(out).toHaveLength(1);
-    expect(Object.keys(out[0]).sort()).toEqual(AT_RISK_COLUMNS.map((c) => c.key).sort());
+    expect(Object.keys(out[0]!).sort()).toEqual(AT_RISK_COLUMNS.map((c) => c.key).sort());
   });
 
   it("carries CDD and FLHF contact fields plus the medicines issued", () => {
     const [row] = buildAtRiskExportRows(
       build([checklist()], [logisticsRaw({ cddPhone: "08031234567", inChargePhone: "08099998888" })]),
     );
-    expect(row.community).toBe("Yakasai");
-    expect(row.ward).toBe("Gwammaja");
-    expect(row.lga).toBe("Dala");
-    expect(row.state).toBe("Kano");
-    expect(row.cddList).toBe("Hauwa Idris");
-    expect(row.cddPhoneList).toBe("08031234567");
-    expect(row.inCharge).toBe("Musa Danladi");
-    expect(row.inChargePhone).toBe("08099998888");
-    expect(String(row.medicinesIssued)).toContain("120");
-    expect(row.totalIssued).toBe(120);
-    expect(row.statusLabel).toBe("Not Started");
+    expect(row!["community"]).toBe("Yakasai");
+    expect(row!["ward"]).toBe("Gwammaja");
+    expect(row!["lga"]).toBe("Dala");
+    expect(row!["state"]).toBe("Kano");
+    expect(row!["cddList"]).toBe("Hauwa Idris");
+    expect(row!["cddPhoneList"]).toBe("08031234567");
+    expect(row!["inCharge"]).toBe("Musa Danladi");
+    expect(row!["inChargePhone"]).toBe("08099998888");
+    expect(String(row!["medicinesIssued"])).toContain("120");
+    expect(row!["totalIssued"]).toBe(120);
+    expect(row!["statusLabel"]).toBe("Not Started");
   });
 
   it("marks communities with no Level 3 issue at all", () => {
     const [row] = buildAtRiskExportRows(build([checklist({ COMMUNITIES: "Ghost Village" })], [logisticsRaw()]));
-    expect(row.medicinesIssued).toBe(NONE_RECORDED);
-    expect(row.totalIssued).toBe(0);
-    expect(row.cddList).toBe("—");
-    expect(row.cddPhoneList).toBe(NOT_CAPTURED);
+    expect(row!["medicinesIssued"]).toBe(NONE_RECORDED);
+    expect(row!["totalIssued"]).toBe(0);
+    expect(row!["cddList"]).toBe("—");
+    expect(row!["cddPhoneList"]).toBe(NOT_CAPTURED);
   });
 
   it("sums repeated issues of the same medicine into one export cell", () => {
     const [row] = buildAtRiskExportRows(
       build([checklist()], [logisticsRaw({ qty: 100 }), logisticsRaw({ qty: 40, cdd: "Sadiya Umar" })]),
     );
-    expect(row.totalIssued).toBe(140);
-    expect(String(row.medicinesIssued).split(";")).toHaveLength(1);
-    expect(row.cddList).toBe("Hauwa Idris; Sadiya Umar");
+    expect(row!["totalIssued"]).toBe(140);
+    expect(String(row!["medicinesIssued"]).split(";")).toHaveLength(1);
+    expect(row!["cddList"]).toBe("Hauwa Idris; Sadiya Umar");
   });
 });
 
 describe("phone harvesting resilience", () => {
   it("reports 'Not captured' when no phone field exists", () => {
     const [row] = buildAtRiskExportRows(build([checklist()], [logisticsRaw()]));
-    expect(row.cddPhoneList).toBe(NOT_CAPTURED);
-    expect(row.inChargePhone).toBe(NOT_CAPTURED);
+    expect(row!["cddPhoneList"]).toBe(NOT_CAPTURED);
+    expect(row!["inChargePhone"]).toBe(NOT_CAPTURED);
   });
 
   it.each([
@@ -122,8 +122,8 @@ describe("phone harvesting resilience", () => {
     const rows = build([checklist()], [logisticsRaw({ cddPhone: value as unknown })]);
     expect(rows).toHaveLength(1);
     const [row] = buildAtRiskExportRows(rows);
-    expect(row.cddPhoneList).toBe(NOT_CAPTURED);
-    expect(row.community).toBe("Yakasai");
+    expect(row!["cddPhoneList"]).toBe(NOT_CAPTURED);
+    expect(row!["community"]).toBe("Yakasai");
   });
 
   it("normalises formatted numbers and keeps multiple distinct CDD phones", () => {
@@ -136,7 +136,7 @@ describe("phone harvesting resilience", () => {
       ],
     );
     const [row] = buildAtRiskExportRows(rows);
-    expect(row.cddPhoneList).toBe("+2348031234567; 08050001111");
+    expect(row!["cddPhoneList"]).toBe("+2348031234567; 08050001111");
   });
 
   it("never throws on deeply malformed logistics submissions", () => {

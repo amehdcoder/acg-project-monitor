@@ -5,7 +5,7 @@ import { ANNUAL_LEAVE_DAYS, getAnnualLeaveBalance } from "./approvals";
 
 interface Props {
   submission: any;
-  submitterName?: string;
+  submitterName?: string | undefined;
 }
 
 function StatusPill({ status }: { status: string }) {
@@ -16,11 +16,11 @@ function StatusPill({ status }: { status: string }) {
     rejected:    { bg: "bg-rose-50",    fg: "text-rose-700",    icon: XCircle,     label: "Rejected" },
     closed:      { bg: "bg-slate-100",  fg: "text-slate-700",   icon: CheckCircle2, label: "Closed" },
   };
-  const s = map[status] || map.pending;
-  const Icon = s.icon;
+  const s = map[status] || map["pending"];
+  const Icon = s!.icon;
   return (
-    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${s.bg} ${s.fg}`}>
-      <Icon className="h-3.5 w-3.5" /> {s.label}
+    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${s!.bg} ${s!.fg}`}>
+      <Icon className="h-3.5 w-3.5" /> {s!.label}
     </span>
   );
 }
@@ -210,7 +210,7 @@ function SafeguardingCard({ sub, status, decisionAt }: any) {
   );
 }
 
-function Stat({ label, value, highlight, className }: { label: string; value: string; highlight?: boolean; className?: string }) {
+function Stat({ label, value, highlight, className }: { label: string; value: string; highlight?: boolean | undefined; className?: string | undefined }) {
   return (
     <div className={`rounded-lg p-3 ${highlight ? "bg-emerald-100" : "bg-white/70"} border border-emerald-100`}>
       <p className="text-[10px] uppercase tracking-wider text-emerald-700 font-semibold">{label}</p>
@@ -221,7 +221,7 @@ function Stat({ label, value, highlight, className }: { label: string; value: st
 
 function SimpleStatusCard({ icon, title, reference, status, meta, notes, decisionAt }: any) {
   return (
-    <div className="rounded-xl border border-border/60 bg-white shadow-sm p-4 flex items-start gap-3">
+    <div className="rounded-xl border border-border/60 bg-white shadow-xs p-4 flex items-start gap-3">
       <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center shrink-0">{icon}</div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">

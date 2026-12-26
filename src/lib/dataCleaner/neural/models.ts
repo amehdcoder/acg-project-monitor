@@ -28,16 +28,16 @@ export class AdamW {
   zero() { for (const p of this.params) p.g.fill(0); }
   step(lr: number, wd: number, scale: number, clip = 5) {
     let norm = 0;
-    for (const p of this.params) for (let i = 0; i < p.size; i++) { p.g[i] *= scale; norm += p.g[i] * p.g[i]; }
+    for (const p of this.params) for (let i = 0; i < p.size; i++) { p.g[i]! *= scale; norm += p.g[i]! * p.g[i]!; }
     norm = Math.sqrt(norm);
     const k = norm > clip ? clip / norm : 1;
     this.t++;
     const b1 = 0.9, b2 = 0.999, c1 = 1 - Math.pow(b1, this.t), c2 = 1 - Math.pow(b2, this.t);
     for (const p of this.params) for (let i = 0; i < p.size; i++) {
-      const g = p.g[i] * k;
-      p.m[i] = b1 * p.m[i] + (1 - b1) * g;
-      p.v[i] = b2 * p.v[i] + (1 - b2) * g * g;
-      p.w[i] -= lr * ((p.m[i] / c1) / (Math.sqrt(p.v[i] / c2) + 1e-8) + (p.decay ? wd * p.w[i] : 0));
+      const g = p.g[i]! * k;
+      p.m[i] = b1 * p.m[i]! + (1 - b1) * g;
+      p.v[i] = b2 * p.v[i]! + (1 - b2) * g * g;
+      p.w[i]! -= lr * ((p.m[i]! / c1) / (Math.sqrt(p.v[i]! / c2) + 1e-8) + (p.decay ? wd * p.w[i]! : 0));
     }
     return norm;
   }
@@ -53,18 +53,18 @@ class Dense {
     const { nin, nout } = this, W = this.W.w, y = new Float32Array(nout);
     for (let o = 0; o < nout; o++) {
       let s = this.b.w[o]; const off = o * nin;
-      for (let i = 0; i < nin; i++) s += W[off + i] * x[i];
-      y[o] = this.tanh ? Math.tanh(s) : s;
+      for (let i = 0; i < nin; i++) s! += W[off + i]! * x[i]!;
+      y[o] = (this.tanh ? Math.tanh(s!) : s)!;
     }
     this.x = x; this.y = y; return y;
   }
   backward(dy: Float32Array) {
     const { nin, nout } = this, W = this.W.w, gW = this.W.g, dx = new Float32Array(nin);
     for (let o = 0; o < nout; o++) {
-      const dz = this.tanh ? dy[o] * (1 - this.y[o] * this.y[o]) : dy[o];
+      const dz = this.tanh ? dy[o]! * (1 - this.y[o]! * this.y[o]!) : dy[o];
       if (dz === 0) continue;
-      this.b.g[o] += dz; const off = o * nin;
-      for (let i = 0; i < nin; i++) { gW[off + i] += dz * this.x[i]; dx[i] += W[off + i] * dz; }
+      this.b.g[o]! += dz!; const off = o * nin;
+      for (let i = 0; i < nin; i++) { gW[off + i]! += dz! * this.x[i]!; dx[i]! += W[off + i]! * dz!; }
     }
     return dx;
   }
@@ -82,17 +82,17 @@ export class DenoisingAutoencoder {
   /** returns [recon(T), presenceLogit(T)] */
   forward(x: Float32Array, m: Uint8Array, dropout = 0) {
     const T = this.T, inp = new Float32Array(2 * T);
-    for (let j = 0; j < T; j++) { inp[j] = m[j] ? x[j] : 0; inp[T + j] = m[j]; }
-    const h1 = this.L[0].forward(inp);
+    for (let j = 0; j < T; j++) { inp[j] = (m[j] ? x[j] : 0)!; inp[T + j] = m[j]!; }
+    const h1 = this.L[0]!.forward(inp);
     this.drop = new Float32Array(h1.length).fill(1);
-    if (dropout > 0) for (let i = 0; i < h1.length; i++) { if (Math.random() < dropout) { this.drop[i] = 0; h1[i] = 0; } else { this.drop[i] = 1 / (1 - dropout); h1[i] *= this.drop[i]; } }
-    return this.L[3].forward(this.L[2].forward(this.L[1].forward(h1)));
+    if (dropout > 0) for (let i = 0; i < h1.length; i++) { if (Math.random() < dropout) { this.drop[i] = 0; h1[i] = 0; } else { this.drop[i] = 1 / (1 - dropout); h1[i]! *= this.drop[i]!; } }
+    return this.L[3]!.forward(this.L[2]!.forward(this.L[1]!.forward(h1)));
   }
   backward(dout: Float32Array) {
-    let d = this.L[3].backward(dout);
-    d = this.L[2].backward(d); d = this.L[1].backward(d);
-    for (let i = 0; i < d.length; i++) d[i] *= this.drop[i];
-    this.L[0].backward(d);
+    let d = this.L[3]!.backward(dout);
+    d = this.L[2]!.backward(d); d = this.L[1]!.backward(d);
+    for (let i = 0; i < d.length; i++) d[i]! *= this.drop[i]!;
+    this.L[0]!.backward(d);
   }
 }
 
@@ -111,7 +111,7 @@ export class ColumnTransformer {
   params() { return [this.a, this.E, this.Wq, this.Wk, this.Wv, this.Wf, this.bf, this.U, this.b]; }
   private mv(vec: Float32Array, vo: number, M: Float32Array, out: Float32Array, oo: number) {
     const d = this.d;
-    for (let c = 0; c < d; c++) { let s = 0; for (let r = 0; r < d; r++) s += vec[vo + r] * M[r * d + c]; out[oo + c] = s; }
+    for (let c = 0; c < d; c++) { let s = 0; for (let r = 0; r < d; r++) s += vec[vo + r]! * M[r * d + c]!; out[oo + c] = s; }
   }
   /** keys: columns allowed as context. Returns prediction for every column. */
   forward(x: Float32Array, keys: Uint8Array) {
@@ -120,7 +120,7 @@ export class ColumnTransformer {
     for (let i = 0; i < T; i++) {
       this.mv(E, i * d, this.Wq.w, Q, i * d);
       if (!keys[i]) continue;
-      for (let r = 0; r < d; r++) H[i * d + r] = x[i] * this.a.w[r] + E[i * d + r];
+      for (let r = 0; r < d; r++) H[i * d + r] = x[i]! * this.a.w[r]! + E[i * d + r]!;
       this.mv(H, i * d, this.Wk.w, K, i * d); this.mv(H, i * d, this.Wv.w, V, i * d);
     }
     const A = new Float32Array(T * T), O = new Float32Array(T * d), F = new Float32Array(T * d), y = new Float32Array(T);
@@ -128,17 +128,17 @@ export class ColumnTransformer {
       let mx = -Infinity;
       for (let i = 0; i < T; i++) {
         if (!keys[i] || i === j) continue;
-        let s = 0; for (let r = 0; r < d; r++) s += Q[j * d + r] * K[i * d + r];
+        let s = 0; for (let r = 0; r < d; r++) s += Q[j * d + r]! * K[i * d + r]!;
         s *= inv; A[j * T + i] = s; if (s > mx) mx = s;
       }
       if (mx === -Infinity) { /* no context */ }
       else {
         let sum = 0;
-        for (let i = 0; i < T; i++) { if (!keys[i] || i === j) { A[j * T + i] = 0; continue; } const e = Math.exp(A[j * T + i] - mx); A[j * T + i] = e; sum += e; }
-        for (let i = 0; i < T; i++) if (A[j * T + i]) { A[j * T + i] /= sum; const a = A[j * T + i]; for (let r = 0; r < d; r++) O[j * d + r] += a * V[i * d + r]; }
+        for (let i = 0; i < T; i++) { if (!keys[i] || i === j) { A[j * T + i] = 0; continue; } const e = Math.exp(A[j * T + i]! - mx); A[j * T + i] = e; sum += e; }
+        for (let i = 0; i < T; i++) if (A[j * T + i]) { A[j * T + i]! /= sum; const a = A[j * T + i]; for (let r = 0; r < d; r++) O[j * d + r]! += a! * V[i * d + r]!; }
       }
-      for (let c = 0; c < d; c++) { let s = this.bf.w[c]; for (let r = 0; r < d; r++) s += this.Wf.w[c * d + r] * O[j * d + r]; F[j * d + c] = Math.tanh(s); }
-      let s = this.b.w[j]; for (let r = 0; r < d; r++) s += F[j * d + r] * this.U.w[j * d + r]; y[j] = s;
+      for (let c = 0; c < d; c++) { let s = this.bf.w[c]; for (let r = 0; r < d; r++) s! += this.Wf.w[c * d + r]! * O[j * d + r]!; F[j * d + c] = Math.tanh(s!); }
+      let s = this.b.w[j]; for (let r = 0; r < d; r++) s! += F[j * d + r]! * this.U.w[j * d + r]!; y[j] = s!;
     }
     this.c = { x, keys, H, Q, K, V, A, O, F };
     return y;
@@ -150,41 +150,41 @@ export class ColumnTransformer {
     const dO = new Float32Array(d), dA = new Float32Array(T), dz = new Float32Array(d);
     for (let j = 0; j < T; j++) {
       const g = dy[j]; if (!g) continue;
-      this.b.g[j] += g;
-      for (let r = 0; r < d; r++) { this.U.g[j * d + r] += g * F[j * d + r]; dz[r] = g * this.U.w[j * d + r] * (1 - F[j * d + r] * F[j * d + r]); }
+      this.b.g[j]! += g;
+      for (let r = 0; r < d; r++) { this.U.g[j * d + r]! += g * F[j * d + r]; dz[r] = g * this.U.w[j * d + r]! * (1 - F[j * d + r] * F[j * d + r]); }
       dO.fill(0);
-      for (let c = 0; c < d; c++) { this.bf.g[c] += dz[c]; for (let r = 0; r < d; r++) { this.Wf.g[c * d + r] += dz[c] * O[j * d + r]; dO[r] += this.Wf.w[c * d + r] * dz[c]; } }
+      for (let c = 0; c < d; c++) { this.bf.g[c]! += dz[c]!; for (let r = 0; r < d; r++) { this.Wf.g[c * d + r]! += dz[c]! * O[j * d + r]; dO[r]! += this.Wf.w[c * d + r]! * dz[c]!; } }
       let dot = 0;
-      for (let i = 0; i < T; i++) { const a = A[j * T + i]; if (!a) { dA[i] = 0; continue; } let s = 0; for (let r = 0; r < d; r++) s += dO[r] * V[i * d + r]; dA[i] = s; dot += a * s; }
+      for (let i = 0; i < T; i++) { const a = A[j * T + i]; if (!a) { dA[i] = 0; continue; } let s = 0; for (let r = 0; r < d; r++) s += dO[r]! * V[i * d + r]; dA[i] = s; dot += a * s; }
       for (let i = 0; i < T; i++) {
         const a = A[j * T + i]; if (!a) continue;
-        const ds = a * (dA[i] - dot) * inv;
-        for (let r = 0; r < d; r++) { dV[i * d + r] += a * dO[r]; dQ[j * d + r] += ds * K[i * d + r]; dK[i * d + r] += ds * Q[j * d + r]; }
+        const ds = a * (dA[i]! - dot) * inv;
+        for (let r = 0; r < d; r++) { dV[i * d + r]! += a * dO[r]!; dQ[j * d + r]! += ds * K[i * d + r]; dK[i * d + r]! += ds * Q[j * d + r]; }
       }
     }
     const E = this.E.w;
     for (let i = 0; i < T; i++) {
       for (let r = 0; r < d; r++) for (let c = 0; c < d; c++) {
-        const dq = dQ[i * d + c]; if (dq) { this.Wq.g[r * d + c] += E[i * d + r] * dq; this.E.g[i * d + r] += this.Wq.w[r * d + c] * dq; }
+        const dq = dQ[i * d + c]; if (dq) { this.Wq.g[r * d + c]! += E[i * d + r]! * dq; this.E.g[i * d + r]! += this.Wq.w[r * d + c]! * dq; }
       }
       if (!keys[i]) continue;
       for (let r = 0; r < d; r++) {
         let dh = 0;
         for (let c = 0; c < d; c++) {
           const dk = dK[i * d + c], dv = dV[i * d + c];
-          this.Wk.g[r * d + c] += H[i * d + r] * dk; this.Wv.g[r * d + c] += H[i * d + r] * dv;
-          dh += this.Wk.w[r * d + c] * dk + this.Wv.w[r * d + c] * dv;
+          this.Wk.g[r * d + c]! += H[i * d + r] * dk!; this.Wv.g[r * d + c]! += H[i * d + r] * dv!;
+          dh += this.Wk.w[r * d + c]! * dk! + this.Wv.w[r * d + c]! * dv!;
         }
-        this.a.g[r] += x[i] * dh; this.E.g[i * d + r] += dh;
+        this.a.g[r]! += x[i] * dh; this.E.g[i * d + r]! += dh;
       }
     }
   }
 }
 
 export function snapshot(params: Param[]) { return params.map((p) => Float32Array.from(p.w)); }
-export function restore(params: Param[], snap: Float32Array[]) { params.forEach((p, i) => p.w.set(snap[i])); }
+export function restore(params: Param[], snap: Float32Array[]) { params.forEach((p, i) => p.w.set(snap[i]!)); }
 export function serialize(params: Param[]) { return params.map((p) => Array.from(p.w)); }
 export function deserialize(params: Param[], data: number[][] | undefined) {
-  if (!data || data.length !== params.length || data.some((a, i) => a.length !== params[i].size)) return false;
-  params.forEach((p, i) => p.w.set(data[i])); return true;
+  if (!data || data.length !== params.length || data.some((a, i) => a.length !== params[i]!.size)) return false;
+  params.forEach((p, i) => p.w.set(data[i]!)); return true;
 }

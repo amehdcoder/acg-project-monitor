@@ -25,7 +25,7 @@ interface AuditEntry {
   lng: number | null;
   device_id: string | null;
   created_at: string;
-  actor_email?: string;
+  actor_email?: string | undefined;
 }
 
 const ACTION_META: Record<string, { label: string; icon: typeof Home; color: string }> = {
@@ -46,7 +46,7 @@ function ActionIcon({ action }: { action: string }) {
 
 interface CESAuditLogViewerProps {
   /** If provided, pre-filter to this survey; otherwise show cross-survey selector */
-  surveyId?: string;
+  surveyId?: string | undefined;
 }
 
 export default function CESAuditLogViewer({ surveyId: propSurveyId }: CESAuditLogViewerProps) {

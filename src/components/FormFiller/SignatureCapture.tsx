@@ -6,13 +6,13 @@ import { Eraser, Check, PenTool } from "lucide-react";
 interface SignatureCaptureProps {
   value: string | null;
   onChange: (signature: string | null) => void;
-  disabled?: boolean;
+  disabled?: boolean | undefined;
   /** Pen stroke color (hex). Defaults to ink-blue. */
-  penColor?: string;
+  penColor?: string | undefined;
   /** Pen stroke width in CSS pixels. Defaults to 2. */
-  penWidth?: number;
+  penWidth?: number | undefined;
   /** Canvas background color (hex). Defaults to white. */
-  backgroundColor?: string;
+  backgroundColor?: string | undefined;
 }
 
 const SignatureCapture = ({
@@ -72,8 +72,8 @@ const SignatureCapture = ({
       if ("touches" in e) {
         const touch = e.touches[0];
         return {
-          x: touch.clientX - rect.left,
-          y: touch.clientY - rect.top,
+          x: touch!.clientX - rect.left,
+          y: touch!.clientY - rect.top,
         };
       } else {
         return {

@@ -112,15 +112,15 @@ export interface BuildProgress {
 
 export interface BuildOptions {
   /** Optional: name of the active project — stamped into form_title. */
-  projectName?: string | null;
+  projectName?: string | null | undefined;
   /** Optional: monotonically-increasing version integer (falls back to date stamp). */
-  versionInt?: number | null;
+  versionInt?: number | null | undefined;
   /**
    * Optional list of state names the project is locked to. When provided AND
    * non-empty, the cascade is restricted to those states; otherwise the full
    * 37-state / 774-LGA / 9,410-ward registry is exported.
    */
-  projectStates?: string[] | null;
+  projectStates?: string[] | null | undefined;
 }
 
 export async function buildMicroplanningXlsForm(
@@ -339,8 +339,8 @@ export async function buildMicroplanningXlsForm(
   const choices: Row[] = [CHOICES_HEADER as unknown as Row];
   const choiceKeys = new Set<string>();
   const pushChoice = (row: Partial<Record<(typeof CHOICES_HEADER)[number], string | number>>) => {
-    const list = String(row.list_name ?? "");
-    const name = String(row.name ?? "");
+    const list = String(row["list_name"] ?? "");
+    const name = String(row["name"] ?? "");
     if (!list || !name) return;
     const key = `${list}\u0001${name}`;
     if (choiceKeys.has(key)) return;

@@ -22,18 +22,18 @@ interface FormSettingsProps {
     requireLocation: boolean;
     offlineEnabled: boolean;
     autoSave: boolean;
-    enforceGeofence?: boolean;
-    autoSaveInterval?: number;
-    conversationalVoice?: boolean;
-    coverageEvaluation?: boolean;
-    householdSurvey?: boolean;
-    householdSampleSize?: number;
-    campaignType?: string;
-    isMdaChecklist?: boolean;
-    mdaStateScope?: string[];
+    enforceGeofence?: boolean | undefined;
+    autoSaveInterval?: number | undefined;
+    conversationalVoice?: boolean | undefined;
+    coverageEvaluation?: boolean | undefined;
+    householdSurvey?: boolean | undefined;
+    householdSampleSize?: number | undefined;
+    campaignType?: string | undefined;
+    isMdaChecklist?: boolean | undefined;
+    mdaStateScope?: string[] | undefined;
     /** Per-form GPS accuracy warning threshold in metres. Submissions are
      *  NEVER blocked — values worse than this only trigger a visual warning. */
-    gpsAccuracyWarningM?: number;
+    gpsAccuracyWarningM?: number | undefined;
   };
   onFormNameChange: (name: string) => void;
   onFormDescriptionChange: (description: string) => void;
@@ -42,16 +42,16 @@ interface FormSettingsProps {
     requireLocation: boolean;
     offlineEnabled: boolean;
     autoSave: boolean;
-    enforceGeofence?: boolean;
-    autoSaveInterval?: number;
-    conversationalVoice?: boolean;
-    coverageEvaluation?: boolean;
-    householdSurvey?: boolean;
-    householdSampleSize?: number;
-    campaignType?: string;
-    isMdaChecklist?: boolean;
-    mdaStateScope?: string[];
-    gpsAccuracyWarningM?: number;
+    enforceGeofence?: boolean | undefined;
+    autoSaveInterval?: number | undefined;
+    conversationalVoice?: boolean | undefined;
+    coverageEvaluation?: boolean | undefined;
+    householdSurvey?: boolean | undefined;
+    householdSampleSize?: number | undefined;
+    campaignType?: string | undefined;
+    isMdaChecklist?: boolean | undefined;
+    mdaStateScope?: string[] | undefined;
+    gpsAccuracyWarningM?: number | undefined;
   }) => void;
 }
 

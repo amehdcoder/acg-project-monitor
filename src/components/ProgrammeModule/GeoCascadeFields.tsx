@@ -15,10 +15,10 @@ import { getAllStates, getLGAsForState, getWardsForLGA } from "@/lib/nigeriaAdmi
 import { getCommunities, getCommunitiesByWard } from "@/lib/grid3NigeriaData";
 
 export interface GeoValue {
-  state?: string | null;
-  lga?: string | null;
-  ward?: string | null;
-  community?: string | null;
+  state?: string | null | undefined;
+  lga?: string | null | undefined;
+  ward?: string | null | undefined;
+  community?: string | null | undefined;
 }
 
 interface ComboProps {
@@ -26,10 +26,10 @@ interface ComboProps {
   value: string;
   options: string[];
   onSelect: (v: string) => void;
-  disabled?: boolean;
+  disabled?: boolean | undefined;
   /** Lets the user keep a name that is not in the registry (communities). */
-  allowCustom?: boolean;
-  placeholder?: string;
+  allowCustom?: boolean | undefined;
+  placeholder?: string | undefined;
 }
 
 export const GeoCombobox = ({
@@ -115,9 +115,9 @@ interface Props {
   value: GeoValue;
   /** Emits the changed level together with the levels it clears below it. */
   onChange: (patch: GeoValue) => void;
-  showCommunity?: boolean;
-  communityLabel?: string;
-  className?: string;
+  showCommunity?: boolean | undefined;
+  communityLabel?: string | undefined;
+  className?: string | undefined;
 }
 
 const GeoCascadeFields = ({

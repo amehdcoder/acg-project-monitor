@@ -66,10 +66,10 @@ interface CaseActivity {
   activityType: string;
   performedAt: string;
   performedBy: string;
-  performerName?: string;
-  formSubmissionId?: string;
+  performerName?: string | undefined;
+  formSubmissionId?: string | undefined;
   changes: Record<string, any>;
-  notes?: string;
+  notes?: string | undefined;
 }
 
 interface CaseReferral {
@@ -90,7 +90,7 @@ interface CaseNote {
   visibility: string | null;
   created_at: string;
   author_id: string;
-  authorName?: string;
+  authorName?: string | undefined;
 }
 
 interface CaseTask {
@@ -112,21 +112,21 @@ interface CasePermission {
   shared_with_user_id: string;
   share_level: string | null;
   created_at: string;
-  userName?: string;
+  userName?: string | undefined;
 }
 
 
 interface CaseDetailsProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  caseId?: string;
+  caseId?: string | undefined;
   /** Launch a follow-up visit for this case (closes details first). */
-  onLaunchFollowUp?: (caseItem: {
+  onLaunchFollowUp?: ((caseItem: {
     id: string;
     projectId: string;
     caseTypeId: string;
     name: string;
-  }) => void;
+  }) => void) | undefined;
 }
 
 const CaseDetails = ({ open, onOpenChange, caseId, onLaunchFollowUp }: CaseDetailsProps) => {
@@ -239,7 +239,7 @@ const CaseDetails = ({ open, onOpenChange, caseId, onLaunchFollowUp }: CaseDetai
         .order("created_at", { ascending: false });
       if (error) throw error;
 
-      const ids = [...new Set((data || []).map((p) => p.shared_with_user_id))];
+      const ids = [...new Set((data || []).map((p) => p.shared_with_user_id!))];
       let profilesMap = new Map<string, string>();
       if (ids.length > 0) {
         const { data: profiles } = await supabase
@@ -253,8 +253,8 @@ const CaseDetails = ({ open, onOpenChange, caseId, onLaunchFollowUp }: CaseDetai
       setPermissions(
         (data || []).map((p) => ({
           ...(p as CasePermission),
-          userName: profilesMap.get(p.shared_with_user_id) || undefined,
-        }))
+          userName: profilesMap.get(p.shared_with_user_id!) || undefined,
+        }))!
       );
     } catch (error) {
       console.error("Error fetching permissions:", error);
@@ -283,7 +283,7 @@ const CaseDetails = ({ open, onOpenChange, caseId, onLaunchFollowUp }: CaseDetai
         case_id: caseId,
         shared_with_user_id: shareUserId,
         share_level: shareLevel,
-        granted_by: user?.id,
+        granted_by: user?.id!,
       });
       if (error) throw error;
       toast({ title: "Case shared", description: `Shared with ${memberName(shareUserId)}.` });
@@ -336,7 +336,7 @@ const CaseDetails = ({ open, onOpenChange, caseId, onLaunchFollowUp }: CaseDetai
         .order("created_at", { ascending: false });
       if (error) throw error;
 
-      const authorIds = [...new Set((data || []).map((n) => n.author_id))];
+      const authorIds = [...new Set((data || []).map((n) => n.author_id!))];
       let profilesMap = new Map<string, string>();
       if (authorIds.length > 0) {
         const { data: profiles } = await supabase
@@ -350,8 +350,8 @@ const CaseDetails = ({ open, onOpenChange, caseId, onLaunchFollowUp }: CaseDetai
       setNotes(
         (data || []).map((n) => ({
           ...(n as CaseNote),
-          authorName: profilesMap.get(n.author_id) || undefined,
-        }))
+          authorName: profilesMap.get(n.author_id!) || undefined,
+        }))!
       );
     } catch (error) {
       console.error("Error fetching notes:", error);
@@ -466,11 +466,11 @@ const CaseDetails = ({ open, onOpenChange, caseId, onLaunchFollowUp }: CaseDetai
           id: a.id,
           activityType: a.activity_type,
           performedAt: a.performed_at,
-          performedBy: a.performed_by,
-          performerName: profilesMap.get(a.performed_by) || undefined,
-          formSubmissionId: a.form_submission_id,
+          performedBy: a.performed_by!,
+          performerName: profilesMap.get(a.performed_by!) || undefined,
+          formSubmissionId: a.form_submission_id!,
           changes: a.changes as Record<string, any>,
-          notes: a.notes,
+          notes: a.notes!,
         }))
       );
     } catch (error) {
@@ -486,8 +486,8 @@ const CaseDetails = ({ open, onOpenChange, caseId, onLaunchFollowUp }: CaseDetai
       (a, b) => new Date(a.performedAt).getTime() - new Date(b.performedAt).getTime()
     );
 
-    const firstDate = new Date(sortedActivities[0].performedAt);
-    const lastDate = new Date(sortedActivities[sortedActivities.length - 1].performedAt);
+    const firstDate = new Date(sortedActivities[0]!.performedAt);
+    const lastDate = new Date(sortedActivities[sortedActivities.length - 1]!.performedAt);
     const daySpan = differenceInDays(lastDate, firstDate);
 
     // Use weeks if span > 30 days, otherwise use individual dates
@@ -849,7 +849,7 @@ const CaseDetails = ({ open, onOpenChange, caseId, onLaunchFollowUp }: CaseDetai
                       // Collect every property tracked across all visits
                       const fieldSet = new Set<string>();
                       const visitValues = visits.map((v) => {
-                        const raw = (v.changes && (v.changes.changes || v.changes.properties)) || {};
+                        const raw = (v.changes && (v.changes["changes"] || v.changes["properties"])) || {};
                         const flat: Record<string, string> = {};
                         Object.entries(raw as Record<string, any>).forEach(([k, val]) => {
                           const out =
@@ -896,7 +896,7 @@ const CaseDetails = ({ open, onOpenChange, caseId, onLaunchFollowUp }: CaseDetai
                                     <td className="sticky left-0 bg-card px-2 py-1.5 font-medium capitalize text-foreground">{field.replace(/_/g, " ")}</td>
                                     {visitValues.map((vv, i) => {
                                       const val = vv[field];
-                                      const prev = i > 0 ? visitValues[i - 1][field] : undefined;
+                                      const prev = i > 0 ? visitValues[i - 1]![field] : undefined;
                                       const changed = val !== undefined && prev !== undefined && val !== prev;
                                       return (
                                         <td

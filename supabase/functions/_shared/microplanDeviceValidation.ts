@@ -7,13 +7,13 @@ export function validatedMicroplan(id: unknown, input: unknown, scope: {scope_st
  const data = input as Record<string,unknown>; const row: Record<string,unknown> = {};
  for (const key of textFields) { if (data[key] != null && typeof data[key] !== 'string') throw new Error('invalid_text'); row[key] = String(data[key] || '').trim().slice(0,key === 'notes' ? 4000 : 500); }
  for (const key of ['state','lga','ward','flhf_name','community_name']) if (!row[key]) throw new Error('required_fields_missing');
- const state = String(row.state), lga = String(row.lga), ward = String(row.ward);
+ const state = String(row["state"]), lga = String(row["lga"]), ward = String(row["ward"]);
  if ((scope.scope_states?.length && !scope.scope_states.includes(state)) || (scope.scope_lgas?.length && !scope.scope_lgas.includes(`${state}|${lga}`)) || (scope.scope_wards?.length && !scope.scope_wards.includes(`${state}|${lga}|${ward}`))) throw new Error('geography_outside_project');
  for (const key of countFields) { const value = data[key]; if (value == null) {row[key]=null;continue;} if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0 || value > 100000000) throw new Error('invalid_population'); row[key]=value; }
  for (const key of ['community_latitude','community_longitude','flhf_latitude','flhf_longitude','settlement_latitude','settlement_longitude','community_distance_to_flhf_km','settlement_distance_to_flhf_km','community_gps_accuracy']) { const value=data[key]; if (value == null) {row[key]=null;continue;} const lat=key.endsWith('latitude'), lng=key.endsWith('longitude'); if (typeof value !== 'number' || !Number.isFinite(value) || (lat && Math.abs(value)>90) || (lng && Math.abs(value)>180) || (!lat && !lng && value<0)) throw new Error('invalid_location'); row[key]=value; }
- const year=data.year_of_microplanning; if (typeof year !== 'number' || !Number.isInteger(year) || year<2000 || year>2100) throw new Error('invalid_year'); row.year_of_microplanning=year;
- row.cdd_from_community=data.cdd_from_community === true;
+ const year=data["year_of_microplanning"]; if (typeof year !== 'number' || !Number.isInteger(year) || year<2000 || year>2100) throw new Error('invalid_year'); row["year_of_microplanning"]=year;
+ row["cdd_from_community"]=data["cdd_from_community"] === true;
  Object.assign(row, validatedMicroplanBanking(data));
- if (data.cdd_details != null) { const cdds = validatedCddDetails(data.cdd_details); row.cdd_details = cdds; if (cdds.length) Object.assign(row, cddLegacyColumns(cdds)); }
+ if (data["cdd_details"] != null) { const cdds = validatedCddDetails(data["cdd_details"]); row["cdd_details"] = cdds; if (cdds.length) Object.assign(row, cddLegacyColumns(cdds)); }
  return row;
 }

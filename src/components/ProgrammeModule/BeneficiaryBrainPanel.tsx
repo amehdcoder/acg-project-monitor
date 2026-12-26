@@ -59,7 +59,7 @@ type FlagRow = BrainFlag;
 const sig = (cols: Col[]) => cols.map((c) => `${c.key}:${c.type}`).join("|");
 const label = (k: string) => (k.startsWith("p:") ? k.slice(2).replace(/_/g, " ") : k);
 
-export default function BeneficiaryBrainPanel({ moduleId, projectId, visible = true, onOpenBeneficiary }: { moduleId?: string; projectId?: string; visible?: boolean; onOpenBeneficiary?: (b: BeneficiaryRow) => void }) {
+export default function BeneficiaryBrainPanel({ moduleId, projectId, visible = true, onOpenBeneficiary }: { moduleId?: string | undefined; projectId?: string | undefined; visible?: boolean | undefined; onOpenBeneficiary?: ((b: BeneficiaryRow) => void) | undefined }) {
   const [level, setLevel] = useState<"all" | "critical" | "review">("all");
   const [records, setRecords] = useState<BeneficiaryRow[] | null>(null);
   const [scored, setScored] = useState<ScoredRow[] | null>(null);
@@ -142,11 +142,11 @@ export default function BeneficiaryBrainPanel({ moduleId, projectId, visible = t
       const crit = sr.cells.some((c) => c.severity === "critical") || sr.rowScore > sr.rowQ995;
       const review = crit || sr.rowScore > sr.rowQ95 || sr.cells.some((c) => c.severity === "high");
       if (!review) return;
-      const prev = flags.get(b.id);
+      const prev = flags.get(b!.id);
       // Resolved flags stay resolved unless the record was edited after it was resolved.
-      const reopen = prev?.status === "resolved" && prev.resolved_at && b.updated_at > prev.resolved_at;
+      const reopen = prev?.status === "resolved" && prev.resolved_at && b!.updated_at > prev.resolved_at;
       if (prev?.status === "resolved" && !reopen) return;
-      up.push({ module_id: moduleId, project_id: projectId, beneficiary_id: b.id, case_id: b.case_id, level: crit ? "critical" : "review",
+      up.push({ module_id: moduleId, project_id: projectId, beneficiary_id: b!.id, case_id: b!.case_id, level: crit ? "critical" : "review",
         row_score: sr.rowScore, cells: sr.cells.slice(0, 12), status: "open", last_flagged_at: now,
         ...(reopen ? { reason_code: null, reason_note: null, resolved_at: null, resolved_by: null } : {}) });
     });

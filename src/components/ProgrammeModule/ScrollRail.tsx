@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
  * hide native scrollbars, so this draws its own colourful thumb.
  * Pass a ref to the scroll container, or omit it to follow the page.
  */
-const ScrollRail = ({ target, elevated = false }: { target?: RefObject<HTMLElement>; elevated?: boolean }) => {
+const ScrollRail = ({ target, elevated = false }: { target?: RefObject<HTMLElement | null> | undefined; elevated?: boolean | undefined }) => {
   const [m, setM] = useState({ top: 0, size: 0, show: false, offset: 0, height: 0, right: 2 });
   const drag = useRef<{ y: number; start: number } | null>(null);
 

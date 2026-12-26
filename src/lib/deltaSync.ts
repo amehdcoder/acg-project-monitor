@@ -87,8 +87,8 @@ const putRecords = async (
     const tx = db.transaction(RECORD_STORE, "readwrite");
     const store = tx.objectStore(RECORD_STORE);
     for (const row of rows) {
-      if (row?.id == null) continue;
-      store.put({ key: `${resource}:${row.id}`, resource, id: row.id, row });
+      if (row?.["id"] == null) continue;
+      store.put({ key: `${resource}:${row["id"]}`, resource, id: row["id"], row });
     }
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
@@ -164,8 +164,8 @@ export async function syncResource(resource: MasterResource): Promise<MasterSync
       if (rows.length === 0) break;
 
       await putRecords(resource, rows);
-      const newest = rows[rows.length - 1]?.updated_at as string | undefined;
-      if (newest) { watermark = newest; afterId = String(rows[rows.length - 1]?.id ?? ""); }
+      const newest = rows[rows.length - 1]?.["updated_at"] as string | undefined;
+      if (newest) { watermark = newest; afterId = String(rows[rows.length - 1]?.["id"] ?? ""); }
       if (rows.length < PAGE) break;
     }
   } catch {

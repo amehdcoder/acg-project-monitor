@@ -140,7 +140,7 @@ export function generateSeeClearSimulation(seed = 5125): SeeClearSimDataset {
         equipment,
         challenges,
         recommendations,
-        critical_gap,
+        critical_gap: critical_gap!,
         gps_lat: lat,
         gps_lng: lng,
         status,

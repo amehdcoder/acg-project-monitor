@@ -9,21 +9,21 @@
 export interface KoboChoice {
   list_name: string;
   name: string;
-  label?: string[] | string;
+  label?: string[] | string | undefined;
 }
 
 export interface KoboQuestion {
   name: string;
   type: string;
-  select_from_list_name?: string;
-  label?: string[] | string;
-  $xpath?: string;
-  $autoname?: string;
+  select_from_list_name?: string | undefined;
+  label?: string[] | string | undefined;
+  $xpath?: string | undefined;
+  $autoname?: string | undefined;
 }
 
 export interface KoboAssetContent {
-  survey?: KoboQuestion[];
-  choices?: KoboChoice[];
+  survey?: KoboQuestion[] | undefined;
+  choices?: KoboChoice[] | undefined;
 }
 
 const firstLabel = (l: string[] | string | undefined, fallback: string): string => {

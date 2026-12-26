@@ -11,11 +11,11 @@ export interface ViewAsConfig {
   role: ViewAsRole;
   /** Component keys to limit the view to (empty = every component the role may see). */
   components: string[];
-  state?: string;
-  facilityId?: string;
+  state?: string | undefined;
+  facilityId?: string | undefined;
 }
 
-export const VIEW_AS_ROLES: { key: ViewAsRole; label: string; hint: string; needsFacility?: boolean }[] = [
+export const VIEW_AS_ROLES: { key: ViewAsRole; label: string; hint: string; needsFacility?: boolean | undefined }[] = [
   { key: "facility_focal", label: "Facility Focal Person", hint: "One facility's clinical records, follow-ups, households and case search", needsFacility: true },
   { key: "clinician", label: "Clinician", hint: "Confirms cases, records services and accepts referrals for health components" },
   { key: "pharmacist", label: "Pharmacist", hint: "Reads records, records medicines and services, handles referrals" },
@@ -47,7 +47,7 @@ export const viewAsPermissions = (v: ViewAsConfig, profile?: TeamPermissions | n
 /** Records the simulated person would see, narrowed by state and facility. */
 export const viewAsRecordVisible = (
   v: ViewAsConfig,
-  b: { state?: string | null; facility_id?: string | null },
+  b: { state?: string | null | undefined; facility_id?: string | null | undefined },
 ) => {
   if (v.facilityId && b.facility_id !== v.facilityId) return false;
   if (v.state && (b.state || "").trim().toLowerCase() !== v.state.trim().toLowerCase()) return false;

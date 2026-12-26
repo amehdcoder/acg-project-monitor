@@ -18,15 +18,15 @@ import { attachStreetViewControl } from "@/lib/maps/leafletStreetViewControl";
 
 export interface JigawaSubmissionLite {
   id: string;
-  lga?: string | null;
-  submitter?: string | null;
-  submittedAt?: string | null;
-  location?: { latitude?: number; longitude?: number; lat?: number; lng?: number; lon?: number; long?: number } | string | null;
+  lga?: string | null | undefined;
+  submitter?: string | null | undefined;
+  submittedAt?: string | null | undefined;
+  location?: { latitude?: number | undefined; longitude?: number | undefined; lat?: number | undefined; lng?: number | undefined; lon?: number | undefined; long?: number | undefined } | string | null | undefined;
 }
 
 interface Props {
   submissions: JigawaSubmissionLite[];
-  formName?: string;
+  formName?: string | undefined;
 }
 
 const norm = (s: unknown) =>
@@ -77,13 +77,13 @@ function parsePointLocation(raw: JigawaSubmissionLite["location"]): { lat: numbe
   }
   if (!value || typeof value !== "object") return null;
   const p = value as Record<string, unknown>;
-  const lat = Number(p.latitude ?? p.lat);
-  const lng = Number(p.longitude ?? p.lng ?? p.lon ?? p.long);
+  const lat = Number(p["latitude"] ?? p["lat"]);
+  const lng = Number(p["longitude"] ?? p["lng"] ?? p["lon"] ?? p["long"]);
   if (isFiniteCoord(lat, lng)) {
     if (!inJigawaBounds(lat, lng) && inJigawaBounds(lng, lat)) {
       return { lat: lng, lng: lat, source: "jigawa-bounds-inverted-autocorrect", inverted: true };
     }
-    return { lat, lng, source: p.latitude !== undefined ? "latitude/longitude" : "lat/lng", inverted: false };
+    return { lat, lng, source: p["latitude"] !== undefined ? "latitude/longitude" : "lat/lng", inverted: false };
   }
   if (isFiniteCoord(lng, lat)) return { lat: lng, lng: lat, source: "inverted-autocorrect", inverted: true };
   return null;
@@ -157,7 +157,7 @@ export default function JigawaSupervisoryMap({ submissions, formName }: Props) {
             outsideJigawaBounds: !inJigawaBounds(loc.lat, loc.lng),
           };
         })
-        .filter(Boolean) as { id: string; lat: number; lng: number; submitter: string; at?: string | null; lga: string | null; source: string; outsideJigawaBounds: boolean }[];
+        .filter(Boolean) as { id: string; lat: number; lng: number; submitter: string; at?: string | null | undefined; lga: string | null; source: string; outsideJigawaBounds: boolean }[];
 
       if (typeof console !== "undefined" && typeof window !== "undefined" && /localhost|lovable/i.test(window.location.host)) {
         console.info("[JigawaSupervisoryMap] Babura GPS trace", {
@@ -309,14 +309,14 @@ export default function JigawaSupervisoryMap({ submissions, formName }: Props) {
     if (points.length) {
       const seq = [...points].sort((a, b) => new Date(a.at || 0).getTime() - new Date(b.at || 0).getTime());
       let i = 0;
-      const pulse = L.marker([seq[0].lat, seq[0].lng], {
+      const pulse = L.marker([seq[0]!.lat, seq[0]!.lng], {
         icon: L.divIcon({ className: "hcs-live", html: '<div class="hcs-live-ring"></div>', iconSize: [26, 26], iconAnchor: [13, 13] }),
         interactive: false, zIndexOffset: -50,
       }).addTo(map);
       liveRef.current = pulse;
       sweepTimer.current = window.setInterval(() => {
         i = (i + 1) % seq.length;
-        pulse.setLatLng([seq[i].lat, seq[i].lng]);
+        pulse.setLatLng([seq[i]!.lat, seq[i]!.lng]);
       }, 1100);
     }
   }

@@ -29,7 +29,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
  */
 export async function withNetworkRetry<T>(
   task: () => Promise<T>,
-  opts: { attempts?: number; baseDelayMs?: number } = {},
+  opts: { attempts?: number | undefined; baseDelayMs?: number | undefined } = {},
 ): Promise<T> {
   const attempts = opts.attempts ?? 3;
   const base = opts.baseDelayMs ?? 800;
@@ -53,7 +53,7 @@ export async function withNetworkRetry<T>(
  */
 export async function compressImageFile(
   file: File,
-  opts: { maxDimension?: number; quality?: number; maxBytes?: number } = {},
+  opts: { maxDimension?: number | undefined; quality?: number | undefined; maxBytes?: number | undefined } = {},
 ): Promise<File> {
   const maxDimension = opts.maxDimension ?? 1600;
   const quality = opts.quality ?? 0.72;

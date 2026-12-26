@@ -56,7 +56,7 @@ const RISK_META: Record<WashRisk, { label: string; cls: string } | null> = {
   none: null,
 };
 
-const Empty = ({ label = "No household respondents yet" }: { label?: string }) => (
+const Empty = ({ label = "No household respondents yet" }: { label?: string | undefined }) => (
   <div className="h-[160px] flex items-center justify-center text-xs text-muted-foreground">{label}</div>
 );
 
@@ -66,7 +66,7 @@ function IndicatorCard({ ind, est }: { ind: IndicatorDef; est: CoverageEstimate 
   const lo = est.ciLow * 100, hi = est.ciHigh * 100, p = est.p * 100;
   return (
     <div
-      className="rounded-xl border bg-card p-3 shadow-sm transition-transform duration-300 hover:-translate-y-0.5"
+      className="rounded-xl border bg-card p-3 shadow-xs transition-transform duration-300 hover:-translate-y-0.5"
       title={`${ind.label} — ${ind.description} Numerator: households meeting this definition. Denominator: ${ind.denominator}.`}
     >
       <div className="flex items-start justify-between gap-2">
@@ -173,7 +173,7 @@ type SortKey = "name" | "clusters" | "households" | "coverage" | "gap";
 
 export default function HouseholdCoverageAnalysis({
   respondents, campaignFilter,
-}: { respondents: Row[]; campaignFilter?: string | null }) {
+}: { respondents: Row[]; campaignFilter?: string | null | undefined }) {
   const [level, setLevel] = useState<CoverageLevel>("Ward");
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search, 300);
@@ -210,9 +210,9 @@ export default function HouseholdCoverageAnalysis({
 
   const medicine = COVERAGE_INDICATORS.filter((i) => i.group === "medicine");
   const wash = COVERAGE_INDICATORS.filter((i) => i.group === "wash");
-  const epi = overall.epi_coverage;
+  const epi = overall["epi_coverage"];
 
-  const SortHead = ({ k, children, className = "" }: { k: SortKey; children: React.ReactNode; className?: string }) => (
+  const SortHead = ({ k, children, className = "" }: { k: SortKey; children: React.ReactNode; className?: string | undefined }) => (
     <th aria-sort={tableSort.key === k ? (tableSort.direction === "asc" ? "ascending" : "descending") : "none"} className={`px-2 py-2 font-semibold align-bottom whitespace-nowrap ${className}`}>
       <button type="button" className="inline-flex items-center gap-1 hover:text-primary" onClick={() => tableSort.toggle(k)}>
         {children}
@@ -273,7 +273,7 @@ export default function HouseholdCoverageAnalysis({
                 <HeartPulse className="h-3.5 w-3.5 text-rose-600" /> Medicine coverage &amp; uptake
               </p>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {medicine.map((ind) => <IndicatorCard key={ind.key} ind={ind} est={overall[ind.key]} />)}
+                {medicine.map((ind) => <IndicatorCard key={ind.key} ind={ind} est={overall[ind.key]!} />)}
               </div>
             </div>
 
@@ -283,7 +283,7 @@ export default function HouseholdCoverageAnalysis({
                 <Droplets className="h-3.5 w-3.5 text-sky-600" /> WASH infrastructure &amp; practice
               </p>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {wash.map((ind) => <IndicatorCard key={ind.key} ind={ind} est={overall[ind.key]} />)}
+                {wash.map((ind) => <IndicatorCard key={ind.key} ind={ind} est={overall[ind.key]!} />)}
               </div>
             </div>
 

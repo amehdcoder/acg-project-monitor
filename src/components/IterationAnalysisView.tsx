@@ -36,7 +36,7 @@ interface ReasonEntry {
   actual: number;
   submittedAt: string;
   userId: string;
-  userName?: string;
+  userName?: string | undefined;
 }
 
 interface Summary {
@@ -95,8 +95,8 @@ const IterationAnalysisView = () => {
     setAnalysis(null);
     try {
       const body: Record<string, string> = {};
-      if (selectedProject !== "all") body.projectId = selectedProject;
-      if (selectedForm !== "all") body.formId = selectedForm;
+      if (selectedProject !== "all") body["projectId"] = selectedProject;
+      if (selectedForm !== "all") body["formId"] = selectedForm;
 
       const { data, error } = await supabase.functions.invoke("analyze-iteration-reasons", { body });
       

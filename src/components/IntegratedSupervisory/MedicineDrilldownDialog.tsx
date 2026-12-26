@@ -135,7 +135,7 @@ export default function MedicineDrilldownDialog({ report, onOpenChange }: Props)
           </ul>
         </div>
 
-        <Tabs defaultValue={report.tables[0]?.id}>
+        <Tabs defaultValue={report.tables[0]?.id!}>
           <TabsList className="flex-wrap h-auto">
             {report.tables.map((t) => (
               <TabsTrigger key={t.id} value={t.id} className="text-xs">

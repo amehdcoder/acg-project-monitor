@@ -51,7 +51,7 @@ export function writeProjectCaches(userId: string, rows: any[]): void {
 
 export async function fetchProjectsWithRetry<T extends "lite" | "full">(
   mode: T,
-  options: { attempts?: number; timeoutMs?: number } = {},
+  options: { attempts?: number | undefined; timeoutMs?: number | undefined } = {},
 ): Promise<T extends "lite" ? ProjectLite[] : ProjectFull[]> {
   const attempts = options.attempts ?? 3;
   const timeoutMs = options.timeoutMs ?? 18000;

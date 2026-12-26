@@ -17,7 +17,7 @@ export interface CommunityOption {
   /** Human-readable community name. */
   label: string;
   /** Secondary line — "Ward · LGA · State". */
-  sub?: string;
+  sub?: string | undefined;
 }
 
 interface Props {
@@ -25,8 +25,8 @@ interface Props {
   /** Selected values. An EMPTY array means "all communities". */
   selected: string[];
   onChange: (values: string[]) => void;
-  className?: string;
-  placeholder?: string;
+  className?: string | undefined;
+  placeholder?: string | undefined;
 }
 
 /**

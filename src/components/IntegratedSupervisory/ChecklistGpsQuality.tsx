@@ -29,16 +29,16 @@ const FLAG_META: Record<GpsFlag, { label: string; hint: string; tone: string }> 
 function buildInputs(parents: Row[], respondents: Row[]): GpsInput[] {
   const out: GpsInput[] = [];
   parents.forEach((p, i) => { const who = collector(p); out.push({
-    id: s(p._id) || `c${i}`, source: "community", name: s(p.COMMUNITIES) || "Community visit",
-    state: s(p.State), lga: s(p.LGA), ward: s(p.Ward), collector: who.value, date: s(p._submission_time).slice(0, 10),
-    gps: p.GPS ?? p._geolocation,
+    id: s(p["_id"]) || `c${i}`, source: "community", name: s(p["COMMUNITIES"]) || "Community visit",
+    state: s(p["State"]), lga: s(p["LGA"]), ward: s(p["Ward"]), collector: who.value, date: s(p["_submission_time"]).slice(0, 10),
+    gps: p["GPS"] ?? p["_geolocation"],
     // Kobo `start` = checklist opened; `end` = first save on the device (draft, or finalization when never drafted).
-    collectorRole: who.label, started: s(p._start ?? p.start), concluded: s(p._end ?? p.end) || s(p._submission_time),
+    collectorRole: who.label, started: s(p["_start"] ?? p["start"]), concluded: s(p["_end"] ?? p["end"]) || s(p["_submission_time"]),
   }); });
   respondents.forEach((r, i) => out.push({
-    id: `${s(r._parent_id ?? r._id) || "h"}-${i}`, source: "household", name: s(r.COMMUNITIES) || "Household",
-    state: s(r.State), lga: s(r.LGA), ward: s(r.Ward), collector: collector(r).value, date: s(r._submission_time).slice(0, 10),
-    gps: r.GPS_of_Household,
+    id: `${s(r["_parent_id"] ?? r["_id"]) || "h"}-${i}`, source: "household", name: s(r["COMMUNITIES"]) || "Household",
+    state: s(r["State"]), lga: s(r["LGA"]), ward: s(r["Ward"]), collector: collector(r).value, date: s(r["_submission_time"]).slice(0, 10),
+    gps: r["GPS_of_Household"],
   }));
   return out;
 }
@@ -64,7 +64,7 @@ export default function ChecklistGpsQuality({ parents, respondents }: { parents:
     setReport(null); setSharedPoints([]); setError(null);
     try {
       worker = new Worker(new URL("./checklistGpsQuality.worker.ts", import.meta.url), { type: "module" });
-      worker.onmessage = (event: MessageEvent<{ report?: GpsQualitySummary; sharedPoints?: SharedCommunityPoint[]; error?: string }>) => {
+      worker.onmessage = (event: MessageEvent<{ report?: GpsQualitySummary | undefined; sharedPoints?: SharedCommunityPoint[] | undefined; error?: string | undefined }>) => {
         if (!live) return;
         if (event.data.report) {
           setReport(event.data.report);
@@ -91,7 +91,7 @@ export default function ChecklistGpsQuality({ parents, respondents }: { parents:
     return report.rows.filter((r) => (flag === "all" || r.flags.includes(flag)) && (source === "all" || r.source === source)
       && (!q || `${r.name} ${r.lga} ${r.state} ${r.ward} ${r.collector}`.toLowerCase().includes(q)));
   }, [report, flag, source, query]);
-  const sort = useTableSort(filtered,[{key:'issue',label:'Issue',value:r=>FLAG_META[r.primary].label},...['name','state','lga','ward','foundState','foundLga','lat','lng','accuracy','samePointCount','collector','date'].map(key=>({key,label:({name:'Place',state:'Recorded State',lga:'Recorded LGA',ward:'Ward',foundState:'GPS State',foundLga:'GPS LGA',lat:'Latitude',lng:'Longitude',accuracy:'Accuracy (m)',samePointCount:'Same-point records',collector:'Collector',date:'Date'})[key],value:(r:typeof filtered[number])=>r[key]}))], 'gps-quality');
+  const sort = useTableSort(filtered,[{key:'issue',label:'Issue',value:r=>FLAG_META[r.primary].label},...['name','state','lga','ward','foundState','foundLga','lat','lng','accuracy','samePointCount','collector','date'].map(key=>({key,label:({name:'Place',state:'Recorded State',lga:'Recorded LGA',ward:'Ward',foundState:'GPS State',foundLga:'GPS LGA',lat:'Latitude',lng:'Longitude',accuracy:'Accuracy (m)',samePointCount:'Same-point records',collector:'Collector',date:'Date'})[key]!,value:(r:typeof filtered[number])=>(r as Record<string, any>)[key]}))], 'gps-quality');
   const { page, pageRows, setPage, pageSize } = usePagedRows(sort.rows, 50);
 
   const exportCsv = () => {
@@ -105,7 +105,7 @@ export default function ChecklistGpsQuality({ parents, respondents }: { parents:
   };
 
   return (
-    <Card className="overflow-hidden border-border/50 shadow-sm">
+    <Card className="overflow-hidden border-border/50 shadow-xs">
       <CardHeader className="bg-[linear-gradient(135deg,hsl(var(--chart-primary))_0%,hsl(var(--chart-primary)/.82)_100%)] pb-4 text-primary-foreground">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>

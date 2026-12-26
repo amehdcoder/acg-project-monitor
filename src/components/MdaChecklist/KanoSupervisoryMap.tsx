@@ -18,15 +18,15 @@ import { attachStreetViewControl } from "@/lib/maps/leafletStreetViewControl";
 
 export interface KanoSubmissionLite {
   id: string;
-  lga?: string | null;
-  submitter?: string | null;
-  submittedAt?: string | null;
-  location?: { latitude?: number; longitude?: number } | null;
+  lga?: string | null | undefined;
+  submitter?: string | null | undefined;
+  submittedAt?: string | null | undefined;
+  location?: { latitude?: number | undefined; longitude?: number | undefined } | null | undefined;
 }
 
 interface Props {
   submissions: KanoSubmissionLite[];
-  formName?: string;
+  formName?: string | undefined;
 }
 
 const norm = (s: unknown) =>
@@ -94,7 +94,7 @@ export default function KanoSupervisoryMap({ submissions, formName }: Props) {
           if (lat == null || lng == null || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
           return { id: s.id, lat, lng, submitter: s.submitter || "—", at: s.submittedAt, lga: s.lga || null };
         })
-        .filter(Boolean) as { id: string; lat: number; lng: number; submitter: string; at?: string | null; lga: string | null }[],
+        .filter(Boolean) as { id: string; lat: number; lng: number; submitter: string; at?: string | null | undefined; lga: string | null }[],
     [submissions],
   );
 
@@ -221,14 +221,14 @@ export default function KanoSupervisoryMap({ submissions, formName }: Props) {
     if (points.length) {
       const seq = [...points].sort((a, b) => new Date(a.at || 0).getTime() - new Date(b.at || 0).getTime());
       let i = 0;
-      const pulse = L.marker([seq[0].lat, seq[0].lng], {
+      const pulse = L.marker([seq[0]!.lat, seq[0]!.lng], {
         icon: L.divIcon({ className: "hcs-live", html: '<div class="hcs-live-ring"></div>', iconSize: [26, 26], iconAnchor: [13, 13] }),
         interactive: false, zIndexOffset: -50,
       }).addTo(map);
       liveRef.current = pulse;
       sweepTimer.current = window.setInterval(() => {
         i = (i + 1) % seq.length;
-        pulse.setLatLng([seq[i].lat, seq[i].lng]);
+        pulse.setLatLng([seq[i]!.lat, seq[i]!.lng]);
       }, 1100);
     }
   }

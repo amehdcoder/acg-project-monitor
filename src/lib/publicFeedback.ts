@@ -16,7 +16,7 @@ export function feedbackProjectId(location: FeedbackLocation): string | undefine
   const source = FEEDBACK_PATH.test(location.pathname)
     ? `${location.pathname}${location.search}` : hashPath;
   const [path, query = ""] = source.split("?");
-  const match = /^\/(?:feedback|ccff)(?:\/([^/]+))?\/?$/i.exec(path);
+  const match = /^\/(?:feedback|ccff)(?:\/([^/]+))?\/?$/i.exec(path!);
   if (!match) return undefined;
   const params = new URLSearchParams(query);
   let candidate = match[1] || params.get("project_id") || params.get("projectId") || params.get("project");

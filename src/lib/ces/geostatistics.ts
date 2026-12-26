@@ -36,7 +36,7 @@ export function inferSegmentCoverage(
 
   // 3. If only one segment sampled, use that rate for everyone (simplest global mean)
   if (sampled.length === 1) {
-    const globalRate = sampled[0].rate;
+    const globalRate = sampled[0]!.rate;
     segments.forEach((seg) => {
       if (results[seg.label] === undefined) results[seg.label] = globalRate;
     });
@@ -73,8 +73,8 @@ function distSq(a: LatLng, b: LatLng) {
 export function pointInPolygon(pt: LatLng, poly: LatLng[]): boolean {
   let inside = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const xi = poly[i].lng, yi = poly[i].lat;
-    const xj = poly[j].lng, yj = poly[j].lat;
+    const xi = poly[i]!.lng, yi = poly[i]!.lat;
+    const xj = poly[j]!.lng, yj = poly[j]!.lat;
     const intersect = yi > pt.lat !== yj > pt.lat && pt.lng < ((xj - xi) * (pt.lat - yi)) / (yj - yi) + xi;
     if (intersect) inside = !inside;
   }

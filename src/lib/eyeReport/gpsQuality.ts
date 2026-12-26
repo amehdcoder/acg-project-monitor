@@ -64,7 +64,7 @@ export function haversineM(a: { lat: number; lng: number }, b: { lat: number; ln
 export function quantile(values: number[], q: number): number | null {
   if (!values.length) return null;
   const s = [...values].sort((x, y) => x - y), pos = (s.length - 1) * q, lo = Math.floor(pos), hi = Math.ceil(pos);
-  return s[lo] + (s[hi] - s[lo]) * (pos - lo);
+  return s[lo]! + (s[hi]! - s[lo]!) * (pos - lo);
 }
 export function accuracyBand(accuracy: number): AccuracyBand {
   return accuracy <= GPS_QUALITY.excellentM ? "excellent" : accuracy <= GPS_QUALITY.goodM ? "good" : accuracy <= GPS_QUALITY.fairM ? "fair" : "poor";
@@ -162,7 +162,7 @@ export function analyseGpsQuality(rows: EyeReportRow[], features: BoundaryFeatur
     const located = list.filter((q) => q.gps);
     const distances = located.map((q) => q.distanceM).filter((d): d is number => d !== null);
     return {
-      key, facility: list[0].facility, reports: list.length, withGps: located.length,
+      key, facility: list[0]!.facility, reports: list.length, withGps: located.length,
       reliable: list.filter((q) => q.grade === "good").length, flagged: list.filter((q) => q.grade === "review" || q.grade === "poor").length,
       medianAccuracyM: quantile(located.map((q) => q.gps!.accuracy), 0.5), spreadM: distances.length ? Math.max(...distances) : null,
       lastFix: located.reduce<string | null>((last, q) => (!last || q.gps!.captured_at > last ? q.gps!.captured_at : last), null),

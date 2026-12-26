@@ -24,8 +24,8 @@ export interface VoiceFeatures {
   brightness: number;        // 0-1 (spectral centroid normalised)
   speakingRate: number;      // 0-1
   energy: number;            // 0-1 RMS
-  preferredVoiceURI?: string; // Best-matching system voice
-  preferredLang?: string;
+  preferredVoiceURI?: string | undefined; // Best-matching system voice
+  preferredLang?: string | undefined;
 }
 
 export interface ActiveVoiceProfile {
@@ -55,7 +55,7 @@ export async function extractVoiceFeatures(blob: Blob): Promise<VoiceFeatures> {
 
   // RMS energy
   let sumSq = 0;
-  for (let i = 0; i < data.length; i++) sumSq += data[i] * data[i];
+  for (let i = 0; i < data.length; i++) sumSq += data[i]! * data[i]!;
   const rms = Math.sqrt(sumSq / data.length);
 
   // Pitch via autocorrelation on overlapping frames
@@ -71,7 +71,7 @@ export async function extractVoiceFeatures(blob: Blob): Promise<VoiceFeatures> {
     let bestLag = -1, bestCorr = 0;
     for (let lag = minLag; lag <= maxLag; lag++) {
       let corr = 0;
-      for (let i = 0; i < frameSize - lag; i++) corr += frame[i] * frame[i + lag];
+      for (let i = 0; i < frameSize - lag; i++) corr += frame[i]! * frame[i + lag]!;
       if (corr > bestCorr) { bestCorr = corr; bestLag = lag; }
     }
     if (bestLag > 0 && bestCorr > 0.3 * frameSize * rms * rms) {
@@ -99,13 +99,13 @@ export async function extractVoiceFeatures(blob: Blob): Promise<VoiceFeatures> {
     const freq = new Uint8Array(analyser.frequencyBinCount);
     analyser.getByteFrequencyData(freq);
     let weighted = 0, total = 0;
-    for (let i = 0; i < freq.length; i++) { weighted += i * freq[i]; total += freq[i]; }
+    for (let i = 0; i < freq.length; i++) { weighted += i * freq[i]!; total += freq[i]!; }
     if (total > 0) brightness = Math.min(1, (weighted / total) / freq.length);
   } catch { /* leave default */ }
 
   // Speaking rate proxy: count zero-crossings as voiced-frame indicator
   let zc = 0;
-  for (let i = 1; i < data.length; i++) if ((data[i - 1] >= 0) !== (data[i] >= 0)) zc++;
+  for (let i = 1; i < data.length; i++) if ((data[i - 1]! >= 0) !== (data[i]! >= 0)) zc++;
   const speakingRate = Math.min(1.5, Math.max(0.7, (zc / data.length) * 100));
 
   ctx.close();

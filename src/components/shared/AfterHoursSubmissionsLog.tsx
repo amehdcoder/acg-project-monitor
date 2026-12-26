@@ -41,9 +41,9 @@ function fmt(ts: string): string {
 
 interface Props {
   /** Restrict to the submission tables relevant to this dashboard. */
-  tables?: string[];
-  accent?: string;
-  className?: string;
+  tables?: string[] | undefined;
+  accent?: string | undefined;
+  className?: string | undefined;
 }
 
 export default function AfterHoursSubmissionsLog({ tables, accent = "#6366F1", className }: Props) {

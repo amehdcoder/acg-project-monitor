@@ -116,7 +116,7 @@ const SortableWidget = ({
                   </div>
                   <Slider
                     value={[widget.position.w]}
-                    onValueChange={([value]) => onResize(widget.id, value, widget.position.h)}
+                    onValueChange={([value]) => onResize(widget.id, value!, widget.position.h)}
                     min={4}
                     max={12}
                     step={2}
@@ -133,7 +133,7 @@ const SortableWidget = ({
                   </div>
                   <Slider
                     value={[widget.position.h]}
-                    onValueChange={([value]) => onResize(widget.id, widget.position.w, value)}
+                    onValueChange={([value]) => onResize(widget.id, widget.position.w, value!)}
                     min={3}
                     max={8}
                     step={1}

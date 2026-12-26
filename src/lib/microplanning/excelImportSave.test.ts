@@ -11,8 +11,8 @@ describe("large Excel import saving", () => {
   it("saves 1,000 rows in four confirmed batches", async () => {
     const writeBatch = vi.fn(async (batch: Record<string, unknown>[]) => ({
       processed: batch.length,
-      created: batch.filter((row) => !row.id).length,
-      updated: batch.filter((row) => row.id).length,
+      created: batch.filter((row) => !row["id"]).length,
+      updated: batch.filter((row) => row["id"]).length,
     }));
     const progress = vi.fn();
     const result = await saveExcelRowsInBatches({ rows: rows(1000), writeBatch, onProgress: progress });
@@ -26,7 +26,7 @@ describe("large Excel import saving", () => {
     const writeBatch = vi.fn(async (batch: Record<string, unknown>[]) => ({ processed: batch.length, created: 0, updated: batch.length }));
     await saveExcelRowsInBatches({ rows: input, writeBatch, startAt: 500 });
     expect(writeBatch).toHaveBeenCalledTimes(2);
-    expect(writeBatch.mock.calls[0][0][0]).toBe(input[500]);
+    expect(writeBatch.mock.calls[0]![0][0]).toBe(input[500]);
   });
 
   it("retains the exact completed cursor when a later request fails", async () => {

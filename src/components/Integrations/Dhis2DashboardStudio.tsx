@@ -78,7 +78,7 @@ function PivotDialog({ r, onClose }: { r: VizResult | null; onClose: () => void 
 }
 
 export type ImportedDash = { id: string; name: string };
-export default function Dhis2DashboardStudio({ open, onOpenChange, connId, connName, baseUrl, embedded = false, initialDashboardId, onImport, lockToInitial = false }: { open: boolean; onOpenChange: (o: boolean) => void; connId: string; connName?: string; baseUrl?: string; embedded?: boolean; initialDashboardId?: string; onImport?: (d: ImportedDash) => void; lockToInitial?: boolean }) {
+export default function Dhis2DashboardStudio({ open, onOpenChange, connId, connName, baseUrl, embedded = false, initialDashboardId, onImport, lockToInitial = false }: { open: boolean; onOpenChange: (o: boolean) => void; connId: string; connName?: string | undefined; baseUrl?: string | undefined; embedded?: boolean | undefined; initialDashboardId?: string | undefined; onImport?: ((d: ImportedDash) => void) | undefined; lockToInitial?: boolean | undefined }) {
   const [list, setList] = useState<DashMeta[] | null>(null);
   const [dash, setDash] = useState<Dash | null>(null);
   const [selected, setSelected] = useState(initialDashboardId ?? "");
@@ -93,7 +93,7 @@ export default function Dhis2DashboardStudio({ open, onOpenChange, connId, connN
     if (!open || !connId) return;
     setList(null);
     dhis2Call<{ dashboards: DashMeta[] }>({ action: "dash_list", connection_id: connId })
-      .then((r) => { setList(r.dashboards); if (r.dashboards[0]) setSelected((s) => s || r.dashboards[0].id); })
+      .then((r) => { setList(r.dashboards); if (r.dashboards[0]) setSelected((s) => s || r.dashboards[0]!.id); })
       .catch((e) => { setList([]); toast.error(e.message); });
   }, [open, connId]);
 
@@ -109,7 +109,7 @@ export default function Dhis2DashboardStudio({ open, onOpenChange, connId, connN
 
   return (
     embedded ? (
-      <div className="flex flex-col h-[calc(100dvh-8rem)] min-h-[520px] rounded-lg border border-border/60 overflow-hidden shadow-sm bg-card">
+      <div className="flex flex-col h-[calc(100dvh-8rem)] min-h-[520px] rounded-lg border border-border/60 overflow-hidden shadow-xs bg-card">
         <header className="flex items-center gap-3 bg-primary text-primary-foreground px-4 h-12 shrink-0">
           <LayoutDashboard className="h-5 w-5" strokeWidth={1.5} />
           <span className="font-semibold tracking-tight">DHIS2 Dashboards</span>

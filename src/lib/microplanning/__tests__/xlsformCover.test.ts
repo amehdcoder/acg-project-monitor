@@ -25,7 +25,7 @@ const buildFixture = () =>
 
 const surveyRows = (wb: XLSX.WorkBook): string[][] => {
   const sheet = wb.Sheets["survey"];
-  return XLSX.utils.sheet_to_json<string[]>(sheet, { header: 1, defval: "" }) as string[][];
+  return XLSX.utils.sheet_to_json<string[]>(sheet!, { header: 1, defval: "" }) as string[][];
 };
 
 const META_TYPES = new Set([
@@ -37,7 +37,7 @@ describe("microplanning XLSForm cover page", () => {
     const wb = await buildFixture();
     const rows = surveyRows(wb);
     const header = rows[0];
-    const col = (h: string) => header.indexOf(h);
+    const col = (h: string) => header!.indexOf(h);
 
     // Everything ABOVE the cover row must be ODK metadata (invisible in the
     // KoboCollect UI) or the `grp_welcome` field-list wrapper. This is what
@@ -65,15 +65,15 @@ describe("microplanning XLSForm cover page", () => {
 
 
     const cover = rows[1 + firstVisibleIdx];
-    expect(String(cover[col("type")])).toBe("note");
-    expect(String(cover[col("name")])).toBe("welcome_cover_note");
-    expect(String(cover[col("image")])).toBe("home");
-    expect(String(cover[col("appearance")])).toMatch(/no-label/);
-    expect(String(cover[col("label")]).trim()).toBe("");
-    expect(String(cover[col("hint")]).trim()).toBe("");
+    expect(String(cover![col("type")])).toBe("note");
+    expect(String(cover![col("name")])).toBe("welcome_cover_note");
+    expect(String(cover![col("image")])).toBe("home");
+    expect(String(cover![col("appearance")])).toMatch(/no-label/);
+    expect(String(cover![col("label")]).trim()).toBe("");
+    expect(String(cover![col("hint")]).trim()).toBe("");
     // No calculation / relevance / constraint on the cover — it must render unconditionally.
     for (const forbidden of ["relevant", "constraint", "calculation", "choice_filter", "required"]) {
-      expect(String(cover[col(forbidden)] ?? "").trim()).toBe("");
+      expect(String(cover![col(forbidden)] ?? "").trim()).toBe("");
     }
   });
 
@@ -86,9 +86,9 @@ describe("microplanning XLSForm cover page", () => {
     const wb = await buildFixture();
     const sheet = wb.Sheets["survey"];
     const rows = surveyRows(wb);
-    const iImage = rows[0].indexOf("image");
-    const coverIdx = rows.findIndex((r, i) => i > 0 && r[rows[0].indexOf("name")] === "welcome_cover_note");
-    rows[coverIdx][iImage] = "";
+    const iImage = rows[0]!.indexOf("image");
+    const coverIdx = rows.findIndex((r, i) => i > 0 && r[rows[0]!.indexOf("name")] === "welcome_cover_note");
+    rows[coverIdx]![iImage] = "";
     wb.Sheets["survey"] = XLSX.utils.aoa_to_sheet(rows);
     expect(() => assertCoverPageIsHomeImageOnly(wb)).toThrow(/image must be "home"/);
   });
@@ -96,9 +96,9 @@ describe("microplanning XLSForm cover page", () => {
   it("runtime guard rejects a workbook whose cover row gained a hint", async () => {
     const wb = await buildFixture();
     const rows = surveyRows(wb);
-    const iHint = rows[0].indexOf("hint");
-    const coverIdx = rows.findIndex((r, i) => i > 0 && r[rows[0].indexOf("name")] === "welcome_cover_note");
-    rows[coverIdx][iHint] = "unexpected hint";
+    const iHint = rows[0]!.indexOf("hint");
+    const coverIdx = rows.findIndex((r, i) => i > 0 && r[rows[0]!.indexOf("name")] === "welcome_cover_note");
+    rows[coverIdx]![iHint] = "unexpected hint";
     wb.Sheets["survey"] = XLSX.utils.aoa_to_sheet(rows);
     expect(() => assertCoverPageIsHomeImageOnly(wb)).toThrow(/no hint/);
   });
@@ -106,10 +106,10 @@ describe("microplanning XLSForm cover page", () => {
   it("runtime guard rejects a workbook whose cover was preceded by a visible control", async () => {
     const wb = await buildFixture();
     const rows = surveyRows(wb);
-    const injected = rows[0].map(() => "");
-    injected[rows[0].indexOf("type")] = "text";
-    injected[rows[0].indexOf("name")] = "sneaky_input";
-    injected[rows[0].indexOf("label")] = "Should not appear on cover";
+    const injected = rows[0]!.map(() => "");
+    injected[rows[0]!.indexOf("type")] = "text";
+    injected[rows[0]!.indexOf("name")] = "sneaky_input";
+    injected[rows[0]!.indexOf("label")] = "Should not appear on cover";
     rows.splice(1, 0, injected);
     wb.Sheets["survey"] = XLSX.utils.aoa_to_sheet(rows);
     expect(() => assertCoverPageIsHomeImageOnly(wb)).toThrow(/first visible row must be a note/);
@@ -139,8 +139,8 @@ describe("cover-page .xlsx structure snapshot", () => {
     const wb = await buildFixture();
     const rows = surveyRows(wb);
     const header = rows[0];
-    const iType = header.indexOf("type");
-    const iName = header.indexOf("name");
+    const iType = header!.indexOf("type");
+    const iName = header!.indexOf("name");
     const coverIdx = rows.findIndex(
       (r, i) => i > 0 && r[iName] === "welcome_cover_note",
     );
@@ -149,7 +149,7 @@ describe("cover-page .xlsx structure snapshot", () => {
       name: String(r[iName] ?? ""),
     }));
     const coverRow = Object.fromEntries(
-      header.map((h, i) => [h, String(rows[coverIdx][i] ?? "")]),
+      header!.map((h, i) => [h, String(rows[coverIdx]![i] ?? "")]),
     );
 
     expect({

@@ -18,9 +18,9 @@ export interface QueuedItem {
   payload: Record<string, unknown>;
   queued_at: string;
   attempts: number;
-  user_id?: string;
-  last_error?: string;
-  next_try_at?: number;
+  user_id?: string | undefined;
+  last_error?: string | undefined;
+  next_try_at?: number | undefined;
 }
 
 const read = (): QueuedItem[] => {
@@ -37,7 +37,7 @@ const write = (items: QueuedItem[]) => {
 };
 
 export const newUuid = (): string =>
-  (crypto as unknown as { randomUUID?: () => string })?.randomUUID?.() ??
+  (crypto as unknown as { randomUUID?: (() => string) | undefined })?.randomUUID?.() ??
   `pm-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 /** Merges a patch into a queued (not yet synced) record. Returns true if found. */
@@ -51,24 +51,24 @@ export const mergeIntoQueued = (uuid: string, patch: Record<string, unknown>): b
 };
 
 export const listQueued = (): QueuedItem[] => read();
-export const isFormCollectionQueueItem = (item: QueuedItem): boolean => item.kind === "op" && ["microplan_entries", "eye_daily_reports", "eye_daily_patients"].includes(String(item.payload.table));
+export const isFormCollectionQueueItem = (item: QueuedItem): boolean => item.kind === "op" && ["microplan_entries", "eye_daily_reports", "eye_daily_patients"].includes(String(item.payload["table"]));
 
 
 export const queueCount = (): number => read().length;
 
 export const enqueue = (kind: QueueKind, payload: Record<string, unknown>): QueuedItem => {
   const item: QueuedItem = {
-    submission_uuid: (payload.submission_uuid as string) || newUuid(),
+    submission_uuid: (payload["submission_uuid"] as string) || newUuid(),
     kind,
     payload,
     queued_at: new Date().toISOString(),
     attempts: 0,
-    user_id: kind === "op" && payload.userId ? String(payload.userId) : kind === "op" && payload.table === "microplan_entries" ? String((payload.values as Record<string, unknown>)?.updated_by || (payload.values as Record<string, unknown>)?.created_by || "") : undefined,
+    user_id: kind === "op" && payload["userId"] ? String(payload["userId"]) : kind === "op" && payload["table"] === "microplan_entries" ? String((payload["values"] as Record<string, unknown>)?.["updated_by"] || (payload["values"] as Record<string, unknown>)?.["created_by"] || "") : undefined,
   };
-  item.payload.submission_uuid = item.submission_uuid;
+  item.payload["submission_uuid"] = item.submission_uuid;
   // Pending beneficiaries keep the same id on the server, so services or visits
   // recorded against them offline still point at the right person.
-  if (kind === "beneficiary" && !item.payload.id) item.payload.id = item.submission_uuid;
+  if (kind === "beneficiary" && !item.payload["id"]) item.payload["id"] = item.submission_uuid;
   write([...read(), item]);
   return item;
 };
@@ -87,7 +87,7 @@ export const deleteQueuedFormOperations = (userId: string, ids: string[]): void 
 };
 const ORDER: Record<QueueKind, number> = { beneficiary: 0, service: 1, referral: 2, op: 3 };
 /** Exponential backoff per item (max 15 min) so failing rows don't hammer the server. */
-const readyToRetry = (item: QueuedItem & { next_try_at?: number }) => !item.next_try_at || item.next_try_at <= Date.now();
+const readyToRetry = (item: QueuedItem & { next_try_at?: number | undefined }) => !item.next_try_at || item.next_try_at <= Date.now();
 
 /**
  * Sends every queued item. Only one tab per device flushes at a time (Web
@@ -95,7 +95,7 @@ const readyToRetry = (item: QueuedItem & { next_try_at?: number }) => !item.next
  */
 export const flushQueue = async (selectedFormIds: string[] = []): Promise<{ sent: number; failed: number }> => {
   if (flushing || !navigator.onLine) return { sent: 0, failed: 0 };
-  const locks = (navigator as Navigator & { locks?: { request: (n: string, o: { ifAvailable: boolean }, cb: (l: unknown) => Promise<unknown>) => Promise<unknown> } }).locks;
+  const locks = (navigator as Navigator & { locks?: { request: (n: string, o: { ifAvailable: boolean }, cb: (l: unknown) => Promise<unknown>) => Promise<unknown> } | undefined }).locks;
   if (locks) {
     let result = { sent: 0, failed: 0 };
     await locks.request("amehnities-records-flush", { ifAvailable: true }, async (lock) => {
@@ -128,10 +128,10 @@ const flushInner = async (selectedFormIds: string[]): Promise<{ sent: number; fa
         } else {
           // People registered offline get their real Patient ID when they first reach the server.
           const pl = item.payload as Record<string, unknown>;
-          if (item.kind === "beneficiary" && typeof pl.case_id === "string" && pl.case_id.startsWith("PENDING-") && pl.module_id) {
-            const { data: cid, error: cidErr } = await supabase.rpc("next_beneficiary_case_id", { _module_id: pl.module_id, _facility_id: pl.facility_id || null } as never);
+          if (item.kind === "beneficiary" && typeof pl["case_id"] === "string" && pl["case_id"].startsWith("PENDING-") && pl["module_id"]) {
+            const { data: cid, error: cidErr } = await supabase.rpc("next_beneficiary_case_id", { _module_id: pl["module_id"], _facility_id: pl["facility_id"] || null } as never);
             if (cidErr) throw cidErr;
-            if (cid) pl.case_id = cid as unknown as string;
+            if (cid) pl["case_id"] = cid as unknown as string;
           }
           const { error } = await supabase
             .from(TABLES[item.kind])
@@ -186,7 +186,7 @@ export const SAVE_DEADLINE_MS = 8000;
 export async function insertWithDeadline(
   kind: Exclude<QueueKind, "op">,
   payload: Record<string, unknown>,
-): Promise<{ error: { message: string; code?: string } | null; queued: boolean }> {
+): Promise<{ error: { message: string; code?: string | undefined } | null; queued: boolean }> {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), SAVE_DEADLINE_MS);
   try {

@@ -31,8 +31,8 @@ interface Props {
   onOpenChange: (v: boolean) => void;
   userId: string;
   userName: string;
-  userEmail?: string | null;
-  onSaved?: () => void;
+  userEmail?: string | null | undefined;
+  onSaved?: (() => void) | undefined;
 }
 
 const emptyDraft = (userId: string): MdaLensGrant => ({
@@ -69,7 +69,7 @@ export default function MdaLensDialog({ open, onOpenChange, userId, userName, us
       .eq("user_id", userId)
       .maybeSingle();
     if (error) { setLoadError(error.message); setLoading(false); return; }
-    if (data) { setDraft({ wards: [], project_ids: [], campaign_types: [], ...data } as MdaLensGrant); setExists(true); }
+    if (data) { setDraft({ ...{ wards: [], project_ids: [], campaign_types: [] }, ...data } as MdaLensGrant); setExists(true); }
     else { setDraft(emptyDraft(userId)); setExists(false); }
     setLoading(false);
   }, [userId]);

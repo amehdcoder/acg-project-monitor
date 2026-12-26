@@ -42,7 +42,7 @@ interface UserRow {
 interface ProjectRow { id: string; name: string | null }
 
 interface Props {
-  form: { id: string; name?: string | null } | null;
+  form: { id: string; name?: string | null | undefined } | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Owner & Co-owner — may grant access. */
@@ -50,7 +50,7 @@ interface Props {
   /** Systems Admin, Super Admin, Owner, Co-owner — may remove access. */
   canRemove: boolean;
   /** Current user's id (assigned_by stamp). */
-  currentUserId?: string | null;
+  currentUserId?: string | null | undefined;
 }
 
 const safeText = (value: unknown, fallback = "—") => {

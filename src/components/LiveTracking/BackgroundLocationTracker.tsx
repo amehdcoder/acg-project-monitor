@@ -14,7 +14,7 @@ import { useLocationTracking } from "@/hooks/useLocationTracking";
 
 interface Props {
   userId: string | undefined;
-  initialEnabled?: boolean;
+  initialEnabled?: boolean | undefined;
 }
 
 const BackgroundLocationTracker = ({ userId, initialEnabled }: Props) => {

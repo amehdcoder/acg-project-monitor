@@ -46,8 +46,8 @@ interface Col {
   key: string;
   label: string;
   kind: "meta" | "field";
-  section?: string;
-  type?: string;
+  section?: string | undefined;
+  type?: string | undefined;
 }
 
 const NUMERIC_FIELDS = new Set<string>([
@@ -217,7 +217,7 @@ export async function exportAcsmSubmissions(opts: {
     cell.border = border;
     cell.alignment = { horizontal: i === 0 || i === 3 ? "left" : "center", wrapText: true };
   });
-  const kpis: { metric: string; value: string | number; score?: number; interpretation: string }[] = [
+  const kpis: { metric: string; value: string | number; score?: number | undefined; interpretation: string }[] = [
     { metric: "Total Submissions", value: subs.length, interpretation: "Number of checklist submissions included in this export." },
     { metric: "Wards Supervised", value: `${M.wardsSupervised} / ${M.wardsTotal} (${M.wardsSupervisedPct}%)`, score: M.wardsSupervisedPct, interpretation: "Share of known wards with at least one supervision visit." },
     { metric: "Teams Deployed", value: `${M.teamsWent} / ${M.teamsPlanned} (${M.teamsDeployedPct}%)`, score: M.teamsDeployedPct, interpretation: "Deployment performance against teams planned." },
@@ -417,7 +417,7 @@ function applyAnswerRule(cell: ExcelJS.Cell, value: unknown) {
 function applyAutoFit(ws: ExcelJS.Worksheet, min = 10, max = 50) {
   ws.columns.forEach((col) => {
     let width = min;
-    col.eachCell({ includeEmpty: false }, (cell) => {
+    col.eachCell!({ includeEmpty: false }, (cell) => {
       const raw = cell.value;
       const text = typeof raw === "object" && raw !== null && "richText" in raw
         ? ""

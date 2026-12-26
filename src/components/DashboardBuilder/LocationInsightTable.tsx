@@ -43,7 +43,7 @@ interface Props {
   submissions: SubmissionRecord[];
   questions: any[];
   level: LocationLevel;
-  title?: string;
+  title?: string | undefined;
 }
 
 const LocationInsightTable = ({ submissions, questions, level }: Props) => {

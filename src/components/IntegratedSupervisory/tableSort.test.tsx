@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useTableSort } from './tableSort';
 import { TablePagination, usePagedRows } from './tablePagination';
 const rows=Array.from({length:25},(_,i)=>({n:i+1}));
-function Example({id='example'}:{id?:string}) {
+function Example({id='example'}:{id?:string | undefined}) {
  const sort=useTableSort(rows,[{key:'n',label:'Count',value:r=>r.n}],id,'n','desc');
  const page=usePagedRows(sort.rows,10);
  return <section>{sort.controls}<p data-testid={id}>{page.pageRows.map(r=>r.n).join(',')}</p><TablePagination page={page.page} total={25} pageSize={10} onPage={page.setPage}/></section>;

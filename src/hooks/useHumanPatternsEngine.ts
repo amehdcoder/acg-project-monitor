@@ -70,8 +70,8 @@ export function useHumanPatternsEngine(input: EngineInputs): EngineOutput {
     worker.onmessage = (ev: MessageEvent) => {
       const m = ev.data as {
         type: string; id: number;
-        patterns?: HumanPatternsResult; di?: DecisionIntelligenceResult;
-        link?: LinkageResult | null; linkAnswers?: LinkageAnswers; planCount?: number;
+        patterns?: HumanPatternsResult | undefined; di?: DecisionIntelligenceResult | undefined;
+        link?: LinkageResult | null | undefined; linkAnswers?: LinkageAnswers | undefined; planCount?: number | undefined;
       };
       if (m.id !== reqRef.current) return;             // stale run — ignore
       if (m.type === "result") {

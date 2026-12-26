@@ -48,7 +48,8 @@ export function useTTSPreferences() {
       return () =>
         window.speechSynthesis.removeEventListener?.("voiceschanged", refresh);
     }
-  }, []);
+  return undefined;
+}, []);
 
   const update = useCallback(
     (patch: Partial<TTSPreferences>) => {

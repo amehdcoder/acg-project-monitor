@@ -36,7 +36,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 
 interface Props {
-  projectId?: string | null;
+  projectId?: string | null | undefined;
   onClose: () => void;
 }
 
@@ -48,7 +48,7 @@ const chartTooltipStyle = { background: "hsl(var(--popover))", border: "1px soli
 const chartLegendStyle = { color: chartText, fontSize: 12 };
 const num = (v: any) => (v == null || v === "" ? 0 : Number(v) || 0);
 
-function Kpi({ icon: Icon, label, value, sub, color }: { icon: any; label: string; value: string; sub?: string; color: string }) {
+function Kpi({ icon: Icon, label, value, sub, color }: { icon: any; label: string; value: string; sub?: string | undefined; color: string }) {
   return (
     <Card className="relative overflow-hidden p-4">
       <div className="absolute right-0 top-0 h-full w-1" style={{ background: color }} />
@@ -165,9 +165,9 @@ export default function IRFDashboard({ projectId, onClose }: Props) {
     const base: Record<string, number> = { High: 0, Medium: 0, Low: 0 };
     rows.forEach((r) => { const o = (r as any).outcome_level; if (o && base[o] != null) base[o] += 1; });
     return [
-      { name: "High", value: base.High, color: "#16a34a" },
-      { name: "Medium", value: base.Medium, color: "#d97706" },
-      { name: "Low", value: base.Low, color: "#dc2626" },
+      { name: "High", value: base["High"], color: "#16a34a" },
+      { name: "Medium", value: base["Medium"], color: "#d97706" },
+      { name: "Low", value: base["Low"], color: "#dc2626" },
     ];
   }, [rows]);
 

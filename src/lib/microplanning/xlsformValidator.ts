@@ -10,8 +10,8 @@ export interface ValidationIssue {
   severity: "error" | "warning";
   code: string;
   message: string;
-  sheet?: "survey" | "choices" | "settings";
-  row?: number; // 1-indexed to match Excel row numbers
+  sheet?: "survey" | "choices" | "settings" | undefined;
+  row?: number | undefined; // 1-indexed to match Excel row numbers
 }
 
 export interface ValidationStats {
@@ -86,9 +86,9 @@ export function validateMicroplanningXlsForm(wb: XLSX.WorkBook): ValidationRepor
 
   // ---- Settings ----
   const setRow = settings[0] ?? {};
-  const formTitle = setRow.form_title || null;
-  const formId = setRow.form_id || null;
-  const version = setRow.version || null;
+  const formTitle = setRow["form_title"] || null;
+  const formId = setRow["form_id"] || null;
+  const version = setRow["version"] || null;
   if (!formTitle) err("settings_missing_title", "settings.form_title is required.", { sheet: "settings" });
   if (!formId) err("settings_missing_id", "settings.form_id is required.", { sheet: "settings" });
   else if (!NAME_RE.test(formId)) err("settings_invalid_id", `form_id "${formId}" must start with a letter/underscore and contain only letters, digits, underscores.`, { sheet: "settings" });
@@ -105,9 +105,9 @@ export function validateMicroplanningXlsForm(wb: XLSX.WorkBook): ValidationRepor
 
   survey.forEach((row, idx) => {
     const excelRow = idx + 2; // +1 for 1-index, +1 for header
-    const type = (row.type || "").trim();
-    const name = (row.name || "").trim();
-    const label = (row.label || "").trim();
+    const type = (row["type"] || "").trim();
+    const name = (row["name"] || "").trim();
+    const label = (row["label"] || "").trim();
     if (!type) {
       err("survey_missing_type", `Row ${excelRow}: "type" is empty.`, { sheet: "survey", row: excelRow });
       return;
@@ -117,7 +117,7 @@ export function validateMicroplanningXlsForm(wb: XLSX.WorkBook): ValidationRepor
     if (rest.length > 0) {
       warn("survey_type_extra_tokens", `Row ${excelRow}: type "${type}" has unexpected trailing tokens.`, { sheet: "survey", row: excelRow });
     }
-    if (!VALID_TYPES.has(head)) {
+    if (!VALID_TYPES.has(head!)) {
       err("survey_unknown_type", `Row ${excelRow}: unknown question type "${head}".`, { sheet: "survey", row: excelRow });
     }
 
@@ -142,7 +142,7 @@ export function validateMicroplanningXlsForm(wb: XLSX.WorkBook): ValidationRepor
     }
 
     // Name checks (skip end_* which don't need unique names)
-    if (name && !head.startsWith("end_")) {
+    if (name && !head!.startsWith("end_")) {
       if (!NAME_RE.test(name)) {
         err("survey_invalid_name", `Row ${excelRow}: name "${name}" is invalid. Use letters, digits, underscores; start with letter or underscore.`, { sheet: "survey", row: excelRow });
       }
@@ -159,21 +159,21 @@ export function validateMicroplanningXlsForm(wb: XLSX.WorkBook): ValidationRepor
 
     // Labels for user-visible questions
     const needsLabel = !["calculate", "start", "end", "today", "deviceid", "username", "phonenumber",
-      "phone_number", "simserial", "subscriberid", "audit", "hidden", "end_group", "end_repeat"].includes(head);
+      "phone_number", "simserial", "subscriberid", "audit", "hidden", "end_group", "end_repeat"].includes(head!);
     if (needsLabel && !label) {
       warn("survey_missing_label", `Row ${excelRow}: "${head}" "${name}" has no label — collectors won't see any prompt.`, { sheet: "survey", row: excelRow });
     }
 
-    if (head === "calculate" && !(row.calculation || "").trim()) {
+    if (head === "calculate" && !(row["calculation"] || "").trim()) {
       err("survey_calc_missing_expr", `Row ${excelRow}: calculate "${name}" has no calculation expression.`, { sheet: "survey", row: excelRow });
     }
 
     // required must be yes / no / true / false / empty
-    if (row.required && !["yes", "no", "true", "false", "true()", "false()"].includes(row.required.toLowerCase())) {
-      err("survey_invalid_required", `Row ${excelRow}: required must be "yes" or empty (got "${row.required}").`, { sheet: "survey", row: excelRow });
+    if (row["required"] && !["yes", "no", "true", "false", "true()", "false()"].includes(row["required"].toLowerCase())) {
+      err("survey_invalid_required", `Row ${excelRow}: required must be "yes" or empty (got "${row["required"]}").`, { sheet: "survey", row: excelRow });
     }
 
-    if (needsLabel && !head.startsWith("begin_") && !head.startsWith("end_")) questions += 1;
+    if (needsLabel && !head!.startsWith("begin_") && !head!.startsWith("end_")) questions += 1;
   });
 
   // Any unclosed groups?
@@ -187,17 +187,17 @@ export function validateMicroplanningXlsForm(wb: XLSX.WorkBook): ValidationRepor
     if (!expr) return;
     for (const m of expr.matchAll(REF_RE)) {
       const ref = m[1];
-      if (!definedNames.has(ref)) {
+      if (!definedNames.has(ref!)) {
         warn("survey_unknown_reference", `Row ${rowIdx + 2}: ${field} references \${${ref}} which is not defined in the survey.`, { sheet: "survey", row: rowIdx + 2 });
       }
     }
   };
   survey.forEach((row, idx) => {
-    scanRefs(idx, row.relevant || "", "relevant");
-    scanRefs(idx, row.constraint || "", "constraint");
-    scanRefs(idx, row.calculation || "", "calculation");
-    scanRefs(idx, row.choice_filter || "", "choice_filter");
-    scanRefs(idx, row.default || "", "default");
+    scanRefs(idx, row["relevant"] || "", "relevant");
+    scanRefs(idx, row["constraint"] || "", "constraint");
+    scanRefs(idx, row["calculation"] || "", "calculation");
+    scanRefs(idx, row["choice_filter"] || "", "choice_filter");
+    scanRefs(idx, row["default"] || "", "default");
   });
 
   // ---- Choices sheet ----
@@ -207,9 +207,9 @@ export function validateMicroplanningXlsForm(wb: XLSX.WorkBook): ValidationRepor
   const INVALID_XML_RE = /[\x00-\x08\x0B\x0C\x0E-\x1F]/;
   choices.forEach((row, idx) => {
     const excelRow = idx + 2;
-    const list = (row.list_name || "").trim();
-    const name = (row.name || "").trim();
-    const label = (row.label || "").trim();
+    const list = (row["list_name"] || "").trim();
+    const name = (row["name"] || "").trim();
+    const label = (row["label"] || "").trim();
     if (!list && !name && !label) return; // blank spacer row
     if (!list) err("choices_missing_list", `choices row ${excelRow}: list_name is empty.`, { sheet: "choices", row: excelRow });
     if (!name) err("choices_missing_name", `choices row ${excelRow}: name is empty.`, { sheet: "choices", row: excelRow });

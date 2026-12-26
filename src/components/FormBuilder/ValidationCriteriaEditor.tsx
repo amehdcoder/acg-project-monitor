@@ -107,21 +107,21 @@ const parseSingleCondition = (constraint: string): ValidationCondition | null =>
   // Match patterns like ". >= 18", ". != 'test'", "regex(., '^[a-z]+$')"
   const regexMatch = constraint.match(/regex\(\.,\s*['"](.+?)['"]\)/);
   if (regexMatch) {
-    return { operator: "regex", value: regexMatch[1] };
+    return { operator: "regex", value: regexMatch[1]! };
   }
 
   const comparisonMatch = constraint.match(/\.\s*(=|!=|>=|<=|>|<)\s*['"]?(.+?)['"]?$/);
   if (comparisonMatch) {
     return {
       operator: comparisonMatch[1] as ValidationCondition["operator"],
-      value: comparisonMatch[2],
+      value: comparisonMatch[2]!,
     };
   }
 
   const lengthMatch = constraint.match(/string-length\(\.\)\s*(>=|<=|>|<)\s*(\d+)/);
   if (lengthMatch) {
     const op = lengthMatch[1] === ">=" || lengthMatch[1] === ">" ? "length_min" : "length_max";
-    return { operator: op, value: lengthMatch[2] };
+    return { operator: op, value: lengthMatch[2]! };
   }
 
   return null;
@@ -149,7 +149,7 @@ const buildConstraintString = (conditions: ValidationCondition[], matchType: Con
     });
 
   if (conditionStrings.length === 0) return "";
-  if (conditionStrings.length === 1) return conditionStrings[0];
+  if (conditionStrings.length === 1) return conditionStrings[0]!;
 
   return conditionStrings.join(matchType === "and" ? " and " : " or ");
 };
@@ -173,7 +173,7 @@ const ValidationCriteriaEditor = ({
 
   const updateCondition = (index: number, field: keyof ValidationCondition, value: string) => {
     const updated = [...conditions];
-    updated[index] = { ...updated[index], [field]: value };
+    updated[index] = { ...updated[index]!, [field]: value };
     setConditions(updated);
   };
 

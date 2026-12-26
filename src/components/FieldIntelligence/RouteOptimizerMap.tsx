@@ -144,9 +144,9 @@ const RouteOptimizerMap = ({ projectId, formId, forms }: Props) => {
     // Active step marker
     const selectedRoute = nav.routes.find(r => r.id === nav.selectedRouteId);
     if (selectedRoute && selectedRoute.directions[nav.activeStep]) {
-      const stepCoord = selectedRoute.directions[nav.activeStep].coordinates;
+      const stepCoord = selectedRoute.directions[nav.activeStep]!.coordinates;
       L.circleMarker(stepCoord, { radius: 12, fillColor: "#ef4444", fillOpacity: 0.8, color: "#fff", weight: 3 })
-        .addTo(routeLayerRef.current).bindPopup(`<strong>Step ${escapeHtmlText(nav.activeStep + 1)}</strong><br/>${escapeHtmlText(selectedRoute.directions[nav.activeStep].instruction)}`).openPopup();
+        .addTo(routeLayerRef.current).bindPopup(`<strong>Step ${escapeHtmlText(nav.activeStep + 1)}</strong><br/>${escapeHtmlText(selectedRoute.directions[nav.activeStep]!.instruction)}`).openPopup();
     }
 
     // Fit bounds
@@ -234,8 +234,8 @@ const RouteOptimizerMap = ({ projectId, formId, forms }: Props) => {
                   {nav.activeStep + 1}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-sm">{selectedRoute.directions[nav.activeStep].instruction}</p>
-                  <p className="text-xs text-muted-foreground">{selectedRoute.directions[nav.activeStep].distance} • {selectedRoute.directions[nav.activeStep].duration}</p>
+                  <p className="font-semibold text-sm">{selectedRoute.directions[nav.activeStep]!.instruction}</p>
+                  <p className="text-xs text-muted-foreground">{selectedRoute.directions[nav.activeStep]!.distance} • {selectedRoute.directions[nav.activeStep]!.duration}</p>
                 </div>
               </CardContent>
             </Card>

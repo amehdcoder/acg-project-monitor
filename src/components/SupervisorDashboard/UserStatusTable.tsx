@@ -188,7 +188,7 @@ const UserStatusTable = ({ users }: Props) => {
               </thead>
               <tbody>
                 {filtered.map((e) => {
-                  const roleInfo = ROLE_LABELS[e.role || "user"] || ROLE_LABELS.user;
+                  const roleInfo = ROLE_LABELS[e.role || "user"] || ROLE_LABELS["user"];
                   return (
                     <tr
                       key={e.user_id}
@@ -205,8 +205,8 @@ const UserStatusTable = ({ users }: Props) => {
                         </div>
                       </td>
                       <td className="py-3 px-3 hidden md:table-cell">
-                        <Badge variant="outline" className={`text-[10px] ${roleInfo.color}`}>
-                          {roleInfo.label}
+                        <Badge variant="outline" className={`text-[10px] ${roleInfo!.color}`}>
+                          {roleInfo!.label}
                         </Badge>
                       </td>
                       <td className="py-3 px-3 hidden lg:table-cell text-muted-foreground text-xs">

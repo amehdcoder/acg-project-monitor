@@ -46,7 +46,7 @@ export default function CESQCWorkflow({ surveyId, onClose }: CESQCWorkflowProps)
 
   // Revisit mode state
   const [gps, setGps] = useState<{ lat: number; lng: number; accuracy: number } | null>(null);
-  const [revisits, setRevisits] = useState<Record<string, { agree: boolean; status: string; photo?: string }>>({});
+  const [revisits, setRevisits] = useState<Record<string, { agree: boolean; status: string; photo?: string | undefined }>>({});
   const [pickerOpen, setPickerOpen] = useState(false);
   const [activeHH, setActiveHH] = useState<any | null>(null);
   const [revisitForm, setRevisitForm] = useState({ status: "treated", photo: "" });
@@ -245,7 +245,7 @@ export default function CESQCWorkflow({ surveyId, onClose }: CESQCWorkflowProps)
   const mapHouseholds = sampledForRevisit.map((h: any) => ({
     id: h.id, hh_number: h.hh_number,
     lat: h.latitude, lng: h.longitude,
-    coverage_status: revisits[h.id] ? (revisits[h.id].agree ? "treated" : "not_treated") : "absent",
+    coverage_status: revisits[h.id] ? (revisits[h.id]!.agree ? "treated" : "not_treated") : "absent",
   }));
 
   const accuracyColor = !gps ? "text-muted-foreground" : gps.accuracy <= 20 ? "text-green-600" : "text-red-600";

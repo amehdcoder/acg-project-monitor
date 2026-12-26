@@ -88,7 +88,7 @@ const GeofenceComplianceWidget = () => {
 
   const handleThresholdChange = useCallback((value: number[]) => {
     const v = value[0];
-    setThreshold(v);
+    setThreshold(v!);
     localStorage.setItem(THRESHOLD_KEY, String(v));
   }, []);
 

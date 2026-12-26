@@ -78,13 +78,13 @@ const StandardAssessmentAnalytics = ({ code }: Props) => {
 
     const ageBuckets: Record<string, number> = { "0-17": 0, "18-29": 0, "30-44": 0, "45-59": 0, "60+": 0, "Unknown": 0 };
     rows.forEach((r) => {
-      const a = parseInt(r.demographics?.age ?? "", 10);
-      if (isNaN(a)) ageBuckets["Unknown"]++;
-      else if (a < 18) ageBuckets["0-17"]++;
-      else if (a < 30) ageBuckets["18-29"]++;
-      else if (a < 45) ageBuckets["30-44"]++;
-      else if (a < 60) ageBuckets["45-59"]++;
-      else ageBuckets["60+"]++;
+      const a = parseInt(r.demographics?.["age"] ?? "", 10);
+      if (isNaN(a)) ageBuckets["Unknown"]!++;
+      else if (a < 18) ageBuckets["0-17"]!++;
+      else if (a < 30) ageBuckets["18-29"]!++;
+      else if (a < 45) ageBuckets["30-44"]!++;
+      else if (a < 60) ageBuckets["45-59"]!++;
+      else ageBuckets["60+"]!++;
     });
     const ageData = Object.entries(ageBuckets).map(([name, value]) => ({ name, value }));
 
@@ -92,12 +92,12 @@ const StandardAssessmentAnalytics = ({ code }: Props) => {
     const sevBySex: Record<string, Record<string, number>> = {};
     rows.forEach((r) => {
       const s = r.severity ?? "Unknown";
-      const sex = String(r.demographics?.sex ?? "Unknown");
+      const sex = String(r.demographics?.["sex"] ?? "Unknown");
       sevBySex[s] = sevBySex[s] ?? {};
       sevBySex[s][sex] = (sevBySex[s][sex] ?? 0) + 1;
     });
     const sevBySexData = Object.entries(sevBySex).map(([sev, m]) => ({ name: sev, ...m }));
-    const sexKeys = Array.from(new Set(rows.map((r) => String(r.demographics?.sex ?? "Unknown"))));
+    const sexKeys = Array.from(new Set(rows.map((r) => String(r.demographics?.["sex"] ?? "Unknown"))));
 
     // WG-SS specific
     let disabilityFlags: any = null;
@@ -114,7 +114,7 @@ const StandardAssessmentAnalytics = ({ code }: Props) => {
         const f = r.disability_flags || {};
         if (f.hasDisability) hasDis++;
         domains.forEach((d) => {
-          if (f[d]) counts[labelMap[d]] = (counts[labelMap[d]] ?? 0) + 1;
+          if (f[d]) counts[labelMap[d]!] = (counts[labelMap[d]!] ?? 0) + 1;
         });
       });
       disabilityFlags = Object.entries(counts).map(([name, value]) => ({
@@ -129,7 +129,7 @@ const StandardAssessmentAnalytics = ({ code }: Props) => {
     let suicidality = 0;
     if (code === "phq_9") {
       rows.forEach((r) => {
-        if ((parseInt(r.data?.phq_9 ?? "0", 10) || 0) >= 1) suicidality++;
+        if ((parseInt(r.data?.["phq_9"] ?? "0", 10) || 0) >= 1) suicidality++;
       });
     }
 

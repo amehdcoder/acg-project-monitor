@@ -124,33 +124,33 @@ export async function cloneBuiltInDashboard(
   const dashName = `${preset.name} (Studio)`;
   const { data: dash, error: dashErr } = await supabase
     .from("custom_dashboards")
-    .insert([{ name: dashName, description: preset.description, created_by: userId, layout: [] as any, default_data_source_id: primary.id }])
+    .insert([{ name: dashName, description: preset.description, created_by: userId, layout: [] as any, default_data_source_id: primary!.id }])
     .select()
     .single();
   if (dashErr) throw dashErr;
   const dashboardId = (dash as any).id as string;
 
   // 4) Seed starter widgets.
-  const dim = pickDimension(primary.schema);
-  const numeric = primary.schema.find((s) => s.type === "number");
+  const dim = pickDimension(primary!.schema);
+  const numeric = primary!.schema.find((s) => s.type === "number");
   const starters: { title: string; widget_type: string; config: StudioWidgetConfig; position: any }[] = [
     {
       title: "Total records",
       widget_type: "scorecard",
-      config: { dataSourceId: primary.id, chartType: "scorecard", aggregation: "count" },
+      config: { dataSourceId: primary!.id, chartType: "scorecard", aggregation: "count" },
       position: { order: 0, w: 4 },
     },
     {
       title: dim ? `Records by ${dim}` : "Breakdown",
       widget_type: "column",
-      config: { dataSourceId: primary.id, chartType: "column", aggregation: "count", dimension: dim },
+      config: { dataSourceId: primary!.id, chartType: "column", aggregation: "count", dimension: dim },
       position: { order: 1, w: 8 },
     },
     {
       title: "All submissions",
       widget_type: "table",
       config: {
-        dataSourceId: primary.id, chartType: "table", aggregation: numeric ? "sum" : "count",
+        dataSourceId: primary!.id, chartType: "table", aggregation: numeric ? "sum" : "count",
         dimension: dim, metric: numeric?.id,
       },
       position: { order: 2, w: 12 },
@@ -159,7 +159,7 @@ export async function cloneBuiltInDashboard(
   await supabase.from("dashboard_widgets").insert(
     starters.map((s) => ({
       dashboard_id: dashboardId, title: s.title, widget_type: s.widget_type,
-      config: s.config as any, position: s.position as any, data_source_id: primary.id,
+      config: s.config as any, position: s.position as any, data_source_id: primary!.id,
     })),
   );
 

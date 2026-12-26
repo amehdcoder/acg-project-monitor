@@ -23,7 +23,7 @@ import MedicineRawLevelTables from "./MedicineRawLevelTables";
 import AtRiskCommunitiesTable from "./AtRiskCommunitiesTable";
 import type { KoboCache } from "./koboClient";
 
-interface Props { canExport?: boolean; checklistCache?: KoboCache | null }
+interface Props { canExport?: boolean | undefined; checklistCache?: KoboCache | null | undefined }
 
 export default function MedicineAccountabilityDashboard({ checklistCache = null }: Props) {
   const { lens } = useContext(MdaLensBoundaryContext);

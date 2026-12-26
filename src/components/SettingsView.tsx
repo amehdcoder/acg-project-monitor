@@ -203,7 +203,7 @@ const SettingsView = () => {
             </CardHeader>
             <CardContent className="space-y-3">
               <SettingRow label="Theme" description="Choose your preferred color theme" icon={Monitor}>
-                <Select value={resolvedTheme} onValueChange={setTheme}>
+                <Select value={resolvedTheme!} onValueChange={setTheme}>
                   <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="light"><div className="flex items-center gap-2"><Sun className="h-4 w-4" />Light</div></SelectItem>

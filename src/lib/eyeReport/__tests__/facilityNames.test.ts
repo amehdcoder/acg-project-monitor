@@ -8,7 +8,7 @@ describe("Safe dashboard facility normalization", () => {
     const rows = ["Gimel General Hospital", "Gimel General  Hospital", "Gumel General Hospital", "GUMEL GENERAL HOSPITAL", "Gum el General Hospital"].map(n => row(n));
     const normalize = createFacilityNormalizer(rows);
     expect(rows.map(normalize).map(r => r.facility_name)).toEqual(Array(5).fill("Gumel General Hospital"));
-    expect(rows[0].facility_name).toBe("Gimel General Hospital");
+    expect(rows[0]!.facility_name).toBe("Gimel General Hospital");
   });
   it("automatically handles case, whitespace, punctuation and locality-backed typos elsewhere", () => {
     const rows = [row("Hadejia general hospital", { lga: "Hadejia" }), row("HADEJIA GENERAL HOSPITAL", { lga: "Hadejia" }), row("Had ejia Gen. Hosp.", { lga: "Hadejia" }), row("Hadeja General Hospital", { lga: "Hadejia" })];
@@ -21,10 +21,10 @@ describe("Safe dashboard facility normalization", () => {
   it("does not merge names across LGAs or projects or blindly fuzzy-match arbitrary facilities", () => {
     const rows = [row("Community Clinic", { lga: "Gumel" }), row("Community Clinic", { lga: "Dutse" }), row("Madina Clinic"), row("Medina Clinic"), row("Gimel General Hospital", { lga: "Dutse" }), row("Gumel General Hospital", { project_id: "other" })];
     const out = rows.map(createFacilityNormalizer(rows));
-    expect(out[0].facility_name).not.toBe(out[1].facility_name);
-    expect(out[2].facility_name).not.toBe(out[3].facility_name);
-    expect(out[4].facility_name).toBe("Gimel General Hospital");
-    expect(out[5].project_id).toBe("other");
+    expect(out[0]!.facility_name).not.toBe(out[1]!.facility_name);
+    expect(out[2]!.facility_name).not.toBe(out[3]!.facility_name);
+    expect(out[4]!.facility_name).toBe("Gimel General Hospital");
+    expect(out[5]!.project_id).toBe("other");
   });
   it("keeps numbered and differently typed facilities separate", () => {
     const rows = [row("Gumel General Hospital"), row("Gumel Primary Health Centre"), row("Gumel General Hospital 2")];
@@ -33,7 +33,7 @@ describe("Safe dashboard facility normalization", () => {
   it("links an unregistered spelling only to a unique registered facility in that geography", () => {
     const rows = [row("Gimel General Hospital")];
     const normalize = createFacilityNormalizer(rows, [{ id: "a", name: "Gumel General Hospital", state: "Jigawa", lga: "Gumel" }], "bmz");
-    expect(normalize(rows[0]).facility_name).toBe("Gumel General Hospital");
+    expect(normalize(rows[0]!).facility_name).toBe("Gumel General Hospital");
     expect(normalize(row("anything", { facility_id: "a" })).facility_name).toBe("Gumel General Hospital");
   });
   it("preserves submissions and clinical totals when new spelling variants arrive", () => {
@@ -45,7 +45,7 @@ describe("Safe dashboard facility normalization", () => {
     expect(a.facilities).toBe(1); expect(a.reports).toBe(3); expect(t(totals(a.summary).consulted)).toBe(15);
     expect(filterFacilityTrend(normalized, "", "", "Gumel General Hospital")).toHaveLength(3);
     expect(buildFacilityTrend(normalized, "day")[0]).toMatchObject({ Submissions: 3, Consulted: 15 });
-    expect(rows[1].facility_name).toBe("Gimel General Hospital");
+    expect(rows[1]!.facility_name).toBe("Gimel General Hospital");
   });
   it("resolves linked WG-SS and State-less tracker rows without cross-LGA guesses", () => {
     const rows = [row("Gimel General Hospital", { id: "report" })];

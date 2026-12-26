@@ -13,7 +13,7 @@ import { loadMedLogConfig, saveMedLogConfig, syncMedLog } from "./medicineKoboCl
 interface Props {
   open: boolean;
   onOpenChange: (o: boolean) => void;
-  onSynced?: () => void;
+  onSynced?: (() => void) | undefined;
 }
 
 const DEFAULTS: KoboConfig = {

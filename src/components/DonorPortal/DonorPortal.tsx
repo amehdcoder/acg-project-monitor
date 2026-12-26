@@ -157,11 +157,11 @@ export default function DonorPortal({ userId }: { userId: string }) {
                 <div className="min-w-0 flex-1">
                   <p className="donor-eyebrow">Latest programme report</p>
                   <p className="donor-heading text-base">
-                    {reports[0].period_label}{reports[0].report_year ? ` · ${reports[0].report_year}` : ""}
+                    {reports[0]!.period_label}{reports[0]!.report_year ? ` · ${reports[0]!.report_year}` : ""}
                   </p>
                   <p className="text-xs opacity-70">
-                    {reports[0].entries.length} indicators ·{" "}
-                    {new Date(reports[0].created_at).toLocaleDateString()}
+                    {reports[0]!.entries.length} indicators ·{" "}
+                    {new Date(reports[0]!.created_at).toLocaleDateString()}
                   </p>
                 </div>
                 <Button variant="outline" size="sm" onClick={() => setSection("report")}>
@@ -353,11 +353,11 @@ function Kpi({ icon, label, value }: { icon: React.ReactNode; label: string; val
   );
 }
 
-function Breakdown({ title, data, ordered }: { title: string; data: Record<string, number>; ordered?: string[] }) {
+function Breakdown({ title, data, ordered }: { title: string; data: Record<string, number>; ordered?: string[] | undefined }) {
   const entries = ordered
     ? ordered.filter((k) => data[k] != null).map((k) => [k, data[k]] as const)
     : Object.entries(data);
-  const total = entries.reduce((s, [, n]) => s + n, 0) || 1;
+  const total = entries.reduce((s, [, n]) => s + n!, 0) || 1;
   return (
     <div className="donor-card p-4 sm:p-6">
       <h3 className="donor-heading mb-3 text-base">{title}</h3>
@@ -365,7 +365,7 @@ function Breakdown({ title, data, ordered }: { title: string; data: Record<strin
         {entries.map(([k, n]) => (
           <li key={k}>
             <div className="flex justify-between text-xs"><span>{k}</span><span className="font-semibold">{fmt(n)}</span></div>
-            <div className="donor-bar"><div className="donor-bar-fill" style={{ width: `${(n / total) * 100}%` }} /></div>
+            <div className="donor-bar"><div className="donor-bar-fill" style={{ width: `${(n! / total) * 100}%` }} /></div>
           </li>
         ))}
         {entries.length === 0 && <li className="text-xs opacity-60">No data yet.</li>}

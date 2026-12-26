@@ -113,11 +113,11 @@ export default function StudioWidgetRenderer({ config, title, rows }: Props) {
           {type === "bar" ? <><XAxis type="number" tick={{ fontSize: 11 }} /><YAxis type="category" dataKey="name" width={90} tick={{ fontSize: 11 }} /></>
             : <><XAxis dataKey="name" tick={{ fontSize: 11 }} /><YAxis tick={{ fontSize: 11 }} /></>}
           {tip}{legend}
-          <Bar dataKey="value" radius={[4, 4, 0, 0]} stackId={style.stacked ? "a" : undefined}>
+          <Bar dataKey="value" radius={[4, 4, 0, 0]} stackId={(style.stacked ? "a" : undefined)!}>
             {data.map((_, i) => <Cell key={i} fill={palette[i % palette.length]} />)}
             {style.showDataLabels && <LabelList dataKey="value" position="top" style={{ fontSize: 10 }} />}
           </Bar>
-          {config.secondaryMetric && <Bar dataKey="value2" fill={palette[1]} radius={[4, 4, 0, 0]} stackId={style.stacked ? "a" : undefined} />}
+          {config.secondaryMetric && <Bar dataKey="value2" fill={palette[1]} radius={[4, 4, 0, 0]} stackId={(style.stacked ? "a" : undefined)!} />}
         </BarChart>
       ) : type === "line" ? (
         <LineChart data={data} margin={{ top: 8, right: 12, bottom: 8, left: 8 }}>
@@ -135,7 +135,7 @@ export default function StudioWidgetRenderer({ config, title, rows }: Props) {
           {tip}{legend}
           <Pie data={data} dataKey="value" nameKey="name" cx="50%" cy="50%"
             innerRadius={type === "donut" || style.donut ? "55%" : 0} outerRadius="80%"
-            label={style.showDataLabels ? (e: any) => e.name : undefined}>
+            label={(style.showDataLabels ? (e: any) => e.name : undefined)!}>
             {data.map((_, i) => <Cell key={i} fill={palette[i % palette.length]} />)}
           </Pie>
         </PieChart>
@@ -153,8 +153,8 @@ export default function StudioWidgetRenderer({ config, title, rows }: Props) {
       ) : type === "scatter" ? (
         <ScatterChart margin={{ top: 8, right: 12, bottom: 8, left: 8 }}>
           {grid}
-          <XAxis type="number" dataKey="x" name={config.metric} tick={{ fontSize: 11 }} />
-          <YAxis type="number" dataKey="y" name={config.compareField} tick={{ fontSize: 11 }} />
+          <XAxis type="number" dataKey="x" name={config.metric!} tick={{ fontSize: 11 }} />
+          <YAxis type="number" dataKey="y" name={config.compareField!} tick={{ fontSize: 11 }} />
           {tip}{legend}
           <Scatter data={scatterPoints(rows, config)} fill={palette[0]} />
         </ScatterChart>

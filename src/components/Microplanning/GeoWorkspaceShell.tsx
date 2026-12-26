@@ -5,8 +5,8 @@ import MicroplanningView from "./MicroplanningView";
 import { usePageAccess } from "@/hooks/usePageAccess";
 
 interface Props {
-  projectIds?: string[];
-  onSwitchToFullApp?: () => void;
+  projectIds?: string[] | undefined;
+  onSwitchToFullApp?: (() => void) | undefined;
 }
 
 /** Full-screen Geo Microplanning workspace with no side menu. */

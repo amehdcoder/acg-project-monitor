@@ -28,7 +28,7 @@ const chartTip = {
 };
 
 function Shell({ icon, title, badge, children }: {
-  icon: React.ReactNode; title: string; badge?: string; children: React.ReactNode;
+  icon: React.ReactNode; title: string; badge?: string | undefined; children: React.ReactNode;
 }) {
   return (
     <Card className="bg-slate-900/70 border-slate-800">

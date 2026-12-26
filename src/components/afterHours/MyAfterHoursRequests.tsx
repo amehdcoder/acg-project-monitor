@@ -141,7 +141,7 @@ const MyAfterHoursRequests = () => {
                 const meta = STATUS_META[r.status];
                 const Icon = meta.icon;
                 return (
-                  <div key={r.id} className="rounded-xl border border-border bg-card p-4 shadow-sm">
+                  <div key={r.id} className="rounded-xl border border-border bg-card p-4 shadow-xs">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
                         <FileText className="h-3.5 w-3.5 text-indigo-500" />

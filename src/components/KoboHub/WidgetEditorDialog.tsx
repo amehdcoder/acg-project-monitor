@@ -168,18 +168,18 @@ export default function WidgetEditorDialog({ open, onOpenChange, schema, widget,
 
               <div>
                 <Label className="text-slate-300">Max categories: {w.limit}</Label>
-                <Slider value={[w.limit]} min={3} max={50} step={1} onValueChange={([v]) => set("limit", v)} className="mt-3" />
+                <Slider value={[w.limit]} min={3} max={50} step={1} onValueChange={([v]) => set("limit", v!)} className="mt-3" />
               </div>
             </>
           )}
 
           <div>
             <Label className="text-slate-300">Width: {w.span}/12</Label>
-            <Slider value={[w.span]} min={3} max={12} step={1} onValueChange={([v]) => set("span", v)} className="mt-3" />
+            <Slider value={[w.span]} min={3} max={12} step={1} onValueChange={([v]) => set("span", v!)} className="mt-3" />
           </div>
           <div>
             <Label className="text-slate-300">Height: {w.height}px</Label>
-            <Slider value={[w.height]} min={120} max={560} step={20} onValueChange={([v]) => set("height", v)} className="mt-3" />
+            <Slider value={[w.height]} min={120} max={560} step={20} onValueChange={([v]) => set("height", v!)} className="mt-3" />
           </div>
 
           <div className="md:col-span-2">

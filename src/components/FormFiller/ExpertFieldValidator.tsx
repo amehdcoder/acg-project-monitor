@@ -27,9 +27,9 @@ import type { ExpertId, ExpertVerdict, FieldContext } from "@/hooks/useMoEExpert
 interface Props {
   context: FieldContext;
   /** Increment to trigger a check (typically from onBlur). */
-  triggerKey?: number;
+  triggerKey?: number | undefined;
   /** Optional callback when the user accepts a suggestion. */
-  onAcceptSuggestion?: (value: string) => void;
+  onAcceptSuggestion?: ((value: string) => void) | undefined;
 }
 
 const EXPERT_LABEL: Record<ExpertId, string> = {
@@ -38,7 +38,7 @@ const EXPERT_LABEL: Record<ExpertId, string> = {
   validation: "Validation expert",
 };
 
-const EXPERT_ICON: Record<ExpertId, React.ComponentType<{ className?: string }>> = {
+const EXPERT_ICON: Record<ExpertId, React.ComponentType<{ className?: string | undefined }>> = {
   math: Calculator,
   language: Languages,
   validation: ShieldAlert,

@@ -1,5 +1,5 @@
 // Field discovery and auto-detected mapping between an external system and Amehnities.
-export type MapField = { key: string; label: string; type?: string; sample?: string; group?: string };
+export type MapField = { key: string; label: string; type?: string | undefined; sample?: string | undefined; group?: string | undefined };
 export type FieldMap = { external: string; internal: string; confidence: number; auto: boolean };
 
 /** Flatten a pasted sample record (JSON object/array) or a list of field names into fields. */

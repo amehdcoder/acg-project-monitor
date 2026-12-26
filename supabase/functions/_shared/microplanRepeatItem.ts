@@ -44,7 +44,7 @@ export function communityRepeatItems(payload: AnyRec): AnyRec[] {
         const items = value.filter((v): v is AnyRec => !!v && typeof v === 'object' && !Array.isArray(v));
         if (!items.length) continue;
         const hits = ['Community_Name', 'community', 'Total_Population', 'estimated_total_population', 'Number_of_Households', 'community_gps', 'Settlement_Name', 'Type_of_Terrain', 'accessibility']
-          .filter(field => getFlat(items[0], field) !== undefined).length;
+          .filter(field => getFlat(items[0]!, field) !== undefined).length;
         if (hits > score) { best = items; score = hits; }
       } else if (value && typeof value === 'object') scan(value as AnyRec);
     }
@@ -260,7 +260,7 @@ export function parseGeopoint(value: unknown): { lat: number | null; lng: number
   }
   if (typeof value === "string" && value.trim()) {
     const parts = value.trim().split(/[\s,]+/).map(Number).filter((n) => Number.isFinite(n));
-    if (parts.length >= 2 && validPair(parts[0], parts[1])) return { lat: parts[0], lng: parts[1] };
+    if (parts.length >= 2 && validPair(parts[0]!, parts[1]!)) return { lat: parts[0]!, lng: parts[1]! };
   }
   return { lat: null, lng: null };
 }

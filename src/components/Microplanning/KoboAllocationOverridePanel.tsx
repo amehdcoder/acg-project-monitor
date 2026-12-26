@@ -29,9 +29,9 @@ interface ReconRow {
 }
 
 interface Props {
-  projectId?: string | null;
-  filterState?: string;
-  filterLga?: string;
+  projectId?: string | null | undefined;
+  filterState?: string | undefined;
+  filterLga?: string | undefined;
 }
 
 const num = (v: number | null | undefined) => (v == null ? null : Number(v));

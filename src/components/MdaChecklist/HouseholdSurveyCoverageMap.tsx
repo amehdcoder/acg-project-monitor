@@ -46,14 +46,14 @@ const stripTags = (s: unknown) => String(s ?? "").replace(/<[^>]*>/g, "").trim()
 const pct = (a: number, b: number) => (b > 0 ? (a / b) * 100 : 0);
 
 /* ─── record shape (mirrors RepeatHouseholdCoverageSurvey) ─── */
-interface PersonRow { offered?: string; swallowed?: string }
+interface PersonRow { offered?: string | undefined; swallowed?: string | undefined }
 interface HouseholdRecord {
-  household_no?: number;
-  anyone_treated?: string;
-  offered_count?: number;
-  swallowed_count?: number;
-  people?: PersonRow[];
-  gps?: { lat?: number; lng?: number; accuracy?: number } | null;
+  household_no?: number | undefined;
+  anyone_treated?: string | undefined;
+  offered_count?: number | undefined;
+  swallowed_count?: number | undefined;
+  people?: PersonRow[] | undefined;
+  gps?: { lat?: number | undefined; lng?: number | undefined; accuracy?: number | undefined } | null | undefined;
 }
 interface SurveyRow {
   id: string;
@@ -127,16 +127,16 @@ function dotIcon(treated: boolean): L.DivIcon {
 }
 
 interface Props {
-  projectId?: string | null;
-  formName?: string;
-  stateFilter?: string | null;
+  projectId?: string | null | undefined;
+  formName?: string | undefined;
+  stateFilter?: string | null | undefined;
   /** State the linked checklist is locked to — its boundaries are drawn boldly. */
-  highlightState?: string | null;
-  dateFrom?: string | null;
-  dateTo?: string | null;
+  highlightState?: string | null | undefined;
+  dateFrom?: string | null | undefined;
+  dateTo?: string | null | undefined;
   /** "state|lga|ward|community" identities to keep; empty = all. */
-  communityFilter?: string[];
-  onSelectCommunity?: (community: string, state?: string | null) => void;
+  communityFilter?: string[] | undefined;
+  onSelectCommunity?: ((community: string, state?: string | null) => void) | undefined;
 }
 
 export default function HouseholdSurveyCoverageMap({
@@ -438,7 +438,7 @@ export default function HouseholdSurveyCoverageMap({
 
       downloadCsv(
         `household-coverage-analysis-${new Date().toISOString().slice(0, 10)}`,
-        toCsv(lines[0].map(String), lines.slice(1)),
+        toCsv(lines[0]!.map(String), lines.slice(1)),
       );
       toast.success("Analysis exported as CSV");
     } catch (e: any) {

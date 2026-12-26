@@ -19,7 +19,7 @@ L.Icon.Default.mergeOptions({ iconUrl, iconRetinaUrl, shadowUrl });
 interface Props {
   projectId: string;
   formId: string;
-  realtimeKey?: number;
+  realtimeKey?: number | undefined;
 }
 
 interface CollectorPosition {
@@ -27,7 +27,7 @@ interface CollectorPosition {
   name: string;
   lat: number;
   lng: number;
-  accuracy?: number;
+  accuracy?: number | undefined;
   lastSeen: string;
   status: "active" | "idle" | "offline";
   submissionCount: number;

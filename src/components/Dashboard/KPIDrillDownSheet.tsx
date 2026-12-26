@@ -7,9 +7,9 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 export interface DrillDownItem {
   label: string;
   value: number;
-  extra?: string;
-  pct?: number;
-  color?: string;
+  extra?: string | undefined;
+  pct?: number | undefined;
+  color?: string | undefined;
 }
 
 export interface KPIDrillDownData {
@@ -56,7 +56,7 @@ const KPIDrillDownSheet = ({ data, onClose }: Props) => {
   if (!data) return null;
 
   const Icon = ICON_MAP[data.kpiKey] || Send;
-  const gradient = COLOR_MAP[data.kpiKey] || COLOR_MAP.totalSubmissions;
+  const gradient = COLOR_MAP[data.kpiKey] || COLOR_MAP["totalSubmissions"];
   const maxValue = Math.max(...data.items.map(i => i.value), 1);
 
   return (
@@ -94,7 +94,7 @@ const KPIDrillDownSheet = ({ data, onClose }: Props) => {
               return (
                 <div
                   key={`${item.label}-${idx}`}
-                  className="rounded-lg border border-border bg-card p-3 hover:shadow-sm transition-shadow"
+                  className="rounded-lg border border-border bg-card p-3 hover:shadow-xs transition-shadow"
                 >
                   <div className="flex items-start justify-between mb-1.5">
                     <div className="flex items-center gap-2 min-w-0">

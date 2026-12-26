@@ -19,9 +19,9 @@ export function buildFacilityTrend(rows: EyeReportRow[], grain: TrendGrain) {
   const dates = [...groups.keys()].sort();
   if (!dates.length) return [];
   const out: { date: string; Submissions: number; Consulted: number; Surgeries: number }[] = [];
-  for (let key = dates[0]; key <= dates[dates.length - 1];) {
-    const list = groups.get(key) ?? [], total = totals(aggregate(list).summary);
-    out.push({ date: key, Submissions: list.length, Consulted: t(total.consulted), Surgeries: t(total.surgeries) });
+  for (let key = dates[0]; key! <= dates[dates.length - 1]!;) {
+    const list = groups.get(key!) ?? [], total = totals(aggregate(list).summary);
+    out.push({ date: key!, Submissions: list.length, Consulted: t(total.consulted), Surgeries: t(total.surgeries) });
     const d = new Date(`${key}${grain === 'month' ? '-01' : ''}T00:00:00Z`);
     if (grain === 'month') d.setUTCMonth(d.getUTCMonth() + 1); else d.setUTCDate(d.getUTCDate() + (grain === 'day' ? 1 : 7));
     key = d.toISOString().slice(0, grain === 'month' ? 7 : 10);

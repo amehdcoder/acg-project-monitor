@@ -28,7 +28,7 @@ const db = supabase as any;
 const KEEP = ["components", "programme_areas", "programme_staff", "health_worker", "dashboards", "feedback_share"] as const;
 
 export default function AccessStudio({ open, onOpenChange, projectId, onPreview }: {
-  open: boolean; onOpenChange: (o: boolean) => void; projectId?: string; onPreview: (role: ViewAsRole) => void;
+  open: boolean; onOpenChange: (o: boolean) => void; projectId?: string | undefined; onPreview: (role: ViewAsRole) => void;
 }) {
   const { toast } = useToast();
   const { profiles, save, reset } = useAccessProfiles(projectId);
@@ -79,7 +79,7 @@ export default function AccessStudio({ open, onOpenChange, projectId, onPreview 
     } finally { setBusy(false); }
   };
 
-  const Row = ({ label, hint, on, onChange }: { label: string; hint?: string; on: boolean; onChange: (v: boolean) => void }) => (
+  const Row = ({ label, hint, on, onChange }: { label: string; hint?: string | undefined; on: boolean; onChange: (v: boolean) => void }) => (
     <label className={cn("flex cursor-pointer items-center justify-between gap-3 rounded-lg border p-3 transition-colors", on ? "border-primary/40 bg-primary/5" : "border-border")}>
       <span className="min-w-0"><span className="block text-sm font-medium">{label}</span>{hint && <span className="block text-xs text-muted-foreground">{hint}</span>}</span>
       <Switch checked={on} onCheckedChange={onChange} />

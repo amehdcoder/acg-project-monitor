@@ -24,9 +24,9 @@ import { CalendarClock, Repeat, AlertTriangle } from "lucide-react";
 export interface FollowUpSchedule {
   enabled: boolean;
   frequency: "daily" | "weekly" | "biweekly" | "monthly" | "quarterly" | "custom";
-  intervalDays?: number; // used when frequency is "custom"
+  intervalDays?: number | undefined; // used when frequency is "custom"
   gracePeriodDays: number; // days after due date before marked overdue
-  maxFollowUps?: number; // optional cap
+  maxFollowUps?: number | undefined; // optional cap
 }
 
 interface FollowUpScheduleEditorProps {

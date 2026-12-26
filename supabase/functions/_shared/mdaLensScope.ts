@@ -1,4 +1,4 @@
-export interface MdaLensScope { states: string[]; lgas: string[]; wards: string[]; project_ids: string[]; campaign_types: string[]; effective_project_ids?: string[] }
+export interface MdaLensScope { states: string[]; lgas: string[]; wards: string[]; project_ids: string[]; campaign_types: string[]; effective_project_ids?: string[] | undefined }
 
 const norm = (s: unknown) => {
   const value = String(s ?? "").trim();
@@ -15,7 +15,7 @@ const norm = (s: unknown) => {
 
 /** True when a row (any object with state/lga-ish fields) is inside the lens scope. */
 export function rowInLensScope(
-  lens: { states: string[]; lgas: string[]; wards?: string[] } | null,
+  lens: { states: string[]; lgas: string[]; wards?: string[] | undefined } | null,
   state: unknown,
   lga: unknown,
   ward?: unknown,

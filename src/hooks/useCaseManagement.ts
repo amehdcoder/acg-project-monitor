@@ -76,30 +76,30 @@ export type CaseManagementAction =
 export interface CaseManagementSettings {
   enabled: boolean;
   action: CaseManagementAction;
-  caseType?: string;
-  caseTypeId?: string;
-  caseNameQuestion?: string;
+  caseType?: string | undefined;
+  caseTypeId?: string | undefined;
+  caseNameQuestion?: string | undefined;
   saveToProperties: { questionId: string; propertyName: string }[];
-  closeCondition?: string;
+  closeCondition?: string | undefined;
   loadFromProperties: { propertyName: string; questionId: string }[];
   // Referral behavior mappings
   referralMapping?: {
-    typeQuestion?: string;
-    destinationQuestion?: string;
-    reasonQuestion?: string;
-    priorityQuestion?: string;
-  };
+    typeQuestion?: string | undefined;
+    destinationQuestion?: string | undefined;
+    reasonQuestion?: string | undefined;
+    priorityQuestion?: string | undefined;
+  } | undefined;
   // Case note behavior
-  noteQuestion?: string;
+  noteQuestion?: string | undefined;
   // Follow-up task behavior
   followUpMapping?: {
-    titleQuestion?: string;
-    descriptionQuestion?: string;
-    dueDateQuestion?: string;
-  };
+    titleQuestion?: string | undefined;
+    descriptionQuestion?: string | undefined;
+    dueDateQuestion?: string | undefined;
+  } | undefined;
   // Conditional triggers that gate when a case is opened/registered.
-  caseTriggers?: CaseTrigger[];
-  triggerLogic?: CaseTriggerLogic;
+  caseTriggers?: CaseTrigger[] | undefined;
+  triggerLogic?: CaseTriggerLogic | undefined;
 }
 
 export interface SelectedCase {
@@ -151,7 +151,7 @@ const computeNextFollowUp = async (caseId: string, caseTypeId: string) => {
       .eq("id", caseTypeId)
       .maybeSingle();
 
-    const schedule = ct?.follow_up_schedule as { enabled?: boolean; frequency?: string; intervalDays?: number } | null;
+    const schedule = ct?.follow_up_schedule as { enabled?: boolean | undefined; frequency?: string | undefined; intervalDays?: number | undefined } | null;
     if (!schedule?.enabled) return;
 
     const FREQ_DAYS: Record<string, number> = { daily: 1, weekly: 7, biweekly: 14, monthly: 30, quarterly: 90 };
@@ -178,7 +178,7 @@ const resolveCaseTypeId = async (
   let query = supabase.from("case_types").select("id, name").eq("project_id", projectId);
   if (settings.caseType) query = query.eq("name", settings.caseType);
   const { data } = await query;
-  if (data && data.length === 1) return data[0].id;
+  if (data && data.length === 1) return data[0]!.id;
   return null;
 };
 
@@ -424,7 +424,7 @@ export const useCaseManagement = (
         );
         if (match) {
           const [, questionId, expectedValue] = match;
-          const actualValue = responses[questionId];
+          const actualValue = responses[questionId!];
           if (String(actualValue) !== expectedValue) {
             return true; // Condition not met, don't close
           }

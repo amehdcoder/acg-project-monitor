@@ -81,15 +81,15 @@ interface DateInputProps {
   /** Stored value — always canonical ISO (YYYY-MM-DD or YYYY-MM-DDTHH:mm) */
   value: string | null | undefined;
   onChange: (isoValue: string) => void;
-  withTime?: boolean;
-  dateFormat?: DateFormatOption;
-  className?: string;
-  disabled?: boolean;
-  placeholder?: string;
-  hasError?: boolean;
+  withTime?: boolean | undefined;
+  dateFormat?: DateFormatOption | undefined;
+  className?: string | undefined;
+  disabled?: boolean | undefined;
+  placeholder?: string | undefined;
+  hasError?: boolean | undefined;
   /** Optional min/max bounds as canonical ISO date strings (YYYY-MM-DD). */
-  min?: string;
-  max?: string;
+  min?: string | undefined;
+  max?: string | undefined;
 }
 
 const DateInput = ({

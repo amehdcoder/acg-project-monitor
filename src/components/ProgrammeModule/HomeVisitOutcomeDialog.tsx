@@ -31,10 +31,10 @@ interface Props {
   onOpenChange: (v: boolean) => void;
   projectId: string;
   visit: Pick<HomeVisitRow, "id" | "beneficiary_id" | "due_date" | "risk_score" | "risk_band"> | null;
-  beneficiaryName?: string;
+  beneficiaryName?: string | undefined;
   /** Facility the beneficiary is registered under — used to sort the CDD list. */
-  facilityId?: string | null;
-  onReported?: () => void;
+  facilityId?: string | null | undefined;
+  onReported?: (() => void) | undefined;
 }
 
 const today = () => new Date().toISOString().slice(0, 10);

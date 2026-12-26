@@ -197,10 +197,10 @@ const DigitalTwinView = ({ projectId, formId }: Props) => {
 
         if (sub.submitted_at) {
           const h = new Date(sub.submitted_at).getHours();
-          hourlyData[h].subs++;
-          hourlyData[h].users.add(sub.user_id);
-          hourlyData[h].total++;
-          if (sub.within_geofence) hourlyData[h].geofenced++;
+          hourlyData[h]!.subs++;
+          hourlyData[h]!.users.add(sub.user_id);
+          hourlyData[h]!.total++;
+          if (sub.within_geofence) hourlyData[h]!.geofenced++;
         }
       });
 
@@ -228,9 +228,9 @@ const DigitalTwinView = ({ projectId, formId }: Props) => {
           };
         }
         const cs = collectorStats[sub.user_id];
-        cs.subs++;
+        cs!.subs++;
         const loc = sub.location as any;
-        if (loc?.accuracy) { cs.avgAcc += loc.accuracy; cs.accCount++; }
+        if (loc?.accuracy) { cs!.avgAcc += loc.accuracy; cs!.accCount++; }
       });
 
       const scatter = Object.values(collectorStats).map(cs => ({
@@ -372,7 +372,7 @@ const DigitalTwinView = ({ projectId, formId }: Props) => {
 
     visibleEntries.forEach((entry, i) => {
       if (!userColors.has(entry.userId)) {
-        userColors.set(entry.userId, palette[colorIdx % palette.length]);
+        userColors.set(entry.userId, palette[colorIdx % palette.length]!);
         colorIdx++;
       }
       const color = userColors.get(entry.userId)!;
@@ -500,7 +500,7 @@ const DigitalTwinView = ({ projectId, formId }: Props) => {
           </div>
           <Slider
             value={[timelinePosition]}
-            onValueChange={([v]) => { setTimelinePosition(v); setIsPlaying(false); }}
+            onValueChange={([v]) => { setTimelinePosition(v!); setIsPlaying(false); }}
             max={100}
             step={0.5}
             className="w-full"
@@ -541,7 +541,7 @@ const DigitalTwinView = ({ projectId, formId }: Props) => {
               {showHeatmap && (
                 <div className="space-y-1">
                   <p className="text-xs text-muted-foreground">Intensity</p>
-                  <Slider value={[heatmapIntensity]} onValueChange={([v]) => setHeatmapIntensity(v)} min={0.1} max={1} step={0.1} />
+                  <Slider value={[heatmapIntensity]} onValueChange={([v]) => setHeatmapIntensity(v!)} min={0.1} max={1} step={0.1} />
                 </div>
               )}
               <div className="flex items-center justify-between">
@@ -630,7 +630,7 @@ const DigitalTwinView = ({ projectId, formId }: Props) => {
                   <Tooltip
                     content={({ payload }) => {
                       if (!payload?.length) return null;
-                      const d = payload[0].payload;
+                      const d = payload[0]!.payload;
                       return (
                         <div className="bg-popover border rounded-lg p-2 text-xs shadow-lg">
                           <p className="font-medium">{d.name}</p>

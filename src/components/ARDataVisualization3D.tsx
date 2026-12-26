@@ -37,8 +37,8 @@ interface GPSPoint {
   userId: string;
   userName: string;
   submittedAt: string;
-  accuracy?: number;
-  formName?: string;
+  accuracy?: number | undefined;
+  formName?: string | undefined;
 }
 
 interface SubmissionMeta {
@@ -127,7 +127,7 @@ function AnimatedBar({ position, height, color, label, value, index, maxVal }: {
       </RoundedBox>
       {/* Value on top */}
       <Float speed={2} floatIntensity={0.15}>
-        <Text position={[0, height + 0.4, 0]} fontSize={0.22} color="#ffffff" anchorX="center" anchorY="bottom" font={undefined}>
+        <Text position={[0, height + 0.4, 0]} fontSize={0.22} color="#ffffff" anchorX="center" anchorY="bottom">
           {value.toString()}
         </Text>
       </Float>
@@ -372,7 +372,7 @@ function Scene3D({ fieldStats, viewMode, config, gpsPoints }: {
             <GPSPin
               key={`gps-${i}`}
               position={[x, 0.2, z]}
-              color={color}
+              color={color!}
               label={pt.userName}
               distance={`${pt.lat.toFixed(4)}, ${pt.lng.toFixed(4)}`}
             />
@@ -434,8 +434,8 @@ function GPSMapEmbed({ gpsPoints }: { gpsPoints: GPSPoint[] }) {
 // ─── KPI Card ────────────────────────────────────────────────────────────────
 
 function KPICard({ icon: Icon, label, value, subtitle, color, trend }: {
-  icon: any; label: string; value: string | number; subtitle?: string;
-  color: string; trend?: "up" | "down" | "stable";
+  icon: any; label: string; value: string | number; subtitle?: string | undefined;
+  color: string; trend?: "up" | "down" | "stable" | undefined;
 }) {
   return (
     <div className="relative overflow-hidden rounded-xl border border-border/50 bg-gradient-to-br from-card to-muted/20 p-3 transition-all hover:shadow-lg hover:border-primary/30 group">
@@ -464,7 +464,7 @@ function KPICard({ icon: Icon, label, value, subtitle, color, trend }: {
 // ─── Main Component ──────────────────────────────────────────────────────────
 
 interface ARDataVisualization3DProps {
-  realtimeKey?: number;
+  realtimeKey?: number | undefined;
 }
 
 const ARDataVisualization3D = ({ realtimeKey = 0 }: ARDataVisualization3DProps) => {
@@ -617,7 +617,7 @@ const ARDataVisualization3D = ({ realtimeKey = 0 }: ARDataVisualization3DProps) 
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             <Select value={selectedProject} onValueChange={v => { setSelectedProject(v === "__clear__" ? "" : v); setSelectedForm(""); }}>
-              <SelectTrigger className="w-44 bg-background/80 backdrop-blur-sm"><SelectValue placeholder="Select Project" /></SelectTrigger>
+              <SelectTrigger className="w-44 bg-background/80 backdrop-blur-xs"><SelectValue placeholder="Select Project" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="__clear__">All Projects</SelectItem>
                 {projects.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
@@ -625,7 +625,7 @@ const ARDataVisualization3D = ({ realtimeKey = 0 }: ARDataVisualization3DProps) 
             </Select>
             {forms.length > 0 && (
               <Select value={selectedForm} onValueChange={setSelectedForm}>
-                <SelectTrigger className="w-44 bg-background/80 backdrop-blur-sm"><SelectValue placeholder="Select Form" /></SelectTrigger>
+                <SelectTrigger className="w-44 bg-background/80 backdrop-blur-xs"><SelectValue placeholder="Select Form" /></SelectTrigger>
                 <SelectContent>
                   {forms.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}
                 </SelectContent>
@@ -650,7 +650,7 @@ const ARDataVisualization3D = ({ realtimeKey = 0 }: ARDataVisualization3DProps) 
       {/* ── Main Content ──────────────────────────────────────── */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <div className="flex items-center justify-between flex-wrap gap-3">
-          <TabsList className="bg-muted/50 backdrop-blur-sm">
+          <TabsList className="bg-muted/50 backdrop-blur-xs">
             <TabsTrigger value="3d" className="gap-1.5"><Box className="h-3.5 w-3.5" />3D Scene</TabsTrigger>
             <TabsTrigger value="map" className="gap-1.5"><MapIcon className="h-3.5 w-3.5" />GPS Map</TabsTrigger>
             <TabsTrigger value="insights" className="gap-1.5"><Eye className="h-3.5 w-3.5" />Insights</TabsTrigger>
@@ -678,16 +678,16 @@ const ARDataVisualization3D = ({ realtimeKey = 0 }: ARDataVisualization3DProps) 
 
         {/* ── Design Panel ──────────────────────────────────── */}
         {showDesigner && activeTab === "3d" && (
-          <div className="mt-3 border border-border/50 rounded-xl p-4 bg-gradient-to-r from-muted/30 to-muted/10 backdrop-blur-sm">
+          <div className="mt-3 border border-border/50 rounded-xl p-4 bg-gradient-to-r from-muted/30 to-muted/10 backdrop-blur-xs">
             <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
               <div className="space-y-1.5">
                 <Label className="text-xs font-medium">Bar Height</Label>
-                <Slider value={[config.maxBarHeight]} min={2} max={10} step={0.5} onValueChange={([v]) => setConfig(c => ({ ...c, maxBarHeight: v }))} />
+                <Slider value={[config.maxBarHeight]} min={2} max={10} step={0.5} onValueChange={([v]) => setConfig(c => ({ ...c, maxBarHeight: v! }))} />
                 <span className="text-[10px] text-muted-foreground">{config.maxBarHeight}</span>
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs font-medium">Spacing</Label>
-                <Slider value={[config.spacing]} min={0.8} max={3} step={0.1} onValueChange={([v]) => setConfig(c => ({ ...c, spacing: v }))} />
+                <Slider value={[config.spacing]} min={0.8} max={3} step={0.1} onValueChange={([v]) => setConfig(c => ({ ...c, spacing: v! }))} />
                 <span className="text-[10px] text-muted-foreground">{config.spacing}</span>
               </div>
               <div className="space-y-1.5">
@@ -753,14 +753,14 @@ const ARDataVisualization3D = ({ realtimeKey = 0 }: ARDataVisualization3DProps) 
             {fieldStats.length > 0 && (
               <>
                 <div className="absolute top-3 left-3 flex items-center gap-2">
-                  <Badge className="bg-background/80 backdrop-blur-sm text-foreground border border-border/50 text-[10px]">
+                  <Badge className="bg-background/80 backdrop-blur-xs text-foreground border border-border/50 text-[10px]">
                     <Signal className="h-3 w-3 mr-1 text-green-500" />Live
                   </Badge>
-                  <Badge className="bg-background/80 backdrop-blur-sm text-foreground border border-border/50 text-[10px]">
+                  <Badge className="bg-background/80 backdrop-blur-xs text-foreground border border-border/50 text-[10px]">
                     {submissions.length} records
                   </Badge>
                 </div>
-                <div className="absolute bottom-3 left-3 bg-background/80 backdrop-blur-sm rounded-lg border border-border/50 px-3 py-2.5 max-w-sm">
+                <div className="absolute bottom-3 left-3 bg-background/80 backdrop-blur-xs rounded-lg border border-border/50 px-3 py-2.5 max-w-sm">
                   <p className="text-[10px] font-semibold text-foreground mb-1.5">Field Data Completeness — % of submissions with valid responses per form field</p>
                   <div className="flex items-center gap-3 text-[10px]">
                     {Object.entries(config.colors).map(([k, v]) => (
@@ -777,7 +777,7 @@ const ARDataVisualization3D = ({ realtimeKey = 0 }: ARDataVisualization3DProps) 
             )}
             {/* Alert */}
             {fieldStats.filter(f => f.completeness < 50).length > 0 && (
-              <div className="absolute top-3 right-3 bg-destructive/90 backdrop-blur-sm text-destructive-foreground rounded-lg px-3 py-1.5 text-[11px] flex items-center gap-1.5">
+              <div className="absolute top-3 right-3 bg-destructive/90 backdrop-blur-xs text-destructive-foreground rounded-lg px-3 py-1.5 text-[11px] flex items-center gap-1.5">
                 <AlertTriangle className="h-3.5 w-3.5" />
                 {fieldStats.filter(f => f.completeness < 50).length} fields below 50%
               </div>

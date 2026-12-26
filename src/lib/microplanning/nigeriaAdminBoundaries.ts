@@ -6,7 +6,7 @@ export interface AdminBoundary {
     state: string;
     state_pcode: string;
     pcode: string;
-    lga?: string;
+    lga?: string | undefined;
     center_lat: number;
     center_lon: number;
   };

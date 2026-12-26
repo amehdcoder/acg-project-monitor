@@ -22,13 +22,13 @@
 
 export interface LexiconSource {
   /** Option labels from select_one / select_multiple questions. */
-  optionLabels?: string[];
+  optionLabels?: string[] | undefined;
   /** Question labels and hints (raw markdown OK — stripped here). */
-  questionTexts?: string[];
+  questionTexts?: string[] | undefined;
   /** Geographic terms (ward / LGA / facility names). */
-  geoTerms?: string[];
+  geoTerms?: string[] | undefined;
   /** Free-form extra terms (e.g. project name, drug list). */
-  extras?: string[];
+  extras?: string[] | undefined;
 }
 
 const STOPWORDS = new Set([
@@ -56,8 +56,8 @@ function extractProperNouns(text: string): string[] {
   const phraseRe = /\b([A-Z][a-zA-Z'\-]{2,}(?:\s+[A-Z][a-zA-Z'\-]{2,}){0,3})\b/g;
   let m: RegExpExecArray | null;
   while ((m = phraseRe.exec(cleaned)) !== null) {
-    const phrase = m[1].trim();
-    const head = phrase.split(/\s+/)[0].toLowerCase();
+    const phrase = m[1]!.trim();
+    const head = phrase.split(/\s+/)[0]!.toLowerCase();
     if (STOPWORDS.has(head)) continue;
     if (phrase.length < 4) continue;
     out.push(phrase);
@@ -103,8 +103,8 @@ export function buildLexicon(src: LexiconSource, max = 64): string[] {
  * (or the engine's VoiceQuestion shape — both expose label + options).
  */
 export function buildFormLexicon(
-  questions: Array<{ label?: string; hint?: string; options?: Array<{ label: string }> }>,
-  extra?: { geoTerms?: string[]; extras?: string[] },
+  questions: Array<{ label?: string | undefined; hint?: string | undefined; options?: Array<{ label: string }> | undefined }>,
+  extra?: { geoTerms?: string[] | undefined; extras?: string[] | undefined },
 ): string[] {
   const optionLabels: string[] = [];
   const questionTexts: string[] = [];

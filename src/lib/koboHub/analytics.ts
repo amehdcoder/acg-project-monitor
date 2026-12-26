@@ -17,11 +17,11 @@ const s = (v: unknown) => String(v ?? "").trim();
 /* ------------------------------------------------------------- filtering */
 
 export interface HubFilters {
-  from?: string;
-  to?: string;
-  state?: string;
-  lga?: string;
-  ward?: string;
+  from?: string | undefined;
+  to?: string | undefined;
+  state?: string | undefined;
+  lga?: string | undefined;
+  ward?: string | undefined;
   /** Cross-filters applied by clicking a chart slice: field name → label. */
   slices: Record<string, string>;
 }
@@ -44,7 +44,7 @@ export function applyFilters(rows: Row[], schema: HubSchema, f: HubFilters): Row
   const from = f.from ? new Date(f.from).getTime() : null;
   const to = f.to ? new Date(f.to).getTime() + 86_400_000 : null;
   return rows.filter((r) => {
-    const t = new Date(s(r._submission_time)).getTime();
+    const t = new Date(s(r["_submission_time"])).getTime();
     if (from && Number.isFinite(t) && t < from) return false;
     if (to && Number.isFinite(t) && t > to) return false;
     if (f.state && labelValue(schema, schema.geo.state, r) !== f.state) return false;
@@ -110,7 +110,7 @@ export function numericSummary(rows: Row[], field: HubField): NumericSummary {
     const n = Number(getFlat(r, field.name));
     if (!Number.isFinite(n)) continue;
     values.push(n);
-    const d = s(r._submission_time).slice(0, 10);
+    const d = s(r["_submission_time"]).slice(0, 10);
     if (d) { const arr = byDate.get(d) ?? []; arr.push(n); byDate.set(d, arr); }
   }
   const count = values.length;
@@ -158,14 +158,14 @@ export function parsePoint(v: unknown): { lat: number; lng: number } | null {
   if (!v) return null;
   if (typeof v === "object") {
     const o = v as Record<string, unknown>;
-    const lat = Number(o.lat ?? o.latitude);
-    const lng = Number(o.long ?? o.lon ?? o.longitude);
+    const lat = Number(o["lat"] ?? o["latitude"]);
+    const lng = Number(o["long"] ?? o["lon"] ?? o["longitude"]);
     return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
   }
   const p = s(v).split(/[\s,]+/).map(Number);
   if (p.length < 2 || !Number.isFinite(p[0]) || !Number.isFinite(p[1])) return null;
   if (p[0] === 0 && p[1] === 0) return null;
-  return { lat: p[0], lng: p[1] };
+  return { lat: p[0]!, lng: p[1]! };
 }
 
 export function geoPoints(
@@ -179,9 +179,9 @@ export function geoPoints(
     const person = labelValue(schema, schema.personName, r) || labelValue(schema, schema.designation, r);
     out.push({
       ...pt,
-      label: community || s(r._id),
+      label: community || s(r["_id"]),
       category: colourField ? resolveValue(schema, colourField, getFlat(r, colourField.name)) : "",
-      when: s(r._submission_time).slice(0, 16).replace("T", " "),
+      when: s(r["_submission_time"]).slice(0, 16).replace("T", " "),
       extra: {
         State: labelValue(schema, schema.geo.state, r),
         LGA: labelValue(schema, schema.geo.lga, r),
@@ -246,9 +246,9 @@ export function integrityScan(rows: Row[], schema: HubSchema): IntegrityReport {
   const byPerson = new Map<string, number[]>();
 
   for (const r of rows) {
-    const id = s(r._id) || s(r._uuid);
+    const id = s(r["_id"]) || s(r["_uuid"]);
     const person = labelValue(schema, schema.personName, r) || "Unattributed";
-    const t = new Date(s(r._submission_time)).getTime();
+    const t = new Date(s(r["_submission_time"])).getTime();
     if (Number.isFinite(t)) {
       const arr = byPerson.get(person) ?? []; arr.push(t); byPerson.set(person, arr);
     }
@@ -278,7 +278,7 @@ export function integrityScan(rows: Row[], schema: HubSchema): IntegrityReport {
   for (const [person, times] of byPerson) {
     const sorted = [...times].sort((a, b) => a - b);
     let rapid = 0;
-    for (let i = 1; i < sorted.length; i++) if (sorted[i] - sorted[i - 1] < 60_000) rapid++;
+    for (let i = 1; i < sorted.length; i++) if (sorted[i]! - sorted[i - 1]! < 60_000) rapid++;
     if (rapid >= 3) {
       issues.push({
         id: person, severity: "critical", kind: "Velocity anomaly",
@@ -310,7 +310,7 @@ export function reconcile(rows: Row[], schema: HubSchema, apiCount: number): {
   let childCount = 0;
 
   for (const r of rows) {
-    const u = s(r._uuid);
+    const u = s(r["_uuid"]);
     uuids.set(u, (uuids.get(u) ?? 0) + 1);
     const wardOk = schema.geo.ward ? !!labelValue(schema, schema.geo.ward, r) : true;
     const stateOk = schema.geo.state ? !!labelValue(schema, schema.geo.state, r) : true;
@@ -372,9 +372,9 @@ export function downloadCsv(name: string, rows: Record<string, unknown>[]) {
 export function repeatBlockRows(rows: Row[], block: HubRepeatBlock) {
   return rows.flatMap((r) =>
     findRepeatArray(r, block.name).map((c: any, i: number) => ({
-      parent_uuid: s(r._uuid),
-      parent_id: s(r._id),
-      submission_time: s(r._submission_time),
+      parent_uuid: s(r["_uuid"]),
+      parent_id: s(r["_id"]),
+      submission_time: s(r["_submission_time"]),
       index: i + 1,
       ...(c ?? {}),
     })),

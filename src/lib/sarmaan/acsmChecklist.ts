@@ -25,15 +25,15 @@ export interface CheckItem {
   name: string;
   label: string;
   /** icon key (lucide name) rendered beside the row */
-  icon?: string;
+  icon?: string | undefined;
 }
 
 export interface AwarenessColumn {
   name: string;
   label: string;
-  sub?: string;
+  sub?: string | undefined;
   kind: "yn" | "select";
-  options?: string[];
+  options?: string[] | undefined;
 }
 
 /** Section B — IEC materials & visibility (Yes / No / Partly / N/A matrix). */

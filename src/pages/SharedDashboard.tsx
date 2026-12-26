@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams } from "@/lib/router-compat";
 import { Loader2, ShieldAlert, Mail, Lock, Eye, KeyRound } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -109,7 +109,7 @@ export default function SharedDashboard() {
       revoked: { title: "Access revoked", msg: "This share link has been disabled or has expired." },
       forbidden: { title: "Not authorized", msg: "Your account role isn't permitted to view this dashboard." },
     };
-    const info = map[status ?? "not_found"] ?? map.not_found;
+    const info = map[status ?? "not_found"] ?? map["not_found"];
     return (
       <Shell>
         <Card className="w-full max-w-md border-0 shadow-lg">
@@ -117,8 +117,8 @@ export default function SharedDashboard() {
             <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-destructive/10">
               <ShieldAlert className="h-7 w-7 text-destructive" />
             </div>
-            <CardTitle>{info.title}</CardTitle>
-            <CardDescription>{info.msg}</CardDescription>
+            <CardTitle>{info!.title}</CardTitle>
+            <CardDescription>{info!.msg}</CardDescription>
           </CardHeader>
           <CardContent className="pb-8">
             {status === "revoked" && (

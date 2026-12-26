@@ -12,7 +12,7 @@ describe("Live hotspot facility counts",()=>{
   });
   it("uses registered location ahead of capture proxies and matches names to ids",()=>{
     const f=facilityLocations([{...report,facility_id:null}],[{id:"facility",name:"Clinic",latitude:13,longitude:9.5,state:"Jigawa",lga:null}]);
-    expect(f.locations).toHaveLength(1); expect(f.locations[0].evidence).toBe("Registered facility coordinates"); expect(facilitiesInZone(zone,f.locations)).toHaveLength(0);
+    expect(f.locations).toHaveLength(1); expect(f.locations[0]!.evidence).toBe("Registered facility coordinates"); expect(facilitiesInZone(zone,f.locations)).toHaveLength(0);
   });
   it("retains missing GPS as unknown not invented zero-risk locations",()=>{
     const f=facilityLocations([{...report,gps:null}],[]);expect(f.unlocated).toBe(1);expect(f.locations).toHaveLength(0);

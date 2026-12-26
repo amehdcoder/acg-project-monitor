@@ -10,12 +10,12 @@ export interface StationaryGeofenceState {
 }
 
 interface Options {
-  enabled?: boolean;
-  motionThreshold?: number; // m/s² - acceleration needed to consider "moving"
-  stationaryTimeout?: number; // ms - time without motion to consider stationary
-  lowPowerInterval?: number; // ms - GPS interval when stationary
-  highPowerInterval?: number; // ms - GPS interval when moving
-  onLocationUpdate?: (lat: number, lng: number, accuracy: number, isHighPower: boolean) => void;
+  enabled?: boolean | undefined;
+  motionThreshold?: number | undefined; // m/s² - acceleration needed to consider "moving"
+  stationaryTimeout?: number | undefined; // ms - time without motion to consider stationary
+  lowPowerInterval?: number | undefined; // ms - GPS interval when stationary
+  highPowerInterval?: number | undefined; // ms - GPS interval when moving
+  onLocationUpdate?: ((lat: number, lng: number, accuracy: number, isHighPower: boolean) => void) | undefined;
 }
 
 export const useStationaryGeofence = ({

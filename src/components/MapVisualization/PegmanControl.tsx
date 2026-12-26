@@ -4,9 +4,9 @@ import { toast } from "@/hooks/use-toast";
 interface PegmanControlProps {
   onActivate: (coords?: { lat: number; lng: number }) => void;
   isActive: boolean;
-  position?: "topright" | "bottomright";
-  mapContainerRef?: React.RefObject<HTMLDivElement>;
-  getLatLngFromPoint?: (x: number, y: number) => { lat: number; lng: number } | null;
+  position?: "topright" | "bottomright" | undefined;
+  mapContainerRef?: React.RefObject<HTMLDivElement> | undefined;
+  getLatLngFromPoint?: ((x: number, y: number) => { lat: number; lng: number } | null) | undefined;
 }
 
 const PegmanControl = ({
@@ -98,11 +98,11 @@ const PegmanControl = ({
     const onTouchMove = (e: TouchEvent) => {
       e.preventDefault();
       const touch = e.touches[0];
-      handleDragMove(touch.clientX, touch.clientY);
+      handleDragMove(touch!.clientX, touch!.clientY);
     };
     const onTouchEnd = (e: TouchEvent) => {
       const touch = e.changedTouches[0];
-      handleDragEnd(touch.clientX, touch.clientY);
+      handleDragEnd(touch!.clientX, touch!.clientY);
     };
 
     window.addEventListener("touchmove", onTouchMove, { passive: false });
@@ -141,7 +141,7 @@ const PegmanControl = ({
           onTouchStart={(e) => {
             if (hasDragSupport) {
               const touch = e.touches[0];
-              handleDragStart(touch.clientX, touch.clientY);
+              handleDragStart(touch!.clientX, touch!.clientY);
             }
           }}
           className={`w-11 h-11 rounded-full shadow-lg flex items-center justify-center transition-all cursor-grab active:cursor-grabbing ${

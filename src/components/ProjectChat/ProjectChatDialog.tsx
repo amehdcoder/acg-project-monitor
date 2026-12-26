@@ -29,16 +29,16 @@ import { TypingIndicator, useTypingIndicator } from "./TypingIndicator";
 interface ProjectChatDialogProps {
   projectId: string;
   projectName: string;
-  forms?: Array<{ id: string; name: string }>;
+  forms?: Array<{ id: string; name: string }> | undefined;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** When opened from a push notification, auto-select this group so its
       messages are shown and immediately marked as read. */
-  initialGroupId?: string | null;
+  initialGroupId?: string | null | undefined;
   /** When opened to chat with a specific person (e.g. from the active-users
       roster), auto-create/select a direct conversation with this user. */
-  initialDirectUserId?: string | null;
-  initialDirectUserName?: string | null;
+  initialDirectUserId?: string | null | undefined;
+  initialDirectUserName?: string | null | undefined;
 }
 
 export function ProjectChatDialog({
@@ -391,7 +391,7 @@ export function ProjectChatDialog({
                       {Object.entries(groupedMessages).map(([date, msgs]) => (
                         <div key={date}>
                           <div className="flex justify-center my-4">
-                            <span className="px-3 py-1 rounded-lg text-xs font-medium shadow-sm" style={{ backgroundColor: "hsl(var(--wa-panel))", color: "hsl(var(--wa-secondary-text))" }}>
+                            <span className="px-3 py-1 rounded-lg text-xs font-medium shadow-xs" style={{ backgroundColor: "hsl(var(--wa-panel))", color: "hsl(var(--wa-secondary-text))" }}>
                               {date === new Date().toLocaleDateString() ? "Today" : date}
                             </span>
                           </div>

@@ -22,22 +22,22 @@ export interface DatasetRef {
 
 export interface AnalysisNoteInput {
   title: string;
-  question?: string;
+  question?: string | undefined;
   findings: string;
-  code?: string | null;
-  stdout?: string | null;
-  chart?: ChartSpec | null;
-  tags?: string[];
-  datasetId?: string | null;
-  datasetName?: string | null;
-  conversationId?: string | null;
-  projectId?: string | null;
+  code?: string | null | undefined;
+  stdout?: string | null | undefined;
+  chart?: ChartSpec | null | undefined;
+  tags?: string[] | undefined;
+  datasetId?: string | null | undefined;
+  datasetName?: string | null | undefined;
+  conversationId?: string | null | undefined;
+  projectId?: string | null | undefined;
   scope?: {
-    state?: string | null;
-    lga?: string | null;
-    ward?: string | null;
-    community?: string | null;
-  };
+    state?: string | null | undefined;
+    lga?: string | null | undefined;
+    ward?: string | null | undefined;
+    community?: string | null | undefined;
+  } | undefined;
 }
 
 export interface AnalysisNote {
@@ -57,13 +57,13 @@ export interface AnalysisNote {
 /** Registers an uploaded dataset so notes can point at a durable row. */
 export async function registerDataset(input: {
   name: string;
-  fileType?: string;
-  kind?: string;
-  rowCount?: number;
-  columns?: string[];
-  summary?: string;
-  conversationId?: string | null;
-  projectId?: string | null;
+  fileType?: string | undefined;
+  kind?: string | undefined;
+  rowCount?: number | undefined;
+  columns?: string[] | undefined;
+  summary?: string | undefined;
+  conversationId?: string | null | undefined;
+  projectId?: string | null | undefined;
 }): Promise<DatasetRef | null> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Sign in to save datasets.");
@@ -151,11 +151,11 @@ export async function saveAnalysisNote(input: AnalysisNoteInput): Promise<Analys
 
 /** Full-text + scope search over the notes the caller is allowed to see. */
 export async function searchAnalysisNotes(params: {
-  query?: string;
-  state?: string;
-  lga?: string;
-  datasetId?: string;
-  limit?: number;
+  query?: string | undefined;
+  state?: string | undefined;
+  lga?: string | undefined;
+  datasetId?: string | undefined;
+  limit?: number | undefined;
 } = {}): Promise<AnalysisNote[]> {
   let q = supabase
     .from("ai_analysis_notes")

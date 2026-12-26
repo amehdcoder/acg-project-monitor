@@ -98,7 +98,7 @@ export function assessDataQuality(
   ds.receipts.forEach((r, i) => {
     const key = `r${i}`;
     const base = {
-      level: LEVEL_NAME.level_1, state: r.state || "—", lga: r.lga || "—", facility: "—",
+      level: LEVEL_NAME["level_1"]!, state: r.state || "—", lga: r.lga || "—", facility: "—",
       medicine: medicineLabel(r.medicine), batch: r.batch || "—", date: r.date || "—",
       submissionId: r.submissionId,
     };
@@ -148,7 +148,7 @@ export function assessDataQuality(
   ds.issues.forEach((t, i) => {
     const key = `i${i}`;
     const base = {
-      level: LEVEL_NAME.level_2, state: t.state || "—", lga: t.lga || "—", facility: t.facility || "—",
+      level: LEVEL_NAME["level_2"]!, state: t.state || "—", lga: t.lga || "—", facility: t.facility || "—",
       medicine: medicineLabel(t.medicine), batch: t.batch || "—", date: t.date || "—",
       submissionId: t.submissionId,
     };
@@ -190,7 +190,7 @@ export function assessDataQuality(
   ds.cddIssues.forEach((c, i) => {
     const key = `c${i}`;
     const base = {
-      level: LEVEL_NAME.level_3, state: c.state || "—", lga: c.lga || "—", facility: c.facility || "—",
+      level: LEVEL_NAME["level_3"]!, state: c.state || "—", lga: c.lga || "—", facility: c.facility || "—",
       medicine: medicineLabel(c.medicine), batch: "—", date: c.date || "—", submissionId: c.submissionId,
     };
     if (c.qtyIssued <= 0) {

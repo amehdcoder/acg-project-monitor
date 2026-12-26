@@ -24,23 +24,23 @@ export function explicitNotOffered(raw: unknown, resolvedLabel: unknown): boolea
 
 export function checklistPeople(row: ChecklistRow) {
   return {
-    designation: label("Designation", row.Designation),
-    monitor: label("Independent_Monitor_s_Name", row.Independent_Monitor_s_Name),
-    supervisor: label("Name_of_Supervisor", row.Name_of_Supervisor),
+    designation: label("Designation", row["Designation"]),
+    monitor: label("Independent_Monitor_s_Name", row["Independent_Monitor_s_Name"]),
+    supervisor: label("Name_of_Supervisor", row["Name_of_Supervisor"]),
   };
 }
 
 export function checklistRowDetails(row: ChecklistRow): { label: string; value: string }[] {
   const people = checklistPeople(row);
   return [
-    { label: "State", value: text(row.State) },
-    { label: "LGA", value: text(row.LGA) },
-    { label: "Ward", value: text(row.Ward) },
-    { label: "FLHF", value: text(row.FLHF) },
+    { label: "State", value: text(row["State"]) },
+    { label: "LGA", value: text(row["LGA"]) },
+    { label: "Ward", value: text(row["Ward"]) },
+    { label: "FLHF", value: text(row["FLHF"]) },
     { label: "Designation", value: people.designation },
     { label: "Independent Monitor", value: people.monitor },
     { label: "Supervisor", value: people.supervisor },
-    { label: "Submitted", value: text(row._submission_time).slice(0, 10) },
+    { label: "Submitted", value: text(row["_submission_time"]).slice(0, 10) },
   ];
 }
 
@@ -53,9 +53,9 @@ export function checklistMapPopup({
 }: {
   title: unknown;
   status: unknown;
-  attention?: ChecklistMapAttention;
+  attention?: ChecklistMapAttention | undefined;
   details: { label: string; value: unknown }[];
-  note?: string;
+  note?: string | undefined;
 }): string {
   const rows = details.map((detail) =>
     `<div class="checklist-popup-detail"><dt>${escapeHtmlText(detail.label)}</dt><dd>${escapeHtmlText(detail.value) || "—"}</dd></div>`,

@@ -58,16 +58,16 @@ import {
 
 interface FormBuilderProps {
   onClose: () => void;
-  projectId?: string;
-  templateId?: string;
+  projectId?: string | undefined;
+  templateId?: string | undefined;
   editForm?: {
     id: string;
     name: string;
     description: string;
     questions: Question[];
     settings: any;
-    geofence?: GeofenceArea;
-  };
+    geofence?: GeofenceArea | undefined;
+  } | undefined;
 }
 
 const FormBuilder = ({ onClose, projectId, templateId, editForm }: FormBuilderProps) => {
@@ -179,8 +179,8 @@ const FormBuilder = ({ onClose, projectId, templateId, editForm }: FormBuilderPr
     if (!over) return;
 
     // Handle drop from palette
-    if (active.data.current?.fromPalette) {
-      const questionType = active.data.current.type as QuestionType;
+    if (active.data.current?.["fromPalette"]) {
+      const questionType = active.data.current["type"] as QuestionType;
       const typeInfo = QUESTION_TYPES.find((q) => q.type === questionType);
 
       const newQuestion: Question = {
@@ -455,7 +455,7 @@ const FormBuilder = ({ onClose, projectId, templateId, editForm }: FormBuilderPr
         description: templateDescription,
         questions: [...(groups.length > 0 ? groups : []), ...questions] as any,
         settings: { ...settings, theme } as any,
-        created_by: profile?.user_id,
+        created_by: profile?.user_id!,
         is_published: false,
         category: templateCategory,
       });

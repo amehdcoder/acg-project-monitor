@@ -18,7 +18,7 @@ interface MovementTrail {
 
 export const useRealtimeLocation = (
   userId: string | undefined,
-  options?: { enabled?: boolean; intervalMs?: number }
+  options?: { enabled?: boolean | undefined; intervalMs?: number | undefined }
 ) => {
   const [position, setPosition] = useState<RealtimePosition | null>(null);
   const [trail, setTrail] = useState<MovementTrail>({

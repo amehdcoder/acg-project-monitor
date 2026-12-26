@@ -134,7 +134,7 @@ export function parseDataset(raw: string, name = "Pasted examples"): ParsedDatas
       if (!line.trim()) continue;
       const cells = splitDelimited(line);
       if (!cells) { skipped++; continue; }
-      add({ prompt: cells[0], completion: cells.slice(1).join(" "), kind: "pair" });
+      add({ prompt: cells[0]!, completion: cells.slice(1).join(" "), kind: "pair" });
     }
     return { name, examples: out, skipped, format, chars: text.length };
   }
@@ -146,8 +146,8 @@ export function parseDataset(raw: string, name = "Pasted examples"): ParsedDatas
     for (const line of lines) {
       const q = line.match(/^\s*(?:q|question)\s*[:.]\s*(.*)$/i);
       const a = line.match(/^\s*(?:a|answer)\s*[:.]\s*(.*)$/i);
-      if (q) { prompt = q[1]; continue; }
-      if (a) { add({ prompt, completion: a[1], kind: "pair" }); prompt = ""; }
+      if (q) { prompt = q[1]!; continue; }
+      if (a) { add({ prompt, completion: a[1]!, kind: "pair" }); prompt = ""; }
     }
     return { name, examples: out, skipped, format, chars: text.length };
   }
@@ -198,9 +198,9 @@ export function encodeDataset(
     const order = examples.map((_, i) => i);
     for (let i = order.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
-      [order[i], order[j]] = [order[j], order[i]];
+      [order[i], order[j]] = [order[j]!, order[i]!];
     }
-    for (const i of order) tokens.push(...encodeExample(tk, examples[i], datasetName));
+    for (const i of order) tokens.push(...encodeExample(tk, examples[i]!, datasetName));
   }
   return tokens;
 }

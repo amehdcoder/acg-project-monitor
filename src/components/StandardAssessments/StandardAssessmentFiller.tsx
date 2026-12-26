@@ -19,14 +19,14 @@ import {
 
 interface Props {
   code: StandardFormCode;
-  projectId?: string | null;
-  sessionId?: string | null;
-  activityDescription?: string | null;
-  showSessionControls?: boolean;
-  respondentCount?: number;
-  onAddAnother?: () => void;
+  projectId?: string | null | undefined;
+  sessionId?: string | null | undefined;
+  activityDescription?: string | null | undefined;
+  showSessionControls?: boolean | undefined;
+  respondentCount?: number | undefined;
+  onAddAnother?: (() => void) | undefined;
   onClose: () => void;
-  onSubmitted?: () => void;
+  onSubmitted?: (() => void) | undefined;
 }
 
 const StandardAssessmentFiller = ({
@@ -65,7 +65,7 @@ const StandardAssessmentFiller = ({
     return Array.from(map.entries());
   }, [def]);
 
-  const ageVal = parseInt(responses.age ?? "", 10);
+  const ageVal = parseInt(responses["age"] ?? "", 10);
   const isVisible = (q: SAQuestion): boolean => {
     if (q.showIfMinAge != null) {
       if (isNaN(ageVal) || ageVal < q.showIfMinAge) return false;

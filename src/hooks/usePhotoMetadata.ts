@@ -34,7 +34,7 @@ export const usePhotoMetadata = (formId: string, userId: string) => {
         });
       });
 
-      metadata.gps = {
+      metadata["gps"] = {
         latitude: pos.coords.latitude,
         longitude: pos.coords.longitude,
         altitude: pos.coords.altitude,
@@ -42,8 +42,8 @@ export const usePhotoMetadata = (formId: string, userId: string) => {
         timestamp: pos.timestamp,
       };
     } catch {
-      metadata.gps = null;
-      metadata.gps_error = "Location unavailable";
+      metadata["gps"] = null;
+      metadata["gps_error"] = "Location unavailable";
     }
 
     // Log to form_tracking_events

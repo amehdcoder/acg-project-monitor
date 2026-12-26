@@ -23,7 +23,7 @@ describe('complete-data file delivery', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: false }));
     const create = vi.fn(() => 'blob:workbook'); const revoke = vi.fn();
     vi.stubGlobal('URL', { createObjectURL: create, revokeObjectURL: revoke });
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () { expect(this.isConnected).toBe(true); expect(this.download).toBe('microplan.xlsx'); });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { expect(this.isConnected).toBe(true); expect(this.download).toBe('microplan.xlsx'); });
     const result = deliverProjectWorkbook(prepared());
     expect(click).toHaveBeenCalledTimes(1);
     expect(revoke).not.toHaveBeenCalled();
@@ -37,7 +37,7 @@ describe('complete-data file delivery', () => {
     vi.stubGlobal('navigator', { canShare: () => true, share });
     const result = deliverProjectWorkbook(prepared());
     expect(share).toHaveBeenCalledTimes(1);
-    expect((share.mock.calls[0][0].files[0] as File).name).toBe('microplan.xlsx');
+    expect((share.mock.calls[0]![0].files[0] as File).name).toBe('microplan.xlsx');
     expect(await result).toBe('shared');
   });
   it('treats phone share cancellation as cancellation, not a download failure', async () => {

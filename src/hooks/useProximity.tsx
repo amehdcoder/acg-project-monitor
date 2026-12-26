@@ -52,7 +52,7 @@ interface ProximityContextValue {
   messages: ProximityMessage[];
   otherTyping: boolean;
   notifyTyping: () => void;
-  openChat: (u: { user_id: string; name: string; distanceKm?: number }) => Promise<void>;
+  openChat: (u: { user_id: string; name: string; distanceKm?: number | undefined }) => Promise<void>;
   closeChatWindow: () => void;
   endChat: () => Promise<void>;
   sendMessage: (text: string) => Promise<void>;
@@ -407,7 +407,7 @@ export const ProximityProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           }
         )
         .on("broadcast", { event: "typing" }, (payload) => {
-          if (payload.payload?.from && payload.payload.from !== user?.id) {
+          if (payload["payload"]?.from && payload["payload"].from !== user?.id) {
             setOtherTyping(true);
             if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
             typingTimeoutRef.current = setTimeout(() => setOtherTyping(false), 3500);
@@ -431,7 +431,7 @@ export const ProximityProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   }, [user?.id]);
 
   const openChat = useCallback(
-    async (u: { user_id: string; name: string; distanceKm?: number }) => {
+    async (u: { user_id: string; name: string; distanceKm?: number | undefined }) => {
       if (!user?.id) return;
       const { data: convId, error } = await supabase.rpc(
         "start_proximity_conversation",

@@ -21,7 +21,7 @@ function Breakdown<K extends string>({ title, hint, counts, labels, colors }: { 
   const entries = (Object.keys(counts) as K[]).filter((k) => counts[k] > 0);
   const total = entries.reduce((sum, k) => sum + counts[k], 0);
   return (
-    <div className="rounded-xl border bg-card p-4 shadow-sm">
+    <div className="rounded-xl border bg-card p-4 shadow-xs">
       <h4 className="text-sm font-bold text-eye-deep">{title}</h4>
       <p className="mb-3 text-xs text-muted-foreground">{hint}</p>
       {total === 0 ? <p className="text-sm text-muted-foreground">No GPS fixes to assess.</p> : <>
@@ -39,7 +39,7 @@ function Breakdown<K extends string>({ title, hint, counts, labels, colors }: { 
   );
 }
 
-export default function EyeGpsQuality({ rows, unavailable = false }: { rows: EyeReportRow[]; unavailable?: boolean }) {
+export default function EyeGpsQuality({ rows, unavailable = false }: { rows: EyeReportRow[]; unavailable?: boolean | undefined }) {
   const [features, setFeatures] = useState<BoundaryFeature[] | null>(null);
   const [boundaryError, setBoundaryError] = useState(false);
   const [page, setPage] = useState(0);
@@ -69,7 +69,7 @@ export default function EyeGpsQuality({ rows, unavailable = false }: { rows: Eye
   return (
     <div className="space-y-4" aria-label="GPS quality analysis">
       <section className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        {tiles.map((k) => <div key={k.label} className="rounded-xl p-3 text-primary-foreground shadow-sm" style={{ background: k.color }}>
+        {tiles.map((k) => <div key={k.label} className="rounded-xl p-3 text-primary-foreground shadow-xs" style={{ background: k.color }}>
           <k.icon className="h-4 w-4 opacity-90" />
           <p className="mt-1 text-2xl font-extrabold tabular-nums">{k.value}</p>
           <p className="text-xs font-semibold">{k.label}</p>
@@ -85,7 +85,7 @@ export default function EyeGpsQuality({ rows, unavailable = false }: { rows: Eye
         <Breakdown title="When the fix was taken" hint="Capture time against the reporting day (Nigerian time)" counts={q.timings} labels={TIMING_LABEL} colors={TIMING_COLOR} />
       </section>
 
-      <section className="rounded-xl border bg-card p-4 shadow-sm">
+      <section className="rounded-xl border bg-card p-4 shadow-xs">
         <h4 className="text-sm font-bold text-eye-deep">GPS quality by reporting month</h4>
         <p className="mb-3 text-xs text-muted-foreground">Each bar is the month's reports: reliable, with GPS but flagged, and without GPS.</p>
         <div className="space-y-2">
@@ -109,7 +109,7 @@ export default function EyeGpsQuality({ rows, unavailable = false }: { rows: Eye
         </ul>
       </section>
 
-      <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
+      <section className="overflow-hidden rounded-xl border bg-card shadow-xs">
         <h4 className="border-b p-4 text-sm font-bold text-eye-deep">GPS quality by facility <span className="font-normal text-muted-foreground">· facilities needing most attention first</span></h4>
         <div className="max-h-96 overflow-auto">
           <table className="w-full min-w-[640px] text-xs">
@@ -128,7 +128,7 @@ export default function EyeGpsQuality({ rows, unavailable = false }: { rows: Eye
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
+      <section className="overflow-hidden rounded-xl border bg-card shadow-xs">
         <h4 className="border-b p-4 text-sm font-bold text-eye-deep">Reports to check ({q.flagged.length})</h4>
         {q.flagged.length === 0 ? <p className="p-4 text-sm text-status-success">Every captured location passes the checks.</p> : <>
           <div className="overflow-x-auto">

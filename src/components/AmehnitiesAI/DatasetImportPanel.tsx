@@ -24,7 +24,7 @@ const PLACEHOLDER = `Paste examples in any of these shapes:
 export default function DatasetImportPanel({
   trainOnDataset, datasetTraining, datasetRuns,
 }: {
-  trainOnDataset: (parsed: ParsedDataset, opts?: { epochs?: number }) => Promise<DatasetRun>;
+  trainOnDataset: (parsed: ParsedDataset, opts?: { epochs?: number | undefined }) => Promise<DatasetRun>;
   datasetTraining: boolean;
   datasetRuns: DatasetRun[];
 }) {
@@ -99,7 +99,7 @@ export default function DatasetImportPanel({
           <Label className="text-xs font-medium">Epochs</Label>
           <span className="font-mono text-xs tabular-nums text-primary">{epochs}</span>
         </div>
-        <Slider value={[epochs]} min={1} max={12} step={1} onValueChange={(v) => setEpochs(v[0])} />
+        <Slider value={[epochs]} min={1} max={12} step={1} onValueChange={(v) => setEpochs(v[0]!)} />
         <p className="text-[11px] leading-snug text-muted-foreground">
           Examples are shuffled per epoch and packed with role-boundary tokens
           (<span className="font-mono">{"<|user|>"}</span> / <span className="font-mono">{"<|assistant|>"}</span> /

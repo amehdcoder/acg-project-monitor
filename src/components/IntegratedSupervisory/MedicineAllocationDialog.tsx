@@ -20,7 +20,7 @@ interface Props {
 
 const blank = (): Allocation => ({
   id: `al_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
-  state: "", lga: "", medicine: MEDICINES[0], quantity: 0, dispatchDate: "",
+  state: "", lga: "", medicine: MEDICINES[0]!, quantity: 0, dispatchDate: "",
   source: FEDERAL_SOURCE, waybill: "", batch: "", expiry: "", barcode: "",
 });
 

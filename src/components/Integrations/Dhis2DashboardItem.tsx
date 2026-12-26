@@ -10,9 +10,9 @@ import Dhis2NigeriaMap from "./Dhis2NigeriaMap";
 
 export type DashItem = { id: string; type: string; x: number; y: number; w: number; h: number; text: string | null; ref: { id: string; name: string; vizType: string | null } | null };
 export type VizResult = {
-  viz: { id: string; name: string; type: string; showData?: boolean; hideLegend?: boolean; targetLine?: number | null; baseLine?: number | null };
+  viz: { id: string; name: string; type: string; showData?: boolean | undefined; hideLegend?: boolean | undefined; targetLine?: number | null | undefined; baseLine?: number | null | undefined };
   layout: { columns: { dimension: string }[]; rows: { dimension: string }[]; filters: { dimension: string; items: string[] }[] };
-  analytics: Analytics | null; note?: string;
+  analytics: Analytics | null; note?: string | undefined;
 };
 
 const cache = new Map<string, Promise<VizResult>>();
@@ -37,7 +37,7 @@ const wrapCategory = (value: string, maxChars = 18) => {
     else lines[lines.length - 1] = `${current} ${word}`;
   }
   if (lines.length > 2) lines.splice(1, lines.length - 1, lines.slice(1).join(" "));
-  if ((lines[1]?.length ?? 0) > maxChars + 5) lines[1] = `${lines[1].slice(0, maxChars + 4)}…`;
+  if ((lines[1]?.length ?? 0) > maxChars + 5) lines[1] = `${lines[1]!.slice(0, maxChars + 4)}…`;
   return lines.slice(0, 2);
 };
 
@@ -90,7 +90,7 @@ function ChartTooltip({ active, payload, label }: any) {
   );
 }
 
-export function PivotTable({ a, rowDims, colDims, compact }: { a: Analytics; rowDims: string[]; colDims: string[]; compact?: boolean }) {
+export function PivotTable({ a, rowDims, colDims, compact }: { a: Analytics; rowDims: string[]; colDims: string[]; compact?: boolean | undefined }) {
   const p = useMemo(() => pivot(a, rowDims, colDims), [a, rowDims, colDims]);
   const cell = compact ? "px-2 py-1" : "px-3 py-1.5";
   return (
@@ -100,7 +100,7 @@ export function PivotTable({ a, rowDims, colDims, compact }: { a: Analytics; row
           {(colDims.length ? colDims : ["_"]).map((_, level) => (
             <tr key={level}>
               {level === 0 && rowDims.map((d) => <th key={d} rowSpan={Math.max(1, colDims.length)} className={`${cell} border border-border bg-muted text-left font-semibold text-foreground`}>{nameOf(a, d) === d ? { dx: "Data", pe: "Period", ou: "Org unit" }[d] ?? d : nameOf(a, d)}</th>)}
-              {p.colKeys.map((k, i) => <th key={i} className={`${cell} border border-border bg-muted text-center font-semibold text-foreground whitespace-nowrap`}>{colDims.length ? nameOf(a, k[level]) : "Value"}</th>)}
+              {p.colKeys.map((k, i) => <th key={i} className={`${cell} border border-border bg-muted text-center font-semibold text-foreground whitespace-nowrap`}>{colDims.length ? nameOf(a, k[level]!) : "Value"}</th>)}
               {level === 0 && colDims.length > 0 && <th rowSpan={colDims.length} className={`${cell} border border-border bg-accent text-center font-semibold`}>Total</th>}
             </tr>
           ))}
@@ -137,17 +137,17 @@ function ChartBody({ r }: { r: VizResult }) {
     return <PivotTable compact a={a} rowDims={r.layout.rows.map((d) => d.dimension).filter((d) => dims.includes(d))} colDims={r.layout.columns.map((d) => d.dimension).filter((d) => dims.includes(d))} />;
   }
   if (type === "MAP") return <Dhis2NigeriaMap analytics={a} />;
-  const p = pivot(a, catDim === seriesDim ? [] : [catDim], [seriesDim]);
-  const series = p.colKeys.map((k) => ({ key: k[0], name: nameOf(a, k[0]) }));
+  const p = pivot(a, (catDim === seriesDim ? [] : [catDim!]), [seriesDim!]);
+  const series = p.colKeys.map((k) => ({ key: k[0]!, name: nameOf(a, k[0]!) }));
   const data = (p.rowKeys.length ? p.rowKeys : [[]]).map((rk) => {
-    const o: Record<string, any> = { name: rk.length ? nameOf(a, rk[0]) : "Total" };
-    for (const s of series) o[s.key] = p.cell(rk, [s.key]);
+    const o: Record<string, any> = { name: rk.length ? nameOf(a, rk[0]!) : "Total" };
+    for (const s of series) o[s.key!] = p.cell(rk, [s.key!]);
     return o;
   });
   const tip = <Tooltip content={<ChartTooltip />} cursor={{ fill: "hsl(var(--muted) / 0.45)" }} />;
   const legend = !r.viz.hideLegend && series.length > 1 ? <Legend wrapperStyle={{ fontSize: 11, lineHeight: "20px", paddingTop: 8 }} iconType="square" iconSize={8} /> : null;
   const refs = <>{r.viz.targetLine != null && <ReferenceLine y={r.viz.targetLine} stroke="hsl(var(--destructive))" strokeDasharray="4 3" />}{r.viz.baseLine != null && <ReferenceLine y={r.viz.baseLine} stroke="hsl(var(--muted-foreground))" strokeDasharray="4 3" />}</>;
-  const longestCategory = data.reduce((max, d) => Math.max(max, String(d.name).length), 0);
+  const longestCategory = data.reduce((max, d) => Math.max(max, String(d["name"]).length), 0);
   const categoryAxisWidth = Math.min(190, Math.max(92, longestCategory * 6.2));
   const chartMargins = { top: r.viz.showData ? 34 : 18, right: r.viz.showData ? 48 : 26, bottom: 14, left: 10 };
   const axes = (horizontal = false) => horizontal
@@ -166,17 +166,17 @@ function ChartBody({ r }: { r: VizResult }) {
     );
   }
   if (type === "PIE") {
-    const pieData = p.colKeys.map((k) => ({ name: nameOf(a, k[0]), value: p.colTotal(k) }));
+    const pieData = p.colKeys.map((k) => ({ name: nameOf(a, k[0]!), value: p.colTotal(k) }));
     return <ResponsiveContainer><PieChart margin={{ top: 10, right: 18, bottom: 12, left: 18 }}><Pie data={pieData} dataKey="value" nameKey="name" innerRadius="36%" outerRadius="68%" paddingAngle={2} cornerRadius={3} label={({ percent }) => `${Math.round(percent * 100)}%`} labelLine={{ stroke: "hsl(var(--border))" }}>{pieData.map((_, i) => <Cell key={i} fill={DHIS2_COLORS[i % DHIS2_COLORS.length]} stroke="hsl(var(--card))" strokeWidth={2} />)}</Pie>{tip}<Legend wrapperStyle={{ fontSize: 11, lineHeight: "20px" }} iconSize={8} /></PieChart></ResponsiveContainer>;
   }
   if (type === "RADAR") {
-    return <ResponsiveContainer><RadarChart data={data}><PolarGrid /><PolarAngleAxis dataKey="name" tick={{ fontSize: 10 }} />{series.map((s, i) => <Radar key={s.key} name={s.name} dataKey={s.key} stroke={DHIS2_COLORS[i % 12]} fill={DHIS2_COLORS[i % 12]} fillOpacity={0.3} />)}{tip}{legend}</RadarChart></ResponsiveContainer>;
+    return <ResponsiveContainer><RadarChart data={data}><PolarGrid /><PolarAngleAxis dataKey="name" tick={{ fontSize: 10 }} />{series.map((s, i) => <Radar key={s.key} name={s.name} dataKey={s.key!} stroke={DHIS2_COLORS[i % 12]} fill={DHIS2_COLORS[i % 12]} fillOpacity={0.3} />)}{tip}{legend}</RadarChart></ResponsiveContainer>;
   }
   if (type.includes("LINE")) {
-    return <ResponsiveContainer><LineChart data={data} margin={chartMargins}>{grid}{axes()}{tip}{legend}{refs}{series.map((s, i) => <Line key={s.key} type="linear" dataKey={s.key} name={s.name} stroke={DHIS2_COLORS[i % 12]} strokeWidth={2.25} dot={{ r: 3.5, strokeWidth: 2, fill: "hsl(var(--card))" }} activeDot={{ r: 5 }} connectNulls>{r.viz.showData && <LabelList dataKey={s.key} content={<ValueLabel />} />}</Line>)}</LineChart></ResponsiveContainer>;
+    return <ResponsiveContainer><LineChart data={data} margin={chartMargins}>{grid}{axes()}{tip}{legend}{refs}{series.map((s, i) => <Line key={s.key} type="linear" dataKey={s.key!} name={s.name} stroke={DHIS2_COLORS[i % 12]} strokeWidth={2.25} dot={{ r: 3.5, strokeWidth: 2, fill: "hsl(var(--card))" }} activeDot={{ r: 5 }} connectNulls>{r.viz.showData && <LabelList dataKey={s.key!} content={<ValueLabel />} />}</Line>)}</LineChart></ResponsiveContainer>;
   }
   if (type.includes("AREA")) {
-    return <ResponsiveContainer><AreaChart data={data} margin={chartMargins}>{grid}{axes()}{tip}{legend}{refs}{series.map((s, i) => <Area key={s.key} dataKey={s.key} name={s.name} stackId={stacked ? "s" : undefined} stroke={DHIS2_COLORS[i % 12]} strokeWidth={2} fill={DHIS2_COLORS[i % 12]} fillOpacity={0.28} />)}</AreaChart></ResponsiveContainer>;
+    return <ResponsiveContainer><AreaChart data={data} margin={chartMargins}>{grid}{axes()}{tip}{legend}{refs}{series.map((s, i) => <Area key={s.key} dataKey={s.key!} name={s.name} {...(stacked ? { stackId: "s" } : {})} stroke={DHIS2_COLORS[i % 12]} strokeWidth={2} fill={DHIS2_COLORS[i % 12]} fillOpacity={0.28} />)}</AreaChart></ResponsiveContainer>;
   }
   const horizontal = type.includes("BAR");
   return (
@@ -185,9 +185,9 @@ function ChartBody({ r }: { r: VizResult }) {
         barCategoryGap={data.length > 12 ? "32%" : data.length > 6 ? "45%" : "55%"} barGap={stacked ? 0 : 6}>
         {grid}{axes(horizontal)}{tip}{legend}{refs}
         {series.map((s, i) => (
-          <Bar key={s.key} dataKey={s.key} name={s.name} stackId={stacked ? "s" : undefined} fill={DHIS2_COLORS[i % 12]} maxBarSize={38} minPointSize={2}
+          <Bar key={s.key} dataKey={s.key!} name={s.name} {...(stacked ? { stackId: "s" } : {})} fill={DHIS2_COLORS[i % 12]} maxBarSize={38} minPointSize={2}
             radius={stacked ? 0 : horizontal ? [0, 4, 4, 0] : [4, 4, 0, 0]}>
-            {r.viz.showData && <LabelList dataKey={s.key} content={<ValueLabel horizontal={horizontal} />} />}
+            {r.viz.showData && <LabelList dataKey={s.key!} content={<ValueLabel horizontal={horizontal} />} />}
           </Bar>
         ))}
       </BarChart>
@@ -195,7 +195,7 @@ function ChartBody({ r }: { r: VizResult }) {
   );
 }
 
-export default function Dhis2DashboardItem({ connId, item, onExpand }: { connId: string; item: DashItem; onPivot?: (r: VizResult) => void; onExpand: (r: VizResult) => void }) {
+export default function Dhis2DashboardItem({ connId, item, onExpand }: { connId: string; item: DashItem; onPivot?: ((r: VizResult) => void) | undefined; onExpand: (r: VizResult) => void }) {
   const [r, setR] = useState<VizResult | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
@@ -207,7 +207,7 @@ export default function Dhis2DashboardItem({ connId, item, onExpand }: { connId:
 
   const title = item.ref?.name ?? (item.type === "TEXT" ? "" : item.type.replace(/_/g, " ").toLowerCase());
   return (
-    <div className="group h-full flex flex-col rounded-md border border-border bg-card shadow-sm overflow-hidden">
+    <div className="group h-full flex flex-col rounded-md border border-border bg-card shadow-xs overflow-hidden">
       {item.type !== "TEXT" && (
         <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-border/60">
           <h4 className="text-[13px] font-semibold text-foreground truncate" title={title}>{title}</h4>

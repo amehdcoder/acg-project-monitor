@@ -17,19 +17,19 @@ import { AlertTriangle, Loader2, Trash2 } from "lucide-react";
 
 export interface DeleteTargetEntry {
   id: string;
-  state?: string | null;
-  lga?: string | null;
-  ward?: string | null;
-  flhf_name?: string | null;
-  community_name?: string | null;
-  settlement_name?: string | null;
+  state?: string | null | undefined;
+  lga?: string | null | undefined;
+  ward?: string | null | undefined;
+  flhf_name?: string | null | undefined;
+  community_name?: string | null | undefined;
+  settlement_name?: string | null | undefined;
 }
 
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   entries: DeleteTargetEntry[];
-  busy?: boolean;
+  busy?: boolean | undefined;
   onConfirm: () => void | Promise<void>;
 }
 

@@ -18,7 +18,7 @@ const FORMATS: { id: SpecFormat; label: string }[] = [
 ];
 
 /** Owner-only download of the LBR API & webhook integration specification. */
-export default function IntegrationSpecDownload({ config: initialConfig, moduleName: initialName, projectId, moduleId }: { config: ProgrammeModuleConfig; moduleName: string; projectId?: string | null; moduleId?: string | null }) {
+export default function IntegrationSpecDownload({ config: initialConfig, moduleName: initialName, projectId, moduleId }: { config: ProgrammeModuleConfig; moduleName: string; projectId?: string | null | undefined; moduleId?: string | null | undefined }) {
   // Living document: track the records setup live so every download reflects the latest changes.
   const [liveSetup, setLiveSetup] = useState<{ config: ProgrammeModuleConfig; name: string; changedAt: string | null; sig: string }>(() => ({ config: initialConfig, name: initialName, changedAt: null, sig: JSON.stringify(normalizeConfig(initialConfig)) + "|" + (initialName || "") }));
   const [projectLive, setProjectLive] = useState<string | null>(null);
@@ -84,7 +84,7 @@ export default function IntegrationSpecDownload({ config: initialConfig, moduleN
       })();
       const [fetchedName, { buildLbrApiSpec }, { buildSpecFile }] = await Promise.all([projectNameRef.current, import("@/lib/integrations/lbrApiSpec"), import("@/lib/integrations/lbrApiExport")]);
       const projectName = projectLive || fetchedName;
-      const spec = buildLbrApiSpec({ config, moduleName, projectName, supabaseUrl: import.meta.env.VITE_SUPABASE_URL, components: allOn ? [] : picked, moduleId: moduleId || undefined, lastChanged: liveSetup.changedAt });
+      const spec = buildLbrApiSpec({ config, moduleName, projectName, supabaseUrl: import.meta.env["VITE_SUPABASE_URL"], components: allOn ? [] : picked, moduleId: moduleId || undefined, lastChanged: liveSetup.changedAt });
       setRevision(spec.revision);
       const file = await buildSpecFile(spec, format);
       if (!live) return;
@@ -109,7 +109,7 @@ export default function IntegrationSpecDownload({ config: initialConfig, moduleN
     let live = true, primed = false;
     const refetch = async (announce: boolean) => {
       const { data } = await supabase.from("programme_modules").select("config,name,updated_at").eq("id", moduleId).maybeSingle();
-      if (live && data) applySetup((data as unknown as { config: unknown }).config, (data as unknown as { name?: string }).name, (data as unknown as { updated_at?: string }).updated_at || null, announce && primed);
+      if (live && data) applySetup((data as unknown as { config: unknown }).config, (data as unknown as { name?: string | undefined }).name, (data as unknown as { updated_at?: string | undefined }).updated_at || null, announce && primed);
       primed = true;
       if (projectId) {
         const { data: proj } = await supabase.from("projects").select("name").eq("id", projectId).maybeSingle();
@@ -119,7 +119,7 @@ export default function IntegrationSpecDownload({ config: initialConfig, moduleN
     void refetch(false);
     const channel = supabase.channel(`spec-module-${moduleId}-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "programme_modules", filter: `id=eq.${moduleId}` }, (p) => {
-        const row = p.new as { config?: unknown; name?: string; updated_at?: string };
+        const row = p.new as { config?: unknown; name?: string | undefined; updated_at?: string | undefined };
         if (row?.config) { primed = true; applySetup(row.config, row.name, row.updated_at || null, true); } else void refetch(true);
       })
       .subscribe((status) => { if (status === "SUBSCRIBED") void refetch(true); });

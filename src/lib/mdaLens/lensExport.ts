@@ -10,7 +10,7 @@
  */
 import ExcelJS from "exceljs";
 
-export interface LensColumn { key: string; label: string; geo?: boolean }
+export interface LensColumn { key: string; label: string; geo?: boolean | undefined }
 
 export interface LensSheet {
   name: string;
@@ -33,7 +33,7 @@ export async function exportLensWorkbook(opts: {
   title: string;
   scopeLabel: string;
   sheets: LensSheet[];
-  filename?: string;
+  filename?: string | undefined;
 }) {
   const wb = new ExcelJS.Workbook();
   wb.creator = "Amehnities · MDA Lens";

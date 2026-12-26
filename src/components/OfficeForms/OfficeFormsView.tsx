@@ -15,10 +15,10 @@ import { useAuth } from "@/hooks/useAuth";
 const ICONS: Record<string, any> = { ShieldCheck, AlertTriangle, CalendarDays, Package };
 
 interface Props {
-  projectId?: string | null;
+  projectId?: string | null | undefined;
   onClose: () => void;
-  filterCodes?: OfficeFormCode[];
-  title?: string;
+  filterCodes?: OfficeFormCode[] | undefined;
+  title?: string | undefined;
 }
 
 export default function OfficeFormsView({ projectId, onClose, filterCodes, title }: Props) {

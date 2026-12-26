@@ -11,10 +11,10 @@ import type { LocationSource } from "@/hooks/useInstantLocation";
 interface Props {
   source: LocationSource;
   label: string;
-  accuracy?: number | null;
-  isRefreshing?: boolean;
-  onRefresh?: () => void;
-  className?: string;
+  accuracy?: number | null | undefined;
+  isRefreshing?: boolean | undefined;
+  onRefresh?: (() => void) | undefined;
+  className?: string | undefined;
 }
 
 const sourceStyles: Record<LocationSource, string> = {

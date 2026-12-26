@@ -23,7 +23,7 @@ import { normalizeIrfRows } from "@/lib/irf/normalize";
 import { useAcsmDuplicateOverrides } from "@/hooks/useAcsmDuplicateOverrides";
 
 interface Props {
-  projectId?: string | null;
+  projectId?: string | null | undefined;
   duplicateIds: Set<string>;
   onChanged: () => void | Promise<void>;
 }
@@ -310,7 +310,7 @@ export default function IrfDuplicateManager({ projectId, duplicateIds, onChanged
                               <Copy className="h-3 w-3" /> {g.items.length} in set
                             </Badge>
                             <span className="truncate text-sm font-semibold">
-                              {original.lga || "Unspecified LGA"}{original.ward ? ` — ${original.ward}` : ""}
+                              {original!.lga || "Unspecified LGA"}{original!.ward ? ` — ${original!.ward}` : ""}
                             </span>
                             <span className="ml-auto text-xs text-muted-foreground">{period(original)}</span>
                           </div>

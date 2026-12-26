@@ -143,7 +143,7 @@ export const headLinks: Array<Record<string, string>> = [
 // The first entry restores font size, colour-vision and accessibility preferences before first paint (ported from main.tsx).
 export const headScripts: Array<Record<string, string>> = [
   {
-    "children": "try{var d=document.documentElement,f=localStorage.getItem(\"app_font_size\");if(f)d.style.fontSize=f===\"small\"?\"14px\":f===\"large\"?\"18px\":f===\"x-large\"?\"20px\":\"16px\";var c=localStorage.getItem(\"app_cvd_mode\");if(c&&c!==\"default\")d.setAttribute(\"data-cvd\",c);var a=JSON.parse(localStorage.getItem(\"a11y_prefs\")||\"{}\");if(a.readingMode)d.setAttribute(\"data-reading-mode\",\"true\");if(a.largeClickTargets)d.setAttribute(\"data-large-targets\",\"true\");if(a.reducedMotion)d.style.setProperty(\"--animation-duration\",\"0s\")}catch(e){}"
+    "children": "try{var d=document.documentElement;var th=localStorage.getItem(\"amehnities-theme\");if(th===\"dark\"){d.classList.add(\"dark\");d.style.colorScheme=\"dark\"}var f=localStorage.getItem(\"app_font_size\");if(f)d.style.fontSize=f===\"small\"?\"14px\":f===\"large\"?\"18px\":f===\"x-large\"?\"20px\":\"16px\";var c=localStorage.getItem(\"app_cvd_mode\");if(c&&c!==\"default\")d.setAttribute(\"data-cvd\",c);var a=JSON.parse(localStorage.getItem(\"a11y_prefs\")||\"{}\");if(a.readingMode)d.setAttribute(\"data-reading-mode\",\"true\");if(a.largeClickTargets)d.setAttribute(\"data-large-targets\",\"true\");if(a.reducedMotion)d.style.setProperty(\"--animation-duration\",\"0s\")}catch(e){}"
   },
   {
     "type": "application/ld+json",

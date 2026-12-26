@@ -7,7 +7,7 @@ import { UserStatus } from "@/hooks/useSupervisorDashboard";
 
 interface Props {
   users: UserStatus[];
-  weeklyTarget?: number;
+  weeklyTarget?: number | undefined;
 }
 
 const WEEKLY_TARGET_DEFAULT = 25; // submissions per week per user

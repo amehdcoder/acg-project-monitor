@@ -68,9 +68,9 @@ export interface EyeSummary {
   glasses: { dv: MF; nv: MF; bf: MF };
   /** Same-day split between routine facility work and community outreach. The
    *  top-level figures are always facility + outreach; disability stays combined. */
-  split?: { facility: EyeSummary; outreach: EyeSummary };
+  split?: { facility: EyeSummary; outreach: EyeSummary } | undefined;
   /** Community where today's outreach was held (required when outreach is recorded). */
-  outreachCommunity?: string;
+  outreachCommunity?: string | undefined;
   /** Referrals following WHO eye-care referral pathways (received in / sent out). */
   referIn: Record<string, MF>;
   referOut: Record<string, MF>;
@@ -96,9 +96,9 @@ export type VaBand = { good: number; borderline: number; poor: number };
 export interface EyeCsom {
   surgeries: number;
   /** Surgeries assessed at discharge — denominator for discharge outcomes (falls back to surgeries). */
-  dischargeSurgeries?: number;
+  dischargeSurgeries?: number | undefined;
   /** Surgeries assessed at follow-up (≥ 4 weeks) — denominator for follow-up outcomes (falls back to surgeries). */
-  followupSurgeries?: number;
+  followupSurgeries?: number | undefined;
   biometry: number;
   iol: number;
   discharge: { presenting: VaBand; pinhole: VaBand };
@@ -154,7 +154,7 @@ export function normSummary(raw: any): EyeSummary {
     const ag = { a0_14: g(a.a0_14), a15_39: g(a.a15_39), a40: g(a.a40) };
     s.ages[path] = ag;
     const [grp, key] = path.split(".");
-    (s as any)[grp][key] = ageTotal(ag);
+    (s as any)[grp!][key!] = ageTotal(ag);
   }
   if (raw?.split?.facility && raw?.split?.outreach) {
     const fac = normSummary({ ...raw.split.facility, split: undefined });
@@ -217,7 +217,7 @@ export const MAX_CELL = 5000;
 /** Source-document evidence attached to a daily report. */
 export interface EyeAttachment {
   ref: string; name: string; label: string; mime: string; size: number;
-  kind: "image" | "video" | "audio" | "document"; pending?: boolean; captured_at: string;
+  kind: "image" | "video" | "audio" | "document"; pending?: boolean | undefined; captured_at: string;
 }
 export const normAttachments = (raw: any): EyeAttachment[] =>
   (Array.isArray(raw) ? raw : []).filter((a) => a && typeof a.ref === "string").map((a) => ({
@@ -231,13 +231,13 @@ export interface EyePatientRow {
   id: string; project_id: string; report_id: string | null; facility_id: string | null; facility_name: string;
   state: string | null; lga: string | null; report_date: string; patient_label: string;
   sex: string | null; age_band: string | null; wg_ss: any; has_disability: boolean; disability_domains: string[];
-  created_by: string | null; device_id: string | null; collector_label: string | null; created_at?: string;
+  created_by: string | null; device_id: string | null; collector_label: string | null; created_at?: string | undefined;
 }
 
 /** Validation rules for a single daily report. Errors block saving; warnings require confirmation. */
 export function validateReport(input: {
-  facility: string; date: string; summary: EyeSummary; csom: EyeCsom | null; today?: string;
-  state?: string; lga?: string; preparedBy?: string; confirmedBy?: string; attachments?: EyeAttachment[];
+  facility: string; date: string; summary: EyeSummary; csom: EyeCsom | null; today?: string | undefined;
+  state?: string | undefined; lga?: string | undefined; preparedBy?: string | undefined; confirmedBy?: string | undefined; attachments?: EyeAttachment[] | undefined;
 }): Issue[] {
   const out: Issue[] = [];
   const today = input.today ?? new Date().toISOString().slice(0, 10);
@@ -311,9 +311,9 @@ export interface EyeReportRow {
   id: string; project_id: string; facility_id: string | null; facility_name: string;
   state: string | null; lga: string | null; report_date: string;
   summary: any; csom: any; notes: string | null; prepared_by: string | null; confirmed_by: string | null;
-  attachments?: EyeAttachment[] | null;
-  gps?: import("./gps").EyeGps | null;
-  created_by: string | null; device_id: string | null; collector_label: string | null; created_at?: string;
+  attachments?: EyeAttachment[] | null | undefined;
+  gps?: import("./gps").EyeGps | null | undefined;
+  created_by: string | null; device_id: string | null; collector_label: string | null; created_at?: string | undefined;
 }
 
 /** WG-SS disability aggregation across screened patients (for the dashboard). */
@@ -419,10 +419,10 @@ const levenshtein = (a: string, b: string): number => {
   let prev = Array.from({ length: n + 1 }, (_, j) => j);
   for (let i = 1; i <= m; i++) {
     const cur = [i];
-    for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j]! + 1, cur[j - 1]! + 1, prev[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1));
     prev = cur;
   }
-  return prev[n];
+  return prev[n]!;
 };
 
 const tokenJaccard = (a: string, b: string): number => {

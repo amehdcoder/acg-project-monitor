@@ -10,11 +10,11 @@
 import { supabase } from "@/integrations/supabase/client";
 
 export interface GeoName {
-  display_name?: string | null;
-  address?: Record<string, string> | null;
+  display_name?: string | null | undefined;
+  address?: Record<string, string> | null | undefined;
   /** Coordinates of the feature the provider matched (used for distance evidence). */
-  lat?: number | string | null;
-  lon?: number | string | null;
+  lat?: number | string | null | undefined;
+  lon?: number | string | null | undefined;
 }
 
 export type VerifyStatus = "verified" | "nearby" | "mismatch" | "outside" | "unknown";
@@ -71,11 +71,11 @@ export function similarity(a: string, b: string): number {
     dp[0] = i;
     for (let j = 1; j <= n; j++) {
       const tmp = dp[j];
-      dp[j] = Math.min(dp[j] + 1, dp[j - 1] + 1, prev + (x[i - 1] === y[j - 1] ? 0 : 1));
+      dp[j] = Math.min(dp[j]! + 1, dp[j - 1]! + 1, prev! + (x[i - 1] === y[j - 1] ? 0 : 1));
       prev = tmp;
     }
   }
-  return 1 - dp[n] / Math.max(m, n);
+  return 1 - dp[n]! / Math.max(m, n);
 }
 
 const LOCALITY_KEYS = [
@@ -99,9 +99,9 @@ export function candidateNames(geo: GeoName): string[] {
 
 export interface CapturedPlace {
   community: string;
-  ward?: string;
-  lga?: string;
-  state?: string;
+  ward?: string | undefined;
+  lga?: string | undefined;
+  state?: string | undefined;
 }
 
 /** Great-circle distance in metres. */
@@ -236,8 +236,8 @@ export function verifyPlace(
   let wardScore = 0;
   if (captured.ward) for (const c of cands) wardScore = Math.max(wardScore, similarity(captured.ward, c));
 
-  const lgaRef = a.county || a.state_district || a.municipality || "";
-  const stateRef = a.state || "";
+  const lgaRef = a["county"] || a["state_district"] || a["municipality"] || "";
+  const stateRef = a["state"] || "";
   const lgaOk = captured.lga && lgaRef ? similarity(captured.lga, lgaRef) >= 0.72 : null;
   const stateOk = captured.state && stateRef ? similarity(captured.state, stateRef) >= 0.72 : null;
 
@@ -406,13 +406,13 @@ async function grid3Fallback(lat: number, lng: number, base: GeoName | null): Pr
     const hit = await nearestGrid3Settlement(lat, lng, 25000);
     if (!hit) return base;
     const addr = { ...(base?.address ?? {}) } as Record<string, string>;
-    if (!addr.village && !addr.hamlet && !addr.town && !addr.city && !addr.suburb) {
-      addr.village = hit.settlement;
+    if (!addr["village"] && !addr["hamlet"] && !addr["town"] && !addr["city"] && !addr["suburb"]) {
+      addr["village"] = hit.settlement;
     }
-    addr.grid3_settlement = hit.settlement;
-    addr.grid3_ward = hit.ward;
-    if (!addr.county && !addr.state_district) addr.county = hit.lga;
-    if (!addr.state) addr.state = `${hit.state} State`.replace(/ State State$/, " State");
+    addr["grid3_settlement"] = hit.settlement;
+    addr["grid3_ward"] = hit.ward;
+    if (!addr["county"] && !addr["state_district"]) addr["county"] = hit.lga;
+    if (!addr["state"]) addr["state"] = `${hit.state} State`.replace(/ State State$/, " State");
     return {
       display_name:
         base?.display_name ||
@@ -457,7 +457,7 @@ export async function reverseGeocode(lat: number, lng: number, force = false): P
         body: { action: "reverse", lat, lng },
       });
       if (error) throw error;
-      const found = (data as { found?: boolean }) ?? {};
+      const found = (data as { found?: boolean | undefined }) ?? {};
       value = found.found ? (data as GeoName) : null;
     } catch {
       value = null;
@@ -506,8 +506,8 @@ export async function reverseGeocodeBatch(
   const workers = Array.from({ length: Math.min(concurrency, total || 1) }, async () => {
     while (i < total) {
       const p = list[i++];
-      const res = await reverseGeocode(p.lat, p.lng, force);
-      out.set(keyOf(p.lat, p.lng), res);
+      const res = await reverseGeocode(p!.lat, p!.lng, force);
+      out.set(keyOf(p!.lat, p!.lng), res);
       onProgress?.(++done, total);
     }
   });
@@ -524,10 +524,10 @@ export type OverrideDecision = "verified" | "corrected" | "rejected";
 export interface GpsOverride {
   loc_key: string;
   decision: OverrideDecision;
-  corrected_name?: string | null;
-  note?: string | null;
-  reviewed_at?: string | null;
-  reviewed_by?: string | null;
+  corrected_name?: string | null | undefined;
+  note?: string | null | undefined;
+  reviewed_at?: string | null | undefined;
+  reviewed_by?: string | null | undefined;
 }
 
 export const OVERRIDE_META: Record<OverrideDecision, { label: string; color: string }> = {

@@ -5,8 +5,8 @@ import { adminBoundaryPalette, NIGERIA_ADMIN_ATTRIBUTION, type NigeriaAdminBound
 /** Separate noninteractive panes keep sourced outlines above thematic fills, below markers. */
 export function drawNigeriaAdminBoundaries(map: L.Map, data: NigeriaAdminBoundaries) {
   for (const [name, order] of [["admin-lga", "465"], ["admin-state", "470"]]) {
-    const pane = map.getPane(name) ?? map.createPane(name);
-    pane.style.zIndex = order;
+    const pane = map.getPane(name!) ?? map.createPane(name!);
+    pane.style.zIndex = order!;
     pane.style.pointerEvents = "none";
   }
   const palette = adminBoundaryPalette();

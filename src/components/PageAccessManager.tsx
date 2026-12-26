@@ -62,7 +62,7 @@ const PageAccessManager = () => {
       const grantMap: Record<string, string[]> = {};
       (grants || []).forEach((g) => {
         if (!grantMap[g.user_id]) grantMap[g.user_id] = [];
-        grantMap[g.user_id].push(g.page_id);
+        grantMap[g.user_id]!.push(g.page_id);
       });
 
       setAdmins(
@@ -86,11 +86,11 @@ const PageAccessManager = () => {
   const togglePage = (adminIdx: number, pageId: string) => {
     setAdmins(prev => {
       const copy = [...prev];
-      const admin = { ...copy[adminIdx] };
-      if (admin.grantedPages.includes(pageId)) {
-        admin.grantedPages = admin.grantedPages.filter(p => p !== pageId);
+      const admin = { ...copy[adminIdx]! };
+      if (admin.grantedPages!.includes(pageId)) {
+        admin.grantedPages = admin.grantedPages!.filter(p => p !== pageId);
       } else {
-        admin.grantedPages = [...admin.grantedPages, pageId];
+        admin.grantedPages = [...admin.grantedPages!, pageId];
       }
       copy[adminIdx] = admin;
       return copy;
@@ -100,9 +100,9 @@ const PageAccessManager = () => {
   const toggleAll = (adminIdx: number) => {
     setAdmins(prev => {
       const copy = [...prev];
-      const admin = { ...copy[adminIdx] };
+      const admin = { ...copy[adminIdx]! };
       const allIds = RESTRICTED_PAGES.map(p => p.id);
-      if (admin.grantedPages.length === allIds.length) {
+      if (admin.grantedPages!.length === allIds.length) {
         admin.grantedPages = [];
       } else {
         admin.grantedPages = [...allIds];

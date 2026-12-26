@@ -13,14 +13,14 @@ export interface MmdpVisitData {
   mmdp: true;
   visit_type: "baseline" | "outcome";
   site: MmdpSite;
-  affected_side?: string;
+  affected_side?: string | undefined;
   measurements: LimbMeasurement[];
-  photo?: string | null;
-  image_signal?: ImageSignal | null;
-  clinical_note?: string;
-  follow_up_date?: string;
-  follow_up_time?: string;
-  follow_up_location?: string;
+  photo?: string | null | undefined;
+  image_signal?: ImageSignal | null | undefined;
+  clinical_note?: string | undefined;
+  follow_up_date?: string | undefined;
+  follow_up_time?: string | undefined;
+  follow_up_location?: string | undefined;
 }
 
 export const LIMB_SITES = [
@@ -41,7 +41,7 @@ export const AFFECTED_SIDES = ["Left leg", "Right leg", "Both legs", "Left arm",
 /** True when a service row carries MMDP measurement/photograph data. */
 export const isMmdpVisit = (s: BeneficiaryServiceRow): boolean => {
   const d = (s.data || {}) as Record<string, unknown>;
-  return d.mmdp === true || Array.isArray(d.measurements);
+  return d["mmdp"] === true || Array.isArray(d["measurements"]);
 };
 
 /** Visits for one beneficiary, oldest first, ready for the progress model. */

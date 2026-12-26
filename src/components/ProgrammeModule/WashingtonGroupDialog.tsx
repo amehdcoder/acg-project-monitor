@@ -22,7 +22,7 @@ const LEVEL_STYLE: Record<WgLevel, string> = {
 interface Props {
   open: boolean;
   beneficiaryName: string;
-  initial?: WgAnswers;
+  initial?: WgAnswers | undefined;
   onSave: (answers: WgAnswers) => void | Promise<void>;
   onSkip: () => void;
 }
@@ -40,10 +40,10 @@ const WashingtonGroupDialog = ({ open, beneficiaryName, initial, onSave, onSkip 
   const done = wgComplete(answers);
   const isLast = step === WG_DOMAINS.length - 1;
   const result = useMemo(() => classifyWg(answers), [answers]);
-  const Icon = DOMAIN_ICON[domain.icon];
+  const Icon = DOMAIN_ICON[domain!.icon];
 
   const pick = (level: WgLevel) => {
-    const next = { ...answers, [domain.key]: level };
+    const next = { ...answers, [domain!.key]: level };
     setAnswers(next);
     if (!isLast) setTimeout(() => setStep((s) => s + 1), 180);
   };
@@ -67,7 +67,7 @@ const WashingtonGroupDialog = ({ open, beneficiaryName, initial, onSave, onSkip 
             They identify functional difficulties so services can be planned inclusively.
           </p>
           <div className="mt-4 flex items-center gap-3">
-            <Progress value={((step + (answers[domain.key] ? 1 : 0)) / WG_DOMAINS.length) * 100}
+            <Progress value={((step + (answers[domain!.key] ? 1 : 0)) / WG_DOMAINS.length) * 100}
               className="h-1.5 flex-1 bg-primary-foreground/25" />
             <span className="text-xs font-medium tabular-nums">{step + 1} / {WG_DOMAINS.length}</span>
           </div>
@@ -80,22 +80,22 @@ const WashingtonGroupDialog = ({ open, beneficiaryName, initial, onSave, onSkip 
             </div>
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                {domain.label}
+                {domain!.label}
               </p>
               <p className="mt-0.5 text-base font-medium leading-snug text-foreground">
-                {domain.question}
+                {domain!.question}
               </p>
             </div>
           </div>
 
           <div className="grid gap-2 sm:grid-cols-2">
             {WG_LEVELS.map((l) => {
-              const active = answers[domain.key] === l.value;
+              const active = answers[domain!.key] === l.value;
               return (
                 <button key={l.value} type="button" onClick={() => pick(l.value)}
                   className={cn(
                     "rounded-xl border-2 px-4 py-3 text-left transition-all",
-                    active ? LEVEL_STYLE[l.value] + " shadow-sm" : "border-border bg-card hover:border-primary/40 hover:bg-muted/50",
+                    active ? LEVEL_STYLE[l.value] + " shadow-xs" : "border-border bg-card hover:border-primary/40 hover:bg-muted/50",
                   )}>
                   <p className="text-sm font-semibold">{l.label}</p>
                   <p className="text-xs text-muted-foreground">{l.description}</p>
@@ -129,7 +129,7 @@ const WashingtonGroupDialog = ({ open, beneficiaryName, initial, onSave, onSkip 
                   {saving ? "Saving…" : "Save screening"}
                 </Button>
               ) : (
-                <Button size="sm" onClick={() => setStep((s) => s + 1)} disabled={!answers[domain.key]}>
+                <Button size="sm" onClick={() => setStep((s) => s + 1)} disabled={!answers[domain!.key]}>
                   Next <ArrowRight className="ml-1 h-4 w-4" />
                 </Button>
               )}

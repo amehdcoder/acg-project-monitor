@@ -60,18 +60,18 @@ const STATUS_STYLE: Record<Status, { color: string; label: string }> = {
 
 export interface MdaSubmissionLite {
   id: string;
-  state?: string | null;
-  lga?: string | null;
-  submitter?: string | null;
-  submittedAt?: string | null;
-  location?: { latitude?: number; longitude?: number } | null;
-  status?: string | null; // submission status: finalized / draft / sent
+  state?: string | null | undefined;
+  lga?: string | null | undefined;
+  submitter?: string | null | undefined;
+  submittedAt?: string | null | undefined;
+  location?: { latitude?: number | undefined; longitude?: number | undefined } | null | undefined;
+  status?: string | null | undefined; // submission status: finalized / draft / sent
 }
 
 interface Props {
   submissions: MdaSubmissionLite[];
-  formName?: string;
-  monitoringPeriod?: string;
+  formName?: string | undefined;
+  monitoringPeriod?: string | undefined;
 }
 
 // Normalize a state value coming from submissions to our canonical list.
@@ -119,7 +119,7 @@ interface StateRollup {
   supervisors: Set<string>;
   finalized: number;
   total: number;
-  lastVisit?: string;
+  lastVisit?: string | undefined;
 }
 
 export default function MdaSupervisoryMap({ submissions, formName, monitoringPeriod }: Props) {
@@ -419,7 +419,7 @@ function KpiTile({
   sub: string;
 }) {
   return (
-    <div className="rounded-xl border border-border bg-gradient-to-br from-card to-muted/40 p-3 shadow-sm">
+    <div className="rounded-xl border border-border bg-gradient-to-br from-card to-muted/40 p-3 shadow-xs">
       <div className="flex items-center gap-2 text-muted-foreground text-xs">
         {icon}
         <span>{label}</span>

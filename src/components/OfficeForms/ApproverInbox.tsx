@@ -16,7 +16,7 @@ const ICON: Record<string, any> = { leave: CalendarCheck, stationery: Package, s
 
 export default function ApproverInbox({ roles, onBack }: { roles: ApproverRole[]; onBack: () => void }) {
   const { user } = useAuth();
-  const [activeRole, setActiveRole] = useState<ApproverRole>(roles[0]);
+  const [activeRole, setActiveRole] = useState<ApproverRole>(roles[0]!);
   const [rows, setRows] = useState<any[]>([]);
   const [filter, setFilter] = useState<"pending" | "all">("pending");
   const [active, setActive] = useState<any | null>(null);
@@ -121,7 +121,7 @@ function summarize(r: any) {
   return "";
 }
 
-function DecisionPanel({ sub, role, onBack, approverId }: { sub: any; role: ApproverRole; onBack: () => void; approverId?: string }) {
+function DecisionPanel({ sub, role, onBack, approverId }: { sub: any; role: ApproverRole; onBack: () => void; approverId?: string | undefined }) {
   const d = sub.data || {};
   const [notes, setNotes] = useState(sub.approver_notes || "");
   const [action, setAction] = useState(sub.approver_action || "");

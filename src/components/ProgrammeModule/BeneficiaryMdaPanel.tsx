@@ -27,13 +27,13 @@ import PassportMatrix from "./PassportMatrix";
 
 interface Props {
   beneficiaryId: string;
-  householdId?: string | null;
+  householdId?: string | null | undefined;
 }
 
 const fmtDate = (d?: string | null) =>
   d ? new Date(d).toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" }) : "—";
 
-const Metric = ({ label, value, hint }: { label: string; value: string | number; hint?: string }) => (
+const Metric = ({ label, value, hint }: { label: string; value: string | number; hint?: string | undefined }) => (
   <Card className="p-4">
     <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
     <p className="mt-1 text-2xl font-semibold text-foreground">{value}</p>

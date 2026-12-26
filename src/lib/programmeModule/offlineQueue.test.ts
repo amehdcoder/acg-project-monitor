@@ -12,6 +12,6 @@ describe("specialized collection operation sending", () => {
   it("the selected collection envelope sends without sending another envelope", async () => {
     const selected = enqueue("op", { table: "eye_daily_reports", userId: "u1", action: "batch", operations: [] });
     enqueue("op", { table: "microplan_entries", userId: "u1", action: "insert", values: { id: "m1" } });
-    expect(await flushQueue([selected.submission_uuid])).toEqual({ sent: 1, failed: 0 }); expect(mocks.run).toHaveBeenCalledTimes(1); expect(listQueued()[0].payload.table).toBe("microplan_entries");
+    expect(await flushQueue([selected.submission_uuid])).toEqual({ sent: 1, failed: 0 }); expect(mocks.run).toHaveBeenCalledTimes(1); expect(listQueued()[0]!.payload["table"]).toBe("microplan_entries");
   });
 });

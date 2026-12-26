@@ -208,7 +208,7 @@ function LedgerTable({
   rows, tone, personLabel, contextLabel, showCommunities, showDamage, title, subtitle, icon, filename,
 }: {
   rows: Row[]; tone: keyof typeof TONES; personLabel: string; contextLabel: string;
-  showCommunities?: boolean; showDamage?: boolean; title: string; subtitle: string;
+  showCommunities?: boolean | undefined; showDamage?: boolean | undefined; title: string; subtitle: string;
   icon: React.ReactNode; filename: string;
 }) {
   const [q, setQ] = useState("");

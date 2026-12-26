@@ -18,7 +18,7 @@ const FollowUpFields = ({
 }: {
   value: FollowUpValue;
   onChange: (v: FollowUpValue) => void;
-  locationSuggestion?: string;
+  locationSuggestion?: string | undefined;
 }) => (
   <div className="rounded-lg border border-border bg-muted/30 p-3">
     <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-foreground">

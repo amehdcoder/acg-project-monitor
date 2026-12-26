@@ -8,7 +8,7 @@ import MicroplanDuplicateCompareDialog from "./MicroplanDuplicateCompareDialog";
 
 interface Props {
   analysis: DuplicateAnalysis<DuplicateCandidate & Record<string, unknown>>;
-  readOnly?: boolean;
+  readOnly?: boolean | undefined;
   onSelectAll: (ids: string[]) => void;
   showOnlyDuplicates: boolean;
   onToggleFilter: (v: boolean) => void;
@@ -158,7 +158,7 @@ const MicroplanDuplicatesPanel = ({
                   )}
                 </div>
                 <p className="text-muted-foreground">
-                  {[g.records[0].state, g.records[0].lga, g.records[0].ward, g.records[0].flhf_name, g.records[0].community_name, g.records[0].settlement_name]
+                  {[g.records[0]!.state, g.records[0]!.lga, g.records[0]!.ward, g.records[0]!.flhf_name, g.records[0]!.community_name, g.records[0]!.settlement_name]
                     .filter(Boolean)
                     .join(" → ") || "No geography recorded"}
                 </p>

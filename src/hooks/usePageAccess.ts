@@ -124,7 +124,7 @@ export const usePageAccess = () => {
         console.error("Error fetching page access grants:", error);
         setGrantedPages([]);
       } else {
-        setGrantedPages((data || []).map((r) => r.page_id));
+        setGrantedPages((data || []).map((r: { page_id: string }) => r.page_id));
       }
     } catch (e) {
       console.error("Failed to fetch page access:", e);
@@ -227,7 +227,7 @@ export const usePageAccess = () => {
           if (!initialLoadDone.current) return;
 
           if (payload.eventType === "INSERT") {
-            const pageId = String((payload.new as Record<string, unknown>).page_id || "");
+            const pageId = String((payload.new as Record<string, unknown>)["page_id"] || "");
             const label = getPageLabel(pageId);
             setGrantedPages(prev =>
               prev.includes(pageId) ? prev : [...prev, pageId]
@@ -238,7 +238,7 @@ export const usePageAccess = () => {
               duration: 6000,
             });
           } else if (payload.eventType === "DELETE") {
-            const pageId = String((payload.old as Record<string, unknown>).page_id || "");
+            const pageId = String((payload.old as Record<string, unknown>)["page_id"] || "");
             const label = getPageLabel(pageId);
             setGrantedPages(prev => prev.filter(p => p !== pageId));
             toast({

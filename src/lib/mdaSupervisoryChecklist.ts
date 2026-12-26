@@ -305,7 +305,7 @@ function enforceNonNegative(groups: FormGroup[]): void {
   for (const g of groups) {
     for (const qq of g.questions) {
       if (qq.type !== "number") continue;
-      const v = (qq.validation ?? {}) as { min?: number; max?: number; message?: string };
+      const v = (qq.validation ?? {}) as { min?: number | undefined; max?: number | undefined; message?: string | undefined };
       if (typeof v.min !== "number") v.min = 0;
       if (!v.message) v.message = "Value cannot be negative";
       qq.validation = v;

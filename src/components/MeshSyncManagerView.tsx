@@ -32,9 +32,9 @@ interface QueueItem {
   label: string;
   bytes: number;
   status: "queued" | "sending" | "done" | "error";
-  transport?: Transport;
-  progress?: number;
-  error?: string;
+  transport?: Transport | undefined;
+  progress?: number | undefined;
+  error?: string | undefined;
 }
 
 const LS_QUEUE = "mesh_sync_queue_v2";

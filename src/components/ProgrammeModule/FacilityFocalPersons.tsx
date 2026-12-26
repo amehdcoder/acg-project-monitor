@@ -29,7 +29,7 @@ interface Props {
   onOpenChange: (v: boolean) => void;
   projectId: string;
   /** Pre-selects a facility when opened from the facility registry. */
-  initialFacilityId?: string;
+  initialFacilityId?: string | undefined;
 }
 
 interface PersonRow {

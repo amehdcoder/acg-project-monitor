@@ -33,10 +33,10 @@ const firstLabel = (l: unknown, fallback: string): string => {
 const listName = (q: any): string | null => {
   if (q?.select_from_list_name) return String(q.select_from_list_name);
   const m = /^select_(?:one|multiple)\s+(\S+)/.exec(String(q?.type ?? ""));
-  return m ? m[1] : null;
+  return m ? m[1]! : null;
 };
 
-const baseType = (t: unknown) => String(t ?? "").trim().split(/\s+/)[0].toLowerCase();
+const baseType = (t: unknown) => String(t ?? "").trim().split(/\s+/)[0]!.toLowerCase();
 
 /** Answerable questions keyed by full path, so same-named questions in different groups stay distinct. */
 export function indexQuestions(survey: any[] | null | undefined): Map<string, SchemaQuestionRef & { list: string | null }> {
@@ -68,8 +68,8 @@ function indexChoices(choices: any[] | null | undefined): Map<string, Map<string
 const strip = ({ list: _l, ...q }: SchemaQuestionRef & { list: string | null }): SchemaQuestionRef => q;
 
 export function diffKoboSchema(
-  prev: { survey?: any[] | null; choices?: any[] | null; version?: string | null },
-  next: { survey?: any[] | null; choices?: any[] | null; version?: string | null },
+  prev: { survey?: any[] | null | undefined; choices?: any[] | null | undefined; version?: string | null | undefined },
+  next: { survey?: any[] | null | undefined; choices?: any[] | null | undefined; version?: string | null | undefined },
   now = new Date(),
 ): SchemaChangeReport {
   const a = indexQuestions(prev.survey);
@@ -124,8 +124,8 @@ export function schemaFingerprint(survey: any[] | null | undefined, choices: any
  * schema existed (a first download is not an "update").
  */
 export function reconcileSchema(
-  prev: { survey?: any[]; choices?: any[]; schemaVersion?: string | null; schemaChange?: SchemaChangeReport | null } | null,
-  next: { survey: any[]; choices: any[]; version?: string | null },
+  prev: { survey?: any[] | undefined; choices?: any[] | undefined; schemaVersion?: string | null | undefined; schemaChange?: SchemaChangeReport | null | undefined } | null,
+  next: { survey: any[]; choices: any[]; version?: string | null | undefined },
 ): { schemaVersion: string; schemaChange: SchemaChangeReport | null; changed: boolean } {
   const schemaVersion = next.version || schemaFingerprint(next.survey, next.choices);
   if (!prev?.survey?.length || !next.survey.length) {

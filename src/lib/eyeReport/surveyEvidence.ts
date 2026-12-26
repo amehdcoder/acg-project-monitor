@@ -15,7 +15,7 @@ export const surveySchema = z.object({
   source: z.string().trim().min(1, "Enter the survey source.").max(300), methodology: z.string().trim().min(1, "Enter the survey method and eligibility criteria.").max(300), representative: z.literal(true, { errorMap: () => ({ message: "Confirm representative evidence for the selected population." }) }),
 });
 export type SurveyInput = z.infer<typeof surveySchema>;
-export type SavedSurvey = SurveyInput & MilestoneObservation & { id: string; project_id: string; created_by: string; updated_at?: string };
+export type SavedSurvey = SurveyInput & MilestoneObservation & { id: string; project_id: string; created_by: string; updated_at?: string | undefined };
 export function validateSurvey(raw: unknown): SurveyInput & MilestoneObservation {
   const result = surveySchema.safeParse(raw);
   if (!result.success) throw new Error(result.error.issues[0]?.message ?? "Check the survey fields.");
@@ -26,7 +26,7 @@ export function validateSurvey(raw: unknown): SurveyInput & MilestoneObservation
   };
   const value = r.indicator === "backlog" ? r.numerator : percentage(r.numerator, r.denominator);
   const baseline = r.indicator === "backlog" ? r.baseline_numerator : percentage(r.baseline_numerator, r.baseline_denominator);
-  const observation = parseMilestones([{ ...r, value, baseline }])[0];
+  const observation = parseMilestones([{ ...r, value, baseline }])[0]!;
   return { ...r, ...observation, ...(r.indicator === "backlog" ? { denominator: null, baseline_denominator: null } : {}) };
 }
 export function mergeSurveyEvidence(saved: MilestoneObservation[], imported: MilestoneObservation[]) {

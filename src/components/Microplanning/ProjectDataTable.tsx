@@ -13,11 +13,11 @@ import {
 
 interface Props {
   entries: any[];
-  projectName?: string;
-  scopeLabel?: string;
-  campaignLabel?: string;
-  ageMode?: "standard" | "trachoma";
-  exclusions?: { level: "LGA" | "Ward"; state: string; lga: string; ward?: string }[];
+  projectName?: string | undefined;
+  scopeLabel?: string | undefined;
+  campaignLabel?: string | undefined;
+  ageMode?: "standard" | "trachoma" | undefined;
+  exclusions?: { level: "LGA" | "Ward"; state: string; lga: string; ward?: string | undefined }[] | undefined;
 }
 
 const n = (v: number) => Math.round(v).toLocaleString();
@@ -74,7 +74,7 @@ const ProjectDataTable = ({ entries, projectName = "All projects", scopeLabel = 
       <CardContent className="p-4 space-y-3">
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
           {KPIS.map((k) => (
-            <div key={k.key} className={`rounded-lg bg-gradient-to-br ${k.tone} p-2 text-white shadow-sm`}>
+            <div key={k.key} className={`rounded-lg bg-gradient-to-br ${k.tone} p-2 text-white shadow-xs`}>
               <div className="flex items-center gap-1 text-[10px] uppercase tracking-wide opacity-90">
                 <k.icon className="h-3 w-3" /> {k.label}
               </div>

@@ -84,7 +84,7 @@ export default function LivelihoodChecklistShowcase() {
                 return (
                   <button key={s.key} type="button" onClick={() => setActive(s.key)}
                     className={cn("animate-fade-in flex shrink-0 items-center gap-2 rounded-lg border p-2.5 text-left transition-all duration-300",
-                      on ? "border-primary bg-primary/10 shadow-sm lg:translate-x-1" : "border-border hover:bg-muted/50")}
+                      on ? "border-primary bg-primary/10 shadow-xs lg:translate-x-1" : "border-border hover:bg-muted/50")}
                     style={{ animationDelay: `${i * 50}ms`, animationFillMode: "both" }}>
                     <span className={cn("flex h-8 w-8 items-center justify-center rounded-md", on ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>
                       <Icon className="h-4 w-4" />

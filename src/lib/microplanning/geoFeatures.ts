@@ -23,16 +23,16 @@ export function overpassQuery(b: L.LatLngBounds, zoom: number): string {
   return `[out:json][timeout:20];(way["highway"~"^(${roads})$"](${bbox});way["waterway"~"^(${rivers})$"](${bbox});way["natural"~"^(wood|sand|desert)$"](${bbox});way["landuse"="forest"](${bbox}););out geom 4000;`;
 }
 
-type Way = { tags?: Record<string, string>; geometry?: { lat: number; lon: number }[] };
+type Way = { tags?: Record<string, string> | undefined; geometry?: { lat: number; lon: number }[] | undefined };
 export function classifyWay(tags: Record<string, string> = {}): keyof typeof GEO_FEATURE_STYLES | null {
-  if (tags.highway) return "road";
-  if (tags.waterway) return "river";
-  if (tags.landuse === "forest" || tags.natural === "wood") return "forest";
-  if (tags.natural === "sand" || tags.natural === "desert") return "desert";
+  if (tags["highway"]) return "road";
+  if (tags["waterway"]) return "river";
+  if (tags["landuse"] === "forest" || tags["natural"] === "wood") return "forest";
+  if (tags["natural"] === "sand" || tags["natural"] === "desert") return "desert";
   return null;
 }
 
-export function attachGeoFeatures(map: L.Map, opts: { legend?: boolean } = {}): () => void {
+export function attachGeoFeatures(map: L.Map, opts: { legend?: boolean | undefined } = {}): () => void {
   if (!map.getPane("geoFeatures")) { const p = map.createPane("geoFeatures"); p.style.zIndex = "402"; p.style.pointerEvents = "none"; }
   const IMAGERY = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
   const imgOpts = { maxZoom: 19, attribution: "Imagery © Esri, Maxar, Earthstar Geographics" };
@@ -53,7 +53,7 @@ export function attachGeoFeatures(map: L.Map, opts: { legend?: boolean } = {}): 
     status.textContent = "Loading roads, rivers, forests & deserts…";
     fetch(ENDPOINT, { method: "POST", body: new URLSearchParams({ data: overpassQuery(b, z) }), signal: ctrl.signal })
       .then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
-      .then((json: { elements?: Way[] }) => {
+      .then((json: { elements?: Way[] | undefined }) => {
         if (disposed) return;
         features.clearLayers();
         for (const w of json.elements ?? []) {

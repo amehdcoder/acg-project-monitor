@@ -12,7 +12,7 @@ export interface GpsTarget {
   state: string; lga: string; ward: string;
   status: "existing" | "confident" | "review" | "unmatched";
   candidates: GpsCandidate[];
-  point?: [number, number];
+  point?: [number, number] | undefined;
 }
 export interface GpsChoice { latitude: number; longitude: number; source: string }
 export interface GpsReview { targets: GpsTarget[]; boundaries: AdminBoundary[] }
@@ -31,7 +31,7 @@ export function uniqueGeoMatch(name: string, options: string[]): string | null {
   const key = gpsGeoKey(name);
   if (!key) return null;
   const exact = options.filter(s => gpsGeoKey(s) === key);
-  if (exact.length) return exact[0];
+  if (exact.length) return exact[0]!;
   const ranked = options.map(value => ({ value, score: editSimilarity(key, gpsGeoKey(value)) })).sort((a, b) => b.score - a.score);
   const best = ranked[0];
   return best && best.score >= GPS_MATCH_THRESHOLD && best.score - (ranked[1]?.score ?? 0) >= GPS_MATCH_MARGIN ? best.value : null;
@@ -90,7 +90,7 @@ export function gpsTargets(rows: GpsUploadRow[]): GpsTarget[] {
     const lat = hasOverride ? overrideLat : row.data[`${slot}_latitude`], lng = hasOverride ? overrideLng : row.data[`${slot}_longitude`];
     const existing = validGps(lat, lng) && typeof lng === "number";
     return [{ key: `${row.rowNumber}:${slot}`, rowNumber: row.rowNumber, slot, name,
-      state: String(row.data.state ?? ""), lga: String(row.data.lga ?? ""), ward: String(row.data.ward ?? ""),
+      state: String(row.data["state"] ?? ""), lga: String(row.data["lga"] ?? ""), ward: String(row.data["ward"] ?? ""),
       status: existing ? "existing" as const : "unmatched" as const, candidates: [],
       point: existing ? [lat as number, lng] as [number, number] : undefined }];
   }));
@@ -104,18 +104,18 @@ export async function reviewExcelGps(rows: GpsUploadRow[], onProgress: (done: nu
   for (let i = 0; i < targets.length; i++) {
     signal?.throwIfAborted();
     const t = targets[i];
-    const state = states.find(s => adminStateKey(s) === adminStateKey(t.state)) ?? uniqueGeoMatch(t.state, states);
-    if (state) t.state = state;
-    if (t.status === "existing" && t.point && !confirmedPoint(t, t.point[0], t.point[1], admin.lgas.features)) { t.status = "unmatched"; t.point = undefined; }
-    if (t.status !== "existing" && state) {
+    const state = states.find(s => adminStateKey(s) === adminStateKey(t!.state)) ?? uniqueGeoMatch(t!.state, states);
+    if (state) t!.state = state;
+    if (t!.status === "existing" && t!.point && !confirmedPoint(t!, t!.point[0], t!.point[1], admin.lgas.features)) { t!.status = "unmatched"; t!.point = undefined!; }
+    if (t!.status !== "existing" && state) {
       if (!referenceLoads.has(state)) referenceLoads.set(state, getGrid3GpsReferences(state));
       const references = await referenceLoads.get(state);
-      const key = [state, t.lga, t.ward, t.slot === "flhf" ? "facility" : "settlement", normName(t.name)].join("|");
-      if (!matched.has(key)) matched.set(key, rankGpsCandidates(t, references ?? [], admin.lgas.features));
-      t.candidates = matched.get(key) ?? [];
-      const best = t.candidates[0];
-      const rival = Math.max(0, ...t.candidates.slice(1).filter(c => c.scope === best?.scope).map(c => c.score));
-      t.status = best ? best.scope === "ward" && best.score >= GPS_MATCH_THRESHOLD && best.score - rival >= GPS_MATCH_MARGIN ? "confident" : "review" : "unmatched";
+      const key = [state, t!.lga, t!.ward, t!.slot === "flhf" ? "facility" : "settlement", normName(t!.name)].join("|");
+      if (!matched.has(key)) matched.set(key, rankGpsCandidates(t!, references ?? [], admin.lgas.features));
+      t!.candidates = matched.get(key) ?? [];
+      const best = t!.candidates[0];
+      const rival = Math.max(0, ...t!.candidates.slice(1).filter(c => c.scope === best?.scope).map(c => c.score));
+      t!.status = best ? best.scope === "ward" && best.score >= GPS_MATCH_THRESHOLD && best.score - rival >= GPS_MATCH_MARGIN ? "confident" : "review" : "unmatched";
     }
     onProgress(i + 1, targets.length);
     if (i % 20 === 0) await new Promise(resolve => setTimeout(resolve, 0));
@@ -142,6 +142,6 @@ export function applyGpsChoices(data: Record<string, unknown>, rowNumber: number
     const original = data[`${t.slot}_latitude`] != null || data[`${t.slot}_longitude`] != null ? `; previous GPS ${data[`${t.slot}_latitude`] ?? "missing"}, ${data[`${t.slot}_longitude`] ?? "missing"}` : "";
     audit.push(`${t.slot}: ${choice.source}; GPS ${choice.latitude}, ${choice.longitude}${original}`);
   }
-  if (audit.length) patch.notes = [data.notes, `[GPS reference review] ${audit.join(" | ")}`].filter(Boolean).join("\n");
+  if (audit.length) patch["notes"] = [data["notes"], `[GPS reference review] ${audit.join(" | ")}`].filter(Boolean).join("\n");
   return patch;
 }

@@ -110,14 +110,14 @@ export async function prefetchPiperModel(): Promise<boolean> {
 }
 
 export interface PiperSpeakOptions {
-  voiceId?: string;
-  rate?: number;
-  volume?: number;
+  voiceId?: string | undefined;
+  rate?: number | undefined;
+  volume?: number | undefined;
 }
 
 export interface PiperSpeakResult {
   played: boolean;
-  reason?: string;
+  reason?: string | undefined;
 }
 
 export async function speakPiper(

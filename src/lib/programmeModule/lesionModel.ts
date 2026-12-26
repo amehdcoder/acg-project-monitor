@@ -82,23 +82,23 @@ export const featuresFromRow = (
   condition: LesionCondition,
   row: Record<string, unknown>,
 ): number[] => {
-  const stored = row.features;
+  const stored = row["features"];
   if (Array.isArray(stored) && stored.length === featureNames(condition).length) {
     return stored.map((v) => nz(v));
   }
-  const analysis = (row.analysis || {}) as Record<string, unknown>;
-  const criteria = (analysis.criteria || {}) as Record<string, boolean>;
-  const measures = (analysis.measures || {}) as Record<string, number | null>;
-  const hasImage = row.area_fraction != null || row.image_path != null;
+  const analysis = (row["analysis"] || {}) as Record<string, unknown>;
+  const criteria = (analysis["criteria"] || {}) as Record<string, boolean>;
+  const measures = (analysis["measures"] || {}) as Record<string, number | null>;
+  const hasImage = row["area_fraction"] != null || row["image_path"] != null;
   const metrics = hasImage
     ? ({
-      areaFraction: nz(row.area_fraction),
-      widthFraction: nz(row.width_fraction),
-      rednessIndex: nz(row.redness_index),
-      edgeIrregularity: nz(analysis.edgeIrregularity),
-      segmentationQuality: nz(analysis.segmentationQuality),
-      areaMm2: row.area_mm2 != null ? nz(row.area_mm2) : null,
-      longestMm: analysis.longestMm != null ? nz(analysis.longestMm) : null,
+      areaFraction: nz(row["area_fraction"]),
+      widthFraction: nz(row["width_fraction"]),
+      rednessIndex: nz(row["redness_index"]),
+      edgeIrregularity: nz(analysis["edgeIrregularity"]),
+      segmentationQuality: nz(analysis["segmentationQuality"]),
+      areaMm2: row["area_mm2"] != null ? nz(row["area_mm2"]) : null,
+      longestMm: analysis["longestMm"] != null ? nz(analysis["longestMm"]) : null,
     } as unknown as LesionMetrics)
     : null;
   return buildFeatures(condition, { criteria, measures, metrics });
@@ -142,10 +142,10 @@ const standardise = (rows: number[][]) => {
   const scales = new Array(d).fill(1);
   for (let j = 0; j < d; j += 1) {
     let sum = 0;
-    for (let i = 0; i < n; i += 1) sum += rows[i][j];
+    for (let i = 0; i < n; i += 1) sum += rows[i]![j]!;
     const mean = sum / n;
     let variance = 0;
-    for (let i = 0; i < n; i += 1) variance += (rows[i][j] - mean) ** 2;
+    for (let i = 0; i < n; i += 1) variance += (rows[i]![j]! - mean) ** 2;
     means[j] = mean;
     scales[j] = Math.sqrt(variance / Math.max(1, n - 1)) || 1;
   }
@@ -153,36 +153,36 @@ const standardise = (rows: number[][]) => {
 };
 
 const applyScale = (x: number[], means: number[], scales: number[]) =>
-  x.map((v, j) => (v - means[j]) / (scales[j] || 1));
+  x.map((v, j) => (v - means[j]!) / (scales[j] || 1));
 
 const fitSoftmax = (
   rows: number[][], labels: number[], classCount: number,
   { epochs = 400, lr = 0.35, l2 = 0.01 } = {},
 ) => {
-  const d = rows[0].length;
+  const d = rows[0]!.length;
   const weights: number[][] = Array.from({ length: classCount }, () => new Array(d + 1).fill(0));
   for (let epoch = 0; epoch < epochs; epoch += 1) {
     const grads: number[][] = Array.from({ length: classCount }, () => new Array(d + 1).fill(0));
     for (let i = 0; i < rows.length; i += 1) {
       const x = rows[i];
       const scores = weights.map((w) => {
-        let s = w[d];
-        for (let j = 0; j < d; j += 1) s += w[j] * x[j];
+        let s = w[d]!;
+        for (let j = 0; j < d; j += 1) s += w[j]! * x![j]!;
         return s;
       });
       const probs = softmax(scores);
       for (let k = 0; k < classCount; k += 1) {
-        const err = probs[k] - (labels[i] === k ? 1 : 0);
-        for (let j = 0; j < d; j += 1) grads[k][j] += err * x[j];
-        grads[k][d] += err;
+        const err = probs[k]! - (labels[i] === k ? 1 : 0);
+        for (let j = 0; j < d; j += 1) grads[k]![j]! += err * x![j]!;
+        grads[k]![d]! += err;
       }
     }
     const step = lr / rows.length;
     for (let k = 0; k < classCount; k += 1) {
       for (let j = 0; j < d; j += 1) {
-        weights[k][j] -= step * (grads[k][j] + l2 * weights[k][j]);
+        weights[k]![j]! -= step * (grads[k]![j]! + l2 * weights[k]![j]!);
       }
-      weights[k][d] -= step * grads[k][d];
+      weights[k]![d]! -= step * grads[k]![d]!;
     }
   }
   return weights;
@@ -191,8 +191,8 @@ const fitSoftmax = (
 const predictIndex = (weights: number[][], x: number[]) => {
   const d = x.length;
   const scores = weights.map((w) => {
-    let s = w[d];
-    for (let j = 0; j < d; j += 1) s += w[j] * x[j];
+    let s = w[d]!;
+    for (let j = 0; j < d; j += 1) s += w[j]! * x[j]!;
     return s;
   });
   return softmax(scores);
@@ -230,7 +230,7 @@ export const trainLesionModel = (
     const trainLabels = labels.filter((_, j) => j !== i);
     if (new Set(trainLabels).size < 2) { correct += 1; continue; }
     const w = fitSoftmax(trainRows, trainLabels, classes.length, { epochs: 160 });
-    const p = predictIndex(w, rows[i]);
+    const p = predictIndex(w, rows[i]!);
     const best = p.indexOf(Math.max(...p));
     if (best === labels[i]) correct += 1;
   }
@@ -267,13 +267,13 @@ export const predictStage = (
     .map((stage, i) => ({
       stage,
       label: stageLabelFor(model.condition, stage),
-      probability: probs[i],
+      probability: probs[i]!,
     }))
-    .sort((a, b) => b.probability - a.probability);
+    .sort((a, b) => b.probability! - a.probability!);
   return {
-    stage: ranked[0].stage,
-    label: ranked[0].label,
-    confidence: ranked[0].probability,
+    stage: ranked[0]!.stage,
+    label: ranked[0]!.label,
+    confidence: ranked[0]!.probability!,
     ranked,
   };
 };
@@ -283,15 +283,15 @@ export const predictStage = (
 /* ------------------------------------------------------------------ */
 
 const toModel = (row: Record<string, unknown>): LesionStageModel => ({
-  condition: String(row.condition) as LesionCondition,
-  classes: (row.classes as number[]) || [],
-  features: (row.features as string[]) || [],
-  weights: (row.weights as number[][]) || [],
-  means: (row.means as number[]) || [],
-  scales: (row.scales as number[]) || [],
-  samples: Number(row.samples || 0),
-  accuracy: Number(row.accuracy || 0),
-  trainedAt: String(row.trained_at || ""),
+  condition: String(row["condition"]) as LesionCondition,
+  classes: (row["classes"] as number[]) || [],
+  features: (row["features"] as string[]) || [],
+  weights: (row["weights"] as number[][]) || [],
+  means: (row["means"] as number[]) || [],
+  scales: (row["scales"] as number[]) || [],
+  samples: Number(row["samples"] || 0),
+  accuracy: Number(row["accuracy"] || 0),
+  trainedAt: String(row["trained_at"] || ""),
 });
 
 export const fetchLesionModel = async (
@@ -332,7 +332,7 @@ export const fetchTrainingSamples = async (
     .limit(2000);
   return ((data as Record<string, unknown>[]) || []).map((row) => ({
     features: featuresFromRow(condition, row),
-    stage: Number(row.confirmed_stage),
+    stage: Number(row["confirmed_stage"]),
   }));
 };
 

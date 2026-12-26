@@ -5,7 +5,7 @@ export interface SarmaanExportColumn {
   key: string;
   label: string;
   /** number columns get numeric formatting + totals */
-  numeric?: boolean;
+  numeric?: boolean | undefined;
 }
 
 export interface SarmaanExportParams {
@@ -13,7 +13,7 @@ export interface SarmaanExportParams {
   columns: SarmaanExportColumn[];
   rows: Record<string, any>[];
   /** Optional per-chapter counts for a summary sheet. */
-  chapterCounts?: { chapter: string; count: number }[];
+  chapterCounts?: { chapter: string; count: number }[] | undefined;
 }
 
 const NAVY = "FF0C2340";

@@ -153,11 +153,11 @@ export const measurementTrend = (rows: MorbidityRow[]) => {
   const withMeasure = rows.filter((r) => r.limb_circumference_cm != null);
   if (withMeasure.length < 2) return null;
   const [now, before] = withMeasure;
-  const delta = (now.limb_circumference_cm as number) - (before.limb_circumference_cm as number);
+  const delta = (now!.limb_circumference_cm as number) - (before!.limb_circumference_cm as number);
   return {
     delta: Math.round(delta * 10) / 10,
     improving: delta < 0,
-    from: before.recorded_on,
-    to: now.recorded_on,
+    from: before!.recorded_on,
+    to: now!.recorded_on,
   };
 };

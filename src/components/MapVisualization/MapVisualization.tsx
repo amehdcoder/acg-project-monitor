@@ -34,8 +34,8 @@ const createPopupContent = (marker: MapMarker): string => {
   };
 
   // Check if GPS came from form response or metadata
-  const geoSource = marker.data?._geoSource;
-  const accuracy = marker.data?._accuracy;
+  const geoSource = marker.data?.["_geoSource"];
+  const accuracy = marker.data?.["_accuracy"];
   
   const sourceBadge = geoSource === 'form_response'
     ? '<span style="background: #dcfce7; color: #166534; padding: 2px 8px; border-radius: 12px; font-size: 10px; font-weight: 500; display: inline-flex; align-items: center; gap: 4px;">📍 GPS from Form</span>'
@@ -105,19 +105,19 @@ const createCustomIcon = (isFromForm: boolean = false, colorOverride?: string) =
 interface GeofenceBoundary {
   name: string;
   coordinates: [number, number][]; // [lat, lng] pairs
-  color?: string;
+  color?: string | undefined;
 }
 
 interface MapVisualizationProps {
   markers: MapMarker[];
-  height?: string;
-  initialView?: MapViewLevel;
-  showControls?: boolean;
-  showLegend?: boolean;
-  geofences?: GeofenceBoundary[];
+  height?: string | undefined;
+  initialView?: MapViewLevel | undefined;
+  showControls?: boolean | undefined;
+  showLegend?: boolean | undefined;
+  geofences?: GeofenceBoundary[] | undefined;
   /** Always render Nigeria national + state/LGA boundaries beneath the markers. */
-  showNigeriaBoundaries?: boolean;
-  onMarkerClick?: (marker: MapMarker) => void;
+  showNigeriaBoundaries?: boolean | undefined;
+  onMarkerClick?: ((marker: MapMarker) => void) | undefined;
 }
 
 const MapVisualization = ({
@@ -201,7 +201,7 @@ const MapVisualization = ({
       spiderfyOnMaxZoom: true,
       showCoverageOnHover: false,
       maxClusterRadius: 50,
-      iconCreateFunction: (cluster) => {
+      iconCreateFunction: (cluster: any) => {
         const count = cluster.getChildCount();
         let size = "small";
         if (count > 10) size = "medium";
@@ -267,7 +267,7 @@ const MapVisualization = ({
       const lng = Number(markerData.lng);
       if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
       try {
-        const isFromForm = markerData.data?._geoSource === 'form_response';
+        const isFromForm = markerData.data?.["_geoSource"] === 'form_response';
         const icon = createCustomIcon(isFromForm, markerData.markerColor);
         const marker = L.marker([lat, lng], { icon });
 

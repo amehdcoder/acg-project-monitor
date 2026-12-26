@@ -15,13 +15,13 @@ interface Props {
   formType: string;
   /** Human readable checklist name. */
   formTitle: string;
-  description?: string;
-  onDownloadXlsForm?: () => void;
+  description?: string | undefined;
+  onDownloadXlsForm?: (() => void) | undefined;
   /** "dark" = translucent chip for coloured headers, "light" = bordered chip. */
-  tone?: "dark" | "light";
-  className?: string;
+  tone?: "dark" | "light" | undefined;
+  className?: string | undefined;
   /** Hide the text label on small screens (default true). */
-  compact?: boolean;
+  compact?: boolean | undefined;
 }
 
 export default function KoboSyncButton({

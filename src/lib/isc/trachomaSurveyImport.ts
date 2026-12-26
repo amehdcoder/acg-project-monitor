@@ -25,11 +25,11 @@ export interface SurveyImport {
   warnings: string[];
 }
 export interface ImportOptions {
-  scale?: Scale;
-  defaultState?: string;
-  fileLabel?: string;
-  states?: string[];
-  lgasForState?: (state: string) => string[];
+  scale?: Scale | undefined;
+  defaultState?: string | undefined;
+  fileLabel?: string | undefined;
+  states?: string[] | undefined;
+  lgasForState?: ((state: string) => string[]) | undefined;
 }
 
 const text = (v: Cell) => (v == null || v instanceof Date ? "" : String(v)).replace(/\s+/g, " ").trim();

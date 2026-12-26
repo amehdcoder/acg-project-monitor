@@ -20,11 +20,11 @@ import {
 interface SyncConflictDialogProps {
   open: boolean;
   /** Human label for the record being reconciled (e.g. form + respondent). */
-  recordLabel?: string;
+  recordLabel?: string | undefined;
   localData: Record<string, unknown>;
   serverData: Record<string, unknown>;
   /** Optional map of raw field keys → friendly labels. */
-  fieldLabels?: Record<string, string>;
+  fieldLabels?: Record<string, string> | undefined;
   onResolve: (strategy: ConflictStrategy, payload: Record<string, unknown>) => void;
   onCancel: () => void;
 }

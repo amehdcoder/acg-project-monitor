@@ -42,7 +42,7 @@ const datasetVersion = (data: NigeriaAdminHierarchy): string => {
   for (const st of states) {
     const lgas = Object.keys(data[st] || {});
     lgaCount += lgas.length;
-    for (const lg of lgas) wardCount += (data[st][lg] || []).length;
+    for (const lg of lgas) wardCount += (data[st]![lg] || []).length;
   }
   return `v1:${states.length}-${lgaCount}-${wardCount}`;
 };

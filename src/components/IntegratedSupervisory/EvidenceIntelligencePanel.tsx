@@ -60,7 +60,7 @@ const SectionNote = ({ children }: { children: React.ReactNode }) => (
 
 function EvidenceLedgerTab({
   parents, drill, onRefresh,
-}: { parents: Row[]; drill: Drill; onRefresh?: () => void | Promise<void> }) {
+}: { parents: Row[]; drill: Drill; onRefresh?: (() => void | Promise<void>) | undefined }) {
   const ledger = useMemo(() => buildEvidenceLedger(parents), [parents]);
   const [showAll, setShowAll] = useState(false);
   const watch = useEvidenceWatch(ledger, onRefresh);
@@ -75,7 +75,7 @@ function EvidenceLedgerTab({
     });
 
   const openDay = (day: string) => {
-    const rows = parents.filter((p) => String(p._end ?? p._submission_time ?? p.end ?? "").slice(0, 10) === day);
+    const rows = parents.filter((p) => String(p["_end"] ?? p["_submission_time"] ?? p["end"] ?? "").slice(0, 10) === day);
     drill({ title: "Checklists submitted", category: day, color: "#1668DC", rows, note: "All submissions logged on this field day" });
   };
 
@@ -152,7 +152,7 @@ function EvidenceLedgerTab({
           { l: "Field days logged", v: ledger.days.length, tone: "bg-[hsl(214,80%,40%)]" },
           { l: "Distinct findings", v: ledger.facts.length, tone: "bg-[hsl(190,65%,34%)]" },
           { l: "Undeniable (corroborated)", v: ledger.undeniable.length, tone: "bg-[hsl(142,60%,32%)]" },
-          { l: `New on ${last.day.slice(5)}`, v: last.newFacts, tone: "bg-[hsl(35,85%,45%)]" },
+          { l: `New on ${last!.day.slice(5)}`, v: last!.newFacts, tone: "bg-[hsl(35,85%,45%)]" },
         ].map((k) => (
           <div key={k.l} className={`rounded-xl p-3 text-white shadow-card ${k.tone}`}>
             <p className="text-[10px] font-semibold uppercase tracking-wide">{k.l}</p>
@@ -652,7 +652,7 @@ function GeoPostMortemTab({ parents, drill }: { parents: Row[]; drill: Drill }) 
           {filtered.slice(0, 40).map((r) => (
             <div
               key={`${r.parent}|${r.unit}`}
-              className={`rounded-lg border bg-card p-3 shadow-sm ${selected.includes(geoUnitId(r)) ? "ring-2 ring-primary" : ""}`}
+              className={`rounded-lg border bg-card p-3 shadow-xs ${selected.includes(geoUnitId(r)) ? "ring-2 ring-primary" : ""}`}
             >
               <div className="mb-2 flex items-start justify-between gap-2">
                 {compareMode && (
@@ -790,7 +790,7 @@ function SignalTab({ parents, drill }: { parents: Row[]; drill: Drill }) {
 
 export default function EvidenceIntelligencePanel({
   parents, onRefresh,
-}: { parents: Row[]; onRefresh?: () => void | Promise<void> }) {
+}: { parents: Row[]; onRefresh?: (() => void | Promise<void>) | undefined }) {
   const [spec, setSpec] = useState<ChartDrillSpec | null>(null);
   const drill: Drill = (s) => setSpec(s);
   return (

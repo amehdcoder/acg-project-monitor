@@ -40,17 +40,17 @@ export function applyChecklistFilters<T extends Record<string, unknown>>(
   f: ChecklistFilterState,
 ): T[] {
   return parents.filter((p) => {
-    const d = day(p._submission_time);
+    const d = day(p["_submission_time"]);
     if (f.from && (!d || d < f.from)) return false;
     if (f.to && (!d || d > f.to)) return false;
-    if (f.state && label("State", p.State) !== f.state) return false;
-    if (f.lga && label("LGA", p.LGA) !== f.lga) return false;
-    if (f.ward && label("Ward", p.Ward) !== f.ward) return false;
-    if (f.designation && label("Designation", p.Designation) !== f.designation) return false;
+    if (f.state && label("State", p["State"]) !== f.state) return false;
+    if (f.lga && label("LGA", p["LGA"]) !== f.lga) return false;
+    if (f.ward && label("Ward", p["Ward"]) !== f.ward) return false;
+    if (f.designation && label("Designation", p["Designation"]) !== f.designation) return false;
     if (f.monitor
-      && label("Independent_Monitor_s_Name", p.Independent_Monitor_s_Name) !== f.monitor
-      && label("Name_of_Supervisor", p.Name_of_Supervisor) !== f.monitor) return false;
-    if (f.campaign && label("MDA_Campaign_Type", p.MDA_Campaign_Type) !== f.campaign) return false;
+      && label("Independent_Monitor_s_Name", p["Independent_Monitor_s_Name"]) !== f.monitor
+      && label("Name_of_Supervisor", p["Name_of_Supervisor"]) !== f.monitor) return false;
+    if (f.campaign && label("MDA_Campaign_Type", p["MDA_Campaign_Type"]) !== f.campaign) return false;
     return true;
   });
 }
@@ -60,7 +60,7 @@ function FilterSelect({
   id, title, value, options, onChange, disabled, locked,
 }: {
   id: string; title: string; value: string; options: string[];
-  onChange: (v: string) => void; disabled?: boolean; locked?: boolean;
+  onChange: (v: string) => void; disabled?: boolean | undefined; locked?: boolean | undefined;
 }) {
   return (
     <div className="space-y-1">
@@ -68,7 +68,7 @@ function FilterSelect({
         {title}
         {locked && <Lock className="h-3 w-3 text-primary" aria-label="Locked to your MDA Lens scope" />}
       </Label>
-      <Select value={value || ALL} onValueChange={(v) => onChange(v === ALL ? "" : v)} disabled={disabled || locked}>
+      <Select value={value || ALL} onValueChange={(v) => onChange(v === ALL ? "" : v)} disabled={(disabled || locked)!}>
         <SelectTrigger id={id} className="h-9 text-xs">
           <SelectValue placeholder={`All ${title}`} />
         </SelectTrigger>
@@ -90,7 +90,7 @@ export default function ChecklistFilters({
   value: ChecklistFilterState;
   onChange: (v: ChecklistFilterState) => void;
   /** Optional saved-view controls rendered in the filter bar header. */
-  presetSlot?: React.ReactNode;
+  presetSlot?: React.ReactNode | undefined;
 }) {
   // Resolve every filterable label exactly ONCE per dataset. All option lists
   // below then work on cheap primitive strings instead of re-resolving Kobo
@@ -98,14 +98,14 @@ export default function ChecklistFilters({
   const rows = useMemo(
     () =>
       parents.map((p) => ({
-        day: day(p._submission_time),
-        state: label("State", p.State),
-        lga: label("LGA", p.LGA),
-        ward: label("Ward", p.Ward),
-        designation: label("Designation", p.Designation),
-        monitor: label("Independent_Monitor_s_Name", p.Independent_Monitor_s_Name),
-        supervisor: label("Name_of_Supervisor", p.Name_of_Supervisor),
-        campaign: label("MDA_Campaign_Type", p.MDA_Campaign_Type),
+        day: day(p["_submission_time"]),
+        state: label("State", p["State"]),
+        lga: label("LGA", p["LGA"]),
+        ward: label("Ward", p["Ward"]),
+        designation: label("Designation", p["Designation"]),
+        monitor: label("Independent_Monitor_s_Name", p["Independent_Monitor_s_Name"]),
+        supervisor: label("Name_of_Supervisor", p["Name_of_Supervisor"]),
+        campaign: label("MDA_Campaign_Type", p["MDA_Campaign_Type"]),
       })),
     [parents],
   );

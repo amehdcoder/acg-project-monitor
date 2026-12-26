@@ -23,7 +23,7 @@ interface Props {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   dashboardId: string;
-  projectId?: string | null;
+  projectId?: string | null | undefined;
 }
 
 function accessEmailHtml(name: string, dashboardName: string, blurb: string, url: string): string {

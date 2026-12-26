@@ -37,7 +37,7 @@ interface UserRow {
   designation: string | null;
   is_co_owner: boolean | null;
   is_owner: boolean | null;
-  role?: string | null;
+  role?: string | null | undefined;
 }
 
 const displayName = (u: UserRow) =>

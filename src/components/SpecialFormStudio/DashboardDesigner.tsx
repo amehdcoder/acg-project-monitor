@@ -51,7 +51,7 @@ function SortableWidget({
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 }}
-      className="rounded-lg border border-border bg-card p-2.5 shadow-sm"
+      className="rounded-lg border border-border bg-card p-2.5 shadow-xs"
     >
       <div className="flex items-center gap-2">
         <button {...attributes} {...listeners} className="cursor-grab text-muted-foreground touch-none">
@@ -251,7 +251,7 @@ function FieldGroup({
 }: {
   title: string;
   icon: typeof Hash;
-  items: { id: string; name?: string; label: string }[];
+  items: { id: string; name?: string | undefined; label: string }[];
   onAdd: (name: string) => void;
 }) {
   if (items.length === 0) return null;

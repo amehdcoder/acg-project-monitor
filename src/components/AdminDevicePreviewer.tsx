@@ -30,9 +30,9 @@ export const DEVICE_ORDER: PreviewDevice[] = ["android", "iphone", "ipad", "desk
 interface AdminDevicePreviewerProps {
   device: PreviewDevice;
   formName: string;
-  formDescription?: string;
+  formDescription?: string | undefined;
   questions: any[];
-  groups?: any[];
+  groups?: any[] | undefined;
   geofence?: any;
   settings?: any;
   onDeviceChange: (d: PreviewDevice) => void;
@@ -63,7 +63,7 @@ const AdminDevicePreviewer = ({
   const reload = () => setRenderKey((k) => k + 1);
 
   return (
-    <div className="fixed inset-0 z-[80] flex flex-col bg-neutral-900/95 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[80] flex flex-col bg-neutral-900/95 backdrop-blur-xs">
       {/* Toolbar */}
       <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-2.5">
         <div className="min-w-0">

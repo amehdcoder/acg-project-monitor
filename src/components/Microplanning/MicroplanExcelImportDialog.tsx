@@ -14,7 +14,7 @@ import ExcelGpsReview, { type AppliedExcelGps } from "./ExcelGpsReview";
 import { applyGpsChoices, gpsTargets } from "@/lib/microplanning/excelGpsMatch";
 import { Checkbox } from "@/components/ui/checkbox";
 
-interface Props { open: boolean; onOpenChange: (v: boolean) => void; projectId: string | null; projectName?: string; userId?: string; existing: any[]; existingReady?: boolean; onImported: () => void }
+interface Props { open: boolean; onOpenChange: (v: boolean) => void; projectId: string | null; projectName?: string | undefined; userId?: string | undefined; existing: any[]; existingReady?: boolean | undefined; onImported: () => void }
 
 const NONE = "__none";
 const groups = Array.from(new Set(IMPORT_FIELDS.map((f) => f.group)));
@@ -56,9 +56,9 @@ export default function MicroplanExcelImportDialog({ open, onOpenChange, project
     try {
       const wb = XLSX.read(await file.arrayBuffer());
       const all: Record<string, unknown[][]> = {};
-      for (const n of wb.SheetNames) all[n] = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: "" }) as unknown[][];
-      const best = wb.SheetNames.reduce((a, b) => ((all[b]?.length || 0) > (all[a]?.length || 0) ? b : a), wb.SheetNames[0]);
-      setFileName(file.name); setSheets(all); applySheet(best, all); setStep("map");
+      for (const n of wb.SheetNames) all[n] = XLSX.utils.sheet_to_json(wb.Sheets[n]!, { header: 1, defval: "" }) as unknown[][];
+      const best = wb.SheetNames.reduce((a, b) => ((all[b]?.length || 0) > (all[a!]?.length || 0) ? b : a), wb.SheetNames[0]);
+      setFileName(file.name); setSheets(all); applySheet(best!, all); setStep("map");
     } catch (e: any) { toast({ title: "Could not read file", description: e?.message, variant: "destructive" }); }
   };
 
@@ -110,7 +110,7 @@ export default function MicroplanExcelImportDialog({ open, onOpenChange, project
         }
         if (!res) throw lastErr ?? new Error("The import batch did not save.");
         made += Number(res.created ?? 0); changed += Number(res.updated ?? 0);
-        setSavedRows((n) => n + batches[i].length);
+        setSavedRows((n) => n + batches[i]!.length);
         setSavedBatches(i + 1); setProgress(Math.round(((i + 1) / batches.length) * 100));
       }
       toast({ title: `Imported into ${projectName || "project"}`, description: `${counts?.create ?? made} new, ${counts?.update ?? changed} updated, ${counts?.skip || 0} skipped` });
@@ -157,7 +157,7 @@ export default function MicroplanExcelImportDialog({ open, onOpenChange, project
                   <div key={i} className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 p-2 text-sm">
                     <div className="min-w-0"><div className="font-medium truncate">{h}</div>
                       <div className="text-[11px] text-muted-foreground truncate">e.g. {String(rows[headerRow + 1]?.[i] ?? "—")}</div></div>
-                    {mapping[i] ? <Badge variant="outline" className={scores[i] >= 0.9 ? "text-green-700 border-green-300" : "text-amber-700 border-amber-300"}>{scores[i] ? `${Math.round(scores[i] * 100)}%` : "set"}</Badge> : <span className="text-xs text-muted-foreground">→</span>}
+                    {mapping[i] ? <Badge variant="outline" className={scores[i]! >= 0.9 ? "text-green-700 border-green-300" : "text-amber-700 border-amber-300"}>{scores[i] ? `${Math.round(scores[i] * 100)}%` : "set"}</Badge> : <span className="text-xs text-muted-foreground">→</span>}
                     <Select value={mapping[i] ?? NONE} onValueChange={(v) => {
                       setMapping((m) => { const n = { ...m }; for (const k in n) if (n[k] === v) n[k] = null; n[i] = v === NONE ? null : v; return n; });
                       setScores((s) => ({ ...s, [i]: 0 }));
@@ -187,7 +187,7 @@ export default function MicroplanExcelImportDialog({ open, onOpenChange, project
                   <div key={r.rowNumber} className="p-2 flex gap-2 items-start">
                     <span className="text-muted-foreground w-12 shrink-0">Row {r.rowNumber}</span>
                     <Badge variant="outline" className={r.action === "create" ? "text-green-700" : r.action === "update" ? "text-blue-700" : "text-destructive"}>{r.action === "create" ? "New" : r.action === "update" ? `Match ${Math.round(r.score * 100)}%` : "Skip"}</Badge>
-                    <div className="min-w-0"><div className="truncate">{[r.data.lga, r.data.ward, r.data.flhf_name, r.data.community_name, r.data.settlement_name].filter(Boolean).join(" › ") || "—"}</div>
+                    <div className="min-w-0"><div className="truncate">{[r.data["lga"], r.data["ward"], r.data["flhf_name"], r.data["community_name"], r.data["settlement_name"]].filter(Boolean).join(" › ") || "—"}</div>
                       {[...r.errors, ...r.warnings].map((m, k) => <div key={k} className={r.errors.includes(m) ? "text-destructive" : "text-amber-700"}>{m}</div>)}</div>
                   </div>))}
                 {review.length > 300 && <div className="p-2 text-muted-foreground">…and {review.length - 300} more rows</div>}

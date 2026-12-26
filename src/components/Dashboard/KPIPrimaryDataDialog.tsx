@@ -34,7 +34,7 @@ export type KPIPrimaryKind =
 export interface KPIPrimaryRequest {
   kind: KPIPrimaryKind;
   title: string;
-  selectedProjectId?: string | null;
+  selectedProjectId?: string | null | undefined;
 }
 
 interface Props {

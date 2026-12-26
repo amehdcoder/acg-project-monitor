@@ -22,7 +22,7 @@ import {
 interface Props {
   rows: IrfReport[];
   duplicateIds: Set<string>;
-  projectId?: string | null;
+  projectId?: string | null | undefined;
 }
 
 interface Grant {

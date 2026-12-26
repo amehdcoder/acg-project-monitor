@@ -1,13 +1,13 @@
 import { Component, type ReactNode } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation } from "@/lib/router-compat";
 import { Button } from "@/components/ui/button";
 import { feedbackProjectId } from "@/lib/publicFeedback";
 import FeedbackForm from "@/pages/FeedbackForm";
 
 class FeedbackBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
+  override state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
-  render() {
+  override render() {
     if (!this.state.failed) return this.props.children;
     return (
       <main className="flex min-h-[100dvh] flex-col items-center justify-center gap-4 bg-background p-6 text-center text-foreground">

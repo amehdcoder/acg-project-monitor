@@ -26,11 +26,11 @@ interface Props {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   projectId: string;
-  moduleId?: string;
+  moduleId?: string | undefined;
   facilities: FacilityRow[];
   cdds: CddRow[];
-  defaultFacilityId?: string;
-  caseRow?: PotentialCaseRow | null;
+  defaultFacilityId?: string | undefined;
+  caseRow?: PotentialCaseRow | null | undefined;
   onSaved: () => void;
 }
 

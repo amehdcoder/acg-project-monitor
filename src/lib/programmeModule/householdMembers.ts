@@ -182,7 +182,7 @@ export interface PassportCell {
   year: number;
   state: PassportState;
   rounds: number;
-  treatment?: MdaTreatmentRow;
+  treatment?: MdaTreatmentRow | undefined;
 }
 
 export interface Passport {

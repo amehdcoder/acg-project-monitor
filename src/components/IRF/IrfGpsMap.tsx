@@ -10,13 +10,13 @@ export interface IrfGpsValue {
   lng: number;
   accuracy: number;
   /** True when the point was placed by hand because the device GPS failed. */
-  manual?: boolean;
+  manual?: boolean | undefined;
 }
 
 interface Props {
   value: IrfGpsValue | null;
   onChange: (v: IrfGpsValue | null) => void;
-  accent?: string;
+  accent?: string | undefined;
 }
 
 const ESRI_SAT =

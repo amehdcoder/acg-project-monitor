@@ -39,9 +39,9 @@ interface Props {
   onOpenChange: (v: boolean) => void;
   projectId: string;
   /** Only administrators may register or edit facilities. */
-  canManage?: boolean;
+  canManage?: boolean | undefined;
   /** Opens the focal-person manager for a facility. */
-  onManageTeam?: (facilityId: string) => void;
+  onManageTeam?: ((facilityId: string) => void) | undefined;
 }
 
 interface CountRow { facility_id: string | null }

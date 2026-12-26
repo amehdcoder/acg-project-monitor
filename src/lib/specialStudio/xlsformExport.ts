@@ -43,15 +43,15 @@ interface SurveyRow {
   type: string;
   name: string;
   label: string;
-  hint?: string;
-  required?: string;
-  relevant?: string;
-  constraint?: string;
-  constraint_message?: string;
-  calculation?: string;
-  choice_filter?: string;
-  appearance?: string;
-  default?: string;
+  hint?: string | undefined;
+  required?: string | undefined;
+  relevant?: string | undefined;
+  constraint?: string | undefined;
+  constraint_message?: string | undefined;
+  calculation?: string | undefined;
+  choice_filter?: string | undefined;
+  appearance?: string | undefined;
+  default?: string | undefined;
 }
 
 interface ChoiceRow {

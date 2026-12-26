@@ -8,13 +8,13 @@ const OSRM_BASE = "https://router.project-osrm.org/route/v1/driving";
 function generateDirections(coords: [number, number][], stopNames: string[]): TurnDirection[] {
   const directions: TurnDirection[] = [];
   for (let i = 0; i < coords.length - 1; i++) {
-    const [lat1, lng1] = coords[i];
-    const [lat2, lng2] = coords[i + 1];
+    const [lat1, lng1] = coords[i]!;
+    const [lat2, lng2] = coords[i + 1]!;
     const dist = Math.hypot(lat2 - lat1, lng2 - lng1) * 111;
     const bearing = Math.atan2(lng2 - lng1, lat2 - lat1) * (180 / Math.PI);
     let maneuver = "straight";
     if (i > 0) {
-      const [lat0, lng0] = coords[i - 1];
+      const [lat0, lng0] = coords[i - 1]!;
       const prevBearing = Math.atan2(lng1 - lng0, lat1 - lat0) * (180 / Math.PI);
       const diff = ((bearing - prevBearing + 540) % 360) - 180;
       if (diff > 30) maneuver = "turn-right";
@@ -31,7 +31,7 @@ function generateDirections(coords: [number, number][], stopNames: string[]): Tu
       distance: `${dist.toFixed(1)} km`,
       duration: `${Math.round(dist / 40 * 60)} min`,
       maneuver,
-      coordinates: coords[i + 1],
+      coordinates: coords[i + 1]!,
     });
   }
   return directions;
@@ -89,13 +89,13 @@ export function useRouteNavigation(geofenceTargets: any[], userLocation: [number
     const step = Math.max(1, Math.floor(routePoints.length / 12));
     for (let i = step; i < routePoints.length - 1; i += step) {
       const cat = categories[generated.length % categories.length];
-      const nameList = names[cat];
+      const nameList = names[cat!];
       const offset = (Math.random() - 0.5) * 0.01;
       generated.push({
         id: `poi-${generated.length}`,
-        name: nameList[generated.length % nameList.length],
-        category: cat,
-        coordinates: [routePoints[i][0] + offset, routePoints[i][1] + offset],
+        name: nameList![generated.length % nameList!.length]!,
+        category: cat!,
+        coordinates: [routePoints[i]![0] + offset, routePoints[i]![1] + offset],
       });
     }
     setPois(generated);
@@ -108,8 +108,8 @@ export function useRouteNavigation(geofenceTargets: any[], userLocation: [number
     const limits = [40, 50, 60, 80, 100, 120];
     for (let i = step; i < routePoints.length; i += step) {
       zones.push({
-        coordinates: routePoints[i],
-        speedLimit: limits[zones.length % limits.length],
+        coordinates: routePoints[i]!,
+        speedLimit: limits[zones.length % limits.length]!,
         enforcement: zones.length % 3 === 0,
         label: zones.length % 3 === 0 ? "Speed camera ahead" : `Speed limit: ${limits[zones.length % limits.length]} km/h`,
       });
@@ -135,13 +135,13 @@ export function useRouteNavigation(geofenceTargets: any[], userLocation: [number
     const types: TrafficIncident["type"][] = ["congestion", "closure", "accident", "construction"];
     const simulated: TrafficIncident[] = Array.from({ length: 4 }, (_, i) => ({
       id: `traffic-${i}`,
-      type: types[i],
-      severity: (["low", "moderate", "high"] as const)[i % 3],
-      title: `${types[i].charAt(0).toUpperCase() + types[i].slice(1)} reported`,
+      type: types[i]!,
+      severity: (["low", "moderate", "high"] as const)[i % 3]!,
+      title: `${types[i]!.charAt(0).toUpperCase() + types[i]!.slice(1)} reported`,
       description: `${types[i]} near coordinates ${(center[0] + (Math.random() - 0.5) * 0.1).toFixed(4)}, ${(center[1] + (Math.random() - 0.5) * 0.1).toFixed(4)}`,
       coordinates: [center[0] + (Math.random() - 0.5) * 0.1, center[1] + (Math.random() - 0.5) * 0.1] as [number, number],
       reportedAt: new Date().toISOString(),
-    }));
+    }))!;
     setTrafficIncidents(simulated);
   }, []);
 
@@ -175,7 +175,7 @@ export function useRouteNavigation(geofenceTargets: any[], userLocation: [number
       }
 
       const orderedPoints: [number, number][] = [...waypoints, ...order.map(i => geofenceTargets[i].center)];
-      const stopNames = [userLocation ? "Your Location" : geofenceTargets[order[0]].name, ...order.map(i => geofenceTargets[i].name)];
+      const stopNames = [userLocation ? "Your Location" : geofenceTargets[order[0]!].name, ...order.map(i => geofenceTargets[i].name)];
 
       // Try OSRM for real road-following route
       const osrm = await fetchOSRMRoute(orderedPoints);
@@ -223,7 +223,7 @@ export function useRouteNavigation(geofenceTargets: any[], userLocation: [number
         // Straight-line fallback
         const totalDist = orderedPoints.reduce((sum, p, i) => {
           if (i === 0) return 0;
-          return sum + Math.hypot(p[0] - orderedPoints[i - 1][0], p[1] - orderedPoints[i - 1][1]) * 111;
+          return sum + Math.hypot(p[0] - orderedPoints[i - 1]![0], p[1] - orderedPoints[i - 1]![1]) * 111;
         }, 0);
         const dirs = generateDirections(orderedPoints, stopNames);
         routeOptions.push({
@@ -245,7 +245,7 @@ export function useRouteNavigation(geofenceTargets: any[], userLocation: [number
 
       // Fetch traffic data
       const center = orderedPoints[Math.floor(orderedPoints.length / 2)];
-      await fetchTrafficData(center);
+      await fetchTrafficData(center!);
 
       toast({ title: "Route Ready!", description: `${routeOptions.length} route option${routeOptions.length > 1 ? "s" : ""} generated with turn-by-turn directions.` });
     } catch (e: any) {

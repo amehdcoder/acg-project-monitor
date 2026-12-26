@@ -76,13 +76,13 @@ interface ModelHealthMetrics {
 interface MLResults {
   metrics: Record<string, number>;
   feature_importances: { feature: string; importance: number }[];
-  predictions: { area: string; predicted_value: string; confidence: number; sample_size?: number }[];
-  confusion_matrix?: { labels: string[]; matrix: number[][] };
+  predictions: { area: string; predicted_value: string; confidence: number; sample_size?: number | undefined }[];
+  confusion_matrix?: { labels: string[]; matrix: number[][] } | undefined;
   insights: string[];
-  recommendations?: string[];
+  recommendations?: string[] | undefined;
   model_summary: string;
-  coverage_analysis?: CoverageItem[];
-  model_health?: ModelHealthMetrics;
+  coverage_analysis?: CoverageItem[] | undefined;
+  model_health?: ModelHealthMetrics | undefined;
 }
 
 interface SavedModelRun {
@@ -218,9 +218,9 @@ const MachineLearningView = () => {
     const targetValues = submissions.map(s => {
       const d = s.data as Record<string, any>;
       if (targetVariable.startsWith("_")) {
-        if (targetVariable === "_state") return d.state || d.State || "";
-        if (targetVariable === "_lga") return d.lga || d.LGA || d.district || "";
-        if (targetVariable === "_ward") return d.ward || d.Ward || "";
+        if (targetVariable === "_state") return d["state"] || d["State"] || "";
+        if (targetVariable === "_lga") return d["lga"] || d["LGA"] || d["district"] || "";
+        if (targetVariable === "_ward") return d["ward"] || d["Ward"] || "";
         if (targetVariable === "_within_geofence") return s.within_geofence;
       }
       return d[targetVariable];
@@ -234,8 +234,8 @@ const MachineLearningView = () => {
 
     const classes = Object.entries(classCounts).sort((a, b) => b[1] - a[1]);
     const totalSamples = targetValues.length;
-    const maxClassCount = classes.length > 0 ? classes[0][1] : 0;
-    const minClassCount = classes.length > 0 ? classes[classes.length - 1][1] : 0;
+    const maxClassCount = classes.length > 0 ? classes[0]![1] : 0;
+    const minClassCount = classes.length > 0 ? classes[classes.length - 1]![1] : 0;
     const imbalanceRatio = minClassCount > 0 ? maxClassCount / minClassCount : Infinity;
     const isImbalanced = imbalanceRatio > 3;
 
@@ -263,10 +263,10 @@ const MachineLearningView = () => {
   // Auto-adjust split ratios
   const handleTrainRatioChange = (val: number[]) => {
     const train = val[0];
-    const remaining = 100 - train;
+    const remaining = 100 - train!;
     const test = Math.round(remaining * 0.67);
     const validation = remaining - test;
-    setTrainRatio(train);
+    setTrainRatio(train!);
     setTestRatio(test);
     setValRatio(validation);
   };
@@ -286,9 +286,9 @@ const MachineLearningView = () => {
         const row: Record<string, any> = {};
         [...selectedFeatures, targetVariable].forEach(f => {
           if (f.startsWith("_")) {
-            if (f === "_state") row[f] = d.state || d.State || "";
-            else if (f === "_lga") row[f] = d.lga || d.LGA || d.district || "";
-            else if (f === "_ward") row[f] = d.ward || d.Ward || "";
+            if (f === "_state") row[f] = d["state"] || d["State"] || "";
+            else if (f === "_lga") row[f] = d["lga"] || d["LGA"] || d["district"] || "";
+            else if (f === "_ward") row[f] = d["ward"] || d["Ward"] || "";
             else if (f === "_within_geofence") row[f] = s.within_geofence;
           } else {
             row[f] = d[f];
@@ -750,7 +750,7 @@ const MachineLearningView = () => {
                         <span>Weak (risk underfit)</span>
                         <span>Strong (risk overfit)</span>
                       </div>
-                      <Slider value={[regularizationStrength]} onValueChange={v => setRegularizationStrength(v[0])} min={10} max={90} step={10} />
+                      <Slider value={[regularizationStrength]} onValueChange={v => setRegularizationStrength(v[0]!)} min={10} max={90} step={10} />
                       <p className="text-xs text-center text-muted-foreground">Strength: {regularizationStrength}%</p>
                     </div>
                   )}
@@ -797,7 +797,7 @@ const MachineLearningView = () => {
                     <Label className="text-sm font-semibold">Max Tree Depth</Label>
                     <p className="text-xs text-muted-foreground">Limits model complexity. Lower = less overfitting risk.</p>
                     <div className="flex items-center gap-3">
-                      <Slider value={[maxDepth]} onValueChange={v => setMaxDepth(v[0])} min={2} max={30} step={1} className="flex-1" />
+                      <Slider value={[maxDepth]} onValueChange={v => setMaxDepth(v[0]!)} min={2} max={30} step={1} className="flex-1" />
                       <span className="text-sm font-medium w-8 text-right">{maxDepth}</span>
                     </div>
                   </div>
@@ -808,7 +808,7 @@ const MachineLearningView = () => {
                     <Label className="text-sm font-semibold">Min Samples per Leaf</Label>
                     <p className="text-xs text-muted-foreground">Prevents model from creating very specific rules for few samples</p>
                     <div className="flex items-center gap-3">
-                      <Slider value={[minSamplesLeaf]} onValueChange={v => setMinSamplesLeaf(v[0])} min={1} max={20} step={1} className="flex-1" />
+                      <Slider value={[minSamplesLeaf]} onValueChange={v => setMinSamplesLeaf(v[0]!)} min={1} max={20} step={1} className="flex-1" />
                       <span className="text-sm font-medium w-8 text-right">{minSamplesLeaf}</span>
                     </div>
                   </div>

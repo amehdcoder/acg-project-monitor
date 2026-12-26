@@ -50,7 +50,7 @@ export default function AttendanceDashboard({ participants, sessions, records, o
       </div>
 
       {/* Quick actions */}
-      <Card className="border border-border/60 shadow-sm">
+      <Card className="border border-border/60 shadow-xs">
         <div className="p-4 sm:p-5">
           <h3 className="text-sm font-semibold text-foreground mb-3">Quick Actions</h3>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -64,7 +64,7 @@ export default function AttendanceDashboard({ participants, sessions, records, o
 
       {/* Two-column */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card className="border border-border/60 shadow-sm">
+        <Card className="border border-border/60 shadow-xs">
           <div className="px-4 sm:px-5 py-3 border-b border-border/60 flex items-center justify-between">
             <h3 className="text-sm font-semibold">Recent Attendance Activities</h3>
             <Button variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => onTab("sessions")}>View all</Button>
@@ -94,7 +94,7 @@ export default function AttendanceDashboard({ participants, sessions, records, o
           </div>
         </Card>
 
-        <Card className="border border-border/60 shadow-sm">
+        <Card className="border border-border/60 shadow-xs">
           <div className="px-4 sm:px-5 py-3 border-b border-border/60">
             <h3 className="text-sm font-semibold">Attendance Summary (Today)</h3>
           </div>
@@ -135,7 +135,7 @@ function KPI({ icon: Icon, label, value, sub, tint }: { icon: any; label: string
     violet: "bg-violet-50 text-violet-600",
   };
   return (
-    <Card className="p-3 sm:p-4 border border-border/60 shadow-sm">
+    <Card className="p-3 sm:p-4 border border-border/60 shadow-xs">
       <div className="flex items-start gap-3">
         <div className={`p-2 rounded-lg shrink-0 ${tints[tint]}`}>
           <Icon className="h-4 w-4 sm:h-5 sm:w-5" />

@@ -5,7 +5,7 @@
 import type { ProgrammeModuleConfig } from "@/lib/programmeModule/types";
 import { buildLbrSchema, type LbrSchema } from "./lbrApiSchema";
 
-export type SpecField = { key: string; label: string; type: string; required: boolean; options?: string[]; location: string };
+export type SpecField = { key: string; label: string; type: string; required: boolean; options?: string[] | undefined; location: string };
 export type SpecEndpoint = {
   id: string; method: "GET" | "POST"; path: string; scope: string; summary: string;
   params: { name: string; in: "query" | "path" | "body"; type: string; required: boolean; description: string }[];
@@ -67,18 +67,18 @@ const SERVICE_FIELDS: SpecField[] = [
   ["created_at", "Creation timestamp (ISO 8601, UTC) — cursor field", "timestamp", true],
 ].map(([key, label, type, required]) => ({ key: key as string, label: label as string, type: type as string, required: required as boolean, location: "service" }));
 
-type Q = { name?: string; label?: string; type?: string; required?: boolean; options?: { value?: string; label?: string }[] };
+type Q = { name?: string | undefined; label?: string | undefined; type?: string | undefined; required?: boolean | undefined; options?: { value?: string | undefined; label?: string | undefined }[] | undefined };
 const toField = (q: Q, location: string): SpecField => ({
   key: q.name || "", label: q.label || q.name || "", type: q.type || "text", required: Boolean(q.required), location,
   options: q.options?.length ? q.options.map((o) => String(o.value ?? o.label ?? "")).filter(Boolean) : undefined,
 });
 
 export function buildLbrApiSpec(input: {
-  config: ProgrammeModuleConfig; moduleName: string; projectName: string; supabaseUrl: string; now?: Date;
+  config: ProgrammeModuleConfig; moduleName: string; projectName: string; supabaseUrl: string; now?: Date | undefined;
   /** Component keys to document; empty or omitted = all components. */
-  components?: string[]; moduleId?: string;
+  components?: string[] | undefined; moduleId?: string | undefined;
   /** When the records setup (components, fields) last changed. */
-  lastChanged?: string | null;
+  lastChanged?: string | null | undefined;
 }): LbrApiSpec {
   const now = input.now ?? new Date();
   const origin = input.supabaseUrl.replace(/\/+$/, "");

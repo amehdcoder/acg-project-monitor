@@ -29,14 +29,14 @@ const ICONS: Record<string, any> = {
 };
 
 const inputCls =
-  "w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-[#12B5A5] focus:ring-2 focus:ring-[#12B5A5]/20";
+  "w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-hidden focus:border-[#12B5A5] focus:ring-2 focus:ring-[#12B5A5]/20";
 
 interface Props {
   formId: string;
   userId: string;
   projectId: string;
   onClose: () => void;
-  onSubmitted?: () => void;
+  onSubmitted?: (() => void) | undefined;
 }
 
 type Responses = Record<string, any>;
@@ -47,7 +47,7 @@ const num = (v: any): number => {
 };
 
 // ---------- stable presentational helpers (defined outside to preserve focus) ----------
-function Field({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
+function Field({ label, required, children }: { label: string; required?: boolean | undefined; children: React.ReactNode }) {
   return (
     <label className="block">
       <span className="mb-1 flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -256,7 +256,7 @@ export default function SarmaanAcsmChecklist({ formId, userId, projectId, onClos
     }
   };
 
-  const Chip = ({ label, active, onClick, color = GREEN }: { label: string; active: boolean; onClick: () => void; color?: string }) => (
+  const Chip = ({ label, active, onClick, color = GREEN }: { label: string; active: boolean; onClick: () => void; color?: string | undefined }) => (
     <button
       type="button"
       onClick={onClick}
@@ -300,7 +300,7 @@ export default function SarmaanAcsmChecklist({ formId, userId, projectId, onClos
             </div>
 
             {/* Instant GPS capture — colourful, auto-triggered */}
-            <div className="overflow-hidden rounded-2xl border shadow-sm"
+            <div className="overflow-hidden rounded-2xl border shadow-xs"
               style={{ borderColor: "#12B5A533", background: "linear-gradient(135deg,#E9FBF4 0%,#EAF3FF 100%)" }}>
               <div className="flex items-center gap-2.5 px-4 pt-4">
                 <span className="flex h-9 w-9 items-center justify-center rounded-full text-white shadow"
@@ -424,7 +424,7 @@ export default function SarmaanAcsmChecklist({ formId, userId, projectId, onClos
               {Array.from({ length: AWARENESS_SAMPLE_SIZE }).map((_, r) => {
                 const row = r + 1;
                 return (
-                  <div key={row} className="overflow-hidden rounded-2xl border-2 shadow-sm" style={{ borderColor: "#7C5CFF33", background: "#FCFBFF" }}>
+                  <div key={row} className="overflow-hidden rounded-2xl border-2 shadow-xs" style={{ borderColor: "#7C5CFF33", background: "#FCFBFF" }}>
                     <div className="flex items-center gap-2.5 px-4 py-3" style={{ background: "linear-gradient(90deg,#7C5CFF,#9B7BFF)" }}>
                       <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/25 text-base font-extrabold text-white">
                         {row}
@@ -457,7 +457,7 @@ export default function SarmaanAcsmChecklist({ formId, userId, projectId, onClos
                                 })}
                               </div>
                             ) : (
-                              <select className="w-full rounded-xl border-2 border-border bg-background px-4 py-3 text-base outline-none focus:border-[#7C5CFF] focus:ring-2 focus:ring-[#7C5CFF]/20"
+                              <select className="w-full rounded-xl border-2 border-border bg-background px-4 py-3 text-base outline-hidden focus:border-[#7C5CFF] focus:ring-2 focus:ring-[#7C5CFF]/20"
                                 value={responses[fname] || ""}
                                 onChange={(e) => set(fname, e.target.value)}>
                                 <option value="">Select option</option>
@@ -646,7 +646,7 @@ export default function SarmaanAcsmChecklist({ formId, userId, projectId, onClos
       <div className="sticky top-0 z-20 border-b border-border bg-card/95 backdrop-blur">
         <div className="mx-auto max-w-5xl px-4 py-3 sm:px-6">
           <div className="mb-2 flex items-center justify-between text-xs font-semibold">
-            <span style={{ color: NAVY }}>{ACSM_SECTIONS[step].label}</span>
+            <span style={{ color: NAVY }}>{ACSM_SECTIONS[step]!.label}</span>
             <span className="text-muted-foreground">Section {step + 1} of {ACSM_SECTIONS.length}</span>
           </div>
           <div className="flex gap-1.5">
@@ -699,7 +699,7 @@ export default function SarmaanAcsmChecklist({ formId, userId, projectId, onClos
 
 // ---------- small presentational helpers ----------
 function SectionBadge({ letter, title, subtitle, color, tint, icon }: {
-  letter: string; title: string; subtitle?: string; color: string; tint: string; icon?: React.ReactNode;
+  letter: string; title: string; subtitle?: string | undefined; color: string; tint: string; icon?: React.ReactNode | undefined;
 }) {
   return (
     <div className="mb-3 flex items-center gap-2.5 rounded-xl px-3 py-2" style={{ background: tint }}>
@@ -714,14 +714,14 @@ function SectionBadge({ letter, title, subtitle, color, tint, icon }: {
 }
 
 function KpiCard({ label, accent, value2, onEdit }: {
-  label: string; accent: string; value2?: any; onEdit?: (v: string) => void;
+  label: string; accent: string; value2?: any; onEdit?: ((v: string) => void) | undefined;
 }) {
   return (
     <div className="rounded-2xl border border-border bg-card p-3">
       <div className="text-xs font-semibold text-muted-foreground">{label}</div>
       <input type="number" min={0} value={value2 ?? ""} onChange={(e) => onEdit?.(e.target.value)}
         placeholder="0"
-        className="mt-1 w-full bg-transparent text-2xl font-extrabold outline-none"
+        className="mt-1 w-full bg-transparent text-2xl font-extrabold outline-hidden"
         style={{ color: accent }} />
     </div>
   );

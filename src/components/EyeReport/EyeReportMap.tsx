@@ -17,7 +17,7 @@ import { supabase } from "@/integrations/supabase/client";
 const token = (name: string) => `hsl(${getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim()})`;
 function text(tag: string, value: string, className = "") { const node = document.createElement(tag); node.textContent = value; node.className = className; return node; }
 
-export default function EyeReportMap({ rows, sex, projectId, unavailable = false }: { rows: EyeReportRow[]; sex: "all" | "m" | "f"; projectId?: string; unavailable?: boolean }) {
+export default function EyeReportMap({ rows, sex, projectId, unavailable = false }: { rows: EyeReportRow[]; sex: "all" | "m" | "f"; projectId?: string | undefined; unavailable?: boolean | undefined }) {
   const root = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const bounds = useRef<L.LatLngBounds | null>(null);
@@ -148,7 +148,7 @@ export default function EyeReportMap({ rows, sex, projectId, unavailable = false
       onEachFeature: (f, layer) => {
         const popup = document.createElement("div");
         popup.append(text("strong", f.properties.name), text("p", `${f.properties.kind === "dust" ? "Dust-prone zone" : f.properties.kind === "water" ? "Water access" : "WASH point"} · ${f.properties.observed_at}`), text("p", `Source: ${f.properties.source}`));
-        if (f.geometry.type === "Point") popup.append(text("p", `${f.geometry.coordinates[1].toFixed(6)}, ${f.geometry.coordinates[0].toFixed(6)}`));
+        if (f.geometry.type === "Point") popup.append(text("p", `${f.geometry.coordinates[1]!.toFixed(6)}, ${f.geometry.coordinates[0]!.toFixed(6)}`));
         if (f.properties.value !== undefined) popup.append(text("p", `${f.properties.period_start} to ${f.properties.observed_at} · mean ${f.properties.value} ${f.properties.units} · ${f.properties.model_resolution} · ${f.properties.evidence_type}`));
         if (f.properties.status) popup.append(text("p", `Assessed status: ${f.properties.status} · ${f.properties.water_source ?? ""}`), text("p", "Historical assessment; current water safety and household access are unverified."));
         const members = facilitiesInZone(f as EnvironmentalFeature,stateFacilities);

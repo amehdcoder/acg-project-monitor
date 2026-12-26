@@ -86,7 +86,7 @@ const METRIC_OPTIONS: { value: OutputMetric; label: string; help: string }[] = [
 ];
 
 interface Props {
-  modelName?: string;
+  modelName?: string | undefined;
   equations: string[];
   parameters: { name: string; value: number }[];
   initialValues: { name: string; value: number }[];
@@ -107,7 +107,7 @@ export function SensitivityWorkspace(props: Props) {
   const [windowStart, setWindowStart] = useState<number>(timeConfig.start);
   const [windowEnd, setWindowEnd] = useState<number>(timeConfig.end);
   const [targets, setTargets] = useState<string[]>(() =>
-    compartments.length ? [compartments[Math.min(1, compartments.length - 1)]] : [],
+    compartments.length ? [compartments[Math.min(1, compartments.length - 1)]!] : [],
   );
   const [samples, setSamples] = useState<number>(200);
   const [perturbation, setPerturbation] = useState<number>(0.1);
@@ -136,8 +136,8 @@ export function SensitivityWorkspace(props: Props) {
         .map((p) => ({
           name: p.name,
           baseline: p.value,
-          lower: paramState[p.name].lower,
-          upper: paramState[p.name].upper,
+          lower: paramState[p.name]!.lower,
+          upper: paramState[p.name]!.upper,
         })),
     [parameters, paramState],
   );
@@ -313,7 +313,7 @@ export function SensitivityWorkspace(props: Props) {
     const headers = ["Rank", "Parameter", "Baseline", "Range", "Index", result.method === "sobol" ? "Sᴛ" : "p-value", "Dir"];
     const widths = [40, 110, 70, 130, 80, 80, 40];
     let x = 40; y += 14;
-    headers.forEach((h, i) => { pdf.text(h, x, y); x += widths[i]; });
+    headers.forEach((h, i) => { pdf.text(h, x, y); x += widths[i]!; });
     y += 4; pdf.line(40, y, pageW - 40, y); y += 12;
     for (const r of result.rows) {
       if (y > pageH - 40) { pdf.addPage(); y = 40; }
@@ -327,7 +327,7 @@ export function SensitivityWorkspace(props: Props) {
         result.method === "sobol" ? (r.totalIndex ?? 0).toFixed(4) : r.pValue !== undefined ? r.pValue.toExponential(2) : "—",
         r.direction,
       ];
-      cells.forEach((c, i) => { pdf.text(c, x, y); x += widths[i]; });
+      cells.forEach((c, i) => { pdf.text(c, x, y); x += widths[i]!; });
       y += 14;
     }
     pdf.save(`sensitivity_report_${result.method}_${stamp()}.pdf`);
@@ -515,20 +515,20 @@ export function SensitivityWorkspace(props: Props) {
                   <TableBody>
                     {parameters.map((p) => {
                       const ps = paramState[p.name];
-                      const fixed = ps.upper - ps.lower <= 0;
+                      const fixed = ps!.upper - ps!.lower <= 0;
                       return (
                         <TableRow key={p.name}>
                           <TableCell>
                             <Checkbox
-                              checked={ps.selected}
+                              checked={ps!.selected}
                               onCheckedChange={(v) =>
-                                setParamState((s) => ({ ...s, [p.name]: { ...s[p.name], selected: !!v } }))
+                                setParamState((s) => ({ ...s!, [p.name]: { ...s[p.name]!, selected: !!v } }))
                               }
                             />
                           </TableCell>
                           <TableCell className="font-mono text-xs">
                             {p.name}
-                            {fixed && ps.selected && (
+                            {fixed && ps!.selected && (
                               <span className="ml-2 text-[10px] text-destructive">fixed — set a range</span>
                             )}
                           </TableCell>
@@ -539,9 +539,9 @@ export function SensitivityWorkspace(props: Props) {
                             <Input
                               type="number"
                               className="h-8 text-xs"
-                              value={ps.lower}
+                              value={ps!.lower}
                               onChange={(e) =>
-                                setParamState((s) => ({ ...s, [p.name]: { ...s[p.name], lower: Number(e.target.value) } }))
+                                setParamState((s) => ({ ...s!, [p.name]: { ...s[p.name]!, lower: Number(e.target.value) } }))
                               }
                             />
                           </TableCell>
@@ -549,9 +549,9 @@ export function SensitivityWorkspace(props: Props) {
                             <Input
                               type="number"
                               className="h-8 text-xs"
-                              value={ps.upper}
+                              value={ps!.upper}
                               onChange={(e) =>
-                                setParamState((s) => ({ ...s, [p.name]: { ...s[p.name], upper: Number(e.target.value) } }))
+                                setParamState((s) => ({ ...s!, [p.name]: { ...s[p.name]!, upper: Number(e.target.value) } }))
                               }
                             />
                           </TableCell>
@@ -622,8 +622,8 @@ function ResultsPanel({
   onCSV, onXLSX, onPNG, onPDF, onJSON,
 }: {
   result: SensitivityResult;
-  modelName?: string;
-  plotRef: React.RefObject<HTMLDivElement>;
+  modelName?: string | undefined;
+  plotRef: React.RefObject<HTMLDivElement | null>;
   onCSV: () => void;
   onXLSX: () => void;
   onPNG: () => void;
@@ -889,7 +889,7 @@ function ResultsPanel({
                     max={Math.max(1, result.rows.length)}
                     step={1}
                     value={[topN]}
-                    onValueChange={(v) => setTopN(v[0])}
+                    onValueChange={(v) => setTopN(v[0]!)}
                     aria-label="Top N parameters to display"
                   />
                 </div>
@@ -910,7 +910,7 @@ function ResultsPanel({
                     max={1}
                     step={0.01}
                     value={[pMax]}
-                    onValueChange={(v) => setPMax(v[0])}
+                    onValueChange={(v) => setPMax(v[0]!)}
                     aria-label="Maximum p-value threshold"
                   />
                 </div>
@@ -1095,7 +1095,7 @@ function SensitivityPlot({
   filteredRows,
 }: {
   result: SensitivityResult;
-  filteredRows?: SensitivityResult["rows"];
+  filteredRows?: SensitivityResult["rows"] | undefined;
 }) {
   // Sobol gets its own grouped chart (always non-negative variance fractions)
   if (result.method === "sobol") {
@@ -1161,7 +1161,7 @@ function TornadoPlot({
   filteredRows,
 }: {
   result: SensitivityResult;
-  filteredRows?: SensitivityResult["rows"];
+  filteredRows?: SensitivityResult["rows"] | undefined;
 }) {
 
   // ─────────────  TORNADO (OAT / NSI / PRCC)  ─────────────
@@ -1324,7 +1324,7 @@ function TornadoPlot({
       role="figure"
       aria-labelledby="tornado-caption"
       aria-describedby="tornado-summary"
-      className="focus:outline-none"
+      className="focus:outline-hidden"
     >
       {/* Visually hidden but screen-reader-available description */}
       <figcaption id="tornado-caption" className="sr-only">
@@ -1374,7 +1374,7 @@ function TornadoPlot({
         aria-activedescendant={undefined}
         onKeyDown={handleChartKeyDown}
         onFocus={() => announceFocused(focusedIdx)}
-        className="rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+        className="rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-hidden"
       >
         <ResponsiveContainer>
           <BarChart
@@ -1434,7 +1434,7 @@ function TornadoPlot({
               }}
               content={({ active, payload }) => {
                 if (!active || !payload?.length) return null;
-                const d = payload[0].payload as typeof tornadoData[number];
+                const d = payload[0]!.payload as typeof tornadoData[number];
                 const sign = d.index >= 0 ? "+" : "";
                 return (
                   <div
@@ -1554,7 +1554,7 @@ function TimeProfilePlot({ result }: { result: SensitivityResult }) {
 
 function LHSScatter({ result }: { result: SensitivityResult }) {
   if (!result.samples || result.rows.length === 0) return null;
-  const top = result.rows[0].parameter;
+  const top = result.rows[0]!.parameter;
   const data = result.samples.map((s) => ({ x: s.params[top], y: s.output }));
   return (
     <div className="h-[340px]">
@@ -1628,12 +1628,12 @@ function inlineComputedStyles(source: SVGSVGElement, target: SVGSVGElement) {
   const targetNodes = target.querySelectorAll<SVGElement>("*");
   const len = Math.min(sourceNodes.length, targetNodes.length);
   for (let i = 0; i < len; i++) {
-    const cs = window.getComputedStyle(sourceNodes[i]);
+    const cs = window.getComputedStyle(sourceNodes[i]!);
     let style = "";
     for (const prop of STYLE_PROPS) {
       const v = cs.getPropertyValue(prop);
       if (v) style += `${prop}:${v};`;
     }
-    if (style) targetNodes[i].setAttribute("style", style);
+    if (style) targetNodes[i]!.setAttribute("style", style);
   }
 }

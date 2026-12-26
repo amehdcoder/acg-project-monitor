@@ -116,10 +116,10 @@ export default function ChecklistPredictive({
   const coveragePoints = useMemo<CoveragePoint[]>(() => {
     const byDay = new Map<string, Set<string>>();
     for (const p of parents) {
-      const day = norm(p._submission_time).slice(0, 10);
-      const community = lower(p.COMMUNITIES);
+      const day = norm(p["_submission_time"]).slice(0, 10);
+      const community = lower(p["COMMUNITIES"]);
       if (!day || !community) continue;
-      const key = `${lower(p.State)}|${lower(p.LGA)}|${lower(p.Ward)}|${community}`;
+      const key = `${lower(p["State"])}|${lower(p["LGA"])}|${lower(p["Ward"])}|${community}`;
       const set = byDay.get(day) ?? new Set<string>();
       set.add(key);
       byDay.set(day, set);
@@ -135,7 +135,7 @@ export default function ChecklistPredictive({
   const offeredRate = useMemo(() => {
     let yesCount = 0, total = 0;
     for (const r of respondents) {
-      const label = lower(resolveChecklistValue("Were_you_OFFERED_the_medicine_s", r.Were_you_OFFERED_the_medicine_s) || r.Were_you_OFFERED_the_medicine_s);
+      const label = lower(resolveChecklistValue("Were_you_OFFERED_the_medicine_s", r["Were_you_OFFERED_the_medicine_s"]) || r["Were_you_OFFERED_the_medicine_s"]);
       if (!label) continue;
       total++;
       if (label.startsWith("yes")) yesCount++;
@@ -146,7 +146,7 @@ export default function ChecklistPredictive({
   const statusShares = useMemo(() => {
     let halted = 0, completed = 0, total = 0;
     for (const p of parents) {
-      const label = lower(resolveChecklistValue("Status_of_MDA", p.Status_of_MDA) || p.Status_of_MDA);
+      const label = lower(resolveChecklistValue("Status_of_MDA", p["Status_of_MDA"]) || p["Status_of_MDA"]);
       if (!label) continue;
       total++;
       if (/halt|not\s*start|stopp|suspend/.test(label)) halted++;

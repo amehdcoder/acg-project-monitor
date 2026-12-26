@@ -24,10 +24,10 @@ interface Props {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   projectId: string;
-  moduleId?: string;
+  moduleId?: string | undefined;
   facilities: FacilityRow[];
-  defaultFacilityId?: string;
-  cdd?: CddRow | null;
+  defaultFacilityId?: string | undefined;
+  cdd?: CddRow | null | undefined;
   onSaved: () => void;
 }
 

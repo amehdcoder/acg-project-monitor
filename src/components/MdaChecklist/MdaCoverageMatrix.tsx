@@ -25,17 +25,17 @@ const pct = (a: number, b: number) => (b > 0 ? (a / b) * 100 : 0);
 const fmt = (n: number) => n.toLocaleString();
 const fmt1 = (n: number) => (Number.isFinite(n) ? n.toFixed(1) : "—");
 
-interface PersonRow { offered?: string; swallowed?: string }
+interface PersonRow { offered?: string | undefined; swallowed?: string | undefined }
 export interface HouseholdRecord {
-  cdd_came?: string;
-  anyone_treated?: string;
+  cdd_came?: string | undefined;
+  anyone_treated?: string | undefined;
   // Canonical validated keys + legacy *_count fallbacks.
-  eligible_persons?: number;
-  offered_drugs?: number;
-  actually_swallowed?: number;
-  offered_count?: number;
-  swallowed_count?: number;
-  people?: PersonRow[];
+  eligible_persons?: number | undefined;
+  offered_drugs?: number | undefined;
+  actually_swallowed?: number | undefined;
+  offered_count?: number | undefined;
+  swallowed_count?: number | undefined;
+  people?: PersonRow[] | undefined;
 }
 export interface CoverageSurveyRow {
   state: string | null;
@@ -122,7 +122,7 @@ function totalsOf(rows: WardRow[]): WardRow {
 function ci(successes: number, total: number): [number, number] | null {
   if (total <= 0) return null;
   const t = testAgainstBenchmark(Math.min(successes, total), total, 100);
-  return t.ci95;
+  return t!.ci95;
 }
 
 /** Quality badge from therapeutic coverage vs target. */
@@ -164,8 +164,8 @@ const sortValue = (r: WardRow, key: SortKey): number | string => {
 
 interface Props {
   surveys: CoverageSurveyRow[];
-  txTarget?: number;
-  onExport?: () => void;
+  txTarget?: number | undefined;
+  onExport?: (() => void) | undefined;
 }
 
 export default function MdaCoverageMatrix({ surveys, txTarget = 75 }: Props) {
@@ -269,7 +269,7 @@ export default function MdaCoverageMatrix({ surveys, txTarget = 75 }: Props) {
   };
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-border shadow-sm">
+    <div className="overflow-hidden rounded-2xl border border-border shadow-xs">
       {/* Banner */}
       <div className="flex flex-wrap items-center gap-3 px-4 py-3" style={{ background: `linear-gradient(135deg, ${NAVY}, ${NAVY_SOFT})` }}>
         <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-white"><Home className="h-5 w-5" /></span>

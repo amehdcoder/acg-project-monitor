@@ -76,7 +76,7 @@ export default function MicroplanKpiHarness() {
               filter: `project_id=eq.${projectId}`,
             },
             (payload) => {
-              const row = (payload.new ?? payload.old) as { id?: string; flhf_name?: string } | null;
+              const row = (payload.new ?? payload.old) as { id?: string | undefined; flhf_name?: string | undefined } | null;
               if (!row?.id) return;
               if (flhfName && row.flhf_name !== flhfName) return;
               if (payload.eventType === "DELETE") {

@@ -20,8 +20,8 @@ export interface AllocationCsvRow {
 export interface AllocationCsvParse {
   lgaTotals: Record<string, number>;
   wardTotals: Record<string, number>;
-  medicine?: string;
-  unit?: string;
+  medicine?: string | undefined;
+  unit?: string | undefined;
   matched: number;
   errors: string[];
 }
@@ -48,7 +48,7 @@ export function parseAllocationCsv(text: string, tree: LgaNode[]): AllocationCsv
   const rows = splitCsv(text);
   if (!rows.length) { out.errors.push("The file is empty."); return out; }
 
-  const head = rows[0].map((h) => h.trim().toLowerCase());
+  const head = rows[0]!.map((h) => h.trim().toLowerCase());
   const idx = (...names: string[]) => head.findIndex((h) => names.includes(h));
   const cLevel = idx("level");
   const cState = idx("state");
@@ -72,13 +72,13 @@ export function parseAllocationCsv(text: string, tree: LgaNode[]): AllocationCsv
   for (let i = 1; i < rows.length; i++) {
     const r = rows[i];
     const at = `Row ${i + 1}`;
-    const lgaName = (r[cLga] ?? "").trim();
-    const stateName = cState >= 0 ? (r[cState] ?? "").trim() : "";
-    const wardName = cWard >= 0 ? (r[cWard] ?? "").trim() : "";
-    const level = (cLevel >= 0 ? (r[cLevel] ?? "").trim().toLowerCase() : wardName ? "ward" : "lga");
-    const amount = Math.max(0, Math.round(Number(String(r[cAlloc] ?? "").replace(/[, ]/g, "")) || 0));
-    if (cMed >= 0 && !out.medicine && (r[cMed] ?? "").trim()) out.medicine = (r[cMed] ?? "").trim();
-    if (cUnit >= 0 && !out.unit && (r[cUnit] ?? "").trim()) out.unit = (r[cUnit] ?? "").trim();
+    const lgaName = (r![cLga] ?? "").trim();
+    const stateName = cState >= 0 ? (r![cState] ?? "").trim() : "";
+    const wardName = cWard >= 0 ? (r![cWard] ?? "").trim() : "";
+    const level = (cLevel >= 0 ? (r![cLevel] ?? "").trim().toLowerCase() : wardName ? "ward" : "lga");
+    const amount = Math.max(0, Math.round(Number(String(r![cAlloc] ?? "").replace(/[, ]/g, "")) || 0));
+    if (cMed >= 0 && !out.medicine && (r![cMed] ?? "").trim()) out.medicine = (r![cMed] ?? "").trim();
+    if (cUnit >= 0 && !out.unit && (r![cUnit] ?? "").trim()) out.unit = (r![cUnit] ?? "").trim();
 
     if (!lgaName) { out.errors.push(`${at}: no LGA name.`); continue; }
     if (amount <= 0) { out.errors.push(`${at}: allocation for “${lgaName}” is not a positive number.`); continue; }

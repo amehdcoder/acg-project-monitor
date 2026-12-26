@@ -33,7 +33,7 @@ import { normalizeGeofence } from "@/hooks/useGeofenceValidation";
 interface DataVisualizationsProps {
   submissions: SubmissionRecord[];
   selectedForm: FormAnalytics | null;
-  loading?: boolean;
+  loading?: boolean | undefined;
 }
 
 const CHART_COLORS = [
@@ -51,7 +51,7 @@ const CHART_COLORS = [
 
 const DataVisualizations = ({ submissions, selectedForm, loading }: DataVisualizationsProps) => {
   // Fetch geofence boundaries for all forms with geofences
-  const [geofenceBoundaries, setGeofenceBoundaries] = useState<{ name: string; coordinates: [number, number][]; color?: string }[]>([]);
+  const [geofenceBoundaries, setGeofenceBoundaries] = useState<{ name: string; coordinates: [number, number][]; color?: string | undefined }[]>([]);
 
   useEffect(() => {
     const fetchGeofences = async () => {
@@ -147,7 +147,7 @@ const DataVisualizations = ({ submissions, selectedForm, loading }: DataVisualiz
         if (answer) {
           const values = Array.isArray(answer) ? answer : [answer];
           values.forEach((v) => {
-            choiceData[question.id][v] = (choiceData[question.id][v] || 0) + 1;
+            choiceData[question.id]![v] = (choiceData[question.id]![v] || 0) + 1;
           });
         }
       });

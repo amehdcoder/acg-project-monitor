@@ -25,19 +25,19 @@ export interface RiskInput {
   /** ISO dates of every recorded contact (services, referrals), any order. */
   visitDates: string[];
   /** Next scheduled appointment, if any. */
-  nextFollowUp?: string | null;
+  nextFollowUp?: string | null | undefined;
   /** Beneficiary home coordinates. */
-  lat?: number | null;
-  lng?: number | null;
+  lat?: number | null | undefined;
+  lng?: number | null | undefined;
   /** Treating facility coordinates. */
-  facilityLat?: number | null;
-  facilityLng?: number | null;
-  age?: number | null;
-  sex?: string | null;
+  facilityLat?: number | null | undefined;
+  facilityLng?: number | null | undefined;
+  age?: number | null | undefined;
+  sex?: string | null | undefined;
   /** True when the person is on a surgical pathway (TT surgery, hydrocoelectomy). */
-  surgical?: boolean;
+  surgical?: boolean | undefined;
   /** Record status — exited / on hold changes the meaning of a gap. */
-  status?: string | null;
+  status?: string | null | undefined;
 }
 
 export type RiskBand = "low" | "moderate" | "high" | "very_high";
@@ -104,17 +104,17 @@ export const scoreLtfuRisk = (input: RiskInput, now = new Date()): RiskResult =>
   let intervalDrift = 0;
   if (dates.length >= 2) {
     const gaps: number[] = [];
-    for (let i = 1; i < dates.length; i += 1) gaps.push(days(dates[i - 1], dates[i]));
+    for (let i = 1; i < dates.length; i += 1) gaps.push(days(dates[i - 1]!, dates[i]!));
     meanIntervalDays = Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length);
     // Drift: is the most recent gap much longer than the person's own average?
     const last = gaps[gaps.length - 1];
-    intervalDrift = meanIntervalDays > 0 ? (last - meanIntervalDays) / meanIntervalDays : 0;
+    intervalDrift = meanIntervalDays > 0 ? (last! - meanIntervalDays) / meanIntervalDays : 0;
     if (intervalDrift > 0.5) {
-      reasons.push(`Visits are getting further apart — last gap ${Math.round(last)} days against an average of ${meanIntervalDays}.`);
+      reasons.push(`Visits are getting further apart — last gap ${Math.round(last!)} days against an average of ${meanIntervalDays}.`);
     }
   }
 
-  const daysSinceLastVisit = dates.length ? Math.round(days(dates[dates.length - 1], now)) : null;
+  const daysSinceLastVisit = dates.length ? Math.round(days(dates[dates.length - 1]!, now)) : null;
   if (daysSinceLastVisit != null && daysSinceLastVisit > 120) {
     reasons.push(`No contact for ${daysSinceLastVisit} days.`);
   }

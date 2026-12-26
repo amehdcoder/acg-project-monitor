@@ -86,18 +86,18 @@ const LimbProgressPanel = ({ services }: { services: BeneficiaryServiceRow[] }) 
         </p>
       </Card>
 
-      {(first.photo || last.photo) && (
+      {(first!.photo || last!.photo) && (
         <Card className="p-4">
           <h3 className="mb-3 font-semibold text-foreground">Baseline vs latest picture</h3>
           <div className="grid gap-3 sm:grid-cols-2">
             {[first, last].map((v, i) => (
-              <div key={`${v.id}-${i}`} className="space-y-1">
+              <div key={`${v!.id}-${i}`} className="space-y-1">
                 <p className="text-xs text-muted-foreground">
-                  {i === 0 ? "Baseline" : "Latest"} · {fmt(v.date)}
+                  {i === 0 ? "Baseline" : "Latest"} · {fmt(v!.date)}
                 </p>
                 <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-lg border border-border bg-muted">
-                  {photos[v.id]
-                    ? <img src={photos[v.id]} alt={`${i === 0 ? "Baseline" : "Latest"} clinical picture`} className="h-full w-full object-cover" />
+                  {photos[v!.id]
+                    ? <img src={photos[v!.id]} alt={`${i === 0 ? "Baseline" : "Latest"} clinical picture`} className="h-full w-full object-cover" />
                     : <span className="text-xs text-muted-foreground">No picture at this visit</span>}
                 </div>
               </div>

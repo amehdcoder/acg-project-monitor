@@ -16,8 +16,8 @@ import {
 interface Props {
   open: boolean;
   onOpenChange: (v: boolean) => void;
-  projectId?: string;
-  onDecided?: () => void;
+  projectId?: string | undefined;
+  onDecided?: (() => void) | undefined;
 }
 
 const tone: Record<string, string> = {

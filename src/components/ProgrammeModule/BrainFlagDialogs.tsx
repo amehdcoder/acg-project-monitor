@@ -18,7 +18,7 @@ export const RESOLVE_REASONS: { code: string; label: string; realError: boolean 
 
 export type BrainFlag = {
   id: string; beneficiary_id: string; status: string; reason_code: string | null; reason_note: string | null;
-  resolved_at: string | null; level: string; last_flagged_at: string; source?: string; flag_note?: string | null;
+  resolved_at: string | null; level: string; last_flagged_at: string; source?: string | undefined; flag_note?: string | null | undefined;
 };
 
 export function useBrainFlags(moduleId?: string) {
@@ -53,7 +53,7 @@ export function useBrainFlags(moduleId?: string) {
 
 /** Manually flag a record from the list before the brain has flagged it. */
 export function FlagRecordDialog({ record, moduleId, projectId, onClose, onDone }: {
-  record: BeneficiaryRow | null; moduleId?: string; projectId?: string; onClose: () => void; onDone: () => void;
+  record: BeneficiaryRow | null; moduleId?: string | undefined; projectId?: string | undefined; onClose: () => void; onDone: () => void;
 }) {
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
@@ -90,7 +90,7 @@ export function FlagRecordDialog({ record, moduleId, projectId, onClose, onDone 
 }
 
 export function ResolveFlagDialog({ record, flag, moduleId, projectId, onClose, onDone }: {
-  record: BeneficiaryRow | null; flag?: BrainFlag; moduleId?: string; projectId?: string; onClose: () => void; onDone: () => void;
+  record: BeneficiaryRow | null; flag?: BrainFlag | undefined; moduleId?: string | undefined; projectId?: string | undefined; onClose: () => void; onDone: () => void;
 }) {
   const [reason, setReason] = useState("corrected");
   const [note, setNote] = useState("");

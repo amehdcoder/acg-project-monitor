@@ -19,7 +19,7 @@ function circle(lat: number, lng: number, km: number, n = 24): [number, number][
 export function clipConvex(subject: [number, number][], clip: [number, number][]) {
   let out = subject;
   for (let i = 0; i < clip.length && out.length; i++) {
-    const [ax, ay] = clip[i], [bx, by] = clip[(i + 1) % clip.length];
+    const [ax, ay] = clip[i]!, [bx, by] = clip[(i + 1) % clip.length]!;
     const inside = (p: [number, number]) => (bx - ax) * (p[1] - ay) - (by - ay) * (p[0] - ax) >= 0;
     const cross = (p: [number, number], q: [number, number]): [number, number] => {
       const a1 = by - ay, b1 = ax - bx, c1 = a1 * ax + b1 * ay;
@@ -30,8 +30,8 @@ export function clipConvex(subject: [number, number][], clip: [number, number][]
     const input = out; out = [];
     for (let j = 0; j < input.length; j++) {
       const cur = input[j], prev = input[(j + input.length - 1) % input.length];
-      if (inside(cur)) { if (!inside(prev)) out.push(cross(prev, cur)); out.push(cur); }
-      else if (inside(prev)) out.push(cross(prev, cur));
+      if (inside(cur!)) { if (!inside(prev!)) out.push(cross(prev!, cur!)); out.push(cur!); }
+      else if (inside(prev!)) out.push(cross(prev!, cur!));
     }
   }
   return out;
@@ -41,9 +41,9 @@ export function areaKm2(mp: MultiPolygon) {
   let total = 0;
   for (const poly of mp) poly.forEach((ring, ri) => {
     if (!ring.length) return;
-    const lat0 = ring[0][1], kx = 111.32 * Math.cos((lat0 * Math.PI) / 180), ky = 110.57;
+    const lat0 = ring[0]![1], kx = 111.32 * Math.cos((lat0 * Math.PI) / 180), ky = 110.57;
     let s = 0;
-    for (let i = 0; i < ring.length; i++) { const [x1, y1] = ring[i], [x2, y2] = ring[(i + 1) % ring.length]; s += x1 * kx * y2 * ky - x2 * kx * y1 * ky; }
+    for (let i = 0; i < ring.length; i++) { const [x1, y1] = ring[i]!, [x2, y2] = ring[(i + 1) % ring.length]!; s += x1 * kx * y2 * ky - x2 * kx * y1 * ky; }
     total += (ri === 0 ? 1 : -1) * Math.abs(s / 2);
   });
   return total;
@@ -69,8 +69,8 @@ export function buildLandblocks(points: { lat: number; lng: number; pop: number 
     });
     const out: Landblock[] = [];
     groups.forEach((idx, g) => {
-      const sub = buildCells(idx.map((i) => points[i]), g >= 0 ? [lgaShapes[g]] : stateShapes, radiusKm, g >= 0);
-      sub.forEach((b) => out.push({ ...b, index: idx[b.index] }));
+      const sub = buildCells(idx.map((i) => points[i]!), g >= 0 ? [lgaShapes[g]!] : stateShapes, radiusKm, g >= 0);
+      sub.forEach((b) => out.push({ ...b, index: idx[b.index]! }));
     });
     return out.sort((a, b) => a.index - b.index);
   }
@@ -94,7 +94,7 @@ function buildCells(points: { lat: number; lng: number; pop: number }[], stateSh
     if (!cell) return;
     let ring = clipConvex(cell.slice(0, -1), circle(p.lat, p.lng, radiusKm));
     if (ring.length < 3) return;
-    ring = [...ring, ring[0]];
+    ring = [...ring!, ring[0]!];
     let mp: MultiPolygon = [[ring]];
     if (state.length && (alwaysClip || ring.some(([x, y]) => !inState(y, x)))) {
       try { mp = polygonClipping.intersection(mp, state); } catch { if (alwaysClip) return; /* keep unclipped */ }
@@ -116,8 +116,8 @@ function nearestShape(shapes: Geom[], lat: number, lng: number): number {
       if (Array.isArray(v[0]) && typeof (v[0] as unknown[])[0] === "number") {
         const ring = v as number[][];
         for (let j = 1; j < ring.length; j++) {
-          const ax = (ring[j - 1][0] - lng) * kx, ay = ring[j - 1][1] - lat;
-          const bx = (ring[j][0] - lng) * kx, by = ring[j][1] - lat;
+          const ax = (ring[j - 1]![0]! - lng) * kx, ay = ring[j - 1]![1]! - lat;
+          const bx = (ring[j]![0]! - lng) * kx, by = ring[j]![1]! - lat;
           const dx = bx - ax, dy = by - ay, len = dx * dx + dy * dy;
           const t = len ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len)) : 0;
           const px = ax + t * dx, py = ay + t * dy, d = px * px + py * py;

@@ -40,12 +40,12 @@ import { offlineMutate, currentUserId } from "@/lib/programmeModule/offlineWrite
 
 interface Props {
   projectId: string;
-  moduleId?: string;
+  moduleId?: string | undefined;
   beneficiaries: BeneficiaryRow[];
-  canDispatch?: boolean;
+  canDispatch?: boolean | undefined;
   /** People allowed to report the outcome of a home/follow-up visit. */
-  canReportVisits?: boolean;
-  onOpenBeneficiary?: (b: BeneficiaryRow) => void;
+  canReportVisits?: boolean | undefined;
+  onOpenBeneficiary?: ((b: BeneficiaryRow) => void) | undefined;
 }
 
 interface VisitRow { beneficiary_id: string; service_date: string; service_name: string | null }
@@ -137,10 +137,10 @@ const LtfuRiskPanel = ({
       .filter((b) => !["exited", "deceased", "completed"].includes(String(b.status)))
       .map((b) => {
         const rows = byBeneficiary.get(b.id) || [];
-        const facility = facilityById.get((b as unknown as { facility_id?: string }).facility_id || "") as
-          unknown as { latitude?: number | null; longitude?: number | null } | undefined;
+        const facility = facilityById.get((b as unknown as { facility_id?: string | undefined }).facility_id || "") as
+          unknown as { latitude?: number | null | undefined; longitude?: number | null | undefined } | undefined;
         const profile = (b.profile || {}) as Record<string, unknown>;
-        const ageText = profile.date_of_birth ? ageFromDob(profile.date_of_birth) : String(profile.age ?? "");
+        const ageText = profile["date_of_birth"] ? ageFromDob(profile["date_of_birth"]) : String(profile["age"] ?? "");
         const age = Number(String(ageText).replace(/\D+/g, "")) || null;
         const surgical = rows.some((r) =>
           SURGICAL_HINTS.some((h) => String(r.service_name || "").toLowerCase().includes(h)));
@@ -154,7 +154,7 @@ const LtfuRiskPanel = ({
           facilityLat: facility?.latitude ?? null,
           facilityLng: facility?.longitude ?? null,
           age,
-          sex: String(profile.sex ?? profile.gender ?? ""),
+          sex: String(profile["sex"] ?? profile["gender"] ?? ""),
           surgical,
           status: b.status,
         };
@@ -386,7 +386,7 @@ const LtfuRiskPanel = ({
                       ) : (
                         <Button
                           size="sm" variant="outline" className="gap-1"
-                          onClick={() => { setReportVisit(d); setReportName(b?.full_name || ""); setReportFacility((b as unknown as { facility_id?: string })?.facility_id || null); }}
+                          onClick={() => { setReportVisit(d); setReportName(b?.full_name || ""); setReportFacility((b as unknown as { facility_id?: string | undefined })?.facility_id || null); }}
                         >
                           <ClipboardCheck className="h-3.5 w-3.5" /> Report outcome
                         </Button>

@@ -19,7 +19,7 @@ interface Achievement {
 
 interface SocialShareCardProps {
   userName: string;
-  achievements?: Achievement[];
+  achievements?: Achievement[] | undefined;
 }
 
 const defaultAchievements: Achievement[] = [
@@ -109,7 +109,7 @@ const SocialShareCard = ({ userName, achievements = defaultAchievements }: Socia
           </div>
 
           {/* Preview Card */}
-          <div className="bg-card rounded-xl p-4 border border-border shadow-sm">
+          <div className="bg-card rounded-xl p-4 border border-border shadow-xs">
             <div className="flex items-center gap-2 mb-2">
               <div className="h-8 w-8 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center text-white text-sm font-bold">
                 {userName.charAt(0).toUpperCase()}
@@ -159,7 +159,7 @@ const SocialShareCard = ({ userName, achievements = defaultAchievements }: Socia
             </Button>
           </div>
 
-          {navigator.share && (
+          {typeof navigator.share === "function" && (
             <Button onClick={nativeShare} variant="acg" className="w-full gap-2">
               <Share2 className="h-4 w-4" /> Share via Device
             </Button>

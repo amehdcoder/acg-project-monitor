@@ -44,7 +44,7 @@ function loadWards(state: string) {
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 const INK = "#1F2A36";
 
-function StateMap({ group, lgas, states, espen }: { group: StateGroup; lgas: AdminBoundary[]; states: AdminBoundary[]; espen?: string }) {
+function StateMap({ group, lgas, states, espen }: { group: StateGroup; lgas: AdminBoundary[]; states: AdminBoundary[]; espen?: string | undefined }) {
   const espenMap = espen ? ESPEN_MAPS.find((m) => m.id === espen) : undefined;
   const holder = useRef<HTMLDivElement>(null);
   const el = useRef<HTMLDivElement>(null);
@@ -81,7 +81,7 @@ function StateMap({ group, lgas, states, espen }: { group: StateGroup; lgas: Adm
   };
 
   useEffect(() => {
-    const io = new IntersectionObserver(([e]) => e.isIntersecting && setVisible(true), { rootMargin: "300px" });
+    const io = new IntersectionObserver(([e]) => e!.isIntersecting && setVisible(true), { rootMargin: "300px" });
     if (holder.current) io.observe(holder.current);
     return () => io.disconnect();
   }, []);
@@ -225,7 +225,7 @@ function StateMap({ group, lgas, states, espen }: { group: StateGroup; lgas: Adm
   );
 
   return (
-    <Card ref={holder} className={fs ? "fixed inset-0 z-[1000] flex flex-col overflow-hidden rounded-none border-0 bg-card" : "overflow-hidden border-border/40 shadow-sm"}>
+    <Card ref={holder} className={fs ? "fixed inset-0 z-[1000] flex flex-col overflow-hidden rounded-none border-0 bg-card" : "overflow-hidden border-border/40 shadow-xs"}>
       <CardContent className={fs ? "flex min-h-0 flex-1 flex-col p-0" : "space-y-0 p-0"}>
         <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
           <MapPinned className="h-4 w-4 text-primary" />
@@ -267,7 +267,7 @@ function StateMap({ group, lgas, states, espen }: { group: StateGroup; lgas: Adm
                       <div className="mb-1 text-xs font-semibold">Adjust Legend</div>
                       <div className="text-[10px] text-muted-foreground">Population Density (pop / km²)</div>
                       <div className="flex items-center gap-2 text-[10px]"><span>{range[0]}</span>
-                        <Slider min={1} max={500} step={1} value={range} onValueChange={(v) => setRange([Math.min(v[0], v[1] - 1), v[1]] as [number, number])} className="flex-1" /><span>{range[1]}</span></div>
+                        <Slider min={1} max={500} step={1} value={range} onValueChange={(v) => setRange([Math.min(v[0]!, v[1]! - 1), v[1]] as [number, number])} className="flex-1" /><span>{range[1]}</span></div>
                     </div>
                   )}
                   <label className="flex items-center gap-2 border-t pt-2 text-xs"><Checkbox checked={hideEmpty} onCheckedChange={(c) => setHideEmpty(!!c)} /> Hide unpopulated records</label>
@@ -328,7 +328,7 @@ function PlanningHeatmaps({ entries: liveEntries }: { entries: HeatEntry[] }) {
         <div className="space-y-2 pt-2">
           <div className="flex items-center gap-2"><Layers className="h-4 w-4 text-primary" /><p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">ESPEN microplanner thematic maps · {EXTRA.length} maps</p></div>
           {EXTRA.map((x) => (
-            <Collapsible key={x.id} className="rounded-lg border bg-card shadow-sm">
+            <Collapsible key={x.id} className="rounded-lg border bg-card shadow-xs">
               <CollapsibleTrigger className="group flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-muted/50">
                 <span className="flex h-6 w-10 overflow-hidden rounded-sm">{x.colors.map((c) => <span key={c} className="flex-1" style={{ background: c }} />)}</span>
                 <span className="flex-1"><span className="block text-sm font-semibold">{x.title}</span><span className="block text-[11px] text-muted-foreground">{x.description}</span></span>

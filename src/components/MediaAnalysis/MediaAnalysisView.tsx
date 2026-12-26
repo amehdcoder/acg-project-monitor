@@ -19,7 +19,7 @@ interface AnalysisResult {
   type: "image" | "audio" | "video";
   fileName: string;
   timestamp: string;
-  transcript?: string;
+  transcript?: string | undefined;
   extractedData: Record<string, any>;
   qualityFlags: { label: string; severity: "ok" | "warning" | "error" }[];
   summary: string;
@@ -37,7 +37,7 @@ interface Theme {
 
 interface ThematicResult {
   overview: string;
-  sentiment?: { positive: number; neutral: number; negative: number };
+  sentiment?: { positive: number; neutral: number; negative: number } | undefined;
   themes: Theme[];
   insights: string[];
   recommendations: string[];

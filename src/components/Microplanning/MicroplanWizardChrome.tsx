@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { WifiOff, Wifi, Calendar, Building2, Users, MapPin, Accessibility, Eye, ClipboardCheck, Leaf } from 'lucide-react';
-export type WizardSection = { id: string; title: string; icon?: React.ComponentType<{className?: string}> };
-interface Props { sections: WizardSection[]; scrollContainerRef?: React.RefObject<HTMLDivElement>; completion?: Record<string,number>; lastSavedAt?: number | null; className?: string; }
+export type WizardSection = { id: string; title: string; icon?: React.ComponentType<{className?: string | undefined}> | undefined };
+interface Props { sections: WizardSection[]; scrollContainerRef?: React.RefObject<HTMLDivElement> | undefined; completion?: Record<string,number> | undefined; lastSavedAt?: number | null | undefined; className?: string | undefined; }
 export default function MicroplanWizardChrome({sections,scrollContainerRef,lastSavedAt,className}:Props) {
  const [activeIdx,setActiveIdx]=useState(0);
  const [online,setOnline]=useState(navigator.onLine);
@@ -11,7 +11,7 @@ export default function MicroplanWizardChrome({sections,scrollContainerRef,lastS
  useEffect(()=>{
   const root=scrollContainerRef?.current;
   const targets=sections.map(s=>root?.querySelector(`#section-${s.id}`)).filter((el):el is Element=>!!el);
-  const observer=new IntersectionObserver(entries=>{const visible=entries.filter(e=>e.isIntersecting).sort((a,b)=>a.boundingClientRect.top-b.boundingClientRect.top);if(visible[0]){const idx=sections.findIndex(s=>`section-${s.id}`===visible[0].target.id);if(idx>=0)setActiveIdx(idx);}}, {root:root || null,rootMargin:'-120px 0px -55% 0px'});
+  const observer=new IntersectionObserver(entries=>{const visible=entries.filter(e=>e.isIntersecting).sort((a,b)=>a.boundingClientRect.top-b.boundingClientRect.top);if(visible[0]){const idx=sections.findIndex(s=>`section-${s.id}`===visible[0]!.target.id);if(idx>=0)setActiveIdx(idx);}}, {root:root || null,rootMargin:'-120px 0px -55% 0px'});
   targets.forEach(el=>observer.observe(el));return()=>observer.disconnect();
  },[sections,scrollContainerRef]);
  const scrollTo=(idx:number)=>{const section=sections[idx];if(!section)return;scrollContainerRef?.current?.querySelector(`#section-${section.id}`)?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});setActiveIdx(idx);};

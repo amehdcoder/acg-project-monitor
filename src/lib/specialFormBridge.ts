@@ -25,16 +25,16 @@ export const SEECLEAR_SPECIAL_FORM_KEY = "seeclear";
 export const BMZ_SPECIAL_FORM_KEY = "bmz";
 
 interface MirrorArgs {
-  id?: string;
+  id?: string | undefined;
   userId: string;
   formId: string;
   formName: string;
   formDescription: string;
   status: SavedFormStatus;
-  responses?: Record<string, any>;
-  gps?: { lat: number; lng: number; accuracy?: number } | null;
-  submissionId?: string | null;
-  offline?: boolean;
+  responses?: Record<string, any> | undefined;
+  gps?: { lat: number; lng: number; accuracy?: number | undefined } | null | undefined;
+  submissionId?: string | null | undefined;
+  offline?: boolean | undefined;
 }
 
 /**
@@ -78,16 +78,16 @@ export async function mirrorSpecialForm(args: MirrorArgs): Promise<void> {
 export const isBloombergSavedEntry = (entry: SavedFormEntry | null | undefined): boolean =>
   !!entry &&
   (entry.formId === BLOOMBERG_FORM_ID || entry.formId === "bloomberg_enrolment") &&
-  (entry.settings?.specialForm === BLOOMBERG_SPECIAL_FORM_KEY || entry.settings?.specialBridge === true || /bloomberg/i.test(entry.formName || ""));
+  (entry.settings?.["specialForm"] === BLOOMBERG_SPECIAL_FORM_KEY || entry.settings?.["specialBridge"] === true || /bloomberg/i.test(entry.formName || ""));
 
 // Special bridge forms (Bloomberg / SeeClear) are not strictly bound to a single
 // project context, so they must surface in the Forms tabs regardless of which
 // project happens to be selected when viewing the saved-forms lists.
 export const isSpecialBridgeEntry = (entry: SavedFormEntry | null | undefined): boolean =>
   !!entry &&
-  (entry.settings?.specialBridge === true ||
-    entry.settings?.specialForm === BLOOMBERG_SPECIAL_FORM_KEY ||
-    entry.settings?.specialForm === SEECLEAR_SPECIAL_FORM_KEY);
+  (entry.settings?.["specialBridge"] === true ||
+    entry.settings?.["specialForm"] === BLOOMBERG_SPECIAL_FORM_KEY ||
+    entry.settings?.["specialForm"] === SEECLEAR_SPECIAL_FORM_KEY);
 
 export async function syncSpecialSavedForm(
   entry: SavedFormEntry,
@@ -98,32 +98,32 @@ export async function syncSpecialSavedForm(
   const id = entry.submissionId || crypto.randomUUID();
   const base = (entry.submissionData || {}) as Record<string, unknown>;
   const responses = (entry.responses || {}) as Record<string, unknown>;
-  const gps = responses.gps as { lat?: number; lng?: number; accuracy?: number } | undefined;
+  const gps = responses["gps"] as { lat?: number | undefined; lng?: number | undefined; accuracy?: number | undefined } | undefined;
   const row = {
     ...base,
     id,
     validator_id: entry.userId,
-    school_key: base.school_key ?? responses.school_key ?? responses.schoolKey ?? null,
-    state: base.state ?? responses.state ?? null,
-    lga: base.lga ?? responses.lga ?? null,
-    ward: base.ward ?? responses.ward ?? null,
-    location: base.location ?? responses.location ?? null,
-    school_name: base.school_name ?? responses.school_name ?? null,
-    school_code: base.school_code ?? responses.school_code ?? null,
-    school_type: base.school_type ?? responses.school_type ?? null,
-    school_level: base.school_level ?? responses.school_level ?? null,
-    ownership: base.ownership ?? responses.ownership ?? null,
-    gps_lat: base.gps_lat ?? gps?.lat ?? entry.gps?.lat ?? null,
-    gps_lng: base.gps_lng ?? gps?.lng ?? entry.gps?.lng ?? null,
-    gps_accuracy: base.gps_accuracy ?? gps?.accuracy ?? entry.gps?.accuracy ?? null,
-    verification: base.verification ?? responses.verification ?? null,
-    enrolment: base.enrolment ?? responses.enrolment ?? null,
-    specified_locations: base.specified_locations ?? responses.specified_locations ?? null,
-    total_male: base.total_male ?? responses.total_male ?? null,
-    total_female: base.total_female ?? responses.total_female ?? null,
-    grand_total: base.grand_total ?? responses.grand_total ?? null,
-    evidence: base.evidence ?? responses.evidence ?? null,
-    remarks: base.remarks ?? responses.remarks ?? null,
+    school_key: base["school_key"] ?? responses["school_key"] ?? responses["schoolKey"] ?? null,
+    state: base["state"] ?? responses["state"] ?? null,
+    lga: base["lga"] ?? responses["lga"] ?? null,
+    ward: base["ward"] ?? responses["ward"] ?? null,
+    location: base["location"] ?? responses["location"] ?? null,
+    school_name: base["school_name"] ?? responses["school_name"] ?? null,
+    school_code: base["school_code"] ?? responses["school_code"] ?? null,
+    school_type: base["school_type"] ?? responses["school_type"] ?? null,
+    school_level: base["school_level"] ?? responses["school_level"] ?? null,
+    ownership: base["ownership"] ?? responses["ownership"] ?? null,
+    gps_lat: base["gps_lat"] ?? gps?.lat ?? entry.gps?.lat ?? null,
+    gps_lng: base["gps_lng"] ?? gps?.lng ?? entry.gps?.lng ?? null,
+    gps_accuracy: base["gps_accuracy"] ?? gps?.accuracy ?? entry.gps?.accuracy ?? null,
+    verification: base["verification"] ?? responses["verification"] ?? null,
+    enrolment: base["enrolment"] ?? responses["enrolment"] ?? null,
+    specified_locations: base["specified_locations"] ?? responses["specified_locations"] ?? null,
+    total_male: base["total_male"] ?? responses["total_male"] ?? null,
+    total_female: base["total_female"] ?? responses["total_female"] ?? null,
+    grand_total: base["grand_total"] ?? responses["grand_total"] ?? null,
+    evidence: base["evidence"] ?? responses["evidence"] ?? null,
+    remarks: base["remarks"] ?? responses["remarks"] ?? null,
     status: "sent",
     submitted_at: now,
   };

@@ -26,37 +26,37 @@ export type LogframeLevel = "impact" | "outcome" | "output";
 export interface LogframeDisaggregation {
   label: string;
   kind: "options" | "location";
-  options?: string[];
-  level?: "state" | "lga" | "ward";
-  allowOther?: boolean;
+  options?: string[] | undefined;
+  level?: "state" | "lga" | "ward" | undefined;
+  allowOther?: boolean | undefined;
 }
 
 export interface LogframeIndicator {
   code: string;
   title: string;
-  mov?: string;
-  baseline?: string;
+  mov?: string | undefined;
+  baseline?: string | undefined;
   targets: (string | null)[]; // Year 1..4
-  totalTarget?: string;
-  disaggregation?: string[];
-  autoKey?: AutoKey;
-  isPercent?: boolean;
-  color?: string;
-  disaggregationConfig?: LogframeDisaggregation[];
+  totalTarget?: string | undefined;
+  disaggregation?: string[] | undefined;
+  autoKey?: AutoKey | undefined;
+  isPercent?: boolean | undefined;
+  color?: string | undefined;
+  disaggregationConfig?: LogframeDisaggregation[] | undefined;
 }
 
 export interface LogframeActivity {
   code: string;
   title: string;
   indicator: string;
-  mov?: string;
+  mov?: string | undefined;
   targets: (string | null)[];
-  totalTarget?: string;
-  disaggregation?: string[];
-  autoKey?: AutoKey;
-  isPercent?: boolean;
-  color?: string;
-  disaggregationConfig?: LogframeDisaggregation[];
+  totalTarget?: string | undefined;
+  disaggregation?: string[] | undefined;
+  autoKey?: AutoKey | undefined;
+  isPercent?: boolean | undefined;
+  color?: string | undefined;
+  disaggregationConfig?: LogframeDisaggregation[] | undefined;
 }
 
 export interface LogframeResult {
@@ -64,10 +64,10 @@ export interface LogframeResult {
   title: string;
   indicators: LogframeIndicator[];
   activities: LogframeActivity[];
-  level?: LogframeLevel;
-  statement?: string;
-  assumptions?: string;
-  color?: string;
+  level?: LogframeLevel | undefined;
+  statement?: string | undefined;
+  assumptions?: string | undefined;
+  color?: string | undefined;
 }
 
 export interface LogframeObjective {
@@ -75,7 +75,7 @@ export interface LogframeObjective {
   title: string;
   statement: string;
   tone: "blue" | "teal" | "amber";
-  color?: string;
+  color?: string | undefined;
   results: LogframeResult[];
 }
 
@@ -488,15 +488,15 @@ export const LOGFRAME: LogframeObjective[] = [
 export interface FlatIndicator {
   code: string;
   title: string;
-  mov?: string;
-  baseline?: string;
+  mov?: string | undefined;
+  baseline?: string | undefined;
   targets: (string | null)[];
-  totalTarget?: string;
-  disaggregation?: string[];
-  autoKey?: AutoKey;
-  isPercent?: boolean;
-  color?: string;
-  disaggregationConfig?: LogframeDisaggregation[];
+  totalTarget?: string | undefined;
+  disaggregation?: string[] | undefined;
+  autoKey?: AutoKey | undefined;
+  isPercent?: boolean | undefined;
+  color?: string | undefined;
+  disaggregationConfig?: LogframeDisaggregation[] | undefined;
   objectiveKey: string;
   objectiveTitle: string;
   resultKey: string;

@@ -64,12 +64,12 @@ export function betweenness(nodes: string[], edges: { a: string; b: string }[]):
     let qi = 0;
     while (qi < queue.length) {
       const v = queue[qi++];
-      stack.push(v);
-      for (const w of adj.get(v) ?? []) {
-        if (dist.get(w)! < 0) { dist.set(w, dist.get(v)! + 1); queue.push(w); }
-        if (dist.get(w) === dist.get(v)! + 1) {
-          sigma.set(w, sigma.get(w)! + sigma.get(v)!);
-          pred.get(w)!.push(v);
+      stack.push(v!);
+      for (const w of adj.get(v!) ?? []) {
+        if (dist.get(w)! < 0) { dist.set(w, dist.get(v!)! + 1); queue.push(w); }
+        if (dist.get(w) === dist.get(v!)! + 1) {
+          sigma.set(w, sigma.get(w)! + sigma.get(v!)!);
+          pred.get(w)!.push(v!);
         }
       }
     }
@@ -202,19 +202,19 @@ function solve(A: number[][], b: number[]): number[] | null {
   const M = A.map((row, i) => [...row, b[i]]);
   for (let c = 0; c < n; c++) {
     let p = c;
-    for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
-    if (Math.abs(M[p][c]) < 1e-10) return null;
-    [M[c], M[p]] = [M[p], M[c]];
-    const pivot = M[c][c];
-    for (let j = c; j <= n; j++) M[c][j] /= pivot;
+    for (let r = c + 1; r < n; r++) if (Math.abs(M[r]![c]!) > Math.abs(M[p]![c]!)) p = r;
+    if (Math.abs(M[p]![c]!) < 1e-10) return null;
+    [M[c], M[p]] = [M[p]!, M[c]!];
+    const pivot = M[c]![c];
+    for (let j = c; j <= n; j++) M[c]![j]! /= pivot!;
     for (let r = 0; r < n; r++) {
       if (r === c) continue;
-      const f = M[r][c];
+      const f = M[r]![c];
       if (!f) continue;
-      for (let j = c; j <= n; j++) M[r][j] -= f * M[c][j];
+      for (let j = c; j <= n; j++) M[r]![j]! -= f * M[c]![j]!;
     }
   }
-  return M.map((row) => row[n]);
+  return M.map((row) => row[n]!);
 }
 
 /** Matrix inverse (used for the coefficient covariance matrix). */
@@ -223,16 +223,16 @@ function inverse(A: number[][]): number[][] | null {
   const M = A.map((row, i) => [...row, ...Array.from({ length: n }, (_, j) => (i === j ? 1 : 0))]);
   for (let c = 0; c < n; c++) {
     let p = c;
-    for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
-    if (Math.abs(M[p][c]) < 1e-10) return null;
-    [M[c], M[p]] = [M[p], M[c]];
-    const pivot = M[c][c];
-    for (let j = 0; j < 2 * n; j++) M[c][j] /= pivot;
+    for (let r = c + 1; r < n; r++) if (Math.abs(M[r]![c]!) > Math.abs(M[p]![c]!)) p = r;
+    if (Math.abs(M[p]![c]!) < 1e-10) return null;
+    [M[c], M[p]] = [M[p]!, M[c]!];
+    const pivot = M[c]![c];
+    for (let j = 0; j < 2 * n; j++) M[c]![j]! /= pivot!;
     for (let r = 0; r < n; r++) {
       if (r === c) continue;
-      const f = M[r][c];
+      const f = M[r]![c];
       if (!f) continue;
-      for (let j = 0; j < 2 * n; j++) M[r][j] -= f * M[c][j];
+      for (let j = 0; j < 2 * n; j++) M[r]![j]! -= f * M[c]![j]!;
     }
   }
   return M.map((row) => row.slice(n));
@@ -260,8 +260,8 @@ export function whyCoverageLow(diag: CommunityDiagnosis[]): CoverageRegression |
   const Xty: number[] = Array(k).fill(0);
   for (let i = 0; i < rows.length; i++) {
     for (let a = 0; a < k; a++) {
-      Xty[a] += X[i][a] * y[i];
-      for (let b = 0; b < k; b++) XtX[a][b] += X[i][a] * X[i][b];
+      Xty[a]! += X[i]![a]! * y[i]!;
+      for (let b = 0; b < k; b++) XtX[a]![b]! += X[i]![a]! * X[i]![b]!;
     }
   }
   const beta = solve(XtX.map((r) => [...r]), [...Xty]);
@@ -271,9 +271,9 @@ export function whyCoverageLow(diag: CommunityDiagnosis[]): CoverageRegression |
   const yMean = mean(y);
   let ssRes = 0, ssTot = 0;
   for (let i = 0; i < rows.length; i++) {
-    const fit = X[i].reduce((s, v, j) => s + v * beta[j], 0);
-    ssRes += (y[i] - fit) ** 2;
-    ssTot += (y[i] - yMean) ** 2;
+    const fit = X[i]!.reduce((s, v, j) => s + v * beta[j]!, 0);
+    ssRes += (y[i]! - fit) ** 2;
+    ssTot += (y[i]! - yMean) ** 2;
   }
   const n = rows.length;
   const df = Math.max(1, n - k);
@@ -286,22 +286,22 @@ export function whyCoverageLow(diag: CommunityDiagnosis[]): CoverageRegression |
     const col = rows.map(p.get);
     const sX = sd(col);
     const coef = beta[i + 1];
-    const se = inv ? Math.sqrt(Math.max(0, mse * inv[i + 1][i + 1])) : 0;
-    const t = se > 0 ? coef / se : 0;
+    const se = inv ? Math.sqrt(Math.max(0, mse * inv[i + 1]![i + 1]!)) : 0;
+    const t = se > 0 ? coef! / se : 0;
     const pv = se > 0 ? tTestPValue(t, df) : 1;
     return {
       key: p.key,
       label: p.label,
-      coefficient: coef,
-      standardized: (coef * sX) / sdY,
+      coefficient: coef!,
+      standardized: (coef! * sX) / sdY,
       se,
       tStat: t,
       pValue: pv,
       significant: pv < 0.05,
       mean: mean(col),
-      direction: (coef >= 0 ? "increases" : "reduces") as RegressionTerm["direction"],
+      direction: (coef! >= 0 ? "increases" : "reduces") as RegressionTerm["direction"],
     };
-  }).sort((a, b) => Math.abs(b.standardized) - Math.abs(a.standardized));
+  }).sort((a, b) => Math.abs(b.standardized) - Math.abs(a.standardized))!;
 
   const drivers = terms.filter((t) => t.significant && t.coefficient < 0).slice(0, 3);
   const narrative = drivers.length
@@ -310,7 +310,7 @@ export function whyCoverageLow(diag: CommunityDiagnosis[]): CoverageRegression |
       `The model explains ${(r2 * 100).toFixed(0)}% of the variance in community coverage across ${n} communities.`
     : `No single driver reaches significance yet across ${n} communities (R² = ${(r2 * 100).toFixed(0)}%). Keep syncing — the model sharpens as more communities report.`;
 
-  return { n, r2, adjR2, intercept: beta[0], terms, narrative };
+  return { n, r2, adjR2, intercept: beta[0]!, terms, narrative };
 }
 
 /* ───────────────────────────────────── 3. Is this diversion? (Z + foil %) ── */
@@ -470,7 +470,7 @@ export interface FailureRisk {
  */
 export function willWeFail(
   diag: CommunityDiagnosis[],
-  opts: { coverageFloor?: number; lateStartDays?: number } = {},
+  opts: { coverageFloor?: number | undefined; lateStartDays?: number | undefined } = {},
 ): FailureRisk | null {
   const coverageFloor = opts.coverageFloor ?? 0.6;
   const lateStartDays = opts.lateStartDays ?? 3;
@@ -519,7 +519,7 @@ export function willWeFail(
     .map((d) => ({
       community: d.community, ward: d.ward, lga: d.lga,
       lagDays: d.lagDays < 900 ? d.lagDays : 0, coverage: d.coverage,
-      posterior: headline.posterior,
+      posterior: headline!.posterior,
     }));
 
   const meanLag = mean(rows.filter((d) => isDelay(d) && d.lagDays < 900).map((d) => d.lagDays)) || lateStartDays;
@@ -530,11 +530,11 @@ export function willWeFail(
     coverageFloor,
     lateStartDays,
     cells,
-    headline,
+    headline: headline!,
     formula: "P(Fail | Delay, NoSupervision) = P(Delay | Fail) · P(NoSupervision | Fail) · P(Fail) / P(Delay, NoSupervision)",
     translation:
       `Given we see ${Math.round(meanLag)} days delay + 0 supervision, there is ` +
-      `${(headline.posterior * 100).toFixed(0)}% probability coverage < ${(coverageFloor * 100).toFixed(0)}%.`,
+      `${(headline!.posterior * 100).toFixed(0)}% probability coverage < ${(coverageFloor * 100).toFixed(0)}%.`,
     exposed,
   };
 }
@@ -553,7 +553,7 @@ export function computeDecisionIntelligence(
   net: NetworkStats,
   diag: CommunityDiagnosis[],
   _sites: ChecklistSite[],
-  opts: { coverageFloor?: number; lateStartDays?: number } = {},
+  opts: { coverageFloor?: number | undefined; lateStartDays?: number | undefined } = {},
 ): DecisionIntelligenceResult {
   return {
     delayBrokers: whoDelaysUs(net, diag, opts.lateStartDays ?? 3),

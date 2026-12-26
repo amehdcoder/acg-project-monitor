@@ -47,17 +47,17 @@ interface Widget {
   id: string;
   type: WidgetType;
   title: string;
-  dimension?: string;   // field key
-  metric?: string;      // field key (numeric) — undefined ⇒ count of rows
-  agg?: "sum" | "avg" | "count" | "min" | "max";
+  dimension?: string | undefined;   // field key
+  metric?: string | undefined;      // field key (numeric) — undefined ⇒ count of rows
+  agg?: "sum" | "avg" | "count" | "min" | "max" | undefined;
   colspan: 3 | 4 | 6 | 8 | 12;
   rowspan: 1 | 2 | 3;
-  x?: number;
-  y?: number;
-  colorFrom?: number;
-  bg?: string;
-  showLegend?: boolean;
-  showTechnicalMeta?: boolean; // scorecard subtitle toggle — hidden by default
+  x?: number | undefined;
+  y?: number | undefined;
+  colorFrom?: number | undefined;
+  bg?: string | undefined;
+  showLegend?: boolean | undefined;
+  showTechnicalMeta?: boolean | undefined; // scorecard subtitle toggle — hidden by default
 }
 
 const DEFAULT_LAYOUT = (cols: KoboColumn[]): Widget[] => {
@@ -200,7 +200,7 @@ function ChartBody({ widget, data, columns, resolver }: { widget: Widget; data: 
   );
   if (widget.type === "geo") {
     const points = data
-      .map((r) => (r._geolocation ?? (r as any).geolocation) as any)
+      .map((r) => (r["_geolocation"] ?? (r as any).geolocation) as any)
       .filter((g) => Array.isArray(g) && g[0] != null);
     return (
       <div className="relative h-full w-full rounded bg-gradient-to-br from-[#E8F0FE] via-[#E6F4EA] to-[#FEF7E0] overflow-hidden">
@@ -247,7 +247,7 @@ function WidgetShell({ widget, data, columns, resolver, editMode, selected, onSe
   return (
     <div
       onClick={editMode ? onSelect : undefined}
-      className={`h-full w-full bg-white rounded-lg border ${selected && editMode ? "border-[#4285F4] ring-2 ring-[#4285F4]/30" : "border-[#DADCE0]"} shadow-sm transition-all ${editMode ? "cursor-pointer hover:shadow-md" : ""} overflow-hidden flex flex-col`}
+      className={`h-full w-full bg-white rounded-lg border ${selected && editMode ? "border-[#4285F4] ring-2 ring-[#4285F4]/30" : "border-[#DADCE0]"} shadow-xs transition-all ${editMode ? "cursor-pointer hover:shadow-md" : ""} overflow-hidden flex flex-col`}
     >
       <div className="flex items-center justify-between px-3 py-2 border-b border-[#F1F3F4] bg-[#FAFBFC] widget-drag-handle">
         <div className="text-[13px] font-medium text-[#202124] truncate">{widget.title}</div>
@@ -272,7 +272,7 @@ function FieldChip({ col, kind }: { col: KoboColumn; kind: "dimension" | "metric
     <div
       draggable
       onDragStart={(e) => e.dataTransfer.setData("text/kobo-field", JSON.stringify({ key: col.key, kind }))}
-      className={`flex items-center gap-2 px-2 py-1.5 rounded border text-xs cursor-grab hover:shadow-sm ${badge}`}
+      className={`flex items-center gap-2 px-2 py-1.5 rounded border text-xs cursor-grab hover:shadow-xs ${badge}`}
     >
       <span className="font-mono text-[10px] font-bold">{typeIcon(col.type)}</span>
       <span className="truncate flex-1" title={col.path}>{col.label}</span>
@@ -350,14 +350,14 @@ export default function SupervisoryDashboardView({ cache, onRefresh, syncing }:
     if (h.length === 0) return h;
     const prev = h[h.length - 1];
     setRedo((r) => [...r, widgets]);
-    setWidgets(prev); saveLayout(prev);
+    setWidgets(prev!); saveLayout(prev);
     return h.slice(0, -1);
   });
   const redoAction = () => setRedo((r) => {
     if (r.length === 0) return r;
     const next = r[r.length - 1];
     setHistory((h) => [...h, widgets]);
-    setWidgets(next); saveLayout(next);
+    setWidgets(next!); saveLayout(next);
     return r.slice(0, -1);
   });
 
@@ -374,7 +374,7 @@ export default function SupervisoryDashboardView({ cache, onRefresh, syncing }:
         if (s !== v) return false;
       }
       if (dateFrom || dateTo) {
-        const t = r._submission_time ? new Date(String(r._submission_time)).getTime() : 0;
+        const t = r["_submission_time"] ? new Date(String(r["_submission_time"])).getTime() : 0;
         if (dateFrom && t < new Date(dateFrom).getTime()) return false;
         if (dateTo   && t > new Date(dateTo).getTime() + 86400000) return false;
       }
@@ -491,7 +491,7 @@ export default function SupervisoryDashboardView({ cache, onRefresh, syncing }:
           <input
             value={docTitle}
             onChange={(e) => setDocTitle(e.target.value)}
-            className="text-[15px] font-medium text-[#202124] bg-transparent border-b border-transparent hover:border-[#DADCE0] focus:border-[#4285F4] outline-none px-1"
+            className="text-[15px] font-medium text-[#202124] bg-transparent border-b border-transparent hover:border-[#DADCE0] focus:border-[#4285F4] outline-hidden px-1"
           />
           <Badge variant="outline" className="border-[#DADCE0] text-[#5F6368]">Page 1 of 1</Badge>
         </div>

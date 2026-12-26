@@ -24,7 +24,7 @@ interface Props {
   open: boolean;
   onClose: () => void;
   /** Only admins may reveal the shared secret. */
-  canViewSecret?: boolean;
+  canViewSecret?: boolean | undefined;
 }
 
 interface EventRow {

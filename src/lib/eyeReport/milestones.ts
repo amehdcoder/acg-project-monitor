@@ -47,11 +47,11 @@ export function milestoneProgress(key: MilestoneKey, observations: MilestoneObse
   let forecast: "Insufficient evidence" | "Threshold observed" | "On track" | "Off track" = reached ? "Threshold observed" : "Insufficient evidence";
   let crossing: string | null = null;
   let annualChange: number | null = null;
-  if (!reached && recent.length >= 3 && lastTime <= nowTime && nowTime - lastTime <= 365.25 * 86400000 && Date.parse(recent.at(-1)?.date ?? "") - Date.parse(recent[0].date) >= 180 * 86400000) {
+  if (!reached && recent.length >= 3 && lastTime <= nowTime && nowTime - lastTime <= 365.25 * 86400000 && Date.parse(recent.at(-1)?.date ?? "") - Date.parse(recent[0]!.date) >= 180 * 86400000) {
     const xs = recent.map((o) => (Date.parse(o.date) - lastTime) / (365.25 * 86400000));
     const mx = xs.reduce((s,v) => s+v,0)/xs.length, my = recent.reduce((s,o) => s+o.value,0)/recent.length;
     const variance = xs.reduce((s,x) => s+(x-mx)**2,0);
-    const slope = variance > 0 ? xs.reduce((s,x,i) => s+(x-mx)*(recent[i].value-my),0)/variance : 0;
+    const slope = variance > 0 ? xs.reduce((s,x,i) => s+(x-mx)*(recent[i]!.value-my),0)/variance : 0;
     annualChange = slope;
     const improves = m.direction === "increase" ? slope > 0 : slope < 0;
     const years = improves ? (target - last.value) / slope : Infinity;

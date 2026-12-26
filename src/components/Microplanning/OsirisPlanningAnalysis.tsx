@@ -6,11 +6,11 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import type { IntelEntry } from "@/lib/microplanning/osiris";
 const SatelliteMap = lazy(() => import("./OsirisSatelliteMap"));
 class MapBoundary extends Component<{children:ReactNode},{failed:boolean}> {
-  state={failed:false};
+  override state={failed:false};
   static getDerivedStateFromError(){return {failed:true};}
-  render(){return this.state.failed?<div role="alert" className="py-6 text-sm text-muted-foreground">Satellite workspace could not open. Close and reopen this section to retry; existing planning tools remain available.</div>:this.props.children;}
+  override render(){return this.state.failed?<div role="alert" className="py-6 text-sm text-muted-foreground">Satellite workspace could not open. Close and reopen this section to retry; existing planning tools remain available.</div>:this.props.children;}
 }
-function OsirisPlanningAnalysis({ entries, demo, projectName }: { entries: IntelEntry[]; demo: boolean; projectName?: string }) {
+function OsirisPlanningAnalysis({ entries, demo, projectName }: { entries: IntelEntry[]; demo: boolean; projectName?: string | undefined }) {
   const [open,setOpen]=useState(false);
   return <section className="py-3" aria-label="OSIRIS satellite planning intelligence"><Collapsible open={open} onOpenChange={setOpen}>
     <CollapsibleTrigger asChild><Button variant="outline" className="h-auto min-h-14 w-full justify-start gap-3 px-3 py-3 text-left"><Globe2 className="h-5 w-5 shrink-0 text-primary"/><span className="flex-1 whitespace-normal font-semibold">OSIRIS · 3D satellite planning intelligence</span><Badge variant="secondary" className="hidden sm:inline-flex">Live public context</Badge><ChevronDown className={`h-4 w-4 shrink-0 ${open?"rotate-180":""}`}/></Button></CollapsibleTrigger>

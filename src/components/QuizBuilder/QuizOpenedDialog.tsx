@@ -73,7 +73,7 @@ const QuizOpenedDialog = ({
       >
         {/* Header band */}
         <div className="relative bg-gradient-to-br from-[hsl(214,84%,32%)] via-[hsl(215,80%,42%)] to-[hsl(210,90%,52%)] px-6 pb-8 pt-8 text-center text-white">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white/15 backdrop-blur-sm ring-1 ring-white/30">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white/15 backdrop-blur-xs ring-1 ring-white/30">
             <PartyPopper className="h-8 w-8" />
           </div>
           <h2 className="mt-4 text-xl font-bold tracking-tight">Assessment is now open!</h2>

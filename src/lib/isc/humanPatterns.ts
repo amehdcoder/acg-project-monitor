@@ -278,14 +278,14 @@ export function buildNetwork(
         const [a, b] = [people[i], people[j]].sort();
         const key = `${a}||${b}`;
         let t = tieMap.get(key);
-        if (!t) { t = { a, b, weight: 0, quantity: 0, contexts: [], signatureRate: 0, signed: 0, n: 0 }; tieMap.set(key, t); }
-        t.weight++;
-        t.quantity += rows.reduce((s, r) => s + (Number(r.qty) || 0), 0) / Math.max(1, people.length);
-        if (t.contexts.length < 6) t.contexts.push(ctx.split("@@")[0]);
-        t.n += rows.length;
-        t.signed += rows.filter((r) => r.signed).length;
-        map.get(a)?.partners.add(b);
-        map.get(b)?.partners.add(a);
+        if (!t) { t = { a: a!, b: b!, weight: 0, quantity: 0, contexts: [], signatureRate: 0, signed: 0, n: 0 }; tieMap.set(key, t!); }
+        t!.weight++;
+        t!.quantity += rows.reduce((s, r) => s + (Number(r.qty) || 0), 0) / Math.max(1, people.length);
+        if (t!.contexts.length < 6) t!.contexts.push(ctx.split("@@")[0]!);
+        t!.n += rows.length;
+        t!.signed += rows.filter((r) => r.signed).length;
+        map.get(a!)?.partners.add(b!);
+        map.get(b!)?.partners.add(a!);
       }
     }
   }
@@ -340,7 +340,7 @@ export function buildNetwork(
     let bridges = 0, pairs = 0;
     for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) {
       pairs++;
-      if (!adj.get(ps[i])?.has(ps[j])) bridges++;
+      if (!adj.get(ps[i]!)?.has(ps[j]!)) bridges++;
     }
     return { actor: a, brokerage: pairs ? bridges / pairs : 0, bridges };
   }).filter((b) => b.bridges > 0)
@@ -353,15 +353,15 @@ export function buildNetwork(
   const tieOf = (a: string, b: string) => tieMap.get([a, b].sort().join("||"));
   for (let i = 0; i < top.length; i++) {
     for (let j = i + 1; j < top.length; j++) {
-      const ab = tieOf(top[i], top[j]); if (!ab) continue;
+      const ab = tieOf(top[i]!, top[j]!); if (!ab) continue;
       for (let k = j + 1; k < top.length; k++) {
-        const ac = tieOf(top[i], top[k]); const bc = tieOf(top[j], top[k]);
+        const ac = tieOf(top[i]!, top[k]!); const bc = tieOf(top[j]!, top[k]!);
         if (!ac || !bc) continue;
         const weight = ab.weight + ac.weight + bc.weight;
         const sN = ab.n + ac.n + bc.n;
         const sS = ab.signed + ac.signed + bc.signed;
         cliques.push({
-          members: [top[i], top[j], top[k]].map((id) => map.get(id)?.a.name ?? id),
+          members: [top[i]!, top[j]!, top[k]!].map((id) => map.get(id!)?.a.name ?? id)!,
           weight, signatureRate: sN ? sS / sN : 0,
         });
       }
@@ -597,23 +597,23 @@ export interface CommunityDiagnosis {
 
 /** Minimal shape of a Geo-Microplanning community used for canonical naming. */
 export interface PlanContextRow {
-  state?: string;
+  state?: string | undefined;
   lga: string;
-  ward?: string;
-  flhf?: string;
+  ward?: string | undefined;
+  flhf?: string | undefined;
   community: string;
-  targetPop?: number;
-  distanceKm?: number;
-  accessibility?: string;
-  terrain?: string;
+  targetPop?: number | undefined;
+  distanceKm?: number | undefined;
+  accessibility?: string | undefined;
+  terrain?: string | undefined;
 }
 
 export interface DiagnosisOptions {
-  lateStartDays?: number;   // lag beyond which commencement is "late"
-  coverageFloor?: number;   // coverage below which it is "poor"
-  identity?: IdentityIndex; // fuzzy actor-name resolver (spelling variants)
+  lateStartDays?: number | undefined;   // lag beyond which commencement is "late"
+  coverageFloor?: number | undefined;   // coverage below which it is "poor"
+  identity?: IdentityIndex | undefined; // fuzzy actor-name resolver (spelling variants)
   /** Bound microplan — canonicalises community names and adds planning causes. */
-  plan?: PlanContextRow[];
+  plan?: PlanContextRow[] | undefined;
 }
 
 /** Fuzzy resolver from a raw (lga, community) pair onto the bound microplan. */
@@ -896,8 +896,8 @@ export function computeRhythms(ds: LogisticsDataset, extraDates: string[] = []):
     const d = new Date(t.date);
     if (isNaN(d.getTime())) continue;
     total++;
-    hours[d.getHours()].value++;
-    weekdays[d.getDay()].value++;
+    hours[d.getHours()]!.value++;
+    weekdays[d.getDay()]!.value++;
     if (d.getHours() < 7 || d.getHours() >= 18) night++;
     if (d.getDay() === 0 || d.getDay() === 6) weekend++;
   }
@@ -910,7 +910,7 @@ export interface IntelligenceAnswer {
   answer: string;
   detail: string[];
   tone: "info" | "warn" | "danger" | "success";
-  metric?: string;
+  metric?: string | undefined;
 }
 
 const pctS = (n: number) => `${(n * 100).toFixed(1)}%`;
@@ -962,13 +962,13 @@ export function answerIntelligenceQuestions(
   });
 
   /* 4. Chronotypes */
-  const peak = rhythms.hours.reduce((a, b) => (b.value > a.value ? b : a), rhythms.hours[0]);
+  const peak = rhythms.hours.reduce((a, b) => (b.value > a!.value ? b : a), rhythms.hours[0]);
   const nightActors = net.actors.filter((a) => a.transactions >= 3 && a.nightShare > 0.4);
   out.push({
     id: "chronotype",
     question: "When do people actually work, and who works off-hours?",
-    answer: `Peak handover hour is ${peak.name}; ${pctS(rhythms.nightRate)} of all transactions happen outside 07:00–18:00 and ${pctS(rhythms.weekendRate)} at weekends.`,
-    metric: `Peak ${peak.name}`,
+    answer: `Peak handover hour is ${peak!.name}; ${pctS(rhythms.nightRate)} of all transactions happen outside 07:00–18:00 and ${pctS(rhythms.weekendRate)} at weekends.`,
+    metric: `Peak ${peak!.name}`,
     tone: rhythms.nightRate > 0.2 ? "warn" : "info",
     detail: nightActors.slice(0, 6).map((a) => `${a.name} — ${pctS(a.nightShare)} off-hours across ${a.transactions} transactions`),
   });
@@ -998,7 +998,7 @@ export function answerIntelligenceQuestions(
     id: "root-causes",
     question: "Why is medicine not being distributed, covered poorly, or started late?",
     answer: ranked.length
-      ? `Top driver: “${ranked[0][0]}” explains ${ranked[0][1]} of ${failing.length} failing communities.`
+      ? `Top driver: “${ranked[0]![0]}” explains ${ranked[0]![1]} of ${failing.length} failing communities.`
       : "No failing communities detected in the current scope.",
     metric: `${failing.length} failing communities`,
     tone: failing.length ? "danger" : "success",
@@ -1016,7 +1016,7 @@ export function answerIntelligenceQuestions(
     id: "late",
     question: "Where does distribution start late, and by how much?",
     answer: lgaLate.length
-      ? `${lgaLate[0].lga} starts latest — an average of ${lgaLate[0].avg.toFixed(1)} days after its facilities were stocked.`
+      ? `${lgaLate[0]!.lga} starts latest — an average of ${lgaLate[0]!.avg.toFixed(1)} days after its facilities were stocked.`
       : "No late commencement detected against the current threshold.",
     metric: `${late.length} late communities`,
     tone: late.length ? "warn" : "success",
@@ -1063,7 +1063,7 @@ function pearson(xs: number[], ys: number[]): number {
   const my = ys.reduce((a, b) => a + b, 0) / n;
   let num = 0, dx = 0, dy = 0;
   for (let i = 0; i < n; i++) {
-    const a = xs[i] - mx, b = ys[i] - my;
+    const a = xs[i]! - mx, b = ys[i]! - my;
     num += a * b; dx += a * a; dy += b * b;
   }
   return dx && dy ? num / Math.sqrt(dx * dy) : 0;
@@ -1083,7 +1083,7 @@ export interface HumanPatternsResult {
 
 export interface HumanPatternsOptions extends DiagnosisOptions {
   /** People to omit from the analysis entirely (e.g. the signed-in user). */
-  excludePeople?: string[];
+  excludePeople?: string[] | undefined;
 }
 
 export function computeHumanPatterns(

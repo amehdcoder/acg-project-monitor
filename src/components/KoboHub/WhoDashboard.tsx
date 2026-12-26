@@ -35,10 +35,10 @@ interface Props {
   rows: Row[];
   formTitle: string;
   /** Click-through drill-down: applies a slice to the whole hub (incl. Raw data). */
-  onDrill?: (field: string, value: string) => void;
+  onDrill?: ((field: string, value: string) => void) | undefined;
   /** Currently applied slices, so widgets can highlight the active segment. */
-  activeSlices?: Record<string, string>;
-  onClearDrill?: () => void;
+  activeSlices?: Record<string, string> | undefined;
+  onClearDrill?: (() => void) | undefined;
 }
 
 const fmt = (n: number) =>
@@ -62,7 +62,7 @@ function WidgetChart({
   w, schema, rows, onDrill, activeValue,
 }: {
   w: HubWidget; schema: HubSchema; rows: Row[];
-  onDrill?: (value: string) => void; activeValue?: string;
+  onDrill?: ((value: string) => void) | undefined; activeValue?: string | undefined;
 }) {
   const res = useMemo(() => computeWidget(rows, schema, w), [rows, schema, w]);
   const pick = (name: unknown) => { if (onDrill && name != null) onDrill(String(name)); };
@@ -132,7 +132,7 @@ function WidgetChart({
         <PieChart>
           <Pie data={res.data} dataKey="value" nameKey="name" innerRadius={w.kind === "donut" ? "52%" : 0}
             outerRadius="80%" paddingAngle={1} onClick={(d: any) => pick(d?.name ?? d?.payload?.name)}
-            className={onDrill ? "cursor-pointer" : undefined}
+            className={(onDrill ? "cursor-pointer" : undefined)!}
             label={w.showValues ? (d: any) => `${d.name}: ${fmt(d.value)}` : false} labelLine={false}>
             {res.data.map((d, i) => (
               <Cell key={i} fill={WHO_PALETTE[(i + w.colorIndex) % WHO_PALETTE.length]}
@@ -153,8 +153,8 @@ function WidgetChart({
       <ResponsiveContainer width="100%" height="100%">
         <Treemap data={res.data} dataKey="value" nameKey="name" stroke="#0f172a"
           onClick={(d: any) => pick(d?.name ?? d?.payload?.name)}
-          className={onDrill ? "cursor-pointer" : undefined}
-          content={undefined as any} fill={color}>
+          {...(onDrill ? { className: "cursor-pointer" } : {})}
+          content={undefined as any} fill={color!}>
           {tooltip}
         </Treemap>
       </ResponsiveContainer>
@@ -184,7 +184,7 @@ function WidgetChart({
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={res.stacked} margin={{ top: 8, right: 12, left: 0, bottom: 4 }}
           onClick={(st: any) => pick(st?.activeLabel)}
-          className={onDrill ? "cursor-pointer" : undefined}>
+          className={(onDrill ? "cursor-pointer" : undefined)!}>
           {grid}
           <XAxis dataKey="name" {...axisProps} interval={0} angle={-20} textAnchor="end" height={62} />
           <YAxis {...axisProps} />
@@ -203,7 +203,7 @@ function WidgetChart({
     <ResponsiveContainer width="100%" height="100%">
       <BarChart data={res.data} layout={horizontal ? "vertical" : "horizontal"}
         margin={{ top: 8, right: 24, left: horizontal ? 8 : 0, bottom: 4 }}
-        className={onDrill ? "cursor-pointer" : undefined}>
+        className={(onDrill ? "cursor-pointer" : undefined)!}>
         {grid}
         {horizontal ? <XAxis type="number" {...axisProps} /> : <XAxis dataKey="name" {...axisProps} interval={0} angle={-20} textAnchor="end" height={62} />}
         {horizontal ? <YAxis type="category" dataKey="name" width={130} {...axisProps} /> : <YAxis {...axisProps} />}
@@ -251,7 +251,7 @@ export default function WhoDashboard({
     const j = i + dir;
     if (i < 0 || j < 0 || j >= dash.widgets.length) return;
     const next = [...dash.widgets];
-    [next[i], next[j]] = [next[j], next[i]];
+    [next[i], next[j]] = [next[j]!, next[i]!];
     patch(next);
   };
 

@@ -30,7 +30,7 @@ const VisualAcuityTrajectory = lazy(() => import("./VisualAcuityTrajectory"));
 import WhoMilestoneScorecard from "./WhoMilestoneScorecard";
 import type { DhisOutcomeEvidence } from "@/lib/eyeReport/trajectory";
 
-interface Props { projectId: string; projectName?: string; facilities: EyeFacility[]; userId: string; canReport: boolean; canManage: boolean; onClose: () => void }
+interface Props { projectId: string; projectName?: string | undefined; facilities: EyeFacility[]; userId: string; canReport: boolean; canManage: boolean; onClose: () => void }
 
 const C = { blue: "hsl(var(--eye-blue))", teal: "hsl(var(--eye-teal))", violet: "hsl(var(--eye-violet))", orange: "hsl(var(--eye-orange))", gold: "hsl(var(--eye-gold))", rose: "hsl(var(--eye-rose))", good: "hsl(var(--status-success))", deep: "hsl(var(--eye-deep))" };
 const Sel = (p: React.SelectHTMLAttributes<HTMLSelectElement>) => <select {...p} className="h-10 w-full rounded-md border bg-background px-2 text-sm" />;
@@ -55,7 +55,7 @@ export default function EyeReportDashboard({ projectId, projectName, facilities,
   const [facility, setFacility] = useState("all");
   const [sex, setSex] = useState<"all" | "m" | "f">("all");
   const [csomOnly, setCsomOnly] = useState(false);
-  const [form, setForm] = useState<{ open: boolean; existing?: EyeReportRow | null; wgOnly?: boolean }>({ open: false });
+  const [form, setForm] = useState<{ open: boolean; existing?: EyeReportRow | null | undefined; wgOnly?: boolean | undefined }>({ open: false });
   const [exporting, setExporting] = useState(false);
   const [dhisOutcomes, setDhisOutcomes] = useState<DhisOutcomeEvidence | null>(null);
 
@@ -87,14 +87,14 @@ export default function EyeReportDashboard({ projectId, projectName, facilities,
 
   const agg = useMemo(() => aggregate(counted), [counted]); const S = agg.summary; const T = totals(S); const c = agg.csom;
   const pick = (x: { m: number; f: number }) => (sex === "all" ? t(x) : x[sex]);
-  const monthly = useMemo(() => byMonth(yearRows).map((a, i) => { const tt = totals(a.summary); return { month: MONTHS[i].slice(0, 3), Consulted: pick(tt.consulted), Surgeries: pick(tt.surgeries), Glasses: pick(tt.glasses), Lenses: pick(tt.lenses) }; }), [yearRows, sex]);
+  const monthly = useMemo(() => byMonth(yearRows).map((a, i) => { const tt = totals(a.summary); return { month: MONTHS[i]!.slice(0, 3), Consulted: pick(tt.consulted), Surgeries: pick(tt.surgeries), Glasses: pick(tt.glasses), Lenses: pick(tt.lenses) }; }), [yearRows, sex]);
   const ageSex = AGE_BANDS.map((b) => ({ band: b.label, Male: S.consult[b.key].m, Female: S.consult[b.key].f }));
   const outcomes = [{ name: "Good", value: c.discharge.presenting.good, fill: C.good }, { name: "Borderline", value: c.discharge.presenting.borderline, fill: C.gold }, { name: "Poor", value: c.discharge.presenting.poor, fill: C.rose }];
   const fuGood = pct(c.followup.presenting.good, vaTotal(c.followup.presenting));
   const facilityTable = useMemo(() => {
     const m = new Map<string, EyeReportRow[]>();
     for (const r of counted) m.set(r.facility_name, [...(m.get(r.facility_name) ?? []), r]);
-    return [...m.entries()].map(([name, list]) => { const a = aggregate(list); const tt = totals(a.summary); return { name, lga: list[0].lga, days: a.days, consulted: pick(tt.consulted), surgeries: pick(tt.surgeries), glasses: pick(tt.glasses), good: pct(a.csom.discharge.presenting.good, vaTotal(a.csom.discharge.presenting)) }; }).sort((a, b) => b.consulted - a.consulted);
+    return [...m.entries()].map(([name, list]) => { const a = aggregate(list); const tt = totals(a.summary); return { name, lga: list[0]!.lga, days: a.days, consulted: pick(tt.consulted), surgeries: pick(tt.surgeries), glasses: pick(tt.glasses), good: pct(a.csom.discharge.presenting.good, vaTotal(a.csom.discharge.presenting)) }; }).sort((a, b) => b.consulted - a.consulted);
   }, [counted, sex]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const kpis = [
@@ -196,13 +196,13 @@ export default function EyeReportDashboard({ projectId, projectName, facilities,
         <EyeFacilityTrend rows={rows} />
 
         <section className="grid gap-4 lg:grid-cols-3">
-          <div className="rounded-2xl border bg-card p-4 shadow-sm lg:col-span-2">
+          <div className="rounded-2xl border bg-card p-4 shadow-xs lg:col-span-2">
             <h3 className="mb-2 flex items-center gap-2 text-sm font-bold"><CalendarRange className="h-4 w-4 text-eye-blue" /> Monthly trend {year !== "all" ? year : ""}</h3>
             <div className="h-64"><ResponsiveContainer><LineChart data={monthly}><CartesianGrid strokeDasharray="3 3" opacity={0.3} /><XAxis dataKey="month" fontSize={11} /><YAxis fontSize={11} allowDecimals={false} /><Tooltip /><Legend />
               <Line dataKey="Consulted" stroke={C.blue} strokeWidth={3} dot={{ r: 3 }} /><Line dataKey="Surgeries" stroke={C.teal} strokeWidth={2.5} /><Line dataKey="Lenses" stroke={C.violet} strokeWidth={2} /><Line dataKey="Glasses" stroke={C.orange} strokeWidth={2} />
             </LineChart></ResponsiveContainer></div>
           </div>
-          <div className="rounded-2xl border bg-card p-4 shadow-sm">
+          <div className="rounded-2xl border bg-card p-4 shadow-xs">
             <h3 className="mb-2 flex items-center gap-2 text-sm font-bold"><ScanEye className="h-4 w-4 text-eye-teal" /> Visual outcome at discharge</h3>
             <div className="h-52"><ResponsiveContainer><PieChart><Pie data={outcomes} dataKey="value" innerRadius={50} outerRadius={80} paddingAngle={3}>{outcomes.map((o) => <Cell key={o.name} fill={o.fill} />)}</Pie><Tooltip /><Legend /></PieChart></ResponsiveContainer></div>
             <p className="text-center text-xs text-muted-foreground">WHO target: ≥ 80% good, &lt; 5% poor</p>
@@ -210,11 +210,11 @@ export default function EyeReportDashboard({ projectId, projectName, facilities,
         </section>
 
         <section className="grid gap-4 lg:grid-cols-2">
-          <div className="rounded-2xl border bg-card p-4 shadow-sm">
+          <div className="rounded-2xl border bg-card p-4 shadow-xs">
             <h3 className="mb-2 flex items-center gap-2 text-sm font-bold"><Stethoscope className="h-4 w-4 text-eye-blue" /> Consultations by age & sex</h3>
             <div className="h-56"><ResponsiveContainer><BarChart data={ageSex}><CartesianGrid strokeDasharray="3 3" opacity={0.3} /><XAxis dataKey="band" fontSize={11} /><YAxis fontSize={11} allowDecimals={false} /><Tooltip /><Legend /><Bar dataKey="Male" fill={C.blue} radius={[6, 6, 0, 0]} /><Bar dataKey="Female" fill={C.orange} radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer></div>
           </div>
-          <div className="rounded-2xl border bg-card p-4 shadow-sm">
+          <div className="rounded-2xl border bg-card p-4 shadow-xs">
             <h3 className="mb-3 flex items-center gap-2 text-sm font-bold"><Target className="h-4 w-4 text-eye-teal" /> CSOM quality indicators</h3>
             {[["Surgeries after biometry", pct(c.biometry, c.surgeries), C.teal], ["Surgeries with IOL", pct(c.iol, c.surgeries), C.blue], ["Good outcome — discharge (presenting)", pct(c.discharge.presenting.good, vaTotal(c.discharge.presenting)), C.good], ["Good outcome — discharge (pinhole)", vaTotal(c.discharge.pinhole) ? pct(c.discharge.pinhole.good, vaTotal(c.discharge.pinhole)) : null, C.good], ["Good outcome — follow-up (presenting)", fuGood, C.violet], ["Good outcome — follow-up (pinhole/BCVA)", vaTotal(c.followup.bcva) ? pct(c.followup.bcva.good, vaTotal(c.followup.bcva)) : null, C.violet], ["Poor outcome — follow-up", pct(c.followup.presenting.poor, vaTotal(c.followup.presenting)), C.rose]].map(([label, v, col]) => (
               <div key={label as string} className="mb-2.5">
@@ -237,7 +237,7 @@ export default function EyeReportDashboard({ projectId, projectName, facilities,
             </div>
             <p className="mt-2 text-[11px] opacity-75">M {pAgg.bySex.m} · F {pAgg.bySex.f}{pAgg.bySex.other ? ` · unstated ${pAgg.bySex.other}` : ""}</p>
           </div>
-          <div className="rounded-2xl border bg-card p-4 shadow-sm lg:col-span-2">
+          <div className="rounded-2xl border bg-card p-4 shadow-xs lg:col-span-2">
             <h3 className="mb-3 flex items-center gap-2 text-sm font-bold"><Accessibility className="h-4 w-4 text-eye-violet" /> Disability domains identified</h3>
             {pAgg.domains.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">No WG-SS screenings match these filters yet.</p>}
             <div className="grid gap-2.5 sm:grid-cols-2">
@@ -251,7 +251,7 @@ export default function EyeReportDashboard({ projectId, projectName, facilities,
           </div>
         </section>
 
-        <section className="rounded-2xl border bg-card shadow-sm">
+        <section className="rounded-2xl border bg-card shadow-xs">
           <h3 className="flex items-center gap-2 border-b p-4 text-sm font-bold"><Building2 className="h-4 w-4 text-eye-blue" /> Facility performance</h3>
           <div className="overflow-x-auto"><table className="w-full min-w-[640px] text-sm">
             <thead className="bg-eye-sky text-left text-xs uppercase tracking-wider text-eye-deep"><tr><th className="p-3">Facility</th><th className="p-3">LGA</th><th className="p-3 text-right">Days</th><th className="p-3 text-right">Consulted</th><th className="p-3 text-right">Surgeries</th><th className="p-3 text-right">Glasses</th><th className="p-3 text-right">Good discharge</th></tr></thead>
@@ -260,7 +260,7 @@ export default function EyeReportDashboard({ projectId, projectName, facilities,
           </table></div>
         </section>
 
-        <section className="rounded-2xl border bg-card shadow-sm">
+        <section className="rounded-2xl border bg-card shadow-xs">
           <h3 className="flex flex-wrap items-center gap-2 border-b p-4 text-sm font-bold"><FileSpreadsheet className="h-4 w-4 text-eye-orange" /> Individual daily reports ({filtered.length})<span className="font-normal text-muted-foreground">· every report is listed here; the totals above count from {windowLabel}</span></h3>
           <div className="max-h-[480px] overflow-auto"><table className="w-full min-w-[760px] text-sm">
             <thead className="sticky top-0 bg-eye-deep text-left text-xs uppercase tracking-wider text-primary-foreground"><tr><th className="p-3">Date</th><th className="p-3">Facility</th><th className="p-3 text-right">Consulted</th><th className="p-3 text-right">Cataract</th><th className="p-3 text-right">Glasses</th><th className="p-3">CSOM</th><th className="p-3">WG-SS</th><th className="p-3">Prepared by</th><th className="p-3 text-right">Actions</th></tr></thead>

@@ -26,9 +26,9 @@ export interface HubField {
   label: string;
   type: HubFieldType;
   /** Choice list name (select_* only). */
-  listName?: string;
+  listName?: string | undefined;
   /** Repeat block this field belongs to (undefined = parent level). */
-  repeat?: string;
+  repeat?: string | undefined;
 }
 
 export interface HubRepeatBlock {
@@ -42,9 +42,9 @@ export interface HubSchema {
   fields: HubField[];                       // parent-level fields
   repeats: HubRepeatBlock[];
   choices: Record<string, Record<string, string>>;  // list -> value -> label
-  geo: { state?: string; lga?: string; ward?: string; community?: string };
-  personName?: string;                      // collector / monitor name field
-  designation?: string;
+  geo: { state?: string | undefined; lga?: string | undefined; ward?: string | undefined; community?: string | undefined };
+  personName?: string | undefined;                      // collector / monitor name field
+  designation?: string | undefined;
   title: string;
 }
 
@@ -180,9 +180,9 @@ export function inferSchema(survey: any[], choices: any[], title = "Kobo form"):
       label: labelOf(node),
       type: t,
       listName: s(node?.select_from_list_name) || undefined,
-      repeat: repeatStack.length ? repeatStack[repeatStack.length - 1].name : undefined,
+      repeat: repeatStack.length ? repeatStack[repeatStack.length - 1]!.name : undefined,
     };
-    if (repeatStack.length) repeatStack[repeatStack.length - 1].fields.push(field);
+    if (repeatStack.length) repeatStack[repeatStack.length - 1]!.fields.push(field);
     else fields.push(field);
   }
 

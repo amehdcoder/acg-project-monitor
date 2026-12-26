@@ -21,7 +21,7 @@ it('reuses completed normalization on raw-tab remount and terminates stale worke
  await waitFor(()=>expect(view.result.current.loading).toBe(false));const dataset=view.result.current.dataset;view.unmount();
  const again=renderHook(()=>useChecklistDataset(input));
  await waitFor(()=>expect(again.result.current.dataset).toBe(dataset));
- expect(WorkerStub.instances).toHaveLength(1);expect(WorkerStub.instances[0].terminate).toHaveBeenCalled();
+ expect(WorkerStub.instances).toHaveLength(1);expect(WorkerStub.instances[0]!.terminate).toHaveBeenCalled();
 });
 it('recovers from a silent worker with bounded fallback and cancels late replies',async()=>{
  vi.useFakeTimers();
@@ -59,10 +59,10 @@ it('retains prior data but marks refresh preparation busy until the new dataset 
  vi.stubGlobal('Worker',WorkerStub);
  const first=[{_id:111}];const second=[{_id:111},{_id:222}];
  const view=renderHook(({input})=>useChecklistDataset(input),{initialProps:{input:first}});
- await act(async()=>WorkerStub.instances[0].onmessage({data:{dataset:buildChecklistDataset(first)}}));
+ await act(async()=>WorkerStub.instances[0]!.onmessage({data:{dataset:buildChecklistDataset(first)}}));
  const old=view.result.current.dataset;
  view.rerender({input:second});
  expect(view.result.current.dataset).toBe(old);expect(view.result.current.loading).toBe(true);
- await act(async()=>WorkerStub.instances[1].onmessage({data:{dataset:buildChecklistDataset(second)}}));
+ await act(async()=>WorkerStub.instances[1]!.onmessage({data:{dataset:buildChecklistDataset(second)}}));
  expect(view.result.current.loading).toBe(false);expect(view.result.current.dataset?.parents).toHaveLength(2);
 });

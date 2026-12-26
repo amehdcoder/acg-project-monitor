@@ -596,33 +596,33 @@ export interface Allocation {
   medicine: string;
   quantity: number;
   dispatchDate: string; // Federal dispatch date → powers Federal → State lead time
-  note?: string;
+  note?: string | undefined;
   /** Origin of the consignment; defaults to the Federal Medical Store, Oshodi. */
-  source?: string;
+  source?: string | undefined;
   /** Federal waybill / consignment number for physical verification. */
-  waybill?: string;
+  waybill?: string | undefined;
   /** Barcode / QR code printed on the consignment, when captured. */
-  barcode?: string;
-  batch?: string;
-  expiry?: string;
+  barcode?: string | undefined;
+  batch?: string | undefined;
+  expiry?: string | undefined;
 }
 
 
 /* ── indicator computation ───────────────────────────────────────────────── */
 
 export interface Filters {
-  state?: string;
-  lga?: string;
-  medicine?: string;
-  from?: string;
-  to?: string;
+  state?: string | undefined;
+  lga?: string | undefined;
+  medicine?: string | undefined;
+  from?: string | undefined;
+  to?: string | undefined;
   /** Advanced (custodian-level) filters — applied only to the levels that
    * actually carry the field, so cross-level reconciliation stays comparable. */
-  ward?: string;
-  facility?: string;
+  ward?: string | undefined;
+  facility?: string | undefined;
   /** FLHF health worker / facility in-charge. */
-  worker?: string;
-  cdd?: string;
+  worker?: string | undefined;
+  cdd?: string | undefined;
 }
 
 const inRange = (d: string, f: Filters) =>
@@ -631,7 +631,7 @@ const inRange = (d: string, f: Filters) =>
 const eq = (want: string | undefined, got: string | undefined) =>
   !want || (got ?? "").trim().toLowerCase() === want.trim().toLowerCase();
 
-const matches = (t: { state: string; lga: string; ward?: string; medicine: string; date: string }, f: Filters) =>
+const matches = (t: { state: string; lga: string; ward?: string | undefined; medicine: string; date: string }, f: Filters) =>
   (!f.state || t.state === f.state) &&
   (!f.lga || t.lga === f.lga) &&
   eq(f.ward, t.ward) &&
@@ -787,7 +787,7 @@ function median(xs: number[]) {
   if (!xs.length) return null;
   const s = [...xs].sort((a, b) => a - b);
   const m = Math.floor(s.length / 2);
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+  return s.length % 2 ? s[m] : (s[m - 1]! + s[m]!) / 2;
 }
 
 function rollup(
@@ -821,8 +821,8 @@ function rollup(
 }
 
 export interface ComputeOptions {
-  targetWindowDays?: number;   // downstream push target (default 7)
-  lowStockThreshold?: number;  // facility balance ratio flagged as low (default 0.15)
+  targetWindowDays?: number | undefined;   // downstream push target (default 7)
+  lowStockThreshold?: number | undefined;  // facility balance ratio flagged as low (default 0.15)
 }
 
 export function computeAccountability(
@@ -865,9 +865,9 @@ export function computeAccountability(
   ])).filter((k) => k !== "||");
 
   const byLga = lgaKeys.map((k) => {
-    const [state, lga] = k.split("||");
+    const [state, lga] = k.split("||") as [string, string];
     const r = rollup(
-      lga,
+      lga!,
       receipts.filter((x) => x.state === state && x.lga === lga),
       issues.filter((x) => x.state === state && x.lga === lga),
       cddIssues.filter((x) => x.state === state && x.lga === lga),
@@ -977,7 +977,7 @@ export function computeAccountability(
     if (d !== null && d >= 0) l3Lead.push(d);
   }
   const mkLead = (stage: LeadTimeRow["stage"], xs: number[]): LeadTimeRow => ({
-    stage, avgDays: avg(xs), medianDays: median(xs), n: xs.length, slowest: xs.length ? Math.max(...xs) : null,
+    stage, avgDays: avg(xs), medianDays: median(xs)!, n: xs.length, slowest: xs.length ? Math.max(...xs) : null,
   });
   const leadTimes = [
     mkLead("State → LGA", l1Lead),
@@ -1127,7 +1127,7 @@ function computeReverseLogistics(
     lgaMap.set(k, [...(lgaMap.get(k) ?? []), r]);
   }
   const byLga = Array.from(lgaMap.entries()).map(([k, xs]) => {
-    const [state, lga] = k.split("||");
+    const [state, lga] = k.split("||") as [string, string];
     const t = sum(xs, (r) => r.qtyReturned);
     const out = cddIssues.filter((c) => c.state === state && c.lga === lga).reduce((a, c) => a + c.qtyIssued, 0);
     return {
@@ -1244,8 +1244,8 @@ export interface SupplyIntegrity {
 }
 
 export interface IntegrityOptions {
-  expiryWindowDays?: number; // default 60
-  kickoffDate?: string;      // ISO date; buffer ratio measured on/before this date
+  expiryWindowDays?: number | undefined; // default 60
+  kickoffDate?: string | undefined;      // ISO date; buffer ratio measured on/before this date
 }
 
 function sd(xs: number[]) {
@@ -1260,7 +1260,7 @@ function gini(xs: number[]) {
   const total = s.reduce((a, b) => a + b, 0);
   if (n < 2 || total <= 0) return 0;
   let cum = 0;
-  for (let i = 0; i < n; i++) cum += (2 * (i + 1) - n - 1) * s[i];
+  for (let i = 0; i < n; i++) cum += (2 * (i + 1) - n - 1) * s[i]!;
   return cum / (n * total);
 }
 
@@ -1364,7 +1364,7 @@ export function computeSupplyIntegrity(
   for (const [k, v] of perFacility) {
     const [state, lga] = k.split("||");
     const key = `${state}||${lga}`;
-    const row = byLgaFac.get(key) ?? { state, lga, values: [] };
+    const row = byLgaFac.get(key) ?? { state: state!, lga: lga!, values: [] as number[] };
     row.values.push(v);
     byLgaFac.set(key, row);
   }

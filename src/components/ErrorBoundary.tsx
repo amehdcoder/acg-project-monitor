@@ -5,8 +5,8 @@ import { supabase } from "@/integrations/supabase/client";
 
 interface Props {
   children: ReactNode;
-  fallback?: ReactNode;
-  name?: string;
+  fallback?: ReactNode | undefined;
+  name?: string | undefined;
 }
 
 interface State {
@@ -30,15 +30,15 @@ const persistClientError = (payload: Record<string, unknown>) => {
 const sendClientErrorToBackend = async (payload: Record<string, unknown>) => {
   try {
     await (supabase as any).rpc("log_client_error", {
-      _component: String(payload.boundary || "Component"),
-      _message: String(payload.message || "Unknown client error"),
-      _stack: typeof payload.stack === "string" ? payload.stack : null,
-      _component_stack: typeof payload.componentStack === "string" ? payload.componentStack : null,
-      _route: typeof payload.url === "string" ? payload.url : null,
-      _user_agent: typeof payload.userAgent === "string" ? payload.userAgent : null,
+      _component: String(payload["boundary"] || "Component"),
+      _message: String(payload["message"] || "Unknown client error"),
+      _stack: typeof payload["stack"] === "string" ? payload["stack"] : null,
+      _component_stack: typeof payload["componentStack"] === "string" ? payload["componentStack"] : null,
+      _route: typeof payload["url"] === "string" ? payload["url"] : null,
+      _user_agent: typeof payload["userAgent"] === "string" ? payload["userAgent"] : null,
       _metadata: {
-        eventId: payload.eventId,
-        timestamp: payload.timestamp,
+        eventId: payload["eventId"],
+        timestamp: payload["timestamp"],
       },
     });
   } catch (logError) {
@@ -47,7 +47,7 @@ const sendClientErrorToBackend = async (payload: Record<string, unknown>) => {
 };
 
 export class ErrorBoundary extends Component<Props, State> {
-  public state: State = {
+  public override state: State = {
     hasError: false,
     error: null,
     eventId: null,
@@ -57,7 +57,7 @@ export class ErrorBoundary extends Component<Props, State> {
     return { hasError: true, error, eventId: `ui-${Date.now().toString(36)}` };
   }
 
-  public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+  public override componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     const payload = {
       eventId: this.state.eventId,
       boundary: this.props.name || "Component",
@@ -77,7 +77,7 @@ export class ErrorBoundary extends Component<Props, State> {
     this.setState({ hasError: false, error: null, eventId: null });
   };
 
-  public render() {
+  public override render() {
     if (this.state.hasError) {
       if (this.props.fallback) {
         return this.props.fallback;

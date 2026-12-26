@@ -13,10 +13,10 @@ interface Rsvp {
 interface EventMessageProps {
   messageId: string;
   event: EventPayload;
-  currentUserId?: string;
+  currentUserId?: string | undefined;
   nameFor: (uid: string) => string;
   /** Event-RSVP table to use. Defaults to group-chat RSVPs. */
-  rsvpsTable?: string;
+  rsvpsTable?: string | undefined;
 }
 
 const RSVP_OPTIONS: { value: string; label: string; icon: typeof Check }[] = [
@@ -104,13 +104,13 @@ export function EventMessage({
   const start = new Date(event.startsAt);
 
   return (
-    <div className="w-[260px] sm:w-[290px] overflow-hidden rounded-2xl border border-black/5 bg-white text-[#1a1a2e] shadow-sm">
+    <div className="w-[260px] sm:w-[290px] overflow-hidden rounded-2xl border border-black/5 bg-white text-[#1a1a2e] shadow-xs">
       {/* Banner header */}
       <div className="relative flex h-24 items-end bg-gradient-to-br from-[#6c5ce7] via-[#7d6cf0] to-[#a29bfe] p-3">
         <span className="absolute right-2.5 top-2.5 rounded-md bg-[#b6f5c1] px-2 py-0.5 text-[10px] font-bold text-[#1c7a36]">
           Event
         </span>
-        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm">
+        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/20 backdrop-blur-xs">
           <CalendarDays className="h-7 w-7 text-white" strokeWidth={2.2} />
         </div>
       </div>

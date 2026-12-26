@@ -3,15 +3,15 @@ import { ChevronDown } from "lucide-react";
 
 interface CollapsibleSectionProps {
   title: string;
-  icon?: ElementType;
+  icon?: ElementType | undefined;
   /** Short summary shown in the header while collapsed. */
-  summary?: ReactNode;
+  summary?: ReactNode | undefined;
   /** Optional badge / count pill shown on the right of the header. */
-  badge?: ReactNode;
+  badge?: ReactNode | undefined;
   /** Accent colour (hex) for the icon chip and left rail. */
-  tint?: string;
+  tint?: string | undefined;
   /** Collapsed on first render when true (default true for executive density). */
-  defaultCollapsed?: boolean;
+  defaultCollapsed?: boolean | undefined;
   children: ReactNode;
 }
 
@@ -33,7 +33,7 @@ export default function CollapsibleSection({
   const panelId = `sec-${title.replace(/\s+/g, "-").toLowerCase()}`;
 
   return (
-    <section className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+    <section className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
       <button
         type="button"
         aria-expanded={open}

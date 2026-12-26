@@ -14,7 +14,7 @@ export const fitEnabled = () => { try { return localStorage.getItem(KEY) === "on
 
 export function applyDeviceFit(on = fitEnabled()) {
   const root = document.documentElement;
-  root.dataset.lbrDevice = detectDevice();
-  root.dataset.lbrFit = on ? "on" : "off";
+  root.dataset["lbrDevice"] = detectDevice();
+  root.dataset["lbrFit"] = on ? "on" : "off";
   try { localStorage.setItem(KEY, on ? "on" : "off"); } catch { /* storage blocked */ }
 }

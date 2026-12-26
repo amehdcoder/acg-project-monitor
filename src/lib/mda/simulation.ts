@@ -8,22 +8,22 @@
  * feeds to the dashboard components while simulation is on.
  */
 
-interface SimOption { label?: string; value?: string }
+interface SimOption { label?: string | undefined; value?: string | undefined }
 interface SimQuestion {
-  id: string; name?: string; label?: string; type?: string;
-  options?: SimOption[]; questions?: SimQuestion[];
+  id: string; name?: string | undefined; label?: string | undefined; type?: string | undefined;
+  options?: SimOption[] | undefined; questions?: SimQuestion[] | undefined;
 }
 
 export interface SimSubmission {
   id: string;
-  projectId?: string | null;
-  state?: string | null;
-  lga?: string | null;
-  ward?: string | null;
-  submitter?: string | null;
-  submittedAt?: string | null;
-  status?: string | null;
-  location?: { latitude?: number; longitude?: number } | null;
+  projectId?: string | null | undefined;
+  state?: string | null | undefined;
+  lga?: string | null | undefined;
+  ward?: string | null | undefined;
+  submitter?: string | null | undefined;
+  submittedAt?: string | null | undefined;
+  status?: string | null | undefined;
+  location?: { latitude?: number | undefined; longitude?: number | undefined } | null | undefined;
   data: Record<string, any>;
   __simulated: true;
 }
@@ -47,7 +47,7 @@ const SUPERVISORS = [
 ];
 
 const rand = (n: number) => Math.floor(Math.random() * n);
-const pick = <T,>(arr: T[]): T => arr[rand(arr.length)];
+const pick = <T,>(arr: T[]): T => arr[rand(arr.length)]!;
 const jitter = (base: number, spread: number) => base + (Math.random() - 0.5) * spread;
 const slug = (s: string) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
 
@@ -65,7 +65,7 @@ function findQuestion(flat: SimQuestion[], name: string): SimQuestion | undefine
 }
 
 // Pick the LGA/ward option whose parent matches the chosen state, when present.
-function answerFor(q: SimQuestion, ctx: { state?: string }): any {
+function answerFor(q: SimQuestion, ctx: { state?: string | undefined }): any {
   const opts = q.options || [];
   const type = q.type || "";
   if (opts.length) {
@@ -97,7 +97,7 @@ function answerFor(q: SimQuestion, ctx: { state?: string }): any {
  */
 export function generateMdaSimulation(
   questions: SimQuestion[],
-  opts?: { count?: number; projectId?: string | null; restrictState?: string | null },
+  opts?: { count?: number | undefined; projectId?: string | null | undefined; restrictState?: string | null | undefined },
 ): SimSubmission[] {
   const count = opts?.count ?? 36;
   const flat = flatten(questions);
@@ -124,8 +124,8 @@ export function generateMdaSimulation(
       data[key] = answerFor(q, { state: stateVal });
     }
     // Ensure key dashboard fields exist & vary realistically.
-    data.status_of_mda = pick(mdaStatusOpts);
-    if (!("risk_category" in data) || !data.risk_category) data.risk_category = pick(["low", "low", "medium", "high"]);
+    data["status_of_mda"] = pick(mdaStatusOpts);
+    if (!("risk_category" in data) || !data["risk_category"]) data["risk_category"] = pick(["low", "low", "medium", "high"]);
 
     const c = STATE_CENTROID[stateSlug] || DEFAULT_CENTROID;
     const lat = jitter(c.lat, c.spread);
@@ -138,8 +138,8 @@ export function generateMdaSimulation(
       id: `sim-${i}-${Math.random().toString(36).slice(2, 8)}`,
       projectId: opts?.projectId ?? null,
       state: stateVal,
-      lga: data.lga ?? null,
-      ward: data.ward ?? null,
+      lga: data["lga"] ?? null,
+      ward: data["ward"] ?? null,
       submitter: pick(SUPERVISORS),
       submittedAt,
       status,

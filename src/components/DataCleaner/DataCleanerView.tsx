@@ -1,5 +1,5 @@
 import { useState, useMemo, useRef, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "@/lib/router-compat";
 import {
   LayoutDashboard, Upload, Table2, ShieldCheck, AlertTriangle, BarChart3,
   Target, Pill, MapPinned, Download, History, ScrollText, MessageSquareHeart,
@@ -333,7 +333,7 @@ export default function DataCleanerView() {
 /* ── shared small components ─────────────────────────────────────────────── */
 function KpiCard({ label, value, sub, color, icon: Icon }: any) {
   return (
-    <div className="rounded-xl bg-white border border-[#E2E8F0] p-3.5 shadow-sm">
+    <div className="rounded-xl bg-white border border-[#E2E8F0] p-3.5 shadow-xs">
       <div className="flex items-start justify-between">
         <div>
           <p className="text-2xl font-bold" style={{ color }}>{value}</p>
@@ -349,7 +349,7 @@ function KpiCard({ label, value, sub, color, icon: Icon }: any) {
 }
 function Panel({ title, children, action }: any) {
   return (
-    <div className="rounded-xl bg-white border border-[#E2E8F0] p-4 shadow-sm">
+    <div className="rounded-xl bg-white border border-[#E2E8F0] p-4 shadow-xs">
       <div className="flex items-center justify-between mb-3"><h3 className="font-semibold text-sm text-[#0B2E6D]">{title}</h3>{action}</div>
       {children}
     </div>
@@ -611,7 +611,7 @@ function FeedbackDialog({ open, onOpenChange, mda, batchId, reviewer, score }: a
     if (Math.round(totalAlloc) !== 100) { toast.error(`Disaggregation must total 100% (currently ${totalAlloc}%).`); return; }
     saveFeedback({
       id: crypto.randomUUID(), batchId, date: new Date().toISOString(), mdaType: mda, reviewer,
-      overallScore: overall[0], disaggregation: alloc, comment,
+      overallScore: overall[0]!, disaggregation: alloc, comment,
     });
     // attach rating to session
     const sessions = getSessions();
@@ -645,7 +645,7 @@ function FeedbackDialog({ open, onOpenChange, mda, batchId, reviewer, score }: a
                 {areas.map((a) => (
                   <div key={a} className="flex items-center gap-2">
                     <span className="text-xs w-24">{a}</span>
-                    <Slider value={[alloc[a] ?? 0]} onValueChange={(v) => setAlloc((p) => ({ ...p, [a]: v[0] }))} min={0} max={100} step={5} className="flex-1" />
+                    <Slider value={[alloc[a] ?? 0]} onValueChange={(v) => setAlloc((p) => ({ ...p, [a]: v[0]! }))} min={0} max={100} step={5} className="flex-1" />
                     <span className="text-xs w-10 text-right">{alloc[a] ?? 0}%</span>
                   </div>
                 ))}
@@ -669,7 +669,7 @@ const STATE_LABEL: Record<string, [string, string]> = {
   "overfit-guard": ["Overfitting guard active", "#F59E0B"], paused: ["Paused", "#64748B"],
 };
 function BrainPill({ stats, onClick }: { stats: BrainStats | null; onClick: () => void }) {
-  const [label, color] = STATE_LABEL[stats?.state ?? "cold"];
+  const [label, color] = STATE_LABEL[stats?.state ?? "cold"]!;
   return (
     <button onClick={onClick} className="h-9 mt-4 flex items-center gap-2 rounded-md border border-[#E2E8F0] px-3 text-xs">
       <span className="relative flex h-2.5 w-2.5">
@@ -683,7 +683,7 @@ function BrainPill({ stats, onClick }: { stats: BrainStats | null; onClick: () =
 
 function BrainSection({ stats, onToggle, onReset }: { stats: BrainStats | null; onToggle: () => void; onReset: () => void }) {
   if (!stats) return <RefCard title="Live Brain" desc="Waking the brain…" />;
-  const [label, color] = STATE_LABEL[stats.state];
+  const [label, color] = STATE_LABEL[stats.state]!;
   const gap = stats.trainLoss ? stats.valLoss / stats.trainLoss : 0;
   return (
     <div className="space-y-4">

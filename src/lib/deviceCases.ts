@@ -15,7 +15,7 @@ export interface DeviceCaseInput {
   collectorLabel: string;
   caseName: string;
   properties: Record<string, string>;
-  gps?: { lat: number; lng: number; accuracy?: number } | null;
+  gps?: { lat: number; lng: number; accuracy?: number | undefined } | null | undefined;
 }
 
 /** Save a new case on this device. It syncs automatically once online. */

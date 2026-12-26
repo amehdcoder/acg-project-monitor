@@ -163,7 +163,7 @@ export const withStandardProfileSections = (
 export interface ServiceSection {
   id: string;
   label: string;
-  hint?: string;
+  hint?: string | undefined;
   questions: Question[];
 }
 

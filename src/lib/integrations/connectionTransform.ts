@@ -14,7 +14,7 @@ export function getPath(o: unknown, path: string): unknown {
   for (const p of path.split('.')) {
     if (BLOCKED.has(p)) return undefined
     // DHIS2-style lists: attributes.First name → item whose attribute/code/displayName matches.
-    if (Array.isArray(cur)) { const hit = cur.find((x) => isObj(x) && [x.attribute, x.code, x.displayName, x.dataElement].includes(p)); cur = isObj(hit) ? hit.value : undefined; continue }
+    if (Array.isArray(cur)) { const hit = cur.find((x) => isObj(x) && [x["attribute"], x["code"], x["displayName"], x["dataElement"]].includes(p)); cur = isObj(hit) ? hit["value"] : undefined; continue }
     if (!isObj(cur)) return undefined; cur = cur[p]
   }
   return cur
@@ -24,12 +24,12 @@ export function setPath(o: Obj, path: string, v: unknown) {
   if (parts.some((p) => !p || BLOCKED.has(p))) return
   let cur = o
   for (const p of parts.slice(0, -1)) { if (!isObj(cur[p])) cur[p] = {}; cur = cur[p] as Obj }
-  cur[parts[parts.length - 1]] = v
+  cur[parts[parts.length - 1]!] = v
 }
 export function cleanMaps(raw: unknown): ConnMap[] {
   if (!Array.isArray(raw)) return []
-  return raw.filter((m): m is ConnMap => isObj(m) && typeof m.external === 'string' && typeof m.internal === 'string'
-    && SAFE.test(m.external) && SAFE.test(m.internal) && ![m.external, m.internal].some((x) => x.split('.').some((p) => BLOCKED.has(p)))).slice(0, 500)
+  return raw.filter((m): m is ConnMap => isObj(m) && typeof m["external"] === 'string' && typeof m["internal"] === 'string'
+    && SAFE.test(m["external"]) && SAFE.test(m["internal"]) && ![m["external"], m["internal"]].some((x) => x.split('.').some((p) => BLOCKED.has(p)))).slice(0, 500)
 }
 
 const CORE = ['case_id', 'full_name', 'status', 'risk_level', 'state', 'lga', 'ward', 'village', 'next_follow_up_date']
@@ -46,10 +46,10 @@ export function inbound(record: Obj, maps: ConnMap[]): { beneficiary: Obj; servi
     else if (k.startsWith('profile.')) profile[k.slice(8)] = v
     else if (CORE.includes(k)) beneficiary[k] = typeof v === 'string' ? v : String(v)
   }
-  if (Object.keys(profile).length) beneficiary.profile = profile
-  if (Object.keys(data).length) service.data = data
-  if (beneficiary.status) beneficiary.status = String(beneficiary.status).toLowerCase().replace(/[\s-]+/g, '_')
-  if (beneficiary.risk_level) beneficiary.risk_level = String(beneficiary.risk_level).toLowerCase()
+  if (Object.keys(profile).length) beneficiary["profile"] = profile
+  if (Object.keys(data).length) service["data"] = data
+  if (beneficiary["status"]) beneficiary["status"] = String(beneficiary["status"]).toLowerCase().replace(/[\s-]+/g, '_')
+  if (beneficiary["risk_level"]) beneficiary["risk_level"] = String(beneficiary["risk_level"]).toLowerCase()
   return { beneficiary, service: Object.keys(service).length ? service : null }
 }
 
@@ -76,15 +76,15 @@ export function inboundForm(record: Obj, maps: ConnMap[]): { data: Obj; external
     if (META[m.internal]) continue
     setPath(data, answerKey(m.internal), v)
   }
-  if (externalId) data._external_id = externalId
+  if (externalId) data["_external_id"] = externalId
   return { data, externalId }
 }
 
 /** Amehnities form submission → external system's shape. */
 export function outboundForm(sub: Obj, maps: ConnMap[]): Obj {
-  const out: Obj = {}; const answers = isObj(sub.data) ? sub.data : {}
+  const out: Obj = {}; const answers = isObj(sub["data"]) ? sub["data"] : {}
   for (const m of maps) {
-    const v = META[m.internal] ? sub[META[m.internal]] : getPath(answers, answerKey(m.internal))
+    const v = META[m.internal] ? sub[META[m.internal]!] : getPath(answers, answerKey(m.internal))
     if (v !== undefined && v !== null) setPath(out, m.external, v)
   }
   return out

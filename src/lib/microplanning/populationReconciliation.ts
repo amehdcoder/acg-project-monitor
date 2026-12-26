@@ -60,7 +60,7 @@ export function resolveWorldPopLGA(state: unknown, lga: unknown): number | null 
     const [s, l] = k.split("|");
     if (s !== st || !l) continue;
     if (l === lg || l.startsWith(lg) || lg.startsWith(l) || (l.length >= 5 && lg.length >= 5 && (l.includes(lg) || lg.includes(l)))) {
-      best = WORLDPOP_LGA[k];
+      best = WORLDPOP_LGA[k]!;
       break;
     }
   }
@@ -77,7 +77,7 @@ export function resolveGrid3LGA(state: unknown, lga: unknown): number | null {
     const [s, l] = k.split("|");
     if (s !== st || !l) continue;
     if (l === lg || l.startsWith(lg) || lg.startsWith(l) || (l.length >= 5 && lg.length >= 5 && (l.includes(lg) || lg.includes(l)))) {
-      return GRID3_LGA[k];
+      return GRID3_LGA[k]!;
     }
   }
   return null;
@@ -95,7 +95,7 @@ export function projectPopulation(
   return Math.round(baseline * Math.pow(1 + rate, dt));
 }
 
-export type EstimateSource = { label: string; value: number; weight?: number };
+export type EstimateSource = { label: string; value: number; weight?: number | undefined };
 
 export interface ReconciliationResult {
   value: number;
@@ -114,19 +114,19 @@ const median = (nums: number[]): number => {
   const s = [...nums].sort((a, b) => a - b);
   if (!s.length) return 0;
   const m = Math.floor(s.length / 2);
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
 };
 
 /** Pick the source closest to the cross-source median (most representative). */
 const pickBestSource = (valid: EstimateSource[], med: number) => {
   if (!valid.length) return null;
   let best = valid[0];
-  let bestDev = Math.abs(valid[0].value - med) / Math.max(1, valid[0].weight ?? 1);
+  let bestDev = Math.abs(valid[0]!.value - med) / Math.max(1, valid[0]!.weight ?? 1);
   for (const s of valid) {
     const dev = Math.abs(s.value - med) / Math.max(1, s.weight ?? 1);
     if (dev < bestDev) { best = s; bestDev = dev; }
   }
-  return { label: best.label, value: Math.round(best.value) };
+  return { label: best!.label, value: Math.round(best!.value) };
 };
 
 /**
@@ -145,14 +145,14 @@ export function reconcilePopulation(sources: EstimateSource[]): ReconciliationRe
     };
   }
   if (valid.length === 1) {
-    const v = Math.round(valid[0].value);
+    const v = Math.round(valid[0]!.value);
     return {
       value: v, low: v, high: v, cv: 0,
       method: "single-source",
       status: "warn",
-      rationale: `Only ${valid[0].label} available — using it directly. Add WorldPop/GRID3/prior-year data to strengthen the estimate.`,
+      rationale: `Only ${valid[0]!.label} available — using it directly. Add WorldPop/GRID3/prior-year data to strengthen the estimate.`,
       sources: valid,
-      bestSource: { label: valid[0].label, value: v },
+      bestSource: { label: valid[0]!.label, value: v },
     };
   }
 

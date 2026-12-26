@@ -24,7 +24,7 @@ interface Props {
   beneficiaryId: string;
   projectId: string;
   /** Facility the beneficiary currently belongs to, if any. */
-  fromFacilityId?: string | null;
+  fromFacilityId?: string | null | undefined;
   onSaved: () => void;
 }
 

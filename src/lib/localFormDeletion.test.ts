@@ -36,9 +36,9 @@ describe("KoboCollect-style selected device deletion", () => {
     expect(await deleteDownloadedForms("u1", ["f1"])).toBe(0);
     expect(await deleteDownloadedForms("u1", ["f2"])).toBe(1);
     expect(await deleteDownloadedForms("u2", ["f1"])).toBe(1);
-    expect((await listSavedEntries("u1"))[0].responses).toEqual({ village: "Test village" });
-    expect((await listLocalAnswerRows("u1")).pending[0].data).toEqual({ village: "Unsent" });
-    expect((await listLocalAnswerRows("u1")).drafts[0].data).toEqual({ village: "Draft" });
+    expect((await listSavedEntries("u1"))[0]!.responses).toEqual({ village: "Test village" });
+    expect((await listLocalAnswerRows("u1")).pending[0]!["data"]).toEqual({ village: "Unsent" });
+    expect((await listLocalAnswerRows("u1")).drafts[0]!["data"]).toEqual({ village: "Draft" });
   });
 
   it("Saved Forms includes drafts, Ready to send and Sent without deleting on list or empty selection", async () => {
@@ -52,7 +52,7 @@ describe("KoboCollect-style selected device deletion", () => {
     await saveSavedEntry(entry("draft", "draft")); await saveSavedEntry(entry("ready", "finalized")); await saveSavedEntry(entry("sent", "sent")); await saveSavedEntry(entry("other-user", "finalized", "u2"));
     expect(await deleteSelectedSavedForms("u1", ["saved:ready", "saved:other-user"])).toEqual({ deleted: 1, failed: 0 });
     expect((await listSavedEntries("u1")).map(row => row.id).sort()).toEqual(["draft", "sent"]);
-    expect((await listSavedEntries("u2"))[0].responses.village).toBe("Test village");
+    expect((await listSavedEntries("u2"))[0]!.responses["village"]).toBe("Test village");
   });
 
   it("deleting a selected special instance cancels its outbound copy and mirror, not unselected special records", async () => {
@@ -79,8 +79,8 @@ describe("KoboCollect-style selected device deletion", () => {
     await monitor("pending_submissions", [{ id: "p1", user_id: "u1", form_id: "f1", created_at: "2026-11-28" }, { id: "p2", user_id: "u2", form_id: "f1", created_at: "2026-11-28" }]);
     await monitor("autosave_drafts", [{ id: "d1", user_id: "u1", form_id: "f1", updated_at: "2026-11-28" }, { id: "d2", user_id: "u1", form_id: "f2", updated_at: "2026-11-28" }]);
     expect(await deleteSelectedSavedForms("u1", ["pending:p1", "draft:d1"])).toEqual({ deleted: 2, failed: 0 });
-    expect((await listLocalAnswerRows("u1")).pending).toEqual([]); expect((await listLocalAnswerRows("u1")).drafts.map(row => row.id)).toEqual(["d2"]);
-    expect((await listLocalAnswerRows("u2")).pending.map(row => row.id)).toEqual(["p2"]);
+    expect((await listLocalAnswerRows("u1")).pending).toEqual([]); expect((await listLocalAnswerRows("u1")).drafts.map(row => row["id"])).toEqual(["d2"]);
+    expect((await listLocalAnswerRows("u2")).pending.map(row => row["id"])).toEqual(["p2"]);
   });
 
   it("rejects stale account deletion without modifying definitions or saved answers", async () => {

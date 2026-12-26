@@ -16,19 +16,19 @@ import type { SchemaField } from "@/hooks/useSeeClearKoboSchema";
 
 export interface SeeClearRecordLike {
   id: string;
-  facility_name?: string | null;
-  state?: string | null;
-  lga?: string | null;
-  ward?: string | null;
-  community?: string | null;
-  facility_level?: string | null;
-  ownership?: string | null;
-  date_of_visit?: string | null;
-  readiness_score?: number | null;
-  status?: string | null;
-  critical_gap?: string | null;
-  source?: string | null;
-  kobo_payload?: Record<string, unknown> | null;
+  facility_name?: string | null | undefined;
+  state?: string | null | undefined;
+  lga?: string | null | undefined;
+  ward?: string | null | undefined;
+  community?: string | null | undefined;
+  facility_level?: string | null | undefined;
+  ownership?: string | null | undefined;
+  date_of_visit?: string | null | undefined;
+  readiness_score?: number | null | undefined;
+  status?: string | null | undefined;
+  critical_gap?: string | null | undefined;
+  source?: string | null | undefined;
+  kobo_payload?: Record<string, unknown> | null | undefined;
 }
 
 interface Props {

@@ -71,20 +71,20 @@ export function cancelCloud() {
 }
 
 export interface CloudSpeakOptions {
-  voiceId?: string;
-  languageCode?: string;
-  rate?: number;
-  volume?: number;
-  cacheVersion?: string | number;
+  voiceId?: string | undefined;
+  languageCode?: string | undefined;
+  rate?: number | undefined;
+  volume?: number | undefined;
+  cacheVersion?: string | number | undefined;
   /** Output format. Defaults to mp3_44100_64. */
-  format?: string;
+  format?: string | undefined;
   /** Pass `<break>` tags through to ElevenLabs SSML parser. */
-  ssml?: boolean;
+  ssml?: boolean | undefined;
 }
 
 export interface CloudSpeakResult {
   played: boolean;
-  reason?: string;
+  reason?: string | undefined;
 }
 
 function mimeForFormat(format: string): string {
@@ -274,7 +274,7 @@ async function fetchAudioBlob(
   languageCode: string,
   format: string,
   ssml: boolean,
-): Promise<{ blob: Blob | null; status: number; error?: string; cooldownMs?: number }> {
+): Promise<{ blob: Blob | null; status: number; error?: string | undefined; cooldownMs?: number | undefined }> {
   try {
     const { data, error } = await supabase.functions.invoke("tts-elevenlabs", {
       body: { text, voiceId, languageCode, format, ssml },

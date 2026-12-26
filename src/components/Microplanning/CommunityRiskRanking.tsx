@@ -9,15 +9,15 @@ import type { CommunityRiskInput } from "@/lib/microplanning/communityRisk";
 import DatasetPagination from "./DatasetPagination";
 import CommunityRiskBadge from "./CommunityRiskBadge";
 
-interface Entry extends CommunityRiskInput { id: string; community_name: string; settlement_name?: string; state: string; lga: string; ward: string }
+interface Entry extends CommunityRiskInput { id: string; community_name: string; settlement_name?: string | undefined; state: string; lga: string; ward: string }
 function CommunityRiskRanking({ entries, risks }: { entries: Entry[]; risks: RiskCache }) {
   const [band, setBand] = useState("all");
   const [min, setMin] = useState("0");
   const [max, setMax] = useState("100");
   const [search, setSearch] = useState("");
-  const ranked = useMemo(() => entries.filter(e => risks[e.id]).sort((a, b) => compareRisks(risks[a.id].risk, risks[b.id].risk) || a.community_name.localeCompare(b.community_name)).map((entry, index) => ({ entry, rank: risks[entry.id].risk.score === null ? null : index + 1 })), [entries, risks]);
+  const ranked = useMemo(() => entries.filter(e => risks[e.id]).sort((a, b) => compareRisks(risks[a.id]!.risk, risks[b.id]!.risk) || a.community_name.localeCompare(b.community_name)).map((entry, index) => ({ entry, rank: risks[entry.id]!.risk.score === null ? null : index + 1 })), [entries, risks]);
   const filtered = useMemo(() => ranked.filter(({ entry }) => {
-    const risk = risks[entry.id].risk;
+    const risk = risks[entry.id]!.risk;
     const ranges: Record<string, [number, number]> = { low: [0,24], moderate: [25,49], high: [50,74], critical: [75,100] };
     const range = ranges[band];
     const match = band === "incomplete" ? risk.score === null : range ? riskInRange(risk, ...range) : band === "custom" ? riskInRange(risk, Number(min), Number(max)) : true;
@@ -36,7 +36,7 @@ function CommunityRiskRanking({ entries, risks }: { entries: Entry[]; risks: Ris
       </div>
     </div>
     <div className="overflow-x-auto rounded-md border border-border"><table className="w-full text-xs"><thead className="bg-muted text-muted-foreground"><tr>{["Rank", "Community / settlement", "State / LGA / Ward", "Risk score", "Security", "Accessibility", "CDD evidence"].map(label => <th key={label} className="p-3 text-left whitespace-nowrap">{label}</th>)}</tr></thead><tbody>
-      {pagination.paginatedData.map(({ entry, rank }) => <tr key={entry.id} className="border-t border-border"><td className="p-3 tabular-nums text-muted-foreground">{rank ?? "—"}</td><td className="p-3 font-medium">{entry.community_name}<div className="text-muted-foreground">{entry.settlement_name}</div></td><td className="p-3">{entry.state} / {entry.lga} / {entry.ward}</td><td className="p-2"><CommunityRiskBadge entry={entry} /></td><td className="p-3">{entry.security_clearance?.replace(/_/g," ") || "Not recorded"}</td><td className="p-3">{entry.accessibility?.replace(/_/g," ") || "Not recorded"}</td><td className="p-3">{risks[entry.id].risk.parts[2].points === 20 ? "Explicit gap" : "Named CDD present"}</td></tr>)}
+      {pagination.paginatedData.map(({ entry, rank }) => <tr key={entry.id} className="border-t border-border"><td className="p-3 tabular-nums text-muted-foreground">{rank ?? "—"}</td><td className="p-3 font-medium">{entry.community_name}<div className="text-muted-foreground">{entry.settlement_name}</div></td><td className="p-3">{entry.state} / {entry.lga} / {entry.ward}</td><td className="p-2"><CommunityRiskBadge entry={entry} /></td><td className="p-3">{entry.security_clearance?.replace(/_/g," ") || "Not recorded"}</td><td className="p-3">{entry.accessibility?.replace(/_/g," ") || "Not recorded"}</td><td className="p-3">{risks[entry.id]!.risk.parts[2]!.points === 20 ? "Explicit gap" : "Named CDD present"}</td></tr>)}
       {!filtered.length && <tr><td colSpan={7} className="p-6 text-center text-muted-foreground">No communities in this range.</td></tr>}
     </tbody></table></div><DatasetPagination pagination={pagination} />
   </section>;

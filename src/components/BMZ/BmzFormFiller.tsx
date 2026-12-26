@@ -32,7 +32,7 @@ interface Props {
   onClose: () => void;
 }
 
-const Field = ({ label, required, hint, children }: { label: string; required?: boolean; hint?: string; children: React.ReactNode }) => (
+const Field = ({ label, required, hint, children }: { label: string; required?: boolean | undefined; hint?: string | undefined; children: React.ReactNode }) => (
   <div>
     <label className="mb-1 block text-xs font-semibold text-[#0b3d2e]">
       {label} {required && <span className="text-red-500">*</span>}
@@ -48,7 +48,7 @@ const Segmented = ({
   options: { value: string; label: string }[];
   value: string;
   onChange: (v: string) => void;
-  cols?: number;
+  cols?: number | undefined;
 }) => (
   <div className={`grid gap-2`} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0,1fr))` }}>
     {options.map((o) => (
@@ -79,7 +79,7 @@ export default function BmzFormFiller({ onClose }: Props) {
   const [lga, setLga] = useState("");
   const [dateOfVisit, setDateOfVisit] = useState(new Date().toISOString().slice(0, 10));
   const [stateSupervisor, setStateSupervisor] = useState("");
-  const [gps, setGps] = useState<{ lat: number; lng: number; accuracy?: number } | null>(null);
+  const [gps, setGps] = useState<{ lat: number; lng: number; accuracy?: number | undefined } | null>(null);
 
   // B — Training & C — Service delivery
   const [trainedEyeCare, setTrainedEyeCare] = useState<boolean | null>(null);
@@ -159,7 +159,8 @@ export default function BmzFormFiller({ onClose }: Props) {
     if (step === 1 && !serviceValid) return toast.error("Complete all service delivery questions.");
     if (step === 2 && !challengeValid) return toast.error("Select & explain at least one challenge and enter the dissemination count.");
     setStep((s) => Math.min(s + 1, STEPS.length - 1));
-  };
+  return undefined;
+};
 
   const submittingRef = useRef(false);
   const submit = async (asDraft: boolean) => {
@@ -238,7 +239,8 @@ export default function BmzFormFiller({ onClose }: Props) {
       submittingRef.current = false;
       setSaving(false);
     }
-  };
+  return undefined;
+};
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-[#f1f6f4]">
@@ -278,7 +280,7 @@ export default function BmzFormFiller({ onClose }: Props) {
 
           {/* STEP 0 — IDENTIFICATION */}
           {step === 0 && (
-            <div className="rounded-2xl bg-white p-4 shadow-sm">
+            <div className="rounded-2xl bg-white p-4 shadow-xs">
               <div className="mb-3 flex items-center gap-2" style={{ color: BMZ_GREEN }}><UserIcon className="h-5 w-5" /><h3 className="text-sm font-bold uppercase tracking-wide">A · Identification</h3></div>
               <div className="space-y-4">
                 <Field label="Cadre" required><Segmented options={CADRE_OPTIONS} value={cadre} onChange={setCadre} cols={3} /></Field>
@@ -308,7 +310,7 @@ export default function BmzFormFiller({ onClose }: Props) {
           {/* STEP 1 — TRAINING & SERVICE DELIVERY */}
           {step === 1 && (
             <>
-              <div className="rounded-2xl bg-white p-4 shadow-sm">
+              <div className="rounded-2xl bg-white p-4 shadow-xs">
                 <div className="mb-3 flex items-center gap-2" style={{ color: BMZ_GREEN }}><GraduationCap className="h-5 w-5" /><h3 className="text-sm font-bold uppercase tracking-wide">B · Training & Capacity</h3></div>
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -325,7 +327,7 @@ export default function BmzFormFiller({ onClose }: Props) {
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-white p-4 shadow-sm">
+              <div className="rounded-2xl bg-white p-4 shadow-xs">
                 <div className="mb-3 flex items-center gap-2" style={{ color: BMZ_GREEN }}><Stethoscope className="h-5 w-5" /><h3 className="text-sm font-bold uppercase tracking-wide">C · Service Delivery</h3></div>
                 <div className="space-y-4">
                   <Field label="7. Primary activity this quarter (tick all that apply)" required>
@@ -379,14 +381,14 @@ export default function BmzFormFiller({ onClose }: Props) {
           {/* STEP 2 — OUTPUT & CHALLENGES */}
           {step === 2 && (
             <>
-              <div className="rounded-2xl bg-white p-4 shadow-sm">
+              <div className="rounded-2xl bg-white p-4 shadow-xs">
                 <div className="mb-3 flex items-center gap-2" style={{ color: BMZ_GREEN }}><ClipboardList className="h-5 w-5" /><h3 className="text-sm font-bold uppercase tracking-wide">D · Output</h3></div>
                 <Field label="12. Number of community gatherings where eye health was disseminated this quarter" required>
                   <Input type="number" min={0} value={gatherings} onChange={(e) => setGatherings(e.target.value)} placeholder="Enter number" className="h-11" />
                 </Field>
               </div>
 
-              <div className="rounded-2xl bg-white p-4 shadow-sm">
+              <div className="rounded-2xl bg-white p-4 shadow-xs">
                 <div className="mb-3 flex items-center gap-2" style={{ color: BMZ_GREEN }}><ClipboardList className="h-5 w-5" /><h3 className="text-sm font-bold uppercase tracking-wide">E · Challenges & Support</h3></div>
                 <Field label="13. Challenges faced (tick all + explain)" required>
                   <div className="space-y-2">
@@ -422,7 +424,7 @@ export default function BmzFormFiller({ onClose }: Props) {
           {/* STEP 3 — SIGN-OFF & REVIEW */}
           {step === 3 && (
             <>
-              <div className="rounded-2xl p-4 text-white shadow-sm" style={{ background: `linear-gradient(150deg, ${BMZ_DARK}, ${BMZ_GREEN})` }}>
+              <div className="rounded-2xl p-4 text-white shadow-xs" style={{ background: `linear-gradient(150deg, ${BMZ_DARK}, ${BMZ_GREEN})` }}>
                 <p className="text-xs uppercase tracking-wide text-white/70">Monitoring compliance index</p>
                 <div className="mt-1 flex items-end justify-between">
                   <p className="text-4xl font-black">{compliance}%</p>
@@ -433,7 +435,7 @@ export default function BmzFormFiller({ onClose }: Props) {
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-white p-4 shadow-sm">
+              <div className="rounded-2xl bg-white p-4 shadow-xs">
                 <div className="mb-3 flex items-center gap-2" style={{ color: BMZ_GREEN }}><MessageSquare className="h-5 w-5" /><h3 className="text-sm font-bold uppercase tracking-wide">F · Supervisor Comment</h3></div>
                 <div className="space-y-4">
                   <Field label="15. Comments / Feedback"><Textarea value={comments} onChange={(e) => setComments(e.target.value)} placeholder="Enter comments or feedback" rows={3} /></Field>
@@ -441,7 +443,7 @@ export default function BmzFormFiller({ onClose }: Props) {
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-white p-4 shadow-sm">
+              <div className="rounded-2xl bg-white p-4 shadow-xs">
                 <h3 className="mb-3 text-sm font-bold uppercase tracking-wide" style={{ color: BMZ_GREEN }}>Sign-off</h3>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <Field label="Name of respondent" required><Input value={respondentName} onChange={(e) => setRespondentName(e.target.value)} placeholder="Enter name" className="h-11" /></Field>

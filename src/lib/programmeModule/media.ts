@@ -36,7 +36,7 @@ export const uploadBeneficiaryMedia = async (
   beneficiaryId: string,
 ): Promise<string> => {
   const uuid =
-    (crypto as unknown as { randomUUID?: () => string })?.randomUUID?.() ??
+    (crypto as unknown as { randomUUID?: (() => string) | undefined })?.randomUUID?.() ??
     `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const path = `${projectId}/${beneficiaryId}/${uuid}.${ext(file)}`;
   const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, file, {

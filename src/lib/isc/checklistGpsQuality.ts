@@ -18,7 +18,7 @@ export interface GpsInput {
   id: string; source: GpsSource; name: string; state: string; lga: string; ward: string;
   collector: string; date: string; gps: unknown;
   /** Community visits only: who recorded it and the Kobo started/concluded timestamps. */
-  collectorRole?: string; started?: string; concluded?: string;
+  collectorRole?: string | undefined; started?: string | undefined; concluded?: string | undefined;
 }
 export interface GpsQualityRow extends Omit<GpsInput, "gps"> {
   lat: number; lng: number; accuracy: number | null; flags: GpsFlag[]; primary: GpsFlag;
@@ -64,12 +64,12 @@ export function parseGps(v: unknown): { lat: number; lng: number; accuracy: numb
   if (Array.isArray(v)) { lat = Number(v[0]); lng = Number(v[1]); }
   else if (typeof v === "object") {
     const o = v as Record<string, unknown>;
-    lat = Number(o.lat ?? o.latitude); lng = Number(o.long ?? o.lon ?? o.lng ?? o.longitude);
-    acc = o.accuracy == null ? null : Number(o.accuracy);
+    lat = Number(o["lat"] ?? o["latitude"]); lng = Number(o["long"] ?? o["lon"] ?? o["lng"] ?? o["longitude"]);
+    acc = o["accuracy"] == null ? null : Number(o["accuracy"]);
   } else {
     const p = String(v).trim().split(/[\s,]+/).map(Number);
     if (p.length < 2) return null;
-    [lat, lng] = p; acc = p.length >= 4 ? p[3] : null;
+    lat = p[0]!; lng = p[1]!; acc = (p.length >= 4 ? p[3] : null)!;
   }
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
   return { lat, lng, accuracy: acc != null && Number.isFinite(acc) && acc >= 0 ? acc : null };
@@ -121,13 +121,13 @@ export function analyseChecklistGps(inputs: readonly GpsInput[], lgas: readonly 
     if (real.length) c.flagged++; else clean++;
     if (flags.length) {
       const { gps: _g, ...rest } = p as GpsInput & { lat: number; lng: number; accuracy: number | null };
-      rows.push({ ...rest, flags, primary: flags[0], foundState: found?.properties.state ?? null, foundLga: found?.properties.lga ?? null, samePointCount: same });
+      rows.push({ ...rest, flags, primary: flags[0]!, foundState: found?.properties.state ?? null, foundLga: found?.properties.lga ?? null, samePointCount: same });
     }
   }
   rows.sort((a, b) => GPS_FLAG_ORDER.indexOf(a.primary) - GPS_FLAG_ORDER.indexOf(b.primary) || b.samePointCount - a.samePointCount);
   const uniq = (xs: string[]) => [...new Set(xs.filter(Boolean))].sort();
   const samePoints = [...groups.values()].filter((g) => g.length > 1).map((g) => ({
-    lat: g[0].lat, lng: g[0].lng, count: g.length, source: g[0].source,
+    lat: g[0]!.lat, lng: g[0]!.lng, count: g.length, source: g[0]!.source,
     names: uniq(g.map((x) => x.name)), collectors: uniq(g.map((x) => x.collector)), lgas: uniq(g.map((x) => x.lga)),
   })).sort((a, b) => b.count - a.count);
   const collectors = [...byCollector.entries()].map(([collector, v]) => ({ collector, ...v, rate: v.checked ? Math.round((v.flagged / v.checked) * 1000) / 10 : 0 }))

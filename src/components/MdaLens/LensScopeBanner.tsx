@@ -27,7 +27,7 @@ export default function LensScopeBanner({
   className = "",
 }: {
   lens: MdaLensGrant | null;
-  className?: string;
+  className?: string | undefined;
 }) {
   if (!lens) return null;
   const states = lens.states.map(chip);

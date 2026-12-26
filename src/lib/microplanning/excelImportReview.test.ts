@@ -28,19 +28,19 @@ describe("large Excel review preparation", () => {
     const counts = countImportReview(review);
     expect(counts).toEqual({ create: 2500, update: 2500, skip: 0, warn: 0 });
     expect(new Set(review.filter((row) => row.matchId).map((row) => row.matchId)).size).toBe(2500);
-    expect(review[0].data.notes).toBe("Uploaded evidence");
-    expect(review[1].data.notes).toBe("Original notes");
-    expect(review[1].data.community_latitude).toBe(12);
+    expect(review[0]!.data["notes"]).toBe("Uploaded evidence");
+    expect(review[1]!.data["notes"]).toBe("Original notes");
+    expect(review[1]!.data["community_latitude"]).toBe(12);
   });
 
   it("skips repeated uploaded places and keeps invalid rows visible", () => {
     const rows = workbookRows(2);
-    rows.push(rows[1]);
-    rows[2][1] = "";
+    rows.push(rows[1]!);
+    rows[2]![1] = "";
     const review = buildImportReview(rows, 0, mapping, []);
     expect(countImportReview(review)).toEqual({ create: 1, update: 0, skip: 2, warn: 0 });
-    expect(review[1].errors).toContain("Missing LGA");
-    expect(review[2].errors).toContain("Repeated in this file");
+    expect(review[1]!.errors).toContain("Missing LGA");
+    expect(review[2]!.errors).toContain("Repeated in this file");
   });
 
   it("keeps numbered places distinct instead of matching or skipping them", () => {

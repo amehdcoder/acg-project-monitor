@@ -13,7 +13,7 @@ export interface MetricSample {
   durationMs: number;
   ok: boolean;
   at: string; // ISO timestamp
-  detail?: Record<string, unknown>;
+  detail?: Record<string, unknown> | undefined;
 }
 
 const MAX_SAMPLES = 200;
@@ -108,8 +108,8 @@ export function summarizeMetric(name: string): {
   return {
     count: samples.length,
     avgMs: Math.round(sum / samples.length),
-    maxMs: durations[durations.length - 1],
-    p95Ms: durations[p95Index],
+    maxMs: durations[durations.length - 1]!,
+    p95Ms: durations[p95Index]!,
     failures: samples.filter((s) => !s.ok).length,
   };
 }

@@ -12,9 +12,9 @@ interface Props {
   open: boolean;
   onClose: () => void;
   entryId: string | null;
-  projectId?: string | null;
-  entryLabel?: string;
-  onSubmitted?: () => void;
+  projectId?: string | null | undefined;
+  entryLabel?: string | undefined;
+  onSubmitted?: (() => void) | undefined;
 }
 
 const MicroplanDeleteRequestDialog = ({ open, onClose, entryId, projectId, entryLabel, onSubmitted }: Props) => {

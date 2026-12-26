@@ -19,7 +19,8 @@
 - DHIS2 indicator labels follow the national standard "Number of …" wording in `nationalIndicators.ts` (mirrored in `_shared/`); mappings key off stable `key`, never the label — why: renames never break existing DHIS2 mappings.
 - Route all DHIS2 reporting/dashboard imports through `health-exchange`; maps use bundled Nigeria LGA/State/National boundaries — why: secrets server-side, exact geography.
 - Revoke browser EXECUTE on SECURITY DEFINER trigger/internal functions; keep it only for RLS helpers and app-called RPCs — why: smaller attack surface.
-- Self-hosting: Dockerfile + nginx.conf, backend on Lovable Cloud — why: no badge.
+- TanStack Start: file routes in `src/routes`, browser-only (`defaultSsr: false`), boot in `src/clientBoot.ts`, navigation via `src/lib/router-compat` — why: offline providers need device storage.
+- Backend logic stays in Cloud functions, not app server functions — why: phone apps have no app server.
 - Records/report: reads via `offlineReadCache.cachedRead`; writes via `offlineWrite.offlineMutate` (client ids, queued ops); single-tab, backoff, jittered flush — why: full offline use, no stampedes.
 - Street View uses the shared Google panorama viewer with street-level fallback — why: consistent quality.
 - Data Cleaner / record quality brain: no hand-written rules; flags come from the on-device autoencoder + transformer worker (dataCleanerBrain.worker.ts, IndexedDB memory) and, past 5,000 steps, the `brain-train` edge function every 30 min (pg_cron, lease via `claim_brain_for_training`); checkpoint in `brain_models` (most-trained wins), flags in `brain_flags`; `_shared/brain/*` mirrors `src/lib/dataCleaner/neural/*` — why: "normal" is learned cumulatively, even with nobody online, within edge CPU limits.

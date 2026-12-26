@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef } from "react";
 
-function HeatMap({ map, size = 96 }: { map: number[]; size?: number }) {
+function HeatMap({ map, size = 96 }: { map: number[]; size?: number | undefined }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
     const c = ref.current; if (!c) return;

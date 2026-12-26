@@ -275,18 +275,18 @@ export const deletePotentialCase = async (id: string) => {
 
 export interface ConfirmationInput {
   confirmed: boolean;
-  condition?: string;
-  stage?: number | null;
-  stageLabel?: string | null;
-  criteria?: Record<string, boolean>;
-  measurements?: Record<string, number | null>;
-  analysis?: Record<string, unknown>;
+  condition?: string | undefined;
+  stage?: number | null | undefined;
+  stageLabel?: string | null | undefined;
+  criteria?: Record<string, boolean> | undefined;
+  measurements?: Record<string, number | null> | undefined;
+  analysis?: Record<string, unknown> | undefined;
   /** The consultation record. */
-  symptoms?: Record<string, unknown>;
-  diagnosis?: Record<string, unknown>;
-  treatment?: Record<string, unknown>;
-  notes?: string;
-  rejectionReason?: string;
+  symptoms?: Record<string, unknown> | undefined;
+  diagnosis?: Record<string, unknown> | undefined;
+  treatment?: Record<string, unknown> | undefined;
+  notes?: string | undefined;
+  rejectionReason?: string | undefined;
 }
 
 /** A clinician confirms the case — or records that it is not a case. */
@@ -314,7 +314,7 @@ export const confirmPotentialCase = async (id: string, input: ConfirmationInput)
 export interface CaseReferralInput {
   toFacilityId: string;
   urgency: string;
-  summary?: string;
+  summary?: string | undefined;
 }
 
 /** Refers a confirmed case on — no Case ID is issued until it is accepted. */
@@ -430,8 +430,8 @@ export const caseProfileSeed = (c: PotentialCaseRow): Record<string, unknown> =>
     mmdp_confirmed_stage_label: c.confirmed_stage_label || undefined,
     case_source: "CDD case search",
   };
-  if (c.latitude != null && c.longitude != null) seed.gps = `${c.latitude}, ${c.longitude}`;
-  if (c.age != null) seed.age = c.age;
+  if (c.latitude != null && c.longitude != null) seed["gps"] = `${c.latitude}, ${c.longitude}`;
+  if (c.age != null) seed["age"] = c.age;
   for (const k of Object.keys(seed)) if (seed[k] === undefined) delete seed[k];
   return seed;
 };
@@ -439,7 +439,7 @@ export const caseProfileSeed = (c: PotentialCaseRow): Record<string, unknown> =>
 /** Registration fields still blank on a record — what remains to be completed. */
 export const missingProfileFields = (
   profile: Record<string, unknown>,
-  fields: { name?: string; label?: string }[],
+  fields: { name?: string | undefined; label?: string | undefined }[],
 ) => fields.filter((q) => {
   if (!q.name) return false;
   const v = profile[q.name];
@@ -468,9 +468,9 @@ export interface CaseJourneyStep {
 export const caseJourney = (
   c: PotentialCaseRow,
   opts: {
-    cddName?: (id?: string | null) => string;
-    facilityName?: (id?: string | null) => string;
-    caseCode?: string | null;
+    cddName?: ((id?: string | null) => string) | undefined;
+    facilityName?: ((id?: string | null) => string) | undefined;
+    caseCode?: string | null | undefined;
   } = {},
 ): CaseJourneyStep[] => {
   const cdd = opts.cddName?.(c.cdd_id) || "a CDD";
@@ -597,7 +597,7 @@ export const useCddSource = (cddId?: string | null, facilityId?: string | null) 
       if (facilityId) {
         const { data } = await db.from("health_facilities")
           .select("name").eq("id", facilityId).maybeSingle();
-        if (alive) setFacility((data as { name?: string } | null)?.name || null);
+        if (alive) setFacility((data as { name?: string | undefined } | null)?.name || null);
       } else if (alive) setFacility(null);
     })();
     return () => { alive = false; };

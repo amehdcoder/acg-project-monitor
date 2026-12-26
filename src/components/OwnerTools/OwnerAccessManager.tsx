@@ -31,7 +31,7 @@ import { ShieldCheck, Loader2, Clock, Users, FileText, FolderKanban, Trash2 } fr
 interface UserRow { user_id: string; first_name: string | null; last_name: string | null; email: string | null; }
 interface FormRow { id: string; name: string | null; }
 interface ProjectRow { id: string; name: string | null; }
-interface Grant { id?: string; starts_at: string | null; expires_at: string | null; }
+interface Grant { id?: string | undefined; starts_at: string | null; expires_at: string | null; }
 
 const safeText = (value: unknown, fallback = "—") => {
   if (typeof value === "string") return value.trim() || fallback;
@@ -298,7 +298,7 @@ export default function OwnerAccessManager() {
 
   const ResourceRow = ({
     icon: Icon, label, kind, id, sub,
-  }: { icon: any; label: string; kind: "page" | "form" | "project"; id: string; sub?: string }) => {
+  }: { icon: any; label: string; kind: "page" | "form" | "project"; id: string; sub?: string | undefined }) => {
     const state = resourceState(`${kind}:${id}`);
     const checked = state === "all" ? true : state === "some" ? "indeterminate" as const : false;
 
@@ -306,7 +306,7 @@ export default function OwnerAccessManager() {
     let summary: React.ReactNode = null;
     if (selectedUserIds.size === 1) {
       const uid = Array.from(selectedUserIds)[0];
-      const g = grants.get(uid)?.get(`${kind}:${id}`);
+      const g = grants.get(uid!)?.get(`${kind}:${id}`);
       if (g) {
         const expired = isExpired(g);
         summary = (

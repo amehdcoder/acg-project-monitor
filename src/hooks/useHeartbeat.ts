@@ -29,7 +29,7 @@ function getDeviceDescription(): string {
     os = match ? `Android ${match[1]}` : "Android";
   } else if (/iphone|ipad|ipod/i.test(ua)) {
     const match = ua.match(/OS\s([\d_]+)/);
-    os = match ? `iOS ${match[1].replace(/_/g, ".")}` : "iOS";
+    os = match ? `iOS ${match[1]!.replace(/_/g, ".")}` : "iOS";
   } else if (/linux/i.test(ua)) os = "Linux";
   else if (/cros/i.test(ua)) os = "ChromeOS";
 
@@ -118,7 +118,7 @@ function getOS(): string {
   }
   if (/iphone|ipad|ipod/i.test(ua)) {
     const m = ua.match(/OS\s([\d_]+)/);
-    return m ? `iOS ${m[1].replace(/_/g, ".")}` : "iOS";
+    return m ? `iOS ${m[1]!.replace(/_/g, ".")}` : "iOS";
   }
   if (/cros/i.test(ua)) return "ChromeOS";
   if (/linux/i.test(ua)) return "Linux";
@@ -138,7 +138,7 @@ function getDeviceFingerprint(): string {
  */
 export function useHeartbeat() {
   const { user } = useAuth();
-  const intervalRef = useRef<ReturnType<typeof setInterval>>();
+  const intervalRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
   const cachedIpRef = useRef<string | null>(null);
   const sessionRecordedRef = useRef(false);
   const inFlightRef = useRef(false);
@@ -181,7 +181,7 @@ export function useHeartbeat() {
 
         // Use cached IP if available, or fetch new one
         if (cachedIpRef.current) {
-          updateData.last_ip_address = cachedIpRef.current;
+          updateData["last_ip_address"] = cachedIpRef.current;
         }
 
         // Update profile with device info immediately

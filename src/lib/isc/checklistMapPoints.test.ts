@@ -14,7 +14,7 @@ const respondent = (patch = {}) => ({
 describe("household treatment map source points", () => {
   it("retains explicit no-offer evidence and field-team identities for every priority popup", () => {
     const [point] = mapPoints([respondent()]);
-    expect(point.notOffered).toBe(true);
+    expect(point!.notOffered).toBe(true);
     expect(point).toMatchObject({
       monitor: "Amina Bello", supervisor: "Joseph Ameh", flhf: "Gwammaja PHC",
       ward: "Gwammaja", lga: "Dala", state: "Kano", accuracy: 18, sourceId: "respondent-uuid-1",
@@ -23,6 +23,6 @@ describe("household treatment map source points", () => {
 
   it("does not promote an unanswered offer question to a Not offered priority point", () => {
     const [point] = mapPoints([respondent({ Were_you_OFFERED_the_medicine_s: "" })]);
-    expect(point.notOffered).toBe(false);
+    expect(point!.notOffered).toBe(false);
   });
 });

@@ -18,8 +18,8 @@ interface AccessConfig {
   join_code: string;
   allow_forms: boolean;
   allow_cases: boolean;
-  allow_seeclear?: boolean;
-  allow_microplanning?: boolean;
+  allow_seeclear?: boolean | undefined;
+  allow_microplanning?: boolean | undefined;
   expires_at: string | null;
   pin_hash: string | null;
 }
@@ -131,7 +131,7 @@ const ProjectAccessDialog = ({ projectId, projectName, open, onOpenChange }: Pro
       } else if (data.warning) {
         toast.warning(String(data.warning));
       } else {
-        toast.success(extra.rotateCode ? "New project code generated" : "Access settings saved");
+        toast.success(extra["rotateCode"] ? "New project code generated" : "Access settings saved");
       }
     } catch (err) {
       const reason = String((err as Error)?.message || "");

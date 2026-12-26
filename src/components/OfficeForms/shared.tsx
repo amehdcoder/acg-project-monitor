@@ -11,13 +11,13 @@ import { useAuth } from "@/hooks/useAuth";
 import { toast } from "@/hooks/use-toast";
 
 export interface BaseFormProps {
-  projectId?: string | null;
+  projectId?: string | null | undefined;
   onBack: () => void;
 }
 
-export function FormSection({ title, subtitle, children, accent }: { title: string; subtitle?: string; children: React.ReactNode; accent?: string }) {
+export function FormSection({ title, subtitle, children, accent }: { title: string; subtitle?: string | undefined; children: React.ReactNode; accent?: string | undefined }) {
   return (
-    <Card className="border border-border/60 shadow-sm overflow-hidden">
+    <Card className="border border-border/60 shadow-xs overflow-hidden">
       <div className="px-5 py-3.5 border-b border-border/60 bg-muted/30">
         <h3 className="font-semibold text-sm text-foreground flex items-center gap-2">
           {accent && <span className="h-2 w-2 rounded-full" style={{ background: accent }} />}
@@ -30,7 +30,7 @@ export function FormSection({ title, subtitle, children, accent }: { title: stri
   );
 }
 
-export function Field({ label, required, children, colSpan }: { label: string; required?: boolean; children: React.ReactNode; colSpan?: number }) {
+export function Field({ label, required, children, colSpan }: { label: string; required?: boolean | undefined; children: React.ReactNode; colSpan?: number | undefined }) {
   return (
     <div className={colSpan === 2 ? "sm:col-span-2" : ""}>
       <Label className="text-xs font-medium">{label}{required && <span className="text-destructive ml-0.5">*</span>}</Label>
@@ -39,7 +39,7 @@ export function Field({ label, required, children, colSpan }: { label: string; r
   );
 }
 
-export function SaveBar({ onSave, saving, accent, label = "Submit" }: { onSave: () => void; saving: boolean; accent: string; label?: string }) {
+export function SaveBar({ onSave, saving, accent, label = "Submit" }: { onSave: () => void; saving: boolean; accent: string; label?: string | undefined }) {
   return (
     <div className="flex items-center justify-end gap-2 pt-2">
       <Button onClick={onSave} disabled={saving} style={{ background: accent }} className="text-white hover:opacity-90">

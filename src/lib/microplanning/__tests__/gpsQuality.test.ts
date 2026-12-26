@@ -13,7 +13,7 @@ describe("GPS quality check", () => {
   it("treats official spelling variants as the same LGA", () => { expect(normLga("Garun Malam")).toBe(normLga("Garum Mallam")); });
   it("flags many communities sharing one GPS spot", () => {
     const rows = Array.from({ length: 6 }, (_, i) => ({ ...row(`x${i}`, "Rano", 11.5, 8.5), community_name: `Village ${i}` }));
-    expect(analyseGpsQuality(rows, L).clusters[0].count).toBe(6);
+    expect(analyseGpsQuality(rows, L).clusters[0]!.count).toBe(6);
   });
   it("counts missing coordinates separately", () => { expect(analyseGpsQuality([{ id: "m", state: "Kano", lga: "Rano" }], L).missing).toBe(1); });
 });

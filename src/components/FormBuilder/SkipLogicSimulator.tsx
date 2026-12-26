@@ -30,7 +30,7 @@ interface SkipLogicSimulatorProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   questions: Question[];
-  groups?: FormGroup[];
+  groups?: FormGroup[] | undefined;
 }
 
 const INPUT_TYPES = new Set([
@@ -56,7 +56,7 @@ const SkipLogicSimulator = ({
 }: SkipLogicSimulatorProps) => {
   // Flatten in display order: standalone questions first, then each group.
   const ordered = useMemo(() => {
-    const out: { q: Question; group?: string }[] = [];
+    const out: { q: Question; group?: string | undefined }[] = [];
     questions.forEach((q) => out.push({ q }));
     groups.forEach((g) =>
       (g.questions || []).forEach((q) => out.push({ q, group: g.label })),

@@ -33,18 +33,18 @@ export interface AIEnhanceInput {
   draft: ParsedForm;
   ocrPages: OcrPageResult[];
   /** Original full-size page dataURLs (one per page) — sent to the AI for vision extraction. */
-  pageDataUrls?: string[];
-  extraInstructions?: string;
+  pageDataUrls?: string[] | undefined;
+  extraInstructions?: string | undefined;
   /** DSS Internal AI Gateway model id. Defaults to google/gemini-2.5-pro. */
-  model?: string;
-  onProgress?: (msg: string) => void;
+  model?: string | undefined;
+  onProgress?: ((msg: string) => void) | undefined;
 }
 
 export interface AIEnhanceResult {
   form: ParsedForm;
   model: string;
-  auditAddedCount?: number;
-  pagesUsed?: number;
+  auditAddedCount?: number | undefined;
+  pagesUsed?: number | undefined;
 }
 
 const QUESTION_TYPES = [

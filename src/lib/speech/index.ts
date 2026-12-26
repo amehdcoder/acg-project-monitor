@@ -111,7 +111,7 @@ export function resolveLocaleChain(locale: string): string[] {
   const chain = new Set<string>();
   chain.add(locale);
   const langOnly = locale.split("-")[0];
-  chain.add(langOnly);
+  chain.add(langOnly!);
   // For Nigerian local languages, fall back to Nigerian English then US English
   if (locale.endsWith("-NG") && locale !== "en-NG") {
     chain.add("en-NG");
@@ -124,17 +124,17 @@ export function resolveLocaleChain(locale: string): string[] {
 // ─── TTS ─────────────────────────────────────────────────────────────
 type SpeakOptions = {
   /** BCP-47 locale (e.g. "en-US"). Defaults to current app language. */
-  lang?: string;
+  lang?: string | undefined;
   /** 0.1–10. Default 0.95 (slightly slower than default for clarity). */
-  rate?: number;
+  rate?: number | undefined;
   /** 0–2. Default 1.0. */
-  pitch?: number;
+  pitch?: number | undefined;
   /** 0–1. Default 1.0. */
-  volume?: number;
+  volume?: number | undefined;
   /** Specific voice URI to use, overriding auto-selection. */
-  voiceURI?: string;
+  voiceURI?: string | undefined;
   /** When true, skip cancel() of the queue — useful for chained narration. */
-  preserveQueue?: boolean;
+  preserveQueue?: boolean | undefined;
 };
 
 class TTSService {
@@ -224,7 +224,7 @@ class TTSService {
    */
   pinSessionVoice(voiceURI: string | null, locale?: string) {
     this.sessionVoiceURI = voiceURI || null;
-    this.sessionVoiceLangPrefix = locale ? locale.toLowerCase().split("-")[0] : null;
+    this.sessionVoiceLangPrefix = (locale ? locale.toLowerCase().split("-")[0] : null)!;
   }
 
   clearSessionVoice() {
@@ -327,7 +327,7 @@ class TTSService {
    * chunks are dropped silently. Returns when the last chunk ends.
    */
   async speakChunks(
-    chunks: Array<string | { text: string; pauseMsAfter?: number }>,
+    chunks: Array<string | { text: string; pauseMsAfter?: number | undefined }>,
     opts: SpeakOptions = {},
   ): Promise<void> {
     if (!chunks?.length) return;
@@ -342,8 +342,8 @@ class TTSService {
     for (let i = 0; i < chunks.length; i++) {
       if (seqToken !== this.sequenceToken) return; // cancelled / superseded
       const item = chunks[i];
-      const text = typeof item === "string" ? item : item.text;
-      const pause = typeof item === "string" ? 220 : (item.pauseMsAfter ?? 220);
+      const text = typeof item === "string" ? item : item!.text;
+      const pause = typeof item === "string" ? 220 : (item!.pauseMsAfter ?? 220);
       if (!text?.trim()) continue;
       await this.speak(text, { ...opts, preserveQueue: true });
       if (seqToken !== this.sequenceToken) return;
@@ -500,7 +500,7 @@ class TTSService {
    */
   async prefetch(
     text: string,
-    opts: { lang?: string; voiceURI?: string; cacheVersion?: string | number } = {},
+    opts: { lang?: string | undefined; voiceURI?: string | undefined; cacheVersion?: string | number | undefined } = {},
   ): Promise<boolean> {
     if (!text?.trim()) return false;
     // Cloud TTS skips when a specific browser voiceURI is requested, so
@@ -518,7 +518,7 @@ class TTSService {
   /** Prefetch every chunk in a sequence (label + hint + options + action). */
   async prefetchChunks(
     chunks: Array<{ text: string } | string>,
-    opts: { lang?: string; voiceURI?: string; cacheVersion?: string | number } = {},
+    opts: { lang?: string | undefined; voiceURI?: string | undefined; cacheVersion?: string | number | undefined } = {},
   ): Promise<void> {
     for (const c of chunks) {
       const t = typeof c === "string" ? c : c.text;
@@ -556,35 +556,35 @@ export interface STTResult {
   text: string;
   confidence: number;
   isFinal: boolean;
-  alternatives?: { text: string; confidence: number }[];
+  alternatives?: { text: string; confidence: number }[] | undefined;
 }
 
 export interface STTListenOptions {
   /** BCP-47 locale. Defaults to current app language. */
-  lang?: string;
+  lang?: string | undefined;
   /** Receive interim (in-progress) transcripts. Default true. */
-  interimResults?: boolean;
+  interimResults?: boolean | undefined;
   /** Continuous mode (long-form). Default false (single utterance). */
-  continuous?: boolean;
+  continuous?: boolean | undefined;
   /** Number of alternatives requested per result. Default 3. */
-  maxAlternatives?: number;
+  maxAlternatives?: number | undefined;
   /** Confidence threshold below which short utterances are rejected as noise. Default 0.45 */
-  minConfidence?: number;
+  minConfidence?: number | undefined;
   /** Auto-restart on benign end events (silence/timeout). Default false. */
-  autoRestart?: boolean;
+  autoRestart?: boolean | undefined;
   /** Maximum auto-restart attempts. Default 8. */
-  maxRestartAttempts?: number;
+  maxRestartAttempts?: number | undefined;
   /** Timeout in ms before treating as no_speech in non-continuous mode. Default 12000. */
-  timeoutMs?: number;
+  timeoutMs?: number | undefined;
   /** Prefer on-device (offline) recognition when supported. Default true. */
-  preferOnDevice?: boolean;
+  preferOnDevice?: boolean | undefined;
 
-  onResult?: (r: STTResult) => void;
-  onError?: (code: STTErrorCode, raw?: string) => void;
-  onStart?: () => void;
-  onEnd?: () => void;
+  onResult?: ((r: STTResult) => void) | undefined;
+  onError?: ((code: STTErrorCode, raw?: string) => void) | undefined;
+  onStart?: (() => void) | undefined;
+  onEnd?: (() => void) | undefined;
   /** Triggered the moment the user starts speaking, before any transcription. */
-  onSpeechStart?: () => void;
+  onSpeechStart?: (() => void) | undefined;
 }
 
 

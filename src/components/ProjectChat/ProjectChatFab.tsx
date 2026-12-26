@@ -14,7 +14,7 @@ import {
 
 interface ProjectChatFabProps {
   projects: Array<{ id: string; name: string }>;
-  currentProjectId?: string | null;
+  currentProjectId?: string | null | undefined;
 }
 
 const UNREAD_CACHE_KEY = "amehnities:chat:unread";
@@ -86,7 +86,7 @@ export function ProjectChatFab({ projects, currentProjectId }: ProjectChatFabPro
   useEffect(() => {
     if (typeof window === "undefined") return;
     const handler = (e: Event) => {
-      const detail = (e as CustomEvent).detail as { userId?: string; userName?: string } | undefined;
+      const detail = (e as CustomEvent).detail as { userId?: string | undefined; userName?: string | undefined } | undefined;
       if (!detail?.userId) return;
       setInitialGroupId(null);
       setDirectTarget({ id: detail.userId, name: detail.userName || "User" });
@@ -312,8 +312,8 @@ export function ProjectChatFab({ projects, currentProjectId }: ProjectChatFabPro
                     setOpen(true);
                   }}
                   className={cn(
-                    "flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-all duration-200 hover:bg-accent/50 hover:shadow-sm",
-                    p.id === activeProjectId && "bg-accent/40 shadow-sm ring-1 ring-primary/20",
+                    "flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-all duration-200 hover:bg-accent/50 hover:shadow-xs",
+                    p.id === activeProjectId && "bg-accent/40 shadow-xs ring-1 ring-primary/20",
                   )}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">

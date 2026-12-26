@@ -1,21 +1,21 @@
 export interface ExchangeEntry {
   id: string; state: string; lga: string; ward: string; flhf_name: string;
   community_name: string; settlement_name: string | null;
-  total_treated?: number | null; total_households_reported?: number | null;
-  total_households_treated?: number | null; medicine_used?: number | null;
-  medicine_returns?: MedicineReturn[] | null;
-  estimated_total_population?: number | null;
-  year_of_microplanning?: number | null;
-  coverage_target_population?: number | null;
+  total_treated?: number | null | undefined; total_households_reported?: number | null | undefined;
+  total_households_treated?: number | null | undefined; medicine_used?: number | null | undefined;
+  medicine_returns?: MedicineReturn[] | null | undefined;
+  estimated_total_population?: number | null | undefined;
+  year_of_microplanning?: number | null | undefined;
+  coverage_target_population?: number | null | undefined;
 }
-export interface MedicineReturn { name: string; unit: string; used: number; returned: number; damaged: number; received?: number; lost?: number; expired?: number }
-export interface MedicineStock { received?: number; used?: number; lost?: number; expired?: number; returned?: number }
+export interface MedicineReturn { name: string; unit: string; used: number; returned: number; damaged: number; received?: number | undefined; lost?: number | undefined; expired?: number | undefined }
+export interface MedicineStock { received?: number | undefined; used?: number | undefined; lost?: number | undefined; expired?: number | undefined; returned?: number | undefined }
 export interface ExchangeRow {
   row: number; entryId: string; state: string; lga: string; ward: string; flhf: string;
-  community: string; settlement: string; treated?: number; households?: number;
-  treatedHouseholds?: number; medicineUsed?: number; medicines: MedicineReturn[];
-  population?: number; targetPopulation?: number; errors: string[];
-  year?: number; stock?: MedicineStock;
+  community: string; settlement: string; treated?: number | undefined; households?: number | undefined;
+  treatedHouseholds?: number | undefined; medicineUsed?: number | undefined; medicines: MedicineReturn[];
+  population?: number | undefined; targetPopulation?: number | undefined; errors: string[];
+  year?: number | undefined; stock?: MedicineStock | undefined;
 }
 const validQuantity = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n >= 0 && n <= 2147483647;
 export function stockTotal(stock: MedicineStock): number | undefined {
@@ -37,7 +37,7 @@ export function medicineAccounted(m: MedicineReturn) { return m.returned + (m.lo
 export function medicineReceived(medicines: MedicineReturn[]): number | undefined {
   return medicines.length && medicines.every(m => m.received !== undefined) ? medicines.reduce((sum, m) => sum + (m.received ?? 0), 0) : undefined;
 }
-export interface MatchResult { status: "exact" | "fuzzy" | "review" | "unmatched"; id?: string; score: number; candidates: { id: string; score: number }[] }
+export interface MatchResult { status: "exact" | "fuzzy" | "review" | "unmatched"; id?: string | undefined; score: number; candidates: { id: string; score: number }[] }
 export const normalizePlace = (value: unknown) => String(value ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\b(ward|wrd|district)\b/g, "").replace(/[^a-z0-9]/g, "");
 const similar = (a: string, b: string) => {
   if (a === b) return 1;
@@ -131,21 +131,21 @@ export function coveragePatch(row: ExchangeRow, existing?: ExchangeEntry, derive
   if (errors.length) throw new Error(errors.join(" "));
   const patch: Record<string, unknown> = {};
   // An untouched prefilled target remains derived; manually added/changed targets are explicit Coverage denominators.
-  if (row.targetPopulation !== undefined && (!row.entryId || !existing || derivedTarget !== undefined && row.targetPopulation !== derivedTarget)) patch.coverage_target_population = row.targetPopulation;
-  if (row.treated !== undefined) patch.total_treated = row.treated;
-  if (row.households !== undefined) patch.total_households_reported = row.households;
-  if (row.treatedHouseholds !== undefined) patch.total_households_treated = row.treatedHouseholds;
-  if (row.medicineUsed !== undefined || row.medicines.length) patch.medicine_used = row.medicineUsed ?? row.medicines.reduce((s,m) => s+m.used,0);
-  if (row.medicines.length) patch.medicine_returns = row.medicines;
+  if (row.targetPopulation !== undefined && (!row.entryId || !existing || derivedTarget !== undefined && row.targetPopulation !== derivedTarget)) patch["coverage_target_population"] = row.targetPopulation;
+  if (row.treated !== undefined) patch["total_treated"] = row.treated;
+  if (row.households !== undefined) patch["total_households_reported"] = row.households;
+  if (row.treatedHouseholds !== undefined) patch["total_households_treated"] = row.treatedHouseholds;
+  if (row.medicineUsed !== undefined || row.medicines.length) patch["medicine_used"] = row.medicineUsed ?? row.medicines.reduce((s,m) => s+m.used,0);
+  if (row.medicines.length) patch["medicine_returns"] = row.medicines;
   if (row.stock) {
-    patch.medicine_used = row.stock.used;
-    patch.medicine_returns = [{ name: "Reported medicine quantities", unit: "units", received: row.stock.received, used: row.stock.used, lost: row.stock.lost, expired: row.stock.expired, returned: row.stock.returned, damaged: (row.stock.lost ?? 0) + (row.stock.expired ?? 0) }];
-    patch.medicine_reversed_to = "FLHF";
+    patch["medicine_used"] = row.stock.used;
+    patch["medicine_returns"] = [{ name: "Reported medicine quantities", unit: "units", received: row.stock.received, used: row.stock.used, lost: row.stock.lost, expired: row.stock.expired, returned: row.stock.returned, damaged: (row.stock.lost ?? 0) + (row.stock.expired ?? 0) }];
+    patch["medicine_reversed_to"] = "FLHF";
   }
   return patch;
 }
-export interface SavedAllocation { id: string; lga: string; ward?: string | null; flhf?: string | null; amount: number; jrsm_target?: number | null; medicine_name?: string | null; year?: number; community_snapshot?: unknown }
-export function mergeAllocationPlan<T extends {id?: string; lga: string; ward?: string; flhf?: string; amount: string}>(saved: T[], uploaded: T[]): T[] {
+export interface SavedAllocation { id: string; lga: string; ward?: string | null | undefined; flhf?: string | null | undefined; amount: number; jrsm_target?: number | null | undefined; medicine_name?: string | null | undefined; year?: number | undefined; community_snapshot?: unknown }
+export function mergeAllocationPlan<T extends {id?: string | undefined; lga: string; ward?: string | undefined; flhf?: string | undefined; amount: string}>(saved: T[], uploaded: T[]): T[] {
   const key = (r: T) => [r.lga,r.ward,r.flhf].map(normalizePlace).join("|");
   const merged = new Map(saved.map(r => [key(r),r]));
   uploaded.forEach(r => { const old = merged.get(key(r)); merged.set(key(r), {...old,...r,id: old?.id}); });

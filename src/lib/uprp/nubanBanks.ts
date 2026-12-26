@@ -72,7 +72,7 @@ const computeCheckDigit = (bankCode: string, serial9: string): number | null => 
   const seed = `${bankCode}${serial9}`;
   if (seed.length !== 12 || /\D/.test(seed)) return null;
   let sum = 0;
-  for (let i = 0; i < 12; i++) sum += Number(seed[i]) * NUBAN_WEIGHTS[i];
+  for (let i = 0; i < 12; i++) sum += Number(seed[i]) * NUBAN_WEIGHTS[i]!;
   const mod = sum % 10;
   const check = 10 - mod;
   return check === 10 ? 0 : check;
@@ -101,7 +101,7 @@ export const suggestBanksFromAccount = (accountNumber: string): NubanBank[] => {
   const matches: NubanBank[] = [];
   for (const code of Object.keys(NUBAN_BANK_CODES)) {
     if (validateNubanForBank(digits, code)) {
-      matches.push({ code, name: NUBAN_BANK_CODES[code] });
+      matches.push({ code, name: NUBAN_BANK_CODES[code]! });
     }
   }
   matches.sort((a, b) => {
@@ -119,5 +119,5 @@ export const suggestBanksFromAccount = (accountNumber: string): NubanBank[] => {
  */
 export const suggestBankFromAccount = (accountNumber: string): NubanBank | null => {
   const list = suggestBanksFromAccount(accountNumber);
-  return list.length > 0 ? list[0] : null;
+  return list.length > 0 ? list[0]! : null;
 };

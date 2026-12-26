@@ -45,7 +45,7 @@ interface FeedbackRow {
 interface ViewerRow {
   id: string;
   user_id: string;
-  profiles?: { full_name: string | null; email: string | null } | null;
+  profiles?: { full_name: string | null; email: string | null } | null | undefined;
 }
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -73,7 +73,7 @@ interface Props {
   projectName: string;
   canManage: boolean; // owner / super admin — can grant viewer access
   /** Team members granted feedback sharing see only the QR code and public link. */
-  shareOnly?: boolean;
+  shareOnly?: boolean | undefined;
 }
 
 const FeedbackReportsPanel = ({ projectId, projectName, canManage, shareOnly = false }: Props) => {
@@ -205,7 +205,7 @@ const FeedbackReportsPanel = ({ projectId, projectName, canManage, shareOnly = f
     return (
       <div className="space-y-5">
         <FeedbackQrCard projectId={projectId} projectName={projectName} />
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-xs">
           <ShieldCheck className="mx-auto h-10 w-10 text-slate-300" />
           <h3 className="mt-3 font-semibold text-slate-900">Reports are restricted</h3>
           <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500">
@@ -231,7 +231,7 @@ const FeedbackReportsPanel = ({ projectId, projectName, canManage, shareOnly = f
           { label: "Sensitive", value: counts.sensitive, icon: AlertTriangle, tone: "text-rose-600" },
           { label: "Resolved", value: counts.resolved, icon: CheckCircle2, tone: "text-emerald-600" },
         ].map(({ label, value, icon: Icon, tone }) => (
-          <div key={label} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div key={label} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
             <div className="flex items-center justify-between">
               <p className="text-xs font-medium text-slate-500">{label}</p>
               <Icon className={cn("h-4 w-4", tone)} />
@@ -288,11 +288,11 @@ const FeedbackReportsPanel = ({ projectId, projectName, canManage, shareOnly = f
             <button
               key={r.id}
               onClick={() => { setSelected(r); setNote(r.resolution_note || ""); }}
-              className="w-full rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition-all hover:border-teal-300 hover:shadow"
+              className="w-full rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-xs transition-all hover:border-teal-300 hover:shadow"
             >
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-xs font-semibold text-slate-500">{r.reference}</span>
-                <Badge variant="outline" className={cn("border text-[10px]", STATUS_STYLES[r.status] || STATUS_STYLES.new)}>
+                <Badge variant="outline" className={cn("border text-[10px]", STATUS_STYLES[r.status] || STATUS_STYLES["new"])}>
                   {r.status.replace("_", " ")}
                 </Badge>
                 {r.severity === "sensitive" && (

@@ -19,7 +19,7 @@ interface Props {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   referral: BeneficiaryReferralRow | null;
-  beneficiaryName?: string;
+  beneficiaryName?: string | undefined;
   onSaved: () => void;
 }
 

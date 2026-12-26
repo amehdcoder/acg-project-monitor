@@ -25,11 +25,11 @@ export interface ChartDrillSpec {
   /** Clicked category, e.g. "No". */
   category: string;
   /** Accent colour of the clicked segment. */
-  color?: string;
+  color?: string | undefined;
   /** Matching KoboToolbox records (parents or flattened respondents). */
   rows: Record<string, unknown>[];
   /** Optional note rendered under the title. */
-  note?: string;
+  note?: string | undefined;
 }
 
 const COLUMNS: { key: string; label: string }[] = [
@@ -51,9 +51,9 @@ const cellOf = (row: Record<string, unknown>, key: string): string => {
 };
 
 const dateOf = (row: Record<string, unknown>): string => {
-  const s = String(row._end ?? row._submission_time ?? row.end ?? "").trim();
+  const s = String(row["_end"] ?? row["_submission_time"] ?? row["end"] ?? "").trim();
   const m = s.match(/^(\d{4}-\d{2}-\d{2})/);
-  return m ? m[1] : "";
+  return m ? m[1]! : "";
 };
 
 export default function ChartRecordsDialog({
@@ -135,7 +135,7 @@ export default function ChartRecordsDialog({
               <tbody>
                 {pager.pageRows.map((r, i) => (
                   <tr
-                    key={`${String(r._uuid ?? r.parent_uuid ?? i)}-${i}`}
+                    key={`${String(r["_uuid"] ?? r["parent_uuid"] ?? i)}-${i}`}
                     className={`border-t transition-colors hover:bg-primary/5 ${i % 2 ? "bg-muted/30" : "bg-background"}`}
                   >
                     <td className="px-2 py-1.5 tabular-nums text-muted-foreground">{(pager.page - 1) * pager.pageSize + i + 1}</td>

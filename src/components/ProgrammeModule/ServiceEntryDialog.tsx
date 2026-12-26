@@ -34,11 +34,11 @@ interface Props {
   beneficiary: BeneficiaryRow;
   moduleId: string;
   projectId: string;
-  defaultComponent?: string;
-  defaultService?: string;
+  defaultComponent?: string | undefined;
+  defaultService?: string | undefined;
   /** Existing services — used by MMDP visits to compare with previous visits. */
-  priorServices?: BeneficiaryServiceRow[];
-  componentFilter?: (c: { key: string; label?: string }) => boolean;
+  priorServices?: BeneficiaryServiceRow[] | undefined;
+  componentFilter?: ((c: { key: string; label?: string | undefined }) => boolean) | undefined;
   onSaved: () => void;
 }
 
@@ -205,7 +205,7 @@ const ServiceEntryDialog = ({
                 componentKey={componentKey}
                 projectId={projectId}
                 options={serviceOptions}
-                recent={priorServices.filter((p) => (p as { component_key?: string }).component_key === componentKey).map((p) => (p as { service_name?: string | null }).service_name || "").filter(Boolean)}
+                recent={priorServices.filter((p) => (p as { component_key?: string | undefined }).component_key === componentKey).map((p) => (p as { service_name?: string | null | undefined }).service_name || "").filter(Boolean)}
                 value={serviceName}
                 onChange={setServiceName}
               />

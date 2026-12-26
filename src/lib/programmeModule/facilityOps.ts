@@ -101,11 +101,11 @@ export const CLOSED_OUTCOMES = ["treated", "referred_on", "lost_to_followup"];
 
 export interface ReferralOutcomeInput {
   outcome: string;
-  outcome_notes?: string;
-  followup_date?: string;
-  followup_time?: string;
-  followup_location?: string;
-  status?: string;
+  outcome_notes?: string | undefined;
+  followup_date?: string | undefined;
+  followup_time?: string | undefined;
+  followup_location?: string | undefined;
+  status?: string | undefined;
 }
 
 export const saveReferralOutcome = async (referralId: string, input: ReferralOutcomeInput) => {

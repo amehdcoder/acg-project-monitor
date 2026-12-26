@@ -21,9 +21,9 @@ import { buildKinshipGraph, type GraphNode } from "@/lib/programmeModule/kinship
 
 interface Props {
   projectId: string;
-  moduleId?: string;
+  moduleId?: string | undefined;
   beneficiaries: BeneficiaryRow[];
-  onOpenBeneficiary?: (b: BeneficiaryRow) => void;
+  onOpenBeneficiary?: ((b: BeneficiaryRow) => void) | undefined;
 }
 
 const KIND_COLOR: Record<GraphNode["kind"], string> = {

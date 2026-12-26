@@ -20,10 +20,10 @@ interface Props {
   sessions: Session[];
   participantCount: number;
   onSessionCreated: (s: Session) => void;
-  onSessionDeleted?: (sessionId: string) => void;
+  onSessionDeleted?: ((sessionId: string) => void) | undefined;
   onOpenSession: (s: Session) => void;
-  openDialogControlled?: { open: boolean; onClose: () => void };
-  projectId?: string | null;
+  openDialogControlled?: { open: boolean; onClose: () => void } | undefined;
+  projectId?: string | null | undefined;
 }
 
 export default function SessionList({ sessions, participantCount, onSessionCreated, onSessionDeleted, onOpenSession, openDialogControlled, projectId }: Props) {
@@ -128,7 +128,7 @@ export default function SessionList({ sessions, participantCount, onSessionCreat
 
   return (
     <div className="space-y-4">
-      <Card className="border border-border/60 shadow-sm">
+      <Card className="border border-border/60 shadow-xs">
         <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
           <div>
             <h2 className="text-lg font-semibold">Attendance Activities</h2>

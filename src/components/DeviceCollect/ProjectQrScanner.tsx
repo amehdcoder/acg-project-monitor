@@ -5,7 +5,7 @@ import { Camera, ImagePlus, Loader2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { parseProjectQr } from '@/lib/microplanning/projectQr';
 
-export default function ProjectQrScanner({ onScan }: { onScan: (details: {code: string; pin?: string}) => void }) {
+export default function ProjectQrScanner({ onScan }: { onScan: (details: {code: string; pin?: string | undefined}) => void }) {
   const id = `project-camera-${useId().replace(/:/g, '')}`;
   const [open, setOpen] = useState(false);
   const [ready, setReady] = useState(false);

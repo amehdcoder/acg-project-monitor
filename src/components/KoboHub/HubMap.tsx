@@ -22,7 +22,7 @@ interface Props {
   rows: Row[];
   schema: HubSchema;
   field: HubField;
-  colourField?: HubField;
+  colourField?: HubField | undefined;
   filters: HubFilters;
 }
 

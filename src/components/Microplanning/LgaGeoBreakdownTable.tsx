@@ -9,7 +9,7 @@ import { buildLgaBreakdown, exportLgaBreakdown } from "@/lib/microplanning/lgaGe
 
 interface Props {
   entries: any[];
-  scopeLabel?: string;
+  scopeLabel?: string | undefined;
 }
 
 const n = (v: number) => v.toLocaleString();

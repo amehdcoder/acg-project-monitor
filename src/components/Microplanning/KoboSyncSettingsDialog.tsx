@@ -28,8 +28,8 @@ import type * as XLSX from "xlsx";
 interface Props {
   open: boolean;
   onClose: () => void;
-  projectName?: string | null;
-  projectStates?: string[] | null;
+  projectName?: string | null | undefined;
+  projectStates?: string[] | null | undefined;
 }
 
 interface EventRow {

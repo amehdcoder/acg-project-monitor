@@ -4,7 +4,7 @@ import { FileSpreadsheet, Lock, Settings2 } from "lucide-react";
 import KoboSyncStatusChip from "./KoboSyncStatusChip";
 
 export default function KoboToolboxCard({ projectId, canUse, onOpen, onNewSuccess }: {
-  projectId: string; canUse: boolean; onOpen: () => void; onNewSuccess?: () => void;
+  projectId: string; canUse: boolean; onOpen: () => void; onNewSuccess?: (() => void) | undefined;
 }) {
   return (
     <Card className="p-4 flex flex-col gap-3">

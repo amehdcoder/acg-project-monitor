@@ -29,7 +29,7 @@ describe("componentJourneys", () => {
   it("includes only components with evidence that the beneficiary is receiving them", () => {
     const journeys = componentJourneys(beneficiary, CISKULA_PRESET.components, [service("eye_health", "Visual acuity test")], []);
     expect(journeys.map((j) => j.component.key)).toEqual(["eye_health"]);
-    expect(journeys[0].steps.map((s) => s.key)).toEqual(["case_search", "registration", "care", "completion", "outcome"]);
+    expect(journeys[0]!.steps.map((s) => s.key)).toEqual(["case_search", "registration", "care", "completion", "outcome"]);
   });
 
   it("tracks a linked MMDP case from case search through registration", () => {
@@ -41,11 +41,11 @@ describe("componentJourneys", () => {
       accepted_at: "2026-01-05T09:00:00Z",
     });
     expect(journeys).toHaveLength(1);
-    expect(journeys[0].component.key).toBe("mmdp_ntd");
-    expect(journeys[0].steps[0].state).toBe("done");
-    expect(journeys[0].steps[1].state).toBe("done");
-    expect(journeys[0].steps[2].state).toBe("current");
-    expect(journeys[0].percent).toBe(40);
+    expect(journeys[0]!.component.key).toBe("mmdp_ntd");
+    expect(journeys[0]!.steps[0]!.state).toBe("done");
+    expect(journeys[0]!.steps[1]!.state).toBe("done");
+    expect(journeys[0]!.steps[2]!.state).toBe("current");
+    expect(journeys[0]!.percent).toBe(40);
   });
 
   it("marks completion and final outcome only from recorded evidence", () => {
@@ -55,9 +55,9 @@ describe("componentJourneys", () => {
       [service("eye_health", "Cataract surgery", "Surgery successful")],
       [],
     );
-    expect(journeys[0].percent).toBe(100);
-    expect(journeys[0].latestOutcome).toBe("Surgery successful");
-    expect(journeys[0].steps.every((s) => s.state === "done")).toBe(true);
+    expect(journeys[0]!.percent).toBe(100);
+    expect(journeys[0]!.latestOutcome).toBe("Surgery successful");
+    expect(journeys[0]!.steps.every((s) => s.state === "done")).toBe(true);
   });
 
   it("uses the Graduation gate and all delivery stages for livelihood completion", () => {
@@ -72,8 +72,8 @@ describe("componentJourneys", () => {
       [],
     );
     expect(journeys).toHaveLength(1);
-    expect(journeys[0].component.key).toBe("livelihood");
-    expect(journeys[0].percent).toBe(100);
+    expect(journeys[0]!.component.key).toBe("livelihood");
+    expect(journeys[0]!.percent).toBe(100);
   });
 
   it("does not count documents or unrelated components as active care", () => {

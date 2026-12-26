@@ -70,9 +70,9 @@ export const DATA_SOURCES = [
 export interface DisaggDimension {
   key: string;
   label: string;
-  hint?: string;
+  hint?: string | undefined;
   buckets: { key: string; label: string }[];
-  mapsTo?: "gender" | "age"; // legacy column mapping
+  mapsTo?: "gender" | "age" | undefined; // legacy column mapping
 }
 
 export const DISAGG_DIMENSIONS: Record<string, DisaggDimension> = {
@@ -190,7 +190,7 @@ export interface AcsmIndicator {
   disaggregations: string[]; // keys into DISAGG_DIMENSIONS
   importantComments: string[];
   frequency: string;
-  guidancePending?: boolean; // true until the official IndiKit PDF is integrated
+  guidancePending?: boolean | undefined; // true until the official IndiKit PDF is integrated
 }
 
 export const ACSM_INDICATORS: Record<AcsmCategory, AcsmIndicator[]> = {

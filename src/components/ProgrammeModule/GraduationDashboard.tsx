@@ -29,7 +29,7 @@ const PHASE_TONE: Record<string, string> = {
 };
 
 export default function GraduationDashboard({ projectId, beneficiaries, onOpenBeneficiary }: {
-  projectId: string; beneficiaries: BeneficiaryRow[]; onOpenBeneficiary?: (b: BeneficiaryRow) => void;
+  projectId: string; beneficiaries: BeneficiaryRow[]; onOpenBeneficiary?: ((b: BeneficiaryRow) => void) | undefined;
 }) {
   const [services, setServices] = useState<Svc[]>([]);
   const [loading, setLoading] = useState(true);
@@ -159,7 +159,7 @@ export default function GraduationDashboard({ projectId, beneficiaries, onOpenBe
   );
 }
 
-function IndividualPathway({ beneficiary, services, onOpen }: { beneficiary?: BeneficiaryRow; services: Svc[]; onOpen?: (b: BeneficiaryRow) => void }) {
+function IndividualPathway({ beneficiary, services, onOpen }: { beneficiary?: BeneficiaryRow | undefined; services: Svc[]; onOpen?: ((b: BeneficiaryRow) => void) | undefined }) {
   if (!beneficiary) return null;
   const gate = readGate((beneficiary.profile || {}) as Record<string, unknown>);
   const fmt = (d?: string | null) => d ? new Date(d).toLocaleDateString() : null;

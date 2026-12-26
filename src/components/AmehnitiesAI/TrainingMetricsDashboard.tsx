@@ -23,7 +23,7 @@ const SERIES: Series[] = [
   { key: "tokensSeen", label: "Tokens processed", unit: "cumulative", icon: Binary, hint: "Total tokens the network has back-propagated through.", format: (v) => fmtNum(v) },
 ];
 
-function SeriesChart({ data, height = 74, area }: { data: number[]; height?: number; area?: boolean }) {
+function SeriesChart({ data, height = 74, area }: { data: number[]; height?: number | undefined; area?: boolean | undefined }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
     const c = ref.current; if (!c) return;
@@ -63,7 +63,7 @@ function SeriesChart({ data, height = 74, area }: { data: number[]; height?: num
     ctx.strokeStyle = `hsl(${primary})`; ctx.lineWidth = 1.8; ctx.lineJoin = "round"; ctx.stroke();
 
     ctx.beginPath();
-    ctx.arc(px(data.length - 1), py(data[data.length - 1]), 2.6, 0, Math.PI * 2);
+    ctx.arc(px(data.length - 1), py(data[data.length - 1]!), 2.6, 0, Math.PI * 2);
     ctx.fillStyle = `hsl(${primary})`; ctx.fill();
   }, [data, area]);
   return <canvas ref={ref} className="w-full" style={{ height, display: "block" }} />;
@@ -74,7 +74,7 @@ export default function TrainingMetricsDashboard({
 }: { metrics: MetricSample[]; running: boolean }) {
   const window = useMemo(() => metrics.slice(-180), [metrics]);
   const latest = window[window.length - 1];
-  const spanMs = window.length > 1 ? window[window.length - 1].at - window[0].at : 0;
+  const spanMs = window.length > 1 ? window[window.length - 1]!.at - window[0]!.at : 0;
 
   return (
     <Card className="border-border/60 bg-card/70 p-4 backdrop-blur">

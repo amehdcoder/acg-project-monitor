@@ -100,17 +100,17 @@ const SocialNetworkMap = ({ projectId, formId }: Props) => {
       const formBuckets: Record<string, { userId: string; time: string }[]> = {};
       submissions?.forEach(s => {
         if (!formBuckets[s.form_id]) formBuckets[s.form_id] = [];
-        formBuckets[s.form_id].push({ userId: s.user_id, time: s.submitted_at || "" });
+        formBuckets[s.form_id]!.push({ userId: s.user_id, time: s.submitted_at || "" });
       });
 
       const edgeSet = new Set<string>();
       Object.values(formBuckets).forEach(bucket => {
         for (let i = 0; i < bucket.length; i++) {
           for (let j = i + 1; j < bucket.length; j++) {
-            if (bucket[i].userId === bucket[j].userId) continue;
-            const timeDiff = Math.abs(new Date(bucket[i].time).getTime() - new Date(bucket[j].time).getTime());
+            if (bucket[i]!.userId === bucket[j]!.userId) continue;
+            const timeDiff = Math.abs(new Date(bucket[i]!.time).getTime() - new Date(bucket[j]!.time).getTime());
             if (timeDiff < 3600000) { // Within 1 hour
-              const key = [bucket[i].userId, bucket[j].userId].sort().join("-");
+              const key = [bucket[i]!.userId, bucket[j]!.userId].sort().join("-");
               edgeSet.add(key);
             }
           }
@@ -121,9 +121,9 @@ const SocialNetworkMap = ({ projectId, formId }: Props) => {
       const edgeList: [string, string][] = [];
       edgeSet.forEach(key => {
         const [a, b] = key.split("-");
-        edgeList.push([a, b]);
-        connectionCounts[a] = (connectionCounts[a] || 0) + 1;
-        connectionCounts[b] = (connectionCounts[b] || 0) + 1;
+        edgeList.push([a!, b!]);
+        connectionCounts[a!] = (connectionCounts[a!] || 0) + 1;
+        connectionCounts[b!] = (connectionCounts[b!] || 0) + 1;
       });
 
       const nodeList: UserNode[] = [];

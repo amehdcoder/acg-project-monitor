@@ -19,16 +19,16 @@ export type IrfFieldType = "number" | "text" | "longtext" | "select" | "boolean"
 export interface IrfField {
   key: string; // column key in irf_reports
   label: string;
-  what?: string; // "what to record" helper
+  what?: string | undefined; // "what to record" helper
   type: IrfFieldType;
-  options?: readonly string[];
+  options?: readonly string[] | undefined;
   /** When true, a select adds an "Other (specify)" choice with a free-text box. */
-  allowOther?: boolean;
+  allowOther?: boolean | undefined;
   /** When true, the field must be answered before the section/form can proceed. */
-  required?: boolean;
-  example?: string;
+  required?: boolean | undefined;
+  example?: string | undefined;
   /** Numeric fields that should roll up into dashboard totals. */
-  metric?: boolean;
+  metric?: boolean | undefined;
 }
 
 /** Sentinel value used for the "Other (specify)" option in selects. */

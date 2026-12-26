@@ -67,7 +67,7 @@ interface Column {
   width: number;
   group: string;
   groupColor: string;
-  meta?: boolean;
+  meta?: boolean | undefined;
 }
 
 function hexToArgb(hex: string): string {
@@ -134,13 +134,13 @@ function buildFormSheet(
   for (let i = 1; i <= totalCols; i++) {
     const cur = cols[i - 1];
     const next = cols[i];
-    if (!next || next.group !== cur.group) {
+    if (!next || next.group !== cur!.group) {
       if (i > start) ws.mergeCells(2, start, 2, i);
       const cell = ws.getCell(2, start);
-      cell.value = cur.group;
+      cell.value = cur!.group;
       cell.font = { bold: true, size: 10, color: { argb: WHITE } };
       cell.alignment = { vertical: "middle", horizontal: "center" };
-      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: bandFill(cur.groupColor.startsWith("#") ? cur.groupColor : `#${cur.groupColor.slice(2)}`) } };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: bandFill(cur!.groupColor.startsWith("#") ? cur!.groupColor : `#${cur!.groupColor.slice(2)}`) } };
       start = i + 1;
     }
   }

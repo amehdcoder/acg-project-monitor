@@ -124,7 +124,7 @@ export function computeCascade(
   for (const a of allocations) if (a.lga) keys.add(key(a.state, a.lga, a.medicine));
 
   const rows: CascadeRow[] = Array.from(keys).map((k) => {
-    const [state, lga, medicine] = k.split("||");
+    const [state, lga, medicine] = k.split("||") as [string, string, string];
     const disp = ds.dispatches.filter((d) => d.state === state && (d.destinationLga || d.lga) === lga && d.medicine === medicine);
     const recs = ds.receipts.filter((r) => r.state === state && r.lga === lga && r.medicine === medicine);
     const iss = ds.issues.filter((i) => i.state === state && i.lga === lga && i.medicine === medicine);
@@ -155,7 +155,7 @@ export function computeCascade(
     else status = variance > 0 ? "short" : "over";
 
     return {
-      state, lga, medicine, allocated, dispatched, confirmed, damaged,
+      state: state!, lga, medicine, allocated, dispatched, confirmed, damaged,
       variance, varianceRate,
       stateBalance: allocated - dispatched,
       lgaBalance: netUsable - toFlhf,
@@ -167,7 +167,7 @@ export function computeCascade(
       matchedBarcode,
       status,
     };
-  }).sort((a, b) => Math.abs(b.variance) - Math.abs(a.variance));
+  }).sort((a, b) => Math.abs(b.variance) - Math.abs(a.variance))!;
 
   const counts = { verified: 0, short: 0, over: 0, unconfirmed: 0, unrecorded: 0 } as Record<VerifyStatus, number>;
   rows.forEach((r) => { counts[r.status]++; });
@@ -344,7 +344,7 @@ export function computeBarcodeTrace(ds: LogisticsDataset): BarcodeSummary {
   const byLevel = (["level_0", "level_1", "level_2", "level_3"] as const).map((level) => {
     const set = all.filter((t) => t.level === level);
     const scanned = set.filter((t) => !!t.code).length;
-    return { level, label: LEVEL_NAME[level], scanned, total: set.length, rate: rate(scanned, set.length) };
+    return { level, label: LEVEL_NAME[level]!, scanned, total: set.length, rate: rate(scanned, set.length) };
   });
 
   const scannedTx = all.filter((t) => !!t.code).length;

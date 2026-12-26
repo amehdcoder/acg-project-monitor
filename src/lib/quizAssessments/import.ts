@@ -3,7 +3,7 @@ export interface ImportedQuestion { question_text: string; options: {label:strin
 export const questionSchema = z.object({question_text:z.string().trim().min(1), options:z.array(z.object({label:z.string().trim().min(1),value:z.string().min(1)})).min(2),correct_answer:z.string().min(1),points:z.number().finite().positive()}).refine(q=>q.options.some(o=>o.value===q.correct_answer),'Select a verified correct answer').refine(q=>new Set(q.options.map(o=>o.value)).size===q.options.length,'Option values must be unique');
 export function detectQuestions(source: unknown): ImportedQuestion[] {
  const s=source as Record<string,any>;
- const rows=Array.isArray(source)?source:s?.questions||s?.items;
+ const rows=Array.isArray(source)?source:s?.["questions"]||s?.["items"];
  if(!Array.isArray(rows)) throw new Error('No questions detected. Upload a question workbook or a Forms API JSON export.');
  return rows.map((row:any)=>{
   const google=row.questionItem?.question; const choice=google?.choiceQuestion;
@@ -20,7 +20,7 @@ export const resultSchema=z.object({participant_key:z.string().trim().min(1),par
 export const aliases:Record<string,string[]>={participant_key:['participant_key','participant id','email','email address','respondent email','id'],participant_name:['participant_name','name','full name','participant name'],assessment_type:['assessment_type','assessment','test type','pre/post'],percentage:['percentage','percentage score','score %'],score:['score','total points','total score'],max_score:['max_score','maximum points','max score'],cohort:['cohort','group','intervention group'],state:['state'],lga:['lga','local government area'],designation:['designation','role','cadre'],submitted_at:['submitted_at','completion time','timestamp','submitted at']};
 export function detectColumns(headers:string[]) { return Object.fromEntries(Object.entries(aliases).map(([key,names])=>[key,headers.find(h=>names.includes(h.toLowerCase().trim()))||''])); }
 export function normalizeResults(rows:Record<string,unknown>[],mapping:Record<string,string>): ImportedResult[] {
- const read=(r:Record<string,unknown>,k:string)=>r[mapping[k]];
+ const read=(r:Record<string,unknown>,k:string)=>r[mapping[k]!];
  return rows.map((r,i)=>{
   const rawType=String(read(r,'assessment_type')||'').toLowerCase().trim().replace(/[ -]/g,'_');
   const type=['pre','pre_test','pretest'].includes(rawType)?'pre_test':['post','post_test','posttest'].includes(rawType)?'post_test':rawType;

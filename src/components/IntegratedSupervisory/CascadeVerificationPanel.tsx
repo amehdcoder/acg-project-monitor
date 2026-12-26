@@ -39,7 +39,7 @@ interface Props {
   states: StateLedgerRow[];
   tolerance: number;
   onTolerance: (v: number) => void;
-  canExport?: boolean;
+  canExport?: boolean | undefined;
 }
 
 export default function CascadeVerificationPanel({

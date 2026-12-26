@@ -33,7 +33,7 @@ interface DashboardActionsProps {
   widgets: DashboardWidget[];
   currentFormId: string;
   userId: string;
-  onDuplicated?: () => void;
+  onDuplicated?: (() => void) | undefined;
 }
 
 const DashboardActions = ({
@@ -95,7 +95,7 @@ const DashboardActions = ({
           name: newName.trim(),
           description: dashboard.description,
           created_by: userId,
-          layout: dashboard.layout as Json,
+          layout: dashboard.layout as NonNullable<Json>,
           is_published: false,
         })
         .select()
@@ -109,8 +109,8 @@ const DashboardActions = ({
           dashboard_id: newDashboard.id,
           widget_type: w.widget_type,
           title: w.title,
-          config: w.config as unknown as Json,
-          position: w.position as unknown as Json,
+          config: w.config as unknown as NonNullable<Json>,
+          position: w.position as unknown as NonNullable<Json>,
         }));
 
         const { error: widgetError } = await supabase
@@ -147,7 +147,7 @@ const DashboardActions = ({
           name: newName.trim() || dashboard.name,
           description: dashboard.description,
           created_by: userId,
-          layout: dashboard.layout as Json,
+          layout: dashboard.layout as NonNullable<Json>,
           is_published: false,
         })
         .select()
@@ -161,8 +161,8 @@ const DashboardActions = ({
           dashboard_id: newDashboard.id,
           widget_type: w.widget_type,
           title: w.title,
-          config: w.config as unknown as Json,
-          position: w.position as unknown as Json,
+          config: w.config as unknown as NonNullable<Json>,
+          position: w.position as unknown as NonNullable<Json>,
         }));
 
         const { error: widgetError } = await supabase

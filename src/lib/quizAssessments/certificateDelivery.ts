@@ -1,6 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 
-export interface CertificateDeliveryOutcome { result_id: string; status: string; retry_after_seconds?: number }
+export interface CertificateDeliveryOutcome { result_id: string; status: string; retry_after_seconds?: number | undefined }
 export async function requestCertificateDelivery(quizId: string, resultIds: string[]): Promise<CertificateDeliveryOutcome[]> {
   const outcomes: CertificateDeliveryOutcome[] = [];
   const ids = [...new Set(resultIds)];

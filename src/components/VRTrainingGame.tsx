@@ -54,7 +54,7 @@ function EnhancedGround() {
   );
 }
 
-function NigerianHouse({ position, color, roofColor, scale = 1 }: { position: [number, number, number]; color: string; roofColor: string; scale?: number }) {
+function NigerianHouse({ position, color, roofColor, scale = 1 }: { position: [number, number, number]; color: string; roofColor: string; scale?: number | undefined }) {
   return (
     <group position={position} scale={[scale, scale, scale]}>
       <RoundedBox args={[3.2, 2.2, 2.8]} radius={0.05} position={[0, 1.1, 0]} castShadow>
@@ -142,7 +142,7 @@ function BushTree({ position }: { position: [number, number, number] }) {
   );
 }
 
-function FieldWorkerNPC({ position, label, active, clothingColor = "#2563eb" }: { position: [number, number, number]; label: string; active: boolean; clothingColor?: string }) {
+function FieldWorkerNPC({ position, label, active, clothingColor = "#2563eb" }: { position: [number, number, number]; label: string; active: boolean; clothingColor?: string | undefined }) {
   const groupRef = useRef<THREE.Group>(null);
   useFrame((state) => {
     if (groupRef.current && active) {
@@ -399,7 +399,7 @@ function EnhancedGameScene({ scenario, currentStep, score }: { scenario: GameSce
       {/* Floating HUD */}
       <Float speed={0.6} floatIntensity={0.1}>
         <Text position={[0, 7, -14]} fontSize={0.6} color="#fbbf24" anchorX="center"
-              outlineWidth={0.025} outlineColor="#000" font={undefined}>
+              outlineWidth={0.025} outlineColor="#000">
           ⭐ {score} pts
         </Text>
       </Float>
@@ -428,10 +428,10 @@ interface GameStep {
   category: "navigation" | "form" | "gps" | "media" | "submission" | "interaction";
   duration: number;
   points: number;
-  npcName?: string;
-  quizQuestion?: string;
-  quizOptions?: string[];
-  quizAnswer?: number;
+  npcName?: string | undefined;
+  quizQuestion?: string | undefined;
+  quizOptions?: string[] | undefined;
+  quizAnswer?: number | undefined;
 }
 
 interface GameScenario {
@@ -442,12 +442,12 @@ interface GameScenario {
   difficulty: "beginner" | "intermediate" | "advanced";
   steps: GameStep[];
   maxScore: number;
-  timeLimit?: number;
-  simulationType?: "vr_3d" | "video";
-  videoUrl?: string;
-  formId?: string;
-  projectId?: string;
-  dbId?: string;
+  timeLimit?: number | undefined;
+  simulationType?: "vr_3d" | "video" | undefined;
+  videoUrl?: string | undefined;
+  formId?: string | undefined;
+  projectId?: string | undefined;
+  dbId?: string | undefined;
 }
 
 interface UserProfile {
@@ -494,7 +494,8 @@ const FormSimulationPanel = ({ step, onComplete, stepIndex, totalSteps }: FormSi
       }, 400);
       return () => clearInterval(interval);
     }
-  }, [step.category, step.id]);
+  return undefined;
+}, [step.category, step.id]);
 
   const getCategoryConfig = (cat: string) => {
     const configs: Record<string, { icon: React.ReactNode; color: string; bgClass: string; label: string }> = {
@@ -505,7 +506,7 @@ const FormSimulationPanel = ({ step, onComplete, stepIndex, totalSteps }: FormSi
       submission: { icon: <Send className="h-4 w-4" />, color: "text-orange-400", bgClass: "bg-orange-500/10 border-orange-500/20", label: "Submission" },
       interaction: { icon: <Users className="h-4 w-4" />, color: "text-pink-400", bgClass: "bg-pink-500/10 border-pink-500/20", label: "Interaction" },
     };
-    return configs[cat] || configs.navigation;
+    return configs[cat] || configs["navigation"];
   };
 
   const config = getCategoryConfig(step.category);
@@ -523,15 +524,15 @@ const FormSimulationPanel = ({ step, onComplete, stepIndex, totalSteps }: FormSi
               <div className="space-y-3">
                 <div className="space-y-1.5">
                   <Label className="text-xs text-muted-foreground">Respondent Name <span className="text-destructive">*</span></Label>
-                  <Input placeholder="Enter full name..." value={formValues.name || ""} onChange={e => setFormValues(p => ({ ...p, name: e.target.value }))} className="h-9 text-sm" />
+                  <Input placeholder="Enter full name..." value={formValues["name"] || ""} onChange={e => setFormValues(p => ({ ...p, name: e.target.value }))} className="h-9 text-sm" />
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-xs text-muted-foreground">Age <span className="text-destructive">*</span></Label>
-                  <Input type="number" placeholder="Age in years" value={formValues.age || ""} onChange={e => setFormValues(p => ({ ...p, age: e.target.value }))} className="h-9 text-sm" />
+                  <Input type="number" placeholder="Age in years" value={formValues["age"] || ""} onChange={e => setFormValues(p => ({ ...p, age: e.target.value }))} className="h-9 text-sm" />
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-xs text-muted-foreground">Sex</Label>
-                  <RadioGroup value={formValues.sex || ""} onValueChange={v => setFormValues(p => ({ ...p, sex: v }))}>
+                  <RadioGroup value={formValues["sex"] || ""} onValueChange={v => setFormValues(p => ({ ...p, sex: v }))}>
                     <div className="flex gap-4">
                       <div className="flex items-center gap-1.5">
                         <RadioGroupItem value="male" id="sim-male" />
@@ -546,7 +547,7 @@ const FormSimulationPanel = ({ step, onComplete, stepIndex, totalSteps }: FormSi
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-xs text-muted-foreground">Observations</Label>
-                  <Textarea placeholder="Field notes..." value={formValues.notes || ""} onChange={e => setFormValues(p => ({ ...p, notes: e.target.value }))} rows={2} className="text-sm" />
+                  <Textarea placeholder="Field notes..." value={formValues["notes"] || ""} onChange={e => setFormValues(p => ({ ...p, notes: e.target.value }))} rows={2} className="text-sm" />
                 </div>
               </div>
             </div>
@@ -683,8 +684,8 @@ const FormSimulationPanel = ({ step, onComplete, stepIndex, totalSteps }: FormSi
         return (
           <div className="rounded-xl border border-border bg-card p-4">
             <div className="flex items-center gap-2 text-sm font-medium text-foreground mb-2">
-              {config.icon}
-              <span>{config.label}</span>
+              {config!.icon}
+              <span>{config!.label}</span>
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed">{step.instruction}</p>
             {step.npcName && (
@@ -706,10 +707,10 @@ const FormSimulationPanel = ({ step, onComplete, stepIndex, totalSteps }: FormSi
   return (
     <div className="space-y-3">
       {/* Step header */}
-      <div className={`rounded-xl border p-3 ${config.bgClass}`}>
+      <div className={`rounded-xl border p-3 ${config!.bgClass}`}>
         <div className="flex items-center justify-between mb-1.5">
           <div className="flex items-center gap-2">
-            <span className={config.color}>{config.icon}</span>
+            <span className={config!.color}>{config!.icon}</span>
             <h4 className="text-sm font-semibold text-foreground">{step.title}</h4>
           </div>
           <Badge variant="outline" className="text-[10px]">+{step.points} pts</Badge>
@@ -738,7 +739,7 @@ const FormSimulationPanel = ({ step, onComplete, stepIndex, totalSteps }: FormSi
 
 const ScenarioCard = ({ scenario, onStart, isAdmin, onEdit, onAccess, onDelete }: {
   scenario: GameScenario; onStart: () => void; isAdmin: boolean;
-  onEdit?: () => void; onAccess?: () => void; onDelete?: () => void;
+  onEdit?: (() => void) | undefined; onAccess?: (() => void) | undefined; onDelete?: (() => void) | undefined;
 }) => {
   const difficultyConfig = {
     beginner: { color: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20", label: "Beginner" },
@@ -991,7 +992,7 @@ const VRTrainingGame = () => {
     if (!selectedScenario) return;
     const step = selectedScenario.steps[currentStep];
     setQuizAnswer(answerIdx);
-    if (answerIdx === step.quizAnswer) {
+    if (answerIdx === step!.quizAnswer) {
       setScore(s => s + 5);
       toast({ title: "✅ Correct!", description: "+5 bonus points" });
     } else {
@@ -1010,7 +1011,7 @@ const VRTrainingGame = () => {
   const formatTime = (seconds: number) => `${Math.floor(seconds / 60)}:${(seconds % 60).toString().padStart(2, "0")}`;
 
   const progress = selectedScenario
-    ? ((currentStep + (completedSteps.has(selectedScenario.steps[currentStep]?.id) ? 1 : 0)) / selectedScenario.steps.length) * 100
+    ? ((currentStep + (completedSteps.has(selectedScenario.steps[currentStep]?.id!) ? 1 : 0)) / selectedScenario.steps.length) * 100
     : 0;
 
   // Access Control
@@ -1149,7 +1150,7 @@ const VRTrainingGame = () => {
         <div className="relative z-10">
           <div className="flex items-start justify-between flex-wrap gap-4">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-sm flex items-center justify-center">
+              <div className="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-xs flex items-center justify-center">
                 <GraduationCap className="h-6 w-6" />
               </div>
               <div>
@@ -1169,19 +1170,19 @@ const VRTrainingGame = () => {
 
           {/* Quick stats */}
           <div className="grid grid-cols-3 gap-3 mt-5">
-            <div className="rounded-xl bg-white/10 backdrop-blur-sm p-3">
+            <div className="rounded-xl bg-white/10 backdrop-blur-xs p-3">
               <div className="flex items-center gap-1.5 text-white/60 text-[10px] uppercase tracking-wider mb-1">
                 <Glasses className="h-3 w-3" />3D Scenarios
               </div>
               <p className="text-lg font-bold">{scenarios.filter(s => s.simulationType !== "video").length}</p>
             </div>
-            <div className="rounded-xl bg-white/10 backdrop-blur-sm p-3">
+            <div className="rounded-xl bg-white/10 backdrop-blur-xs p-3">
               <div className="flex items-center gap-1.5 text-white/60 text-[10px] uppercase tracking-wider mb-1">
                 <Video className="h-3 w-3" />Video Sims
               </div>
               <p className="text-lg font-bold">{scenarios.filter(s => s.simulationType === "video").length}</p>
             </div>
-            <div className="rounded-xl bg-white/10 backdrop-blur-sm p-3">
+            <div className="rounded-xl bg-white/10 backdrop-blur-xs p-3">
               <div className="flex items-center gap-1.5 text-white/60 text-[10px] uppercase tracking-wider mb-1">
                 <Layers className="h-3 w-3" />Total Steps
               </div>
@@ -1194,23 +1195,23 @@ const VRTrainingGame = () => {
       {/* Main Content */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="mb-4 h-auto flex-wrap bg-muted/50 p-1 rounded-xl">
-          <TabsTrigger value="play" className="rounded-lg data-[state=active]:shadow-sm gap-1.5">
+          <TabsTrigger value="play" className="rounded-lg data-[state=active]:shadow-xs gap-1.5">
             <Gamepad2 className="h-3.5 w-3.5" />Play
           </TabsTrigger>
-          <TabsTrigger value="video" className="rounded-lg data-[state=active]:shadow-sm gap-1.5">
+          <TabsTrigger value="video" className="rounded-lg data-[state=active]:shadow-xs gap-1.5">
             <Video className="h-3.5 w-3.5" />Videos
           </TabsTrigger>
           {isAdmin && (
-            <TabsTrigger value="design" className="rounded-lg data-[state=active]:shadow-sm gap-1.5">
+            <TabsTrigger value="design" className="rounded-lg data-[state=active]:shadow-xs gap-1.5">
               <Settings className="h-3.5 w-3.5" />Designer
             </TabsTrigger>
           )}
           {(isOwner || isAdmin) && (
-            <TabsTrigger value="access" className="rounded-lg data-[state=active]:shadow-sm gap-1.5">
+            <TabsTrigger value="access" className="rounded-lg data-[state=active]:shadow-xs gap-1.5">
               <Shield className="h-3.5 w-3.5" />Access
             </TabsTrigger>
           )}
-          <TabsTrigger value="leaderboard" className="rounded-lg data-[state=active]:shadow-sm gap-1.5">
+          <TabsTrigger value="leaderboard" className="rounded-lg data-[state=active]:shadow-xs gap-1.5">
             <Trophy className="h-3.5 w-3.5" />Leaderboard
           </TabsTrigger>
         </TabsList>
@@ -1316,13 +1317,13 @@ const VRTrainingGame = () => {
                   </Canvas>
                   {/* Overlay corner badges */}
                   <div className="absolute top-3 left-3">
-                    <Badge className="bg-black/60 text-white backdrop-blur-sm border-0 text-[10px]">
+                    <Badge className="bg-black/60 text-white backdrop-blur-xs border-0 text-[10px]">
                       <Eye className="h-3 w-3 mr-1" />3D View — Drag to Rotate
                     </Badge>
                   </div>
                   {isPlaying && (
                     <div className="absolute top-3 right-3">
-                      <div className="bg-black/60 backdrop-blur-sm px-2.5 py-1 rounded-lg flex items-center gap-2">
+                      <div className="bg-black/60 backdrop-blur-xs px-2.5 py-1 rounded-lg flex items-center gap-2">
                         <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
                         <span className="text-white text-xs font-mono">LIVE</span>
                       </div>
@@ -1349,7 +1350,7 @@ const VRTrainingGame = () => {
                                   {selectedScenario.steps[currentStep].quizOptions?.map((opt, idx) => (
                                     <Button
                                       key={idx}
-                                      variant={quizAnswer === null ? "outline" : idx === selectedScenario.steps[currentStep].quizAnswer ? "default" : quizAnswer === idx ? "destructive" : "outline"}
+                                      variant={quizAnswer === null ? "outline" : idx === selectedScenario.steps[currentStep]!.quizAnswer ? "default" : quizAnswer === idx ? "destructive" : "outline"}
                                       size="sm"
                                       className="w-full justify-start text-xs h-9"
                                       disabled={quizAnswer !== null}
@@ -1456,7 +1457,7 @@ const VRTrainingGame = () => {
             ) : (
               <div className="space-y-3">
                 {dbScenarios.map(scenario => (
-                  <Card key={scenario.id} className="hover:shadow-sm transition-shadow">
+                  <Card key={scenario.id} className="hover:shadow-xs transition-shadow">
                     <CardContent className="p-4 flex items-center justify-between">
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">

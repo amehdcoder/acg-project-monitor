@@ -1,15 +1,15 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 
 interface VoiceDataEntryOptions {
-  language?: string;
-  continuous?: boolean;
+  language?: string | undefined;
+  continuous?: boolean | undefined;
   /** Auto-restart recognition when it ends unexpectedly (mobile/Chrome stop after silence). */
-  autoRestart?: boolean;
+  autoRestart?: boolean | undefined;
   /** Maximum auto-restart attempts before giving up (resets on successful result). */
-  maxRestartAttempts?: number;
-  onResult?: (text: string, isFinal: boolean) => void;
-  onError?: (error: string) => void;
-  onListeningChange?: (listening: boolean) => void;
+  maxRestartAttempts?: number | undefined;
+  onResult?: ((text: string, isFinal: boolean) => void) | undefined;
+  onError?: ((error: string) => void) | undefined;
+  onListeningChange?: ((listening: boolean) => void) | undefined;
 }
 
 /**
@@ -99,7 +99,7 @@ export const useVoiceDataEntry = (options: VoiceDataEntryOptions = {}) => {
         if (!analyserRef.current) return;
         analyserRef.current.getByteFrequencyData(buffer);
         let sum = 0;
-        for (let i = 0; i < buffer.length; i++) sum += buffer[i];
+        for (let i = 0; i < buffer.length; i++) sum += buffer[i]!;
         const avg = sum / buffer.length;
         // Normalize ~ 0..100 with mild gain
         setAudioLevel(Math.min(100, Math.round((avg / 128) * 100)));

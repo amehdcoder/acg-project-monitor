@@ -23,10 +23,10 @@ interface StockRow {
 }
 
 interface Props {
-  beneficiary: BeneficiaryRow & { facility_id?: string | null };
+  beneficiary: BeneficiaryRow & { facility_id?: string | null | undefined };
   projectId: string;
   referrals: BeneficiaryReferralRow[];
-  onRefer?: () => void;
+  onRefer?: (() => void) | undefined;
   onChanged: () => void;
 }
 
@@ -56,7 +56,7 @@ const CareNetworkPanel = ({ beneficiary, projectId, referrals, onRefer, onChange
   );
 
   useEffect(() => {
-    if (!stockFacility && facilities.length) setStockFacility(beneficiary.facility_id || facilities[0].id);
+    if (!stockFacility && facilities.length) setStockFacility(beneficiary.facility_id || facilities[0]!.id);
   }, [facilities, beneficiary.facility_id, stockFacility]);
 
   useEffect(() => {
@@ -186,8 +186,8 @@ const CareNetworkPanel = ({ beneficiary, projectId, referrals, onRefer, onChange
         </div>
         {referrals.map((r) => {
           const row = r as BeneficiaryReferralRow & {
-            to_facility_id?: string | null; from_facility_id?: string | null;
-            urgency?: string | null; clinical_summary?: string | null;
+            to_facility_id?: string | null | undefined; from_facility_id?: string | null | undefined;
+            urgency?: string | null | undefined; clinical_summary?: string | null | undefined;
           };
           return (
             <Card key={r.id} className="space-y-2 p-4">

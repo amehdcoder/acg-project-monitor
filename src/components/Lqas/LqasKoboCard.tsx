@@ -77,7 +77,7 @@ export default function LqasKoboCard({ projectId, projectName, ctx, webhook }: {
 function LqasKoboDialog({ open, onClose, projectId, projectName, ctx, webhook }: { open: boolean; onClose: () => void; projectId: string; projectName: string; ctx: FormContext; webhook: string }) {
   const [secret, setSecret] = useState<string | null>(null);
   const [showSecret, setShowSecret] = useState(false);
-  const [rounds, setRounds] = useState<(RoundInfo & { status?: string })[]>([]);
+  const [rounds, setRounds] = useState<(RoundInfo & { status?: string | undefined })[]>([]);
   const [formChoice, setFormChoice] = useState("general");
   const [server, setServer] = useState("https://kf.kobotoolbox.org");
   const [token, setToken] = useState("");
@@ -87,7 +87,7 @@ function LqasKoboDialog({ open, onClose, projectId, projectName, ctx, webhook }:
   useEffect(() => {
     if (!open || !projectId) return;
     supabase.functions.invoke("kobo-form-manager", { body: { action: "get_webhook_secret" } })
-      .then(({ data }) => setSecret((data as { secret?: string } | null)?.secret ?? null));
+      .then(({ data }) => setSecret((data as { secret?: string | undefined } | null)?.secret ?? null));
     supabase.from("lqas_rounds").select("*").eq("project_id", projectId).order("created_at", { ascending: false })
       .then(({ data }) => setRounds((data ?? []) as unknown as RoundInfo[]));
   }, [open, projectId]);
@@ -120,7 +120,8 @@ function LqasKoboDialog({ open, onClose, projectId, projectName, ctx, webhook }:
       if (data.form_uid) setFormUid(data.form_uid);
       toast.success(`Uploaded and deployed: ${data.form_title ?? data.form_uid}`);
     } catch (e) { toast.error(`Upload failed: ${(e as Error).message}`); } finally { setBusy(""); }
-  };
+  return undefined;
+};
 
   const link = async () => {
     if (!token.trim() || !formUid.trim()) return toast.error("API token and form ID are both needed");
@@ -133,7 +134,8 @@ function LqasKoboDialog({ open, onClose, projectId, projectName, ctx, webhook }:
       if (!data?.ok) throw new Error(data?.detail || data?.error || "Link failed");
       toast.success("KoboToolbox will now send every submission to this project's LQAS results");
     } catch (e) { toast.error(`Link failed: ${(e as Error).message}`); } finally { setBusy(""); }
-  };
+  return undefined;
+};
 
   const copy = (v: string, what: string) => { navigator.clipboard.writeText(v); toast.success(`${what} copied`); };
 

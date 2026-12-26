@@ -125,12 +125,12 @@ describe("MDA Lens — real-time read cannot be bypassed", () => {
 
   it("filters a full national Kobo payload down to the granted State/LGA", () => {
     const kept = supervisoryFilter(grant(), nationalKoboRows);
-    expect(kept.map((r) => r.v)).toEqual([1, 2, 5]);
+    expect(kept.map((r) => r["v"])).toEqual([1, 2, 5]);
   });
 
   it("also enforces campaign type on the same payload", () => {
     const kept = supervisoryFilter(grant({ campaign_types: ["Oncho"] }), nationalKoboRows);
-    expect(kept.map((r) => r.v)).toEqual([1, 2]);
+    expect(kept.map((r) => r["v"])).toEqual([1, 2]);
   });
 
   it("never leaks a row whose State is outside the grant, in any variant", () => {

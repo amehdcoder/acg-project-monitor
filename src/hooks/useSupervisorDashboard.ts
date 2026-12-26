@@ -385,7 +385,7 @@ export function useSupervisorDashboard() {
       const activeUsersCount = allUserStatuses.filter(w => w.status !== "offline").length;
 
       setDailySummary({
-        date: new Date().toISOString().split("T")[0],
+        date: new Date().toISOString().split("T")[0]!,
         total_submissions: totalRangeSubmissions,
         active_users: activeUsersCount,
         active_enumerators: activeUsersCount, // backward compat

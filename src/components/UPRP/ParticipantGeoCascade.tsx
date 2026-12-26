@@ -27,7 +27,7 @@ const Field = ({ label, children }: { label: string; children: React.ReactNode }
 
 // Searchable combobox with inline "Add new" — mirrors the Geo Microplanning UX.
 const SearchableCombobox = memo(({ label, value, options, onSelect, allowAdd, placeholder }: {
-  label: string; value: string; options: string[]; onSelect: (v: string) => void; allowAdd?: boolean; placeholder?: string;
+  label: string; value: string; options: string[]; onSelect: (v: string) => void; allowAdd?: boolean | undefined; placeholder?: string | undefined;
 }) => {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");

@@ -2,10 +2,10 @@ import { useEffect, useRef, useState, useCallback } from "react";
 
 interface UsePullToRefreshOptions {
   onRefresh: () => Promise<void> | void;
-  threshold?: number;   // px to pull before triggering
-  resistance?: number;  // higher = harder to pull
-  disabled?: boolean;
-  containerRef?: React.RefObject<HTMLElement>;
+  threshold?: number | undefined;   // px to pull before triggering
+  resistance?: number | undefined;  // higher = harder to pull
+  disabled?: boolean | undefined;
+  containerRef?: React.RefObject<HTMLElement | null> | undefined;
 }
 
 interface UsePullToRefreshReturn {
@@ -40,13 +40,13 @@ export function usePullToRefresh({
     const handleTouchStart = (e: TouchEvent) => {
       // Only begin pull when at the very top of the scroll container
       if (getScrollTop() > 2) return;
-      startYRef.current = e.touches[0].clientY;
+      startYRef.current = e.touches[0]!.clientY;
       isPullingRef.current = false;
     };
 
     const handleTouchMove = (e: TouchEvent) => {
       if (startYRef.current === null || isRefreshing) return;
-      const dy = e.touches[0].clientY - startYRef.current;
+      const dy = e.touches[0]!.clientY - startYRef.current;
       if (dy <= 0) {
         setPullDistance(0);
         isPullingRef.current = false;

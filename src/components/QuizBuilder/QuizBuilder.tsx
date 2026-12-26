@@ -75,11 +75,11 @@ interface Quiz {
   post_pass_message: string | null;
   post_fail_message: string | null;
   created_at: string;
-  source_url?: string | null;
-  source_platform?: string | null;
+  source_url?: string | null | undefined;
+  source_platform?: string | null | undefined;
 }
 
-const QuizBuilder = ({ projectId }: { projectId?: string } = {}) => {
+const QuizBuilder = ({ projectId }: { projectId?: string | undefined } = {}) => {
   const { user, isAdmin, isOwner } = useAuth();
   const [confirmDeleteQuiz, setConfirmDeleteQuiz] = useState<Quiz | null>(null);
   const [confirmClearQuiz, setConfirmClearQuiz] = useState<Quiz | null>(null);
@@ -325,7 +325,7 @@ const QuizBuilder = ({ projectId }: { projectId?: string } = {}) => {
       ...q,
       options: (q.options as any) || [],
       points: Number(q.points),
-    })));
+    })) as QuizQuestion[]);
   };
 
   const handleCreateQuiz = async () => {
@@ -340,7 +340,7 @@ const QuizBuilder = ({ projectId }: { projectId?: string } = {}) => {
     // Combine date + time
     const [hours, minutes] = newPostTestTime.split(":").map(Number);
     const postTestDt = new Date(newPostTestDate);
-    postTestDt.setHours(hours, minutes, 0, 0);
+    postTestDt.setHours(hours!, minutes, 0, 0);
 
     const now = new Date();
     const delayMs = postTestDt.getTime() - now.getTime();
@@ -399,7 +399,7 @@ const QuizBuilder = ({ projectId }: { projectId?: string } = {}) => {
     const newIdx = idx + dir;
     if (newIdx < 0 || newIdx >= questions.length) return;
     const arr = [...questions];
-    [arr[idx], arr[newIdx]] = [arr[newIdx], arr[idx]];
+    [arr[idx], arr[newIdx]] = [arr[newIdx]!, arr[idx]!];
     setQuestions(arr.map((q, i) => ({ ...q, sort_order: i })));
   };
 
@@ -691,7 +691,7 @@ const QuizBuilder = ({ projectId }: { projectId?: string } = {}) => {
     try {
       const { data, error } = await supabase.rpc("reset_quiz_attempts", {
         p_quiz_id: quiz.id,
-        p_attempt_type: type,
+        p_attempt_type: type!,
       });
       if (error) throw error;
       const label = type === "pre_test" ? "Pre-test" : type === "post_test" ? "Post-test" : "Pre-test & Post-test";
@@ -762,7 +762,7 @@ const QuizBuilder = ({ projectId }: { projectId?: string } = {}) => {
         };
       };
 
-      const a = toMember(userIds[0]);
+      const a = toMember(userIds[0]!);
       const b = userIds[1] ? toMember(userIds[1]) : null;
       if (a) setPreviewMember(a);
       if (b) setPreviewMemberB(b);
@@ -985,7 +985,7 @@ const QuizBuilder = ({ projectId }: { projectId?: string } = {}) => {
         <div className="pointer-events-none absolute -bottom-12 left-1/3 h-36 w-36 rounded-full bg-white/10 blur-2xl" />
         <div className="relative flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
           <div className="flex items-start gap-3">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/20 ring-1 ring-white/30 backdrop-blur-sm">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/20 ring-1 ring-white/30 backdrop-blur-xs">
               <BookOpen className="h-6 w-6 text-white" />
             </span>
             <div>
@@ -1122,7 +1122,7 @@ const QuizBuilder = ({ projectId }: { projectId?: string } = {}) => {
                   <div className="flex items-start justify-between gap-3 flex-wrap">
                     <div className="flex items-center gap-3">
                       <div className={cn(
-                        "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl shadow-sm transition-colors",
+                        "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl shadow-xs transition-colors",
                         isOpen ? "bg-emerald-500 text-white" : "bg-muted-foreground/10 text-muted-foreground"
                       )}>
                         {isOpen ? <DoorOpen className="h-6 w-6" /> : <DoorClosed className="h-6 w-6" />}
@@ -1156,7 +1156,7 @@ const QuizBuilder = ({ projectId }: { projectId?: string } = {}) => {
                       className={cn(
                         "group rounded-2xl border-2 p-3.5 text-left transition-all disabled:opacity-60",
                         openType === "pre_test"
-                          ? "border-blue-500 bg-blue-500/10 shadow-sm"
+                          ? "border-blue-500 bg-blue-500/10 shadow-xs"
                           : "border-border bg-background/60 hover:border-blue-400/60 hover:bg-blue-500/5"
                       )}
                     >
@@ -1174,7 +1174,7 @@ const QuizBuilder = ({ projectId }: { projectId?: string } = {}) => {
                       className={cn(
                         "group rounded-2xl border-2 p-3.5 text-left transition-all disabled:opacity-60",
                         openType === "post_test"
-                          ? "border-emerald-500 bg-emerald-500/10 shadow-sm"
+                          ? "border-emerald-500 bg-emerald-500/10 shadow-xs"
                           : "border-border bg-background/60 hover:border-emerald-400/60 hover:bg-emerald-500/5"
                       )}
                     >
@@ -1250,7 +1250,7 @@ const QuizBuilder = ({ projectId }: { projectId?: string } = {}) => {
             <Card className="form-card overflow-hidden border-0 bg-gradient-to-br from-indigo-500/10 via-fuchsia-500/5 to-transparent ring-1 ring-indigo-500/30">
               <CardContent className="p-4 sm:p-5 space-y-3">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-fuchsia-600 text-white shadow-sm">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-fuchsia-600 text-white shadow-xs">
                     <Award className="h-6 w-6" />
                   </div>
                   <div>
@@ -1331,7 +1331,7 @@ const QuizBuilder = ({ projectId }: { projectId?: string } = {}) => {
                                 value={opt.label}
                                 onChange={e => {
                                   const newOpts = [...q.options];
-                                  newOpts[oi] = { ...newOpts[oi], label: e.target.value };
+                                  newOpts[oi] = { ...newOpts[oi]!, label: e.target.value };
                                   updateQuestion(idx, { options: newOpts });
                                 }}
                                 className="form-input flex-1"
@@ -1412,7 +1412,7 @@ const QuizBuilder = ({ projectId }: { projectId?: string } = {}) => {
             <Card className="form-card overflow-hidden">
               <div className="relative overflow-hidden bg-gradient-to-br from-indigo-500 via-fuchsia-500 to-amber-400 px-6 py-10 text-center">
                 <div className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/15 blur-xl" />
-                <div className="relative mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white/20 ring-1 ring-white/30 backdrop-blur-sm">
+                <div className="relative mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white/20 ring-1 ring-white/30 backdrop-blur-xs">
                   <BookOpen className="h-8 w-8 text-white" />
                 </div>
                 <p className="relative mt-4 text-lg font-extrabold text-white drop-shadow">Ready to take this quiz?</p>
@@ -1470,7 +1470,7 @@ const QuizBuilder = ({ projectId }: { projectId?: string } = {}) => {
                 <CardHeader className="pb-2 pt-5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-2.5">
-                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${accent} text-white shadow-sm`}>
+                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${accent} text-white shadow-xs`}>
                         <BookOpen className="h-5 w-5" />
                       </span>
                       <CardTitle className="leading-snug">{quiz.title}</CardTitle>
@@ -1509,7 +1509,7 @@ const QuizBuilder = ({ projectId }: { projectId?: string } = {}) => {
                       <Button
                         size="sm"
                         onClick={e => { e.stopPropagation(); setShowTaker(quiz); }}
-                        className={`gap-1 bg-gradient-to-r ${accent} text-xs text-white shadow-sm hover:opacity-90`}
+                        className={`gap-1 bg-gradient-to-r ${accent} text-xs text-white shadow-xs hover:opacity-90`}
                       >
                         <Eye className="h-3 w-3" /> Take
                       </Button>
@@ -1740,7 +1740,7 @@ const QuizBuilder = ({ projectId }: { projectId?: string } = {}) => {
               </div>
             </div>
 
-            <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+            <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
               <div className="bg-gradient-to-r from-sky-600 via-indigo-600 to-fuchsia-600 px-4 py-3 text-white">
                 <div className="flex items-center justify-between gap-3">
                   <div>
@@ -1807,7 +1807,7 @@ const QuizBuilder = ({ projectId }: { projectId?: string } = {}) => {
             <DialogTitle className="flex items-center gap-2"><Send className="h-5 w-5 text-fuchsia-600" /> Release results by email</DialogTitle>
             <DialogDescription>Selected members receive a colorful summary with their Pre-test vs Post-test statistical analysis.</DialogDescription>
           </DialogHeader>
-          <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+          <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
             <div className="bg-gradient-to-r from-indigo-600 via-fuchsia-600 to-rose-500 px-4 py-3 text-white">
               <div className="flex items-start justify-between gap-3">
                 <div>

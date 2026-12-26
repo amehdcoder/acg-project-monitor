@@ -31,7 +31,7 @@ export interface ExcludedRef {
   state: string;
   lga: string;
   /** Ward; for record-level exclusions, the community/settlement name. */
-  ward?: string;
+  ward?: string | undefined;
   records: number;
   population: number;
   archivedAt: string;

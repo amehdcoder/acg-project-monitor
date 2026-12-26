@@ -23,13 +23,13 @@ export function mergeDeltaRows(opts: {
   const { prevResults, prevFlat, fresh, survey } = opts;
   const reuse = opts.reuseFlat && !!prevFlat && prevFlat.length === prevResults.length;
   const rows = new Map<string, { raw: any; flat: Record<string, unknown> | null }>();
-  prevResults.forEach((r, i) => rows.set(koboRowKey(r), { raw: r, flat: reuse ? prevFlat![i] : null }));
+  prevResults.forEach((r, i) => rows.set(koboRowKey(r), { raw: r, flat: (reuse ? prevFlat![i] : null)! }));
   for (const r of fresh) rows.set(koboRowKey(r), { raw: r, flat: null }); // edits replace in place
   const list = Array.from(rows.values());
   const missing = list.filter((x) => !x.flat);
   if (missing.length) {
     const flat = flattenAll(missing.map((x) => x.raw), survey);
-    missing.forEach((x, i) => { x.flat = flat[i]; });
+    missing.forEach((x, i) => { x.flat = flat[i]!; });
   }
   const keyed = list.map((x) => ({ x, t: time(x.raw) }));
   keyed.sort((a, b) => b.t - a.t);

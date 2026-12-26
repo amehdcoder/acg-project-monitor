@@ -102,21 +102,21 @@ describe("continuous LGA heatmaps", () => {
     expect(canvas.calls.some((call) => call.startsWith("putImageData("))).toBe(true);
     expect(canvas.calls).toContain("fill(evenodd)");
 
-    let opened: L.Popup | null = null;
+    let opened = null as L.Popup | null;
     map.on("popupopen", (event: L.PopupEvent) => { opened = event.popup; });
     const point = model.points[0];
-    map.fire("click", clickEvent(map, point.lat, point.lng, container));
+    map.fire("click", clickEvent(map, point!.lat, point!.lng, container));
     expect(opened).not.toBeNull();
     expect(opened?.getContent()).toContain("&lt;Unsafe&gt;");
     expect(opened?.getContent()).not.toContain("<Unsafe>");
     expect(opened?.getContent()).toContain("Hard to reach");
     expect(opened?.getContent()).toContain("West LGA");
     expect(onPointClick).toHaveBeenCalledTimes(1);
-    expect(isBlankAreaClick(clickEvent(map, point.lat, point.lng, container), container, map)).toBe(false);
+    expect(isBlankAreaClick(clickEvent(map, point!.lat, point!.lng, container), container, map)).toBe(false);
 
     remove();
     expect(container.querySelector(".leaflet-heatmap-layer")).toBeNull();
-    expect(isBlankAreaClick(clickEvent(map, point.lat, point.lng, container), container, map)).toBe(true);
+    expect(isBlankAreaClick(clickEvent(map, point!.lat, point!.lng, container), container, map)).toBe(true);
     map.remove();
     container.remove();
     vi.useRealTimers();

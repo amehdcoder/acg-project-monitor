@@ -3,7 +3,7 @@ import { Sparkles } from "lucide-react";
 interface FormNoteProps {
   text: string;
   /** Stable seed (e.g. question id) so a given note always gets the same colour */
-  seed?: string;
+  seed?: string | undefined;
 }
 
 // A small palette of soft, flowery rose-toned themes. Each note picks one
@@ -42,25 +42,25 @@ const FormNote = ({ text, seed = "" }: FormNoteProps) => {
   const p = PALETTES[hashSeed(seed) % PALETTES.length];
   return (
     <div
-      className="relative overflow-hidden rounded-xl border p-4 sm:p-5 text-sm leading-relaxed shadow-sm"
+      className="relative overflow-hidden rounded-xl border p-4 sm:p-5 text-sm leading-relaxed shadow-xs"
       style={{
-        backgroundColor: p.from,
-        backgroundImage: `${roseSvg(p.accent)}, linear-gradient(135deg, ${p.from}, ${p.to})`,
+        backgroundColor: p!.from,
+        backgroundImage: `${roseSvg(p!.accent)}, linear-gradient(135deg, ${p!.from}, ${p!.to})`,
         backgroundRepeat: "repeat, no-repeat",
         backgroundSize: "120px 120px, cover",
-        borderColor: p.accent,
-        color: p.ink,
+        borderColor: p!.accent,
+        color: p!.ink,
       }}
     >
       <span
         className="absolute left-0 top-0 h-full w-1.5"
-        style={{ background: p.accent }}
+        style={{ background: p!.accent }}
         aria-hidden
       />
       <div className="relative flex items-start gap-3">
         <span
           className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
-          style={{ backgroundColor: p.accent }}
+          style={{ backgroundColor: p!.accent }}
         >
           <Sparkles className="h-4 w-4 text-white" />
         </span>

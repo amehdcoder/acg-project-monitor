@@ -17,13 +17,13 @@ const monitorLabel = { same: "Same monitor", different: "Different monitors", un
 export function buildCommunityVisits(parents: Row[]): CommunityVisit[] {
   const visits: CommunityVisit[] = [];
   parents.forEach((p, i) => {
-    if (p.parent_id != null || p._parent_id != null || p.respondent_index != null || p.GPS_of_Household != null) return;
-    const designation = text(resolveChecklistValue("Designation", p.Designation) || p.Designation);
+    if (p["parent_id"] != null || p["_parent_id"] != null || p["respondent_index"] != null || p["GPS_of_Household"] != null) return;
+    const designation = text(resolveChecklistValue("Designation", p["Designation"]) || p["Designation"]);
     if (normalizePlace(designation) !== "independent monitor") return;
-    const monitor = text(resolveChecklistValue("Independent_Monitor_s_Name", p.Independent_Monitor_s_Name) || p.Independent_Monitor_s_Name);
-    visits.push({ id: text(p._id) || `visit-${i}`, name: text(p.COMMUNITIES), facility: text(p.FLHF),
-      state: text(p.State), lga: text(p.LGA), ward: text(p.Ward),
-      monitor, date: text(p._submission_time), gps: p.GPS ?? p._geolocation });
+    const monitor = text(resolveChecklistValue("Independent_Monitor_s_Name", p["Independent_Monitor_s_Name"]) || p["Independent_Monitor_s_Name"]);
+    visits.push({ id: text(p["_id"]) || `visit-${i}`, name: text(p["COMMUNITIES"]), facility: text(p["FLHF"]),
+      state: text(p["State"]), lga: text(p["LGA"]), ward: text(p["Ward"]),
+      monitor, date: text(p["_submission_time"]), gps: p["GPS"] ?? p["_geolocation"] });
   });
   return visits;
 }
@@ -31,7 +31,7 @@ function Coordinate({ visit }: { visit: DuplicateVisit }) {
   return visit.point ? <a href={`https://www.google.com/maps?q=${visit.point.lat},${visit.point.lng}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-mono text-primary hover:underline">{visit.point.lat.toFixed(5)}, {visit.point.lng.toFixed(5)}<ExternalLink className="h-3 w-3" /><span className="sr-only">Open recorded location</span></a> : <span className="text-muted-foreground">GPS not recorded</span>;
 }
 function GroupDetail({ group, close }: { group: DuplicateCommunityGroup; close: () => void }) {
-  const visitSort = useTableSort(group.visits,[...['id','date','name','facility','monitor'].map(key=>({key,label:({id:'Checklist',date:'Submission date',name:'Community',facility:'FLHF',monitor:'Independent Monitor'})[key],value:(v:DuplicateVisit)=>v[key]})),{key:'lat',label:'Latitude',value:v=>v.point?.lat},{key:'lng',label:'Longitude',value:v=>v.point?.lng}], 'duplicate-visits');
+  const visitSort = useTableSort(group.visits,[...['id','date','name','facility','monitor'].map(key=>({key,label:({id:'Checklist',date:'Submission date',name:'Community',facility:'FLHF',monitor:'Independent Monitor'})[key]!,value:(v:DuplicateVisit)=>(v as Record<string, any>)[key]})),{key:'lat',label:('Latitude')!,value:v=>v.point?.lat},{key:'lng',label:('Longitude')!,value:v=>v.point?.lng}], 'duplicate-visits');
   const visits = usePagedRows(visitSort.rows, 10);
   const pairSort = useTableSort(group.visits,[{key:'id',label:'Checklist identifier',value:v=>v.id},{key:'date',label:'Checklist date',value:v=>v.date},{key:'monitor',label:'Independent Monitor',value:v=>v.monitor},{key:'name',label:'Community name',value:v=>v.name}], 'distance-pairs');
   const [distancePage, setDistancePage] = useState(1);
@@ -56,7 +56,7 @@ export default function ChecklistDuplicateCommunities({ parents }: { parents: Ro
     setReport(null); setError(""); setSelected(null);
     try {
       worker = new Worker(new URL("./duplicateCommunities.worker.ts", import.meta.url), { type: "module" });
-      worker.onmessage = (e: MessageEvent<{ report?: DuplicateCommunityReport; error?: string }>) => {
+      worker.onmessage = (e: MessageEvent<{ report?: DuplicateCommunityReport | undefined; error?: string | undefined }>) => {
         if (!active) return;
         if (e.data.report) setReport(e.data.report); else setError(e.data.error || "Community matching could not finish. Please retry.");
         worker?.terminate();
@@ -77,7 +77,7 @@ export default function ChecklistDuplicateCommunities({ parents }: { parents: Ro
     ["Likely same-community groups", report.groups.length], ["Checklist submissions", report.groups.reduce((n, g) => n + g.visits.length, 0)],
     ["Across different monitors", report.groups.filter((g) => g.monitorType === "different").length], ["Spelling-variant groups", report.groups.filter((g) => g.match === "fuzzy").length],
   ] as const : [], [report]);
-  return <Card className="w-full min-w-0 max-w-full overflow-hidden border-primary/20 shadow-sm" style={{ contain: "inline-size layout paint" }} aria-label="Duplicate community review">
+  return <Card className="w-full min-w-0 max-w-full overflow-hidden border-primary/20 shadow-xs" style={{ contain: "inline-size layout paint" }} aria-label="Duplicate community review">
     <CardHeader className="bg-[linear-gradient(120deg,hsl(var(--chart-primary)),hsl(var(--chart-secondary)))] text-primary-foreground"><div className="flex flex-wrap items-center justify-between gap-3"><div><CardTitle className="flex items-center gap-2 text-base text-primary-foreground"><Copy className="h-5 w-5" /> Same & duplicate community review</CardTitle><p className="mt-2 max-w-2xl text-xs text-primary-foreground/85">Compare only communities submitted more than once by Independent Monitors, within the same ward and FLHF—even when spellings differ slightly.</p></div><Badge className="border-primary-foreground/30 bg-primary-foreground/15 text-primary-foreground" variant="outline">Independent Monitor checklists · no records changed</Badge></div></CardHeader>
     <CardContent className="min-w-0 max-w-full space-y-4 p-4">
       {!report && !error && <div role="status" className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Matching communities and FLHFs…</div>}

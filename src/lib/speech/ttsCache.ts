@@ -110,8 +110,8 @@ async function evictIfNeeded(): Promise<void> {
     const toDelete: string[] = [];
     let i = 0;
     while ((count > MAX_ENTRIES || total > MAX_BYTES) && i < entries.length) {
-      toDelete.push(entries[i].key);
-      total -= entries[i].bytes || 0;
+      toDelete.push(entries[i]!.key);
+      total -= entries[i]!.bytes || 0;
       count -= 1;
       i += 1;
     }

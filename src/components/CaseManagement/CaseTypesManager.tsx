@@ -197,7 +197,7 @@ export default function CaseTypesManager({ projects }: CaseTypesManagerProps) {
             label: form.label.trim(),
             description: form.description.trim() || null,
             icon: form.icon,
-            color: form.color,
+            color: form.color!,
             status_workflow: statuses as any,
             sharing_default: form.sharing_default,
             workflow_rules: cleanRules as any,
@@ -212,11 +212,11 @@ export default function CaseTypesManager({ projects }: CaseTypesManagerProps) {
           label: form.label.trim(),
           description: form.description.trim() || null,
           icon: form.icon,
-          color: form.color,
+          color: form.color!,
           status_workflow: statuses as any,
           sharing_default: form.sharing_default,
           workflow_rules: cleanRules as any,
-          created_by: user?.id,
+          created_by: user?.id!,
         });
         if (error) throw error;
         toast({ title: "Case type created" });

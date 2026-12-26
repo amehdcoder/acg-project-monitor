@@ -26,21 +26,21 @@ export interface WorkspaceNavGroup {
   label: string;
   items: WorkspaceNavItem[];
   /** Optional card page opened directly instead of a dropdown. */
-  hub?: { key: WorkspaceView; label: string; description: string; icon: LucideIcon };
+  hub?: { key: WorkspaceView; label: string; description: string; icon: LucideIcon } | undefined;
 }
 
 interface Props {
   groups: WorkspaceNavGroup[];
   view: WorkspaceView;
   onViewChange: (view: WorkspaceView) => void;
-  administration?: React.ReactNode;
+  administration?: React.ReactNode | undefined;
   /**
    * Names the screen the person is actually on when no navigation entry matches
    * it — e.g. a record-only member, who holds no dashboard and no records-list
    * grant, so every section is hidden and the heading would otherwise read
    * "Select workspace" while they are already standing in their workspace.
    */
-  fallback?: { label: string; description: string; icon?: LucideIcon };
+  fallback?: { label: string; description: string; icon?: LucideIcon | undefined } | undefined;
 }
 
 const WorkspaceNavigation = ({ groups, view, onViewChange, administration, fallback }: Props) => {

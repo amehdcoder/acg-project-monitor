@@ -1,8 +1,8 @@
 import { normalizeMicroplanChoice } from '../../../supabase/functions/_shared/microplanChoices';
 export interface CommunityRiskInput {
-  security_clearance?: string | null;
-  accessibility?: string | null;
-  cdd_names?: string | null;
+  security_clearance?: string | null | undefined;
+  accessibility?: string | null | undefined;
+  cdd_names?: string | null | undefined;
 }
 
 const normalize = (value: string | null | undefined) =>

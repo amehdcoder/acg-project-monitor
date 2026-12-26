@@ -80,13 +80,13 @@ export function validateFieldValue(question: Question, rawValue: unknown): Field
   const label = cleanLabel(question.label || "This field");
   const v = question.validation as
     | {
-        min?: number | null;
-        max?: number | null;
-        regex?: string | null;
-        allowFuture?: boolean;
-        minDate?: string | null;
-        maxDate?: string | null;
-        message?: string | null;
+        min?: number | null | undefined;
+        max?: number | null | undefined;
+        regex?: string | null | undefined;
+        allowFuture?: boolean | undefined;
+        minDate?: string | null | undefined;
+        maxDate?: string | null | undefined;
+        message?: string | null | undefined;
       }
     | undefined;
 

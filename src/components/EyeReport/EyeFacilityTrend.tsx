@@ -10,7 +10,7 @@ const formatDate = (date: string, grain: TrendGrain, full = false) => new Date(`
 const Selector = ({ icon: Icon, label, ...props }: React.SelectHTMLAttributes<HTMLSelectElement> & { icon: typeof MapPin; label: string }) => (
   <label className="block min-w-0">
     <span className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><Icon className="h-3.5 w-3.5" />{label}</span>
-    <select {...props} className="h-10 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50" />
+    <select {...props} className="h-10 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-ring disabled:opacity-50" />
   </label>
 );
 
@@ -74,7 +74,7 @@ export default function EyeFacilityTrend({ rows }: { rows: EyeReportRow[] }) {
         <span className="flex items-center gap-2"><span className="h-0.5 w-5 bg-eye-blue" />Facility submissions</span>
         <span className="flex items-center gap-2"><span className="h-0.5 w-5 bg-eye-teal" />Consultations</span>
         <span className="flex items-center gap-2"><span className="w-5 border-t-2 border-dashed border-eye-orange" />Surgeries</span>
-        <span className="text-muted-foreground">{dates.length ? `${formatDate(dates[0], "day", true)} – ${formatDate(lastDate || dates[0], "day", true)}` : "No reporting dates"}</span>
+        <span className="text-muted-foreground">{dates.length ? `${formatDate(dates[0]!, "day", true)} – ${formatDate((lastDate || dates[0])!, "day", true)}` : "No reporting dates"}</span>
       </div>
     </div>
   </section>;

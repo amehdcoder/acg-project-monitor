@@ -23,8 +23,8 @@ const QuizHeroBanner = ({
   badge,
 }: {
   title: string;
-  subtitle?: string;
-  badge?: string;
+  subtitle?: string | undefined;
+  badge?: string | undefined;
 }) => (
   <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-500 via-fuchsia-500 to-amber-400 p-[2px] shadow-lg sm:rounded-3xl">
     <div className="relative overflow-hidden rounded-[calc(1rem-2px)] bg-slate-900 sm:rounded-[calc(1.5rem-2px)]">
@@ -37,7 +37,7 @@ const QuizHeroBanner = ({
       />
       <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-indigo-950/25 to-transparent" />
       <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5">
-        <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 ring-1 ring-white/25 backdrop-blur-sm">
+        <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 ring-1 ring-white/25 backdrop-blur-xs">
           <Sparkles className="h-3.5 w-3.5 text-amber-300" />
           <span className="text-[10px] font-bold uppercase tracking-wider text-white/95 sm:text-[11px]">
             {badge || "Knowledge Assessment"}
@@ -60,13 +60,13 @@ interface QuizTakerProps {
     post_test_datetime: string | null;
     time_limit_minutes: number | null;
     passing_score: number;
-    pass_message?: string | null;
-    fail_message?: string | null;
-    pre_pass_message?: string | null;
-    pre_fail_message?: string | null;
-    post_pass_message?: string | null;
-    post_fail_message?: string | null;
-    open_test_type?: "pre_test" | "post_test" | null;
+    pass_message?: string | null | undefined;
+    fail_message?: string | null | undefined;
+    pre_pass_message?: string | null | undefined;
+    pre_fail_message?: string | null | undefined;
+    post_pass_message?: string | null | undefined;
+    post_fail_message?: string | null | undefined;
+    open_test_type?: "pre_test" | "post_test" | null | undefined;
   };
   onClose: () => void;
 }
@@ -115,9 +115,9 @@ const QuizTaker = ({ quiz, onClose }: QuizTakerProps) => {
           .eq("user_id", user!.id)
           .maybeSingle();
         const name = [profile?.first_name, profile?.last_name].filter(Boolean).join(" ").trim();
-        setUserName(name || (user?.email ? user.email.split("@")[0] : ""));
+        setUserName((name || (user?.email ? user.email.split("@")[0] : ""))!);
       } catch {
-        setUserName(user?.email ? user.email.split("@")[0] : "");
+        setUserName((user?.email ? user.email.split("@")[0] : "")!);
       }
 
 
@@ -355,7 +355,7 @@ const QuizTaker = ({ quiz, onClose }: QuizTakerProps) => {
             <div className="pointer-events-none absolute right-6 top-6 opacity-40">
               <Sparkles className="h-6 w-6 text-white" />
             </div>
-            <div className="relative mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-white/20 ring-4 ring-white/30 backdrop-blur-sm">
+            <div className="relative mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-white/20 ring-4 ring-white/30 backdrop-blur-xs">
               <ShieldCheck className="h-10 w-10 text-white" />
             </div>
             <h3 className="relative mt-4 text-xl font-extrabold leading-tight text-white drop-shadow sm:text-2xl">
@@ -364,7 +364,7 @@ const QuizTaker = ({ quiz, onClose }: QuizTakerProps) => {
             <p className="relative mx-auto mt-2 max-w-sm text-sm font-medium text-white/90">
               {quizT(language, "completedDesc", { label, title: quiz.title })}
             </p>
-            <div className="relative mt-5 inline-flex flex-wrap items-center justify-center gap-2 rounded-full bg-white/20 px-5 py-2 backdrop-blur-sm ring-1 ring-white/30">
+            <div className="relative mt-5 inline-flex flex-wrap items-center justify-center gap-2 rounded-full bg-white/20 px-5 py-2 backdrop-blur-xs ring-1 ring-white/30">
               <Trophy className="h-4 w-4 text-white" />
               <span className="text-lg font-black text-white">{Math.round(result.percentage)}%</span>
               <span className="text-xs font-semibold uppercase tracking-wider text-white/80">
@@ -450,7 +450,7 @@ const QuizTaker = ({ quiz, onClose }: QuizTakerProps) => {
                 <Sparkles className="h-6 w-6 text-white animate-pulse" />
               </div>
             )}
-            <div className="relative mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-white/20 ring-4 ring-white/30 backdrop-blur-sm animate-in zoom-in-50 duration-500">
+            <div className="relative mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-white/20 ring-4 ring-white/30 backdrop-blur-xs animate-in zoom-in-50 duration-500">
               {result.passed ? <Trophy className="h-10 w-10 text-white" /> : <Target className="h-10 w-10 text-white" />}
             </div>
             <h3 className="relative mt-4 text-xl font-extrabold text-white drop-shadow animate-in slide-in-from-bottom-3 duration-500">
@@ -458,7 +458,7 @@ const QuizTaker = ({ quiz, onClose }: QuizTakerProps) => {
                postAttempt ? "Quiz Complete!" : "Results"}
             </h3>
             {/* Personalized, animated pass/fail message */}
-            <p className="relative mx-auto mt-2 max-w-md whitespace-pre-line text-sm font-semibold leading-relaxed text-white/95 drop-shadow-sm animate-in fade-in slide-in-from-bottom-2 duration-700">
+            <p className="relative mx-auto mt-2 max-w-md whitespace-pre-line text-sm font-semibold leading-relaxed text-white/95 drop-shadow-xs animate-in fade-in slide-in-from-bottom-2 duration-700">
               {resolvedMessage}
             </p>
             <div className="relative mt-5 text-6xl font-black leading-none text-white drop-shadow-md animate-in zoom-in-75 duration-700">
@@ -543,7 +543,7 @@ const QuizTaker = ({ quiz, onClose }: QuizTakerProps) => {
         <Card className="form-card overflow-hidden border-t-4 border-t-primary">
           <CardContent className="space-y-5 pt-6">
             <div className="flex items-start gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-fuchsia-500 text-sm font-bold text-white shadow-sm">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-fuchsia-500 text-sm font-bold text-white shadow-xs">
                 {currentIdx + 1}
               </span>
               <p className="pt-1 text-base font-semibold text-foreground">{currentQ.question_text}</p>
@@ -561,7 +561,7 @@ const QuizTaker = ({ quiz, onClose }: QuizTakerProps) => {
                     key={opt.value}
                     className={`flex cursor-pointer items-center gap-3 rounded-2xl border-2 p-3.5 transition-all ${
                       selected
-                        ? "border-primary bg-gradient-to-r from-primary/10 to-fuchsia-500/5 shadow-sm"
+                        ? "border-primary bg-gradient-to-r from-primary/10 to-fuchsia-500/5 shadow-xs"
                         : "border-border hover:border-primary/40 hover:bg-muted/40"
                     }`}
                   >

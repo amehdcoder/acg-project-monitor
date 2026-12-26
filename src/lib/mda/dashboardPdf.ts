@@ -13,9 +13,9 @@ const NAVY = "#0c2340";
 
 export interface DashboardPdfOptions {
   title: string;
-  subtitle?: string;
+  subtitle?: string | undefined;
   /** File name without extension. */
-  fileName?: string;
+  fileName?: string | undefined;
 }
 
 const sanitize = (s: string) =>

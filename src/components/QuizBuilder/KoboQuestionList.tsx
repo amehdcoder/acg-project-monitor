@@ -14,8 +14,8 @@ import { isIdentityQuestion } from "@/lib/quizKobo/scoring";
 
 interface Props {
   questions: QuizKoboQuestion[];
-  identity?: QuizKoboIdentityFields | null;
-  formTitle?: string | null;
+  identity?: QuizKoboIdentityFields | null | undefined;
+  formTitle?: string | null | undefined;
 }
 
 export default function KoboQuestionList({ questions, identity, formTitle }: Props) {

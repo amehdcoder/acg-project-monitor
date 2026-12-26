@@ -8,7 +8,7 @@
 export type MhgapModuleKey = "DEP" | "PSY" | "BPD" | "SUI" | "EPI" | "CMH" | "DEM" | "SUB" | "OTH";
 
 export type CriterionWeight = "core" | "symptom" | "severity" | "red" | "caution" | "exclude" | "override";
-export interface Criterion { id: string; text: string; weight?: CriterionWeight; step?: string }
+export interface Criterion { id: string; text: string; weight?: CriterionWeight | undefined; step?: string | undefined }
 
 export type DrugRole = "first" | "alternative" | "eps" | "mood" | "emergency" | "withdrawal" | "relapse" | "specialist";
 
@@ -16,9 +16,9 @@ export interface DrugRegimen {
   name: string;
   role: DrugRole;
   adult: string;
-  older?: string;
-  child?: string;
-  pregnancy?: string;
+  older?: string | undefined;
+  child?: string | undefined;
+  pregnancy?: string | undefined;
   sideEffects: string;
   cautions: string;
 }
@@ -39,8 +39,8 @@ export interface MhgapModule {
 }
 
 export interface PatientContext {
-  ageYears?: number | null;
-  female?: boolean;
+  ageYears?: number | null | undefined;
+  female?: boolean | undefined;
 }
 
 export const ESSENTIAL_CARE = [
@@ -223,7 +223,7 @@ export const MHGAP_MODULES: MhgapModule[] = [
     ],
     followUp: "Weekly during mania; then monthly. 6 months on a mood stabiliser is needed to judge maintenance effect. Do not stop lithium suddenly.",
     referWhen: ["Lithium without lab monitoring", "Pregnancy", "Mania not responding", "Bipolar depression (antidepressant only with mood stabiliser)"],
-    regimens: [...MOOD, AP[0], AP[1], AP[2], ...ANTICHOL],
+    regimens: [...MOOD, AP[0]!, AP[1]!, AP[2]!, ...ANTICHOL],
   },
   {
     key: "SUI", label: "Self-harm / suicide", short: "SUI", hue: "0 80% 55%",
@@ -324,7 +324,7 @@ export const MHGAP_MODULES: MhgapModule[] = [
     ],
     followUp: "At least every 3 months: cognition, function, behaviour, physical health, carer strain.",
     referWhen: ["Onset < 65 years", "Behavioural symptoms not responding to psychosocial care (low-dose antipsychotic only with specialist)", "Cholinesterase inhibitors only where specialist monitoring exists"],
-    regimens: [{ ...AP[0], role: "specialist", adult: "Only if psychosis/agitation persists despite psychosocial care: start 0.5 mg daily, lowest dose, short term.", older: "Lowest possible dose; high risk of falls and stroke." }],
+    regimens: [{ ...AP[0]!, role: "specialist", adult: "Only if psychosis/agitation persists despite psychosocial care: start 0.5 mg daily, lowest dose, short term.", older: "Lowest possible dose; high risk of falls and stroke." }],
   },
   {
     key: "SUB", label: "Substance use", short: "SUB", hue: "45 90% 45%",
@@ -377,7 +377,7 @@ export interface DrugAdvice {
   allowed: boolean;
   /** Dose line chosen for this patient. */
   dose: string;
-  note?: string;
+  note?: string | undefined;
 }
 
 export interface MhgapDecision {
@@ -602,9 +602,9 @@ export function decide(mod: MhgapModule, checked: Record<string, boolean>, phq9?
 /** Age in whole years from a beneficiary profile, if known. */
 export function ageFromProfile(profile: Record<string, unknown> | null | undefined): number | null {
   if (!profile) return null;
-  const direct = Number(profile.age ?? profile.age_years ?? profile.Age);
+  const direct = Number(profile["age"] ?? profile["age_years"] ?? profile["Age"]);
   if (Number.isFinite(direct) && direct > 0) return direct;
-  const dob = (profile.date_of_birth ?? profile.dob ?? profile.birth_date) as string | undefined;
+  const dob = (profile["date_of_birth"] ?? profile["dob"] ?? profile["birth_date"]) as string | undefined;
   if (dob) {
     const d = new Date(dob);
     if (!Number.isNaN(d.getTime())) return Math.floor((Date.now() - d.getTime()) / (365.25 * 864e5));
@@ -613,4 +613,4 @@ export function ageFromProfile(profile: Record<string, unknown> | null | undefin
 }
 
 export const isFemale = (profile: Record<string, unknown> | null | undefined) =>
-  /^f/i.test(String(profile?.sex ?? profile?.gender ?? ""));
+  /^f/i.test(String(profile?.["sex"] ?? profile?.["gender"] ?? ""));

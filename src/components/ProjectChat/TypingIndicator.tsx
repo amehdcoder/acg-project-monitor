@@ -65,12 +65,12 @@ export function TypingIndicator({ chatGroupId, currentUserId }: TypingIndicatorP
 
   const getTypingText = () => {
     if (typingUsers.length === 1) {
-      return `${typingUsers[0].first_name} is typing`;
+      return `${typingUsers[0]!.first_name} is typing`;
     }
     if (typingUsers.length === 2) {
-      return `${typingUsers[0].first_name} and ${typingUsers[1].first_name} are typing`;
+      return `${typingUsers[0]!.first_name} and ${typingUsers[1]!.first_name} are typing`;
     }
-    return `${typingUsers[0].first_name} and ${typingUsers.length - 1} others are typing`;
+    return `${typingUsers[0]!.first_name} and ${typingUsers.length - 1} others are typing`;
   };
 
   return (

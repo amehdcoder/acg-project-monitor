@@ -17,9 +17,9 @@ interface Props {
     heightCm: number | null;
     isPregnant: boolean;
     isBreastfeeding: boolean;
-  };
+  } | undefined;
   /** Hides the eligibility column when the person's details are unknown. */
-  showEligibility?: boolean;
+  showEligibility?: boolean | undefined;
 }
 
 const PassportMatrix = ({ treatments, rounds, person, showEligibility = true }: Props) => {

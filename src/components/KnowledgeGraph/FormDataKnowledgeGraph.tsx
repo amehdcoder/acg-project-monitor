@@ -40,15 +40,15 @@ interface ProjectOption {
 
 interface FormDataKnowledgeGraphProps {
   /** Restrict the graph to a single project (controlled). */
-  projectId?: string;
+  projectId?: string | undefined;
   /** Restrict the graph to a single form. */
-  formId?: string;
+  formId?: string | undefined;
   /** Show an internal project filter (for supervisors with multiple projects). */
-  showProjectFilter?: boolean;
+  showProjectFilter?: boolean | undefined;
   /** Optional pre-supplied projects for the internal filter. */
-  projects?: ProjectOption[];
-  title?: string;
-  description?: string;
+  projects?: ProjectOption[] | undefined;
+  title?: string | undefined;
+  description?: string | undefined;
 }
 
 const TYPE_COLORS: Record<NodeType, string> = {
@@ -281,18 +281,18 @@ const FormDataKnowledgeGraph = ({
       // Form -> location
       for (const [k, v] of formLoc.entries()) {
         const [fid, loc] = k.split("|");
-        if (!topLocations.has(loc)) continue;
+        if (!topLocations.has(loc!)) continue;
         if (!seen.has(`f:${fid}`)) continue;
-        addNode(`l:${loc}`, loc, "location", locCount.get(loc) || v);
+        addNode(`l:${loc}`, loc!, "location", locCount.get(loc!) || v);
         linkList.push({ source: `f:${fid}`, target: `l:${loc}`, value: v });
       }
 
       // Form -> contributor
       for (const [k, v] of formContrib.entries()) {
         const [fid, uid] = k.split("|");
-        if (!topContributors.has(uid)) continue;
+        if (!topContributors.has(uid!)) continue;
         if (!seen.has(`f:${fid}`)) continue;
-        addNode(`c:${uid}`, profileName.get(uid) || "Unknown", "contributor", contribCount.get(uid) || v);
+        addNode(`c:${uid}`, profileName.get(uid!) || "Unknown", "contributor", contribCount.get(uid!) || v);
         linkList.push({ source: `f:${fid}`, target: `c:${uid}`, value: v });
       }
 
@@ -311,7 +311,7 @@ const FormDataKnowledgeGraph = ({
           .map(([key]) => key.split("|")[1]);
 
         for (const qid of topQs) {
-          const qLabel = catQs.get(qid) || "Question";
+          const qLabel = catQs.get(qid!) || "Question";
           const topAnswers = [...answerCount.entries()]
             .filter(([key]) => key.startsWith(`${fid}|${qid}|`))
             .sort((a, b) => b[1] - a[1])
@@ -362,8 +362,8 @@ const FormDataKnowledgeGraph = ({
         for (let j = i + 1; j < nodes.length; j++) {
           const a = nodes[i];
           const b = nodes[j];
-          let dx = a.x - b.x;
-          let dy = a.y - b.y;
+          let dx = a!.x - b!.x;
+          let dy = a!.y - b!.y;
           let dist2 = dx * dx + dy * dy;
           if (dist2 < 0.01) {
             dx = Math.random();
@@ -374,10 +374,10 @@ const FormDataKnowledgeGraph = ({
           const force = repulsion / dist2;
           const fx = (dx / dist) * force;
           const fy = (dy / dist) * force;
-          a.vx += fx;
-          a.vy += fy;
-          b.vx -= fx;
-          b.vy -= fy;
+          a!.vx += fx;
+          a!.vy += fy;
+          b!.vx -= fx;
+          b!.vy -= fy;
         }
       }
       // springs

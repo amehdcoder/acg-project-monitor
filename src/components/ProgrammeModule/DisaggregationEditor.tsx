@@ -23,7 +23,7 @@ interface Props {
   values: Record<string, string>;
   onChange: (next: Record<string, string>) => void;
   idPrefix: string;
-  config?: import("@/lib/programmeModule/logframe").LogframeDisaggregation[];
+  config?: import("@/lib/programmeModule/logframe").LogframeDisaggregation[] | undefined;
 }
 
 const LocationPanel = ({ dim, raw, onChange, idPrefix }: { dim: DisaggDimension; raw: string; onChange: (v: string) => void; idPrefix: string }) => {

@@ -120,7 +120,7 @@ function dashboardSections(b: ExportBundle): Section[] {
       ["Tiered stock balance", r0(summary.totals.lgaBalance + summary.totals.flhfBalance).toLocaleString(), `LGA ${r0(summary.totals.lgaBalance).toLocaleString()} · facilities ${r0(summary.totals.flhfBalance).toLocaleString()}`],
       ["Stockout vulnerability", `${summary.stockoutIndex.atRisk} (${p1(summary.stockoutIndex.pct)})`, `${summary.stockoutIndex.stockout} of ${summary.stockoutIndex.facilities} facilities at zero stock`],
       ["Downstream push rate", p1(summary.pushRate), `${p1(summary.pushRateOnTime)} within ${summary.targetWindowDays} days`],
-      ["Cascade lead time (LGA → FLHF)", summary.leadTimes[1].avgDays !== null ? `${summary.leadTimes[1].avgDays!.toFixed(1)} days` : "—", `State→LGA ${summary.leadTimes[0].avgDays?.toFixed(1) ?? "—"} · FLHF→CDD ${summary.leadTimes[2].avgDays?.toFixed(1) ?? "—"}`],
+      ["Cascade lead time (LGA → FLHF)", summary.leadTimes[1]!.avgDays !== null ? `${summary.leadTimes[1]!.avgDays!.toFixed(1)} days` : "—", `State→LGA ${summary.leadTimes[0]!.avgDays?.toFixed(1) ?? "—"} · FLHF→CDD ${summary.leadTimes[2]!.avgDays?.toFixed(1) ?? "—"}`],
       ["Proof-of-delivery compliance", p1(summary.podCompliance.overall), `L1 ${p1(summary.podCompliance.l1)} · L2 ${p1(summary.podCompliance.l2)} · L3 ${p1(summary.podCompliance.l3)}`],
       ["Transit shrinkage rate", p1(integrity.shrinkage.overall.rate), `${r0(integrity.shrinkage.overall.variance).toLocaleString()} units unaccounted`],
       [`Expiry risk index (${integrity.expiryRisk.windowDays}d)`, p1(integrity.expiryRisk.index), `${r0(integrity.expiryRisk.stockAtRisk).toLocaleString()} of ${r0(integrity.expiryRisk.totalStock).toLocaleString()} units short-dated`],

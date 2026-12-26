@@ -7,10 +7,10 @@
 // all call this so the numbers can never drift apart.
 
 export interface GeoRowLike {
-  state?: string | null;
-  lga?: string | null;
-  ward?: string | null;
-  flhf_name?: string | null;
+  state?: string | null | undefined;
+  lga?: string | null | undefined;
+  ward?: string | null | undefined;
+  flhf_name?: string | null | undefined;
 }
 
 export interface GeoCounts {

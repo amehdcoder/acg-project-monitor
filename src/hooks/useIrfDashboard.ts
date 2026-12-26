@@ -73,7 +73,7 @@ export const useIrfDashboard = (projectId?: string | null, overrideMap?: Overrid
   const totals = useMemo(() => {
     const t: Record<string, number> = {};
     IRF_METRIC_FIELDS.forEach((f) => { t[f.key] = 0; });
-    rows.forEach((r) => IRF_METRIC_FIELDS.forEach((f) => { t[f.key] += num(r[f.key]); }));
+    rows.forEach((r) => IRF_METRIC_FIELDS.forEach((f) => { t[f.key]! += num(r[f.key]); }));
     return t;
   }, [rows]);
 
@@ -131,8 +131,8 @@ export const useIrfDashboard = (projectId?: string | null, overrideMap?: Overrid
   // Gender split of community-dialogue attendance.
   const genderSplit = useMemo(
     () => [
-      { name: "Women", value: totals.attendance_women, color: "#db2777" },
-      { name: "Men", value: totals.attendance_men, color: "#2563eb" },
+      { name: "Women", value: totals["attendance_women"], color: "#db2777" },
+      { name: "Men", value: totals["attendance_men"], color: "#2563eb" },
     ],
     [totals],
   );
@@ -140,8 +140,8 @@ export const useIrfDashboard = (projectId?: string | null, overrideMap?: Overrid
   // Non-compliance breakdown.
   const ncBreakdown = useMemo(
     () => [
-      { name: "Resolved", value: totals.cases_resolved, color: "#16a34a" },
-      { name: "Pending", value: totals.cases_pending, color: "#f59e0b" },
+      { name: "Resolved", value: totals["cases_resolved"], color: "#16a34a" },
+      { name: "Pending", value: totals["cases_pending"], color: "#f59e0b" },
     ],
     [totals],
   );
@@ -154,8 +154,8 @@ export const useIrfDashboard = (projectId?: string | null, overrideMap?: Overrid
       (byLga[lga] ||= { reach: 0, reports: 0, stakeholders: 0 });
       byLga[lga].reach += computeIrfReach(r);
       byLga[lga].stakeholders +=
-        num((r as any).persons_engaged) + num(r.policy_makers_engaged) + num(r.traditional_leaders_engaged) +
-        num(r.healthcare_workers_engaged) + num(r.religious_leaders_engaged) + num(r.mdas_visited_count);
+        num((r as any).persons_engaged) + num(r["policy_makers_engaged"]) + num(r["traditional_leaders_engaged"]) +
+        num(r["healthcare_workers_engaged"]) + num(r["religious_leaders_engaged"]) + num(r["mdas_visited_count"]);
       byLga[lga].reports += 1;
     });
     return Object.entries(byLga)

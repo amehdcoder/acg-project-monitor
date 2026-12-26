@@ -12,7 +12,7 @@ import { Participant } from "./types";
 
 interface Props {
   onSaved: (p: Participant) => void;
-  projectId?: string | null;
+  projectId?: string | null | undefined;
 }
 
 const EMPTY = {
@@ -92,7 +92,7 @@ export default function ParticipantRegister({ onSaved, projectId }: Props) {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-      <Card className="lg:col-span-2 border border-border/60 shadow-sm p-5 sm:p-6">
+      <Card className="lg:col-span-2 border border-border/60 shadow-xs p-5 sm:p-6">
         <div className="flex items-center gap-2 mb-5">
           <UserPlus className="h-5 w-5 text-primary" />
           <h2 className="text-lg font-semibold">Register Participant</h2>
@@ -175,7 +175,7 @@ export default function ParticipantRegister({ onSaved, projectId }: Props) {
         </div>
       </Card>
 
-      <Card className="border border-border/60 shadow-sm p-5">
+      <Card className="border border-border/60 shadow-xs p-5">
         <h3 className="text-sm font-semibold mb-3">Photo (Optional)</h3>
         <label className="block aspect-square w-full max-w-[180px] mx-auto rounded-xl border-2 border-dashed border-border bg-muted/30 overflow-hidden cursor-pointer hover:border-primary transition-colors">
           {form.photo_url ? (
@@ -213,7 +213,7 @@ export default function ParticipantRegister({ onSaved, projectId }: Props) {
   );
 }
 
-function Field({ label, required, className, children }: { label: string; required?: boolean; className?: string; children: React.ReactNode }) {
+function Field({ label, required, className, children }: { label: string; required?: boolean | undefined; className?: string | undefined; children: React.ReactNode }) {
   return (
     <div className={className}>
       <Label className="text-xs font-medium text-foreground mb-1.5 block">

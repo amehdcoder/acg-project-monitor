@@ -7,7 +7,7 @@ it('prepares every row in a worker for large full-feed downloads',async()=>{
  vi.stubGlobal('Worker',WorkerStub);
  const input=Array.from({length:510},(_,i)=>({_id:i,'group/State':'Kano'}));
  const output=await prepareKoboRecords(input,[]);
- expect(output.flatResults).toHaveLength(510);expect(output.flatResults[509]._id).toBe(509);
+ expect(output.flatResults).toHaveLength(510);expect(output.flatResults[509]!["_id"]).toBe(509);
  expect(output.columns.map(c=>c.key)).toContain('group/State');
 });
 it('retains data when worker start fails and falls back to yielded batches',async()=>{

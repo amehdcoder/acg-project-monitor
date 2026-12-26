@@ -24,18 +24,18 @@ export interface SAQuestion {
   id: string;
   label: string;
   type: "text" | "number" | "select_one" | "date" | "note";
-  required?: boolean;
-  options?: { value: string; label: string; score?: number }[];
-  hint?: string | null;
-  section?: string;
+  required?: boolean | undefined;
+  options?: { value: string; label: string; score?: number | undefined }[] | undefined;
+  hint?: string | null | undefined;
+  section?: string | undefined;
   /** ODK display condition (best-effort, optional). */
-  relevant?: string | null;
+  relevant?: string | null | undefined;
   /** Dynamic option source resolved at render time. */
-  optionsFrom?: "nigeria_states" | "nigeria_lgas";
+  optionsFrom?: "nigeria_states" | "nigeria_lgas" | undefined;
   /** ID of another question whose value populates this question's options. */
-  dependsOn?: string;
+  dependsOn?: string | undefined;
   /** Simple display rule: hide if responses[<key>] is < threshold (numeric). */
-  showIfMinAge?: number;
+  showIfMinAge?: number | undefined;
 }
 
 export interface StandardAssessmentDefinition {
@@ -47,7 +47,7 @@ export interface StandardAssessmentDefinition {
   demographics: SAQuestion[];
   psychographics: SAQuestion[];
   items: SAQuestion[]; // scored items
-  closing?: SAQuestion[]; // unscored follow-ups
+  closing?: SAQuestion[] | undefined; // unscored follow-ups
 }
 
 // -------- shared blocks --------
@@ -733,7 +733,7 @@ export interface ScoreResult {
     hasDisability: boolean;
     /** "no" | "some" | "lot" | "cannot" — worst domain rating. */
     severityClass: "no" | "some" | "lot" | "cannot";
-  };
+  } | undefined;
 }
 
 export function scoreAssessment(
@@ -747,7 +747,7 @@ export function scoreAssessment(
   if (code === "srq_20") {
     const total = Array.from({ length: 20 }, (_, i) => parseInt(data[`srq_${i + 1}`] ?? "0", 10) || 0).reduce((a, b) => a + b, 0);
     const positive = total >= 8;
-    const suicidal = (parseInt(data.srq_17 ?? "0", 10) || 0) >= 1;
+    const suicidal = (parseInt(data["srq_17"] ?? "0", 10) || 0) >= 1;
     return {
       score: total,
       severity: positive ? "Probable common mental disorder" : "Below screening threshold",
@@ -776,7 +776,7 @@ export function scoreAssessment(
 
   if (code === "epds") {
     const total = Array.from({ length: 10 }, (_, i) => parseInt(data[`epds_${i + 1}`] ?? "0", 10) || 0).reduce((a, b) => a + b, 0);
-    const selfHarm = (parseInt(data.epds_10 ?? "0", 10) || 0) >= 1;
+    const selfHarm = (parseInt(data["epds_10"] ?? "0", 10) || 0) >= 1;
     const severity =
       total >= 13 ? "Likely depression" :
       total >= 10 ? "Possible depression" :
@@ -803,8 +803,8 @@ export function scoreAssessment(
 
   if (code === "mdq") {
     const total = Array.from({ length: 13 }, (_, i) => parseInt(data[`mdq_${i + 1}`] ?? "0", 10) || 0).reduce((a, b) => a + b, 0);
-    const sameTime = (parseInt(data.mdq_same_time ?? "0", 10) || 0) >= 1;
-    const problem = parseInt(data.mdq_problem ?? "0", 10) || 0;
+    const sameTime = (parseInt(data["mdq_same_time"] ?? "0", 10) || 0) >= 1;
+    const problem = parseInt(data["mdq_problem"] ?? "0", 10) || 0;
     const positive = total >= 7 && sameTime && problem >= 2;
     return {
       score: total,
@@ -885,7 +885,7 @@ export function scoreAssessment(
     total >= 10 ? "Moderate depression" :
     total >= 5  ? "Mild depression" :
                   "Minimal depression";
-  const phqSuicidality = (parseInt(data.phq_9 ?? "0", 10) || 0) >= 1;
+  const phqSuicidality = (parseInt(data["phq_9"] ?? "0", 10) || 0) >= 1;
   const interpretation =
     (total >= 15
       ? "Active treatment with pharmacotherapy and/or psychotherapy is recommended."

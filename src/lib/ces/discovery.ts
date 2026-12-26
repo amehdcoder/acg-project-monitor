@@ -10,23 +10,23 @@ export function levenshteinDistance(a: string, b: string): number {
   const matrix = Array(b.length + 1).fill(null).map(() => Array(a.length + 1).fill(null));
 
   for (let i = 0; i <= a.length; i += 1) {
-    matrix[0][i] = i;
+    matrix[0]![i] = i;
   }
   for (let j = 0; j <= b.length; j += 1) {
-    matrix[j][0] = j;
+    matrix[j]![0] = j;
   }
 
   for (let j = 1; j <= b.length; j += 1) {
     for (let i = 1; i <= a.length; i += 1) {
       const indicator = a[i - 1] === b[j - 1] ? 0 : 1;
-      matrix[j][i] = Math.min(
-        matrix[j][i - 1] + 1,
-        matrix[j - 1][i] + 1,
-        matrix[j - 1][i - 1] + indicator
+      matrix[j]![i] = Math.min(
+        matrix[j]![i - 1] + 1,
+        matrix[j - 1]![i] + 1,
+        matrix[j - 1]![i - 1] + indicator
       );
     }
   }
-  return matrix[b.length][a.length];
+  return matrix[b.length]![a.length];
 }
 
 export function similarityScore(a: string, b: string): number {
@@ -116,7 +116,7 @@ export async function runAutoDiscoveryScan(
           const grid3Name = MOCK_GRID3_NAMES[Math.floor(Math.random() * MOCK_GRID3_NAMES.length)];
           
           // Module 4: Name Triangulation
-          const simScore = similarityScore(osmName, grid3Name);
+          const simScore = similarityScore(osmName!, grid3Name!);
           let finalName = "";
           let nameSource: "GRID3" | "OSM" | "Auto-Generated" = "OSM";
           
@@ -125,7 +125,7 @@ export async function runAutoDiscoveryScan(
           let mockGrid3 = null;
 
           if (simScore > 0.75 && grid3Dist < 500) {
-            finalName = grid3Name;
+            finalName = grid3Name!;
             nameSource = "GRID3";
             mockGrid3 = { lat: lat + 0.001, lng: lng + 0.001 };
           } else {

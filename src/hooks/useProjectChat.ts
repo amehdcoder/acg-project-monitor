@@ -12,9 +12,9 @@ export interface ChatGroup {
   created_by: string;
   created_at: string;
   is_default: boolean;
-  is_protected?: boolean;
-  icon_url?: string | null;
-  unread_count?: number;
+  is_protected?: boolean | undefined;
+  icon_url?: string | null | undefined;
+  unread_count?: number | undefined;
 }
 
 export interface ChatMessage {
@@ -26,18 +26,18 @@ export interface ChatMessage {
   reply_to_id: string | null;
   is_edited: boolean;
   is_deleted: boolean;
-  is_pinned?: boolean;
+  is_pinned?: boolean | undefined;
   created_at: string;
   attachment_url: string | null;
   attachment_type: string | null;
   attachment_name: string | null;
-  transcription?: string | null;
+  transcription?: string | null | undefined;
   mentions: string[];
   sender?: {
     first_name: string;
     last_name: string;
     avatar_url: string | null;
-  };
+  } | undefined;
 }
 
 export interface ChatGroupMember {
@@ -51,7 +51,7 @@ export interface ChatGroupMember {
     last_name: string;
     avatar_url: string | null;
     email: string;
-  };
+  } | undefined;
 }
 
 export function useProjectChat(projectId: string | null) {
@@ -159,7 +159,7 @@ export function useProjectChat(projectId: string | null) {
         sender: profileMap.get(msg.sender_id) || undefined,
       }));
 
-      setMessages(messagesWithSenders);
+      setMessages(messagesWithSenders!);
     } catch (error: any) {
       console.error("Error fetching messages:", error);
     }
@@ -191,7 +191,7 @@ export function useProjectChat(projectId: string | null) {
         user: profileMap.get(member.user_id) || undefined,
       }));
 
-      setMembers(membersWithProfiles);
+      setMembers(membersWithProfiles!);
     } catch (error: any) {
       console.error("Error fetching members:", error);
     }
@@ -237,7 +237,7 @@ export function useProjectChat(projectId: string | null) {
     const mentions: string[] = [];
     let match;
     while ((match = mentionRegex.exec(content)) !== null) {
-      mentions.push(match[2]); // User ID
+      mentions.push(match[2]!); // User ID
     }
     return mentions;
   };

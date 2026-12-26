@@ -184,8 +184,8 @@ export interface IndicatorDef {
   fn: IndicatorFn;
 }
 
-const offeredCode = (r: Row) => code(r.Were_you_OFFERED_the_medicine_s);
-const swallowCode = (r: Row) => code(r.swallow);
+const offeredCode = (r: Row) => code(r["Were_you_OFFERED_the_medicine_s"]);
+const swallowCode = (r: Row) => code(r["swallow"]);
 
 const wasOffered = (r: Row): boolean | null => {
   const c = offeredCode(r);
@@ -290,7 +290,7 @@ export const COVERAGE_INDICATORS: IndicatorDef[] = [
     group: "wash",
     positive: true,
     fn: (r) => {
-      const codes = splitMulti(r.What_water_source_i_your_class_household);
+      const codes = splitMulti(r["What_water_source_i_your_class_household"]);
       if (!codes.length) return null;
       return codes.some((c) => IMPROVED_WATER.has(c));
     },
@@ -304,7 +304,7 @@ export const COVERAGE_INDICATORS: IndicatorDef[] = [
     group: "wash",
     positive: true,
     fn: (r) => {
-      const c = code(r.What_type_of_Laterin_our_school_household);
+      const c = code(r["What_type_of_Laterin_our_school_household"]);
       if (!c) return null;
       return IMPROVED_SANITATION.has(c);
     },
@@ -318,7 +318,7 @@ export const COVERAGE_INDICATORS: IndicatorDef[] = [
     group: "wash",
     positive: false,
     fn: (r) => {
-      const c = code(r.What_type_of_Laterin_our_school_household);
+      const c = code(r["What_type_of_Laterin_our_school_household"]);
       if (!c) return null;
       return OPEN_DEFECATION.has(c);
     },
@@ -332,7 +332,7 @@ export const COVERAGE_INDICATORS: IndicatorDef[] = [
     group: "wash",
     positive: true,
     fn: (r) => {
-      const codes = splitMulti(r.How_do_you_Dispose_D_your_class_household);
+      const codes = splitMulti(r["How_do_you_Dispose_D_your_class_household"]);
       if (!codes.length) return null;
       return codes.some((c) => SAFE_WASTEWATER.has(c));
     },
@@ -364,8 +364,8 @@ export interface CoverageRow {
   /** Display name of the administrative unit. */
   name: string;
   /** Parent unit (for Ward → LGA context). */
-  parent?: string;
-  grandParent?: string;
+  parent?: string | undefined;
+  grandParent?: string | undefined;
   key: string;
   respondents: number;
   communities: number;
@@ -401,7 +401,7 @@ export function coverageByLevel(
     const parts = key.split(" › ");
     const communities = new Set(group.map(communityKey));
     const campaigns = [...new Set(group
-      .map((r) => resolveChecklistValue("MDA_Campaign_Type", r.MDA_Campaign_Type))
+      .map((r) => resolveChecklistValue("MDA_Campaign_Type", r["MDA_Campaign_Type"]))
       .filter(Boolean))];
     const estimates: Record<string, CoverageEstimate> = {};
     for (const ind of indicators) estimates[ind.key] = estimateIndicator(group, ind);
@@ -435,7 +435,7 @@ export function reasonBreakdown(rows: Row[], field: string): { name: string; val
 export function campaignOptions(rows: Row[]): { code: string; label: string; n: number }[] {
   const m = new Map<string, number>();
   for (const r of rows) {
-    const c = code(r.MDA_Campaign_Type);
+    const c = code(r["MDA_Campaign_Type"]);
     if (!c) continue;
     m.set(c, (m.get(c) ?? 0) + 1);
   }

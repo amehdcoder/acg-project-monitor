@@ -58,7 +58,7 @@ export function koboItemStats(
         failRate: 0,
         participants: 0,
         points: Number(q.points) || 0,
-        correctLabel: correctLabelOf(q.name, String((q as { correct?: string }).correct ?? "")),
+        correctLabel: correctLabelOf(q.name, String((q as { correct?: string | undefined }).correct ?? "")),
       };
       entry.answered += 1;
       if (q.isCorrect) entry.correct += 1;

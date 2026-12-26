@@ -53,7 +53,7 @@ export function checklistColor(name: string, index = 0): string {
   if (/^no\b|^not offered|^not swallowed|^not\s*start|refus/i.test(value)) return "hsl(var(--chart-danger))";
   if (/unavailable|not available|vetting|halt|pending/i.test(value)) return "hsl(var(--chart-highlight))";
   if (/ongoing|in progress|partly|partial/i.test(value)) return "hsl(var(--chart-primary))";
-  return CHECKLIST_COLORS[index % CHECKLIST_COLORS.length];
+  return CHECKLIST_COLORS[index % CHECKLIST_COLORS.length]!;
 }
 
 export function limitChartRows<T>(rows: T[], maximum = 12) {
@@ -61,7 +61,7 @@ export function limitChartRows<T>(rows: T[], maximum = 12) {
   return { rows: rows.slice(0, safeMaximum), hidden: Math.max(0, rows.length - safeMaximum) };
 }
 
-export const ChecklistChartEmpty = ({ height = 220 }: { height?: number }) => (
+export const ChecklistChartEmpty = ({ height = 220 }: { height?: number | undefined }) => (
   <div className="flex items-center justify-center rounded-lg border border-dashed bg-muted/20 text-xs text-muted-foreground" style={{ height }}>
     No data in the current selection
   </div>
@@ -94,9 +94,9 @@ export function ChecklistDonut({
   data, height = 292, centerLabel, onSelect,
 }: {
   data: ChecklistDatum[];
-  height?: number;
-  centerLabel?: string;
-  onSelect?: (name: string) => void;
+  height?: number | undefined;
+  centerLabel?: string | undefined;
+  onSelect?: ((name: string) => void) | undefined;
 }) {
   const { ref, width } = useChartContainerWidth();
   if (!data.length) return <ChecklistChartEmpty height={height} />;
@@ -186,7 +186,7 @@ export function ChecklistDonut({
             type="button"
             disabled={!onSelect}
             onClick={() => onSelect?.(item.name)}
-            className={`grid min-h-9 min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 rounded-sm px-1.5 py-1.5 text-left text-[10px] leading-snug ${onSelect ? "hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" : "cursor-default"}`}
+            className={`grid min-h-9 min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 rounded-sm px-1.5 py-1.5 text-left text-[10px] leading-snug ${onSelect ? "hover:bg-muted/60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" : "cursor-default"}`}
           >
             <span className="mt-0.5 h-2.5 w-2.5 shrink-0 rounded-[1px]" style={{ background: colors[index] }} />
             <span className="min-w-0 whitespace-normal break-words font-medium text-foreground">{item.name}</span>
@@ -205,12 +205,12 @@ export function ChecklistBarH({
   data, color = CHECKLIST_COLORS[0], axisLabel = "Number of responses", colorByName = false, colorOf, maxBars = 12, onSelect,
 }: {
   data: ChecklistDatum[];
-  color?: string;
-  axisLabel?: string;
-  colorByName?: boolean;
-  colorOf?: (name: string, index: number) => string;
-  maxBars?: number;
-  onSelect?: (name: string) => void;
+  color?: string | undefined;
+  axisLabel?: string | undefined;
+  colorByName?: boolean | undefined;
+  colorOf?: ((name: string, index: number) => string) | undefined;
+  maxBars?: number | undefined;
+  onSelect?: ((name: string) => void) | undefined;
 }) {
   const { ref, width } = useChartContainerWidth();
   if (!data.length) return <ChecklistChartEmpty />;
@@ -273,11 +273,11 @@ export function ChecklistBarV({
   data, height = 280, colorOf, yLabel = "Number of activities", xLabel, onSelect,
 }: {
   data: ChecklistDatum[];
-  height?: number;
-  colorOf?: (name: string, index: number) => string;
-  yLabel?: string;
-  xLabel?: string;
-  onSelect?: (name: string) => void;
+  height?: number | undefined;
+  colorOf?: ((name: string, index: number) => string) | undefined;
+  yLabel?: string | undefined;
+  xLabel?: string | undefined;
+  onSelect?: ((name: string) => void) | undefined;
 }) {
   const { ref, width } = useChartContainerWidth();
   if (!data.length) return <ChecklistChartEmpty height={height} />;
@@ -304,7 +304,7 @@ export function ChecklistBarV({
             axisLine={{ stroke: EXHIBIT_RULE }}
             interval={0}
             height={xAxisHeight}
-            label={xLabel ? { value: xLabel, position: "insideBottom", offset: -2, fontSize: 10, fontWeight: 600, fill: "hsl(var(--muted-foreground))" } : undefined}
+            label={(xLabel ? { value: xLabel, position: "insideBottom", offset: -2, fontSize: 10, fontWeight: 600, fill: "hsl(var(--muted-foreground))" } : undefined)!}
           />
           <YAxis
             allowDecimals={false}

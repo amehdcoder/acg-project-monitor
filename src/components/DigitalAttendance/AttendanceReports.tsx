@@ -107,11 +107,12 @@ export default function AttendanceReports({ sessions, participants, records }: P
       </body></html>
     `);
     w.document.close();
-  }
+  return undefined;
+}
 
   return (
     <div className="space-y-4">
-      <Card className="border border-border/60 shadow-sm">
+      <Card className="border border-border/60 shadow-xs">
         <div className="p-4 sm:p-5">
           <div className="flex items-center justify-between mb-4">
             <div>
@@ -172,7 +173,7 @@ export default function AttendanceReports({ sessions, participants, records }: P
         </div>
       </Card>
 
-      <Card className="border border-border/60 shadow-sm overflow-hidden">
+      <Card className="border border-border/60 shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-muted/40">

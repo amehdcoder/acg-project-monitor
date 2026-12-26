@@ -19,7 +19,7 @@ describe('Facility submission trend', () => {
     expect(filterFacilityTrend(rows, '', '', 'Clinic B').map(r => r.id)).toEqual(['b']);
   });
   it('includes recent reports beyond 400 daily buckets', () => {
-    const data = buildFacilityTrend([rows[0], { ...rows[2], report_date: '2028-01-01' }], 'day');
+    const data = buildFacilityTrend([rows[0]!, { ...rows[2]!, report_date: '2028-01-01' }], 'day');
     expect(data.at(-1)).toMatchObject({ date: '2028-01-01', Submissions: 1 });
   });
 });

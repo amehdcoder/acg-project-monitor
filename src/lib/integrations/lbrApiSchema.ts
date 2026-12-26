@@ -3,7 +3,7 @@
 import type { SpecField } from "./lbrApiSpec";
 import { schemaToMermaid } from "./lbrApiDiagram";
 
-export type SchemaProp = { name: string; type: string; format?: string; required: boolean; description: string; enum?: string[] };
+export type SchemaProp = { name: string; type: string; format?: string | undefined; required: boolean; description: string; enum?: string[] | undefined };
 export type SchemaEntity = { id: string; title: string; accent: "navy" | "teal" | "gold"; description: string; props: SchemaProp[] };
 export type LbrSchema = {
   standard: string;
@@ -11,13 +11,13 @@ export type LbrSchema = {
   relations: { from: string; to: string; cardinality: string; via: string }[];
   jsonSchema: Record<string, unknown>;
   /** Mermaid erDiagram source of the same model. */
-  mermaid?: string;
+  mermaid?: string | undefined;
 };
 
 const ENUM_IN = /:\s*([a-z_]+(?:\s*\|\s*[a-z_]+)+)/i;
 export function toProp(f: SpecField): SchemaProp {
   const t = f.type.toLowerCase();
-  const enumFromLabel = f.label.match(ENUM_IN)?.[1].split("|").map((x) => x.trim());
+  const enumFromLabel = f.label.match(ENUM_IN)?.[1]!.split("|").map((x) => x.trim());
   const pick = (type: string, format?: string): SchemaProp => ({ name: f.key, type, format, required: f.required, description: f.label.replace(ENUM_IN, "").trim() || f.key, enum: f.options || enumFromLabel });
   if (t === "uuid") return pick("string", "uuid");
   if (t === "timestamp" || t === "datetime") return pick("string", "date-time");
@@ -33,9 +33,9 @@ export function toProp(f: SpecField): SchemaProp {
 
 function propSchema(p: SchemaProp): Record<string, unknown> {
   const o: Record<string, unknown> = { type: p.type, description: p.description };
-  if (p.format) o.format = p.format;
-  if (p.enum?.length) { if (p.type === "array") o.items = { type: "string", enum: p.enum }; else o.enum = p.enum; }
-  else if (p.type === "array") o.items = { type: "string" };
+  if (p.format) o["format"] = p.format;
+  if (p.enum?.length) { if (p.type === "array") o["items"] = { type: "string", enum: p.enum }; else o["enum"] = p.enum; }
+  else if (p.type === "array") o["items"] = { type: "string" };
   return o;
 }
 const objectSchema = (title: string, description: string, props: SchemaProp[], extra: Record<string, unknown> = {}) => ({
@@ -72,15 +72,15 @@ export function buildLbrSchema(input: {
   ];
   const id = (e: string) => `#/$defs/${e}`;
   const defs: Record<string, unknown> = {
-    BeneficiaryProfile: objectSchema("Beneficiary profile", entities[1].description, profile, { additionalProperties: true }),
-    Beneficiary: objectSchema("Beneficiary", entities[0].description, core),
-    Service: objectSchema("Service", entities[2].description, entities[2].props),
-    WebhookEnvelope: objectSchema("Webhook envelope", "Body of every signed webhook delivery.", entities[entities.length - 1].props),
+    BeneficiaryProfile: objectSchema("Beneficiary profile", entities[1]!.description, profile, { additionalProperties: true }),
+    Beneficiary: objectSchema("Beneficiary", entities[0]!.description, core),
+    Service: objectSchema("Service", entities[2]!.description, entities[2]!.props),
+    WebhookEnvelope: objectSchema("Webhook envelope", "Body of every signed webhook delivery.", entities[entities.length - 1]!.props),
   };
-  (defs.Beneficiary as { properties: Record<string, unknown> }).properties.profile = { $ref: id("BeneficiaryProfile") };
-  (defs.Beneficiary as { properties: Record<string, unknown> }).properties.case_id = { type: "string", maxLength: 64, description: "Unique Case ID" };
+  (defs["Beneficiary"] as { properties: Record<string, unknown> }).properties["profile"] = { $ref: id("BeneficiaryProfile") };
+  (defs["Beneficiary"] as { properties: Record<string, unknown> }).properties["case_id"] = { type: "string", maxLength: 64, description: "Unique Case ID" };
   for (const c of input.components) defs[`ServiceData_${c.key}`] = objectSchema(`Service data — ${c.label}`, `component_key = ${c.key}`, c.extraFields.map(toProp), { additionalProperties: true });
-  (defs.Service as Record<string, unknown>).allOf = input.components.map((c) => ({
+  (defs["Service"] as Record<string, unknown>)["allOf"] = input.components.map((c) => ({
     if: { properties: { component_key: { const: c.key } } },
     then: { properties: { data: { $ref: id(`ServiceData_${c.key}`) } } },
   }));

@@ -1,5 +1,5 @@
 export type ExternalProvider = "google" | "microsoft" | "mentimeter" | "other";
-export interface DetectedSource { provider: ExternalProvider; formId: string; problem?: string }
+export interface DetectedSource { provider: ExternalProvider; formId: string; problem?: string | undefined }
 
 /** Recognise a pasted form link (or bare ID) and pull out the provider's form ID. */
 export function detectExternalSource(raw: string, fallback: ExternalProvider = "google"): DetectedSource {
@@ -38,5 +38,5 @@ export function participantLabel(row: Record<string, unknown>, fields: string[] 
     const v = row[f];
     return typeof v === "string" ? (f === "participant_key" ? v.replace(/^(app|external|kobo):/, "") : v).trim() : "";
   }).filter(Boolean);
-  return parts.join(" · ") || String(row.name ?? "Unnamed participant");
+  return parts.join(" · ") || String(row["name"] ?? "Unnamed participant");
 }

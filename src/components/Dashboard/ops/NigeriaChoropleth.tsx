@@ -7,26 +7,26 @@ import { useLeafletStreetView } from "@/components/maps/LeafletStreetView";
 export interface ChoroCell {
   fill: string;
   /** Optional fill opacity override (default 0.72). */
-  opacity?: number;
+  opacity?: number | undefined;
   /** Pre-rendered HTML for the boundary popup. */
-  popupHtml?: string;
+  popupHtml?: string | undefined;
 }
 
 interface NigeriaChoroplethProps {
   /** Keyed by lgaKey(state, lga). */
   cells: Map<string, ChoroCell>;
-  height?: number;
-  selectedState?: string;
-  selectedLga?: string;
+  height?: number | undefined;
+  selectedState?: string | undefined;
+  selectedLga?: string | undefined;
   /** Reference basemap labels on/off. */
-  showBasemap?: boolean;
-  showStreetView?: boolean;
-  className?: string;
+  showBasemap?: boolean | undefined;
+  showStreetView?: boolean | undefined;
+  className?: string | undefined;
   /**
    * Fires when a boundary is clicked so the dashboard can drill down to that
    * administrative unit (zoom + filter). Receives the clicked unit's state/LGA.
    */
-  onSelectUnit?: (state: string, lga: string) => void;
+  onSelectUnit?: ((state: string, lga: string) => void) | undefined;
 }
 
 const norm = (s: unknown) => String(s ?? "").trim().toLowerCase();
@@ -94,7 +94,8 @@ export default function NigeriaChoropleth({
       return () => ro.disconnect();
     }
     init();
-  }, [showBasemap, showStreetView]);
+  return undefined;
+}, [showBasemap, showStreetView]);
 
   useEffect(() => () => { if (mapRef.current) { mapRef.current.remove(); mapRef.current = null; } }, []);
 

@@ -35,7 +35,7 @@ export interface SyncState {
 
 interface Props {
   state: SyncState;
-  drift?: SchemaDrift;
+  drift?: SchemaDrift | undefined;
   autoRetry: boolean;
   onAutoRetryChange: (v: boolean) => void;
   onRetryNow: () => void;

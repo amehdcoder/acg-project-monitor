@@ -115,10 +115,10 @@ async function fetchImage(url: string): Promise<ArrayBuffer | null> {
 }
 
 export interface ExportMicroplanOptions {
-  filled?: boolean;
+  filled?: boolean | undefined;
   /** Each entry already mapped to header → value (string/number/null). */
-  dataRows?: (string | number | null)[][];
-  fileName?: string;
+  dataRows?: (string | number | null)[][] | undefined;
+  fileName?: string | undefined;
 }
 
 /** Build & download the branded NTDs Microplan workbook (blank or filled). */

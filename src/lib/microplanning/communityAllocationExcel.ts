@@ -64,18 +64,18 @@ function styleBody(ws: ExcelJS.Worksheet, firstRow: number, lastRow: number, col
 
 export interface AllocationExportMeta {
   scope: string;
-  project?: string;
+  project?: string | undefined;
   medicine: string;
-  program?: string;
-  unit?: string;
+  program?: string | undefined;
+  unit?: string | undefined;
   bufferPct: number;
   targetPopBasis: string;
   /** Human description of the rounding rule in force */
-  roundingRule?: string;
+  roundingRule?: string | undefined;
   /** Reconciliation warnings/errors shown in the UI at export time */
-  validation?: { level: "error" | "warn" | "info"; text: string }[];
+  validation?: { level: "error" | "warn" | "info"; text: string }[] | undefined;
   /** Geographies archived out of this allocation */
-  exclusions?: { level: "LGA" | "Ward"; state: string; lga: string; ward?: string }[];
+  exclusions?: { level: "LGA" | "Ward"; state: string; lga: string; ward?: string | undefined }[] | undefined;
 }
 
 

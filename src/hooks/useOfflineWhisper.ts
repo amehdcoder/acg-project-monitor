@@ -61,8 +61,8 @@ export interface TranscriptionResult {
 
 interface UseOfflineWhisperOptions {
   /** Whisper variant. "small" is the default (~250MB, much better accuracy). */
-  size?: WhisperSize;
-  onProgress?: (p: WhisperProgress) => void;
+  size?: WhisperSize | undefined;
+  onProgress?: ((p: WhisperProgress) => void) | undefined;
 }
 
 const MODEL_BY_SIZE: Record<WhisperSize, string> = {
@@ -105,7 +105,7 @@ async function blobToMono16k(blob: Blob): Promise<Float32Array> {
     const mono = new Float32Array(len);
     for (let c = 0; c < channels; c++) {
       const data = decoded.getChannelData(c);
-      for (let i = 0; i < len; i++) mono[i] += data[i] / channels;
+      for (let i = 0; i < len; i++) mono[i]! += data[i]! / channels;
     }
     return mono;
   } finally {
@@ -192,7 +192,7 @@ export function useOfflineWhisper(opts: UseOfflineWhisperOptions = {}) {
    * a webm/opus blob. Caller passes the result to `transcribe`.
    */
   const recordOnce = useCallback(
-    async (cfg: { ms?: number } = {}): Promise<Blob> => {
+    async (cfg: { ms?: number | undefined } = {}): Promise<Blob> => {
       const { ms = 8000 } = cfg;
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: {
@@ -239,7 +239,7 @@ export function useOfflineWhisper(opts: UseOfflineWhisperOptions = {}) {
   const transcribe = useCallback(
     async (
       audio: Blob | Float32Array,
-      cfg: { language?: WhisperLanguage; signal?: AbortSignal } = {},
+      cfg: { language?: WhisperLanguage | undefined; signal?: AbortSignal | undefined } = {},
     ): Promise<TranscriptionResult> => {
       if (!pipelineRef.current) throw new Error("Model not loaded. Call loadModel() first.");
       const { language = "en" } = cfg;

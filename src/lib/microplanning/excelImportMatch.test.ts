@@ -9,8 +9,8 @@ describe("excel import matching", () => {
   it("flags missing required fields and sums trachoma ages when total is absent", () => {
     const rows = [["State", "LGA", "Ward", "FLHF", "Community", "T0", "T6"], ["Kano", "Ungogo", "Bachirawa", "PHC A", "Gidan Y", 10, 20], ["Kano", "", "", "", "", 1, 1]];
     const p = parseRows(rows, 0, { 0: "state", 1: "lga", 2: "ward", 3: "flhf_name", 4: "community_name", 5: "trachoma_0_5_months", 6: "trachoma_6m_6y" });
-    expect(p[0].errors).toEqual([]); expect(p[0].data.estimated_total_population).toBe(30);
-    expect(p[1].errors.length).toBeGreaterThan(0);
+    expect(p[0]!.errors).toEqual([]); expect(p[0]!.data["estimated_total_population"]).toBe(30);
+    expect(p[1]!.errors.length).toBeGreaterThan(0);
   });
   it("matches existing records despite spelling noise, not different communities", () => {
     const ex = [{ id: "1", lga: "Ungogo", ward: "Bachirawa", flhf_name: "PHC Bachirawa", community_name: "Gidan Yusuf", settlement_name: "" }];

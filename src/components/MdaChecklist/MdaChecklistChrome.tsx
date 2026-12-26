@@ -57,11 +57,11 @@ const scrollToName = (name: string) => {
 interface SidebarProps {
   groups: FormGroup[];
   formName: string;
-  startedAt?: Date | null;
-  lastSaved?: Date | null;
+  startedAt?: Date | null | undefined;
+  lastSaved?: Date | null | undefined;
   activeIndex: number;
   onSelect: (index: number) => void;
-  onReview?: () => void;
+  onReview?: (() => void) | undefined;
 }
 
 /** Fixed left navigation panel — mirrors the MDA Supervisory Checklist mockup. */
@@ -95,7 +95,7 @@ export const MdaChecklistSidebar = memo(function MdaChecklistSidebar({ groups, s
               onClick={() => onSelect(i)}
               className={`flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-[13px] leading-snug transition-colors ${
                 active
-                  ? "bg-emerald-500 text-white font-semibold shadow-sm"
+                  ? "bg-emerald-500 text-white font-semibold shadow-xs"
                   : "hover:bg-white/10 text-white/80"
               }`}
             >
@@ -155,7 +155,7 @@ interface SummaryProps {
   responses: Record<string, any>;
   nameToId: Record<string, string>;
   /** Current form fields (name/label/type) so the summary can adapt to edits. */
-  fields?: FieldMeta[];
+  fields?: FieldMeta[] | undefined;
 }
 
 const ICON_MAP: Record<ResolvedCard["icon"], LucideIcon> = {
@@ -186,7 +186,7 @@ const TINTS: Record<Tint, { box: string; icon: string; value: string; badge: str
  */
 export function MdaSummaryCards({ responses, nameToId, fields }: SummaryProps) {
   const cards = useMemo(() => {
-    const get = (name: string) => responses[nameToId[name]];
+    const get = (name: string) => responses[nameToId[name]!];
     const has = (name: string) => Object.prototype.hasOwnProperty.call(nameToId, name);
     return buildAdaptiveCards(get, has, fields ?? [], 4);
     // Recompute whenever responses, the field schema, or the name→id map change.
@@ -227,7 +227,7 @@ export function MdaSummaryCards({ responses, nameToId, fields }: SummaryProps) {
 }
 
 
-const QUICK_ACTIONS: { icon: LucideIcon; label: string; target?: string; tint: string }[] = [
+const QUICK_ACTIONS: { icon: LucideIcon; label: string; target?: string | undefined; tint: string }[] = [
   { icon: Camera, label: "Capture Photo", target: "location_photos", tint: "text-emerald-600 bg-emerald-50" },
   { icon: Mic, label: "Record Audio", tint: "text-sky-600 bg-sky-50" },
   { icon: MapPin, label: "Update GPS", target: "geolocation", tint: "text-amber-600 bg-amber-50" },

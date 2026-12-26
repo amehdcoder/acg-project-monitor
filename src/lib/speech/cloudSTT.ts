@@ -29,15 +29,15 @@ import { isTTSSpeaking, waitForTTSSilence } from "./ttsState";
 
 export interface CloudSTTOptions {
   /** Hard cap on recording length. Default 8 s. */
-  maxMs?: number;
+  maxMs?: number | undefined;
   /** Silence trim window in ms (stop early after this much sub-threshold audio). Default 1100. */
-  silenceMs?: number;
+  silenceMs?: number | undefined;
   /** ISO 639-3 hint. Default "eng". */
-  language?: string;
+  language?: string | undefined;
   /** Up to 64 domain terms passed to Scribe as `biased_keywords` (ward names, drugs, etc.). */
-  keywords?: string[];
+  keywords?: string[] | undefined;
   /** When true, edge function post-processes transcript to digits only. Use for integer/decimal fields. */
-  numericOnly?: boolean;
+  numericOnly?: boolean | undefined;
 }
 
 export interface CloudSTTResult {
@@ -48,8 +48,8 @@ export interface CloudSTTResult {
 // ── Module-level bias the engine flips per-question so any caller of
 // `recordAndTranscribe()` (with no opts) still benefits from the active
 // question's lexicon + numeric-mode flag.
-let activeBias: { keywords?: string[]; numericOnly?: boolean } = {};
-export function setCloudSTTBias(bias: { keywords?: string[]; numericOnly?: boolean }) {
+let activeBias: { keywords?: string[] | undefined; numericOnly?: boolean | undefined } = {};
+export function setCloudSTTBias(bias: { keywords?: string[] | undefined; numericOnly?: boolean | undefined }) {
   activeBias = { ...bias };
 }
 export function clearCloudSTTBias() { activeBias = {}; }
@@ -64,7 +64,7 @@ const BACKOFF_MS = [400, 1200];
  * Record one utterance via MediaRecorder, then transcribe via edge function.
  * Throws Error("no_speech" | "not_allowed" | "aborted" | "quota_exhausted" | "network_error").
  */
-export async function recordAndTranscribe(opts: CloudSTTOptions & { qId?: string } = {}): Promise<CloudSTTResult> {
+export async function recordAndTranscribe(opts: CloudSTTOptions & { qId?: string | undefined } = {}): Promise<CloudSTTResult> {
   const startedAt = Date.now();
   const offline = typeof navigator !== "undefined" && !navigator.onLine;
   if (quotaExhausted) {
@@ -144,8 +144,8 @@ export async function recordAndTranscribe(opts: CloudSTTOptions & { qId?: string
     if (AC) {
       try {
         ctx = new AC();
-        const src = ctx.createMediaStreamSource(stream);
-        const analyser = ctx.createAnalyser();
+        const src = ctx!.createMediaStreamSource(stream);
+        const analyser = ctx!.createAnalyser();
         analyser.fftSize = 512;
         src.connect(analyser);
         const buf = new Uint8Array(analyser.fftSize);
@@ -153,7 +153,7 @@ export async function recordAndTranscribe(opts: CloudSTTOptions & { qId?: string
           if (!ctx) return;
           analyser.getByteTimeDomainData(buf);
           let sum = 0;
-          for (let i = 0; i < buf.length; i++) { const v = (buf[i] - 128) / 128; sum += v * v; }
+          for (let i = 0; i < buf.length; i++) { const v = (buf[i]! - 128) / 128; sum += v * v; }
           const rms = Math.sqrt(sum / buf.length);
           const now = Date.now();
 

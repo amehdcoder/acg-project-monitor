@@ -16,8 +16,8 @@ interface Options<T> {
    * an optional total `count` (from `.select("*", { count: "exact" })`).
    */
   fetchPage: (from: number, to: number) => Promise<CursorPage<T>>;
-  pageSize?: number;
-  enabled?: boolean;
+  pageSize?: number | undefined;
+  enabled?: boolean | undefined;
 }
 
 /**

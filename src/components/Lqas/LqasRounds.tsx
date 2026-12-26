@@ -17,7 +17,7 @@ import { assessDesign } from "@/lib/lqas/quality";
 import { buildPlan } from "@/lib/lqas/lqas";
 import { CHILD_OF } from "@/lib/lqas/roundForms";
 
-interface Round { id: string; disease: string; drug: string | null; eu_level: string; eu_key: string | null; eu_name: string; upper_threshold: number; lower_threshold: number; sample_n: number; decision_rule: number; verification_date: string | null; status: string; created_at: string; indicator?: string | null; eligibility?: string | null; campaign_reference?: string | null; sampling_snapshot?: unknown }
+interface Round { id: string; disease: string; drug: string | null; eu_level: string; eu_key: string | null; eu_name: string; upper_threshold: number; lower_threshold: number; sample_n: number; decision_rule: number; verification_date: string | null; status: string; created_at: string; indicator?: string | null | undefined; eligibility?: string | null | undefined; campaign_reference?: string | null | undefined; sampling_snapshot?: unknown }
 interface Lot { id: string; round_id: string; lot_name: string; lot_type: string; population: number; households: number; lat: number | null; lng: number | null; security_status: string; risk_flags: string[]; status: string; supervisor_id: string | null; lot_key: string; covered_count: number | null; sampled_count: number | null; mop_up_required: boolean; mop_up_due: string | null; result_at: string | null }
 
 const secTone: Record<string, string> = { Red: "bg-destructive text-destructive-foreground", Yellow: "bg-accent text-accent-foreground", Green: "bg-primary text-primary-foreground" };
@@ -31,7 +31,7 @@ export default function LqasRounds({ projectId, entries, previousFails, projectN
   const [saving, setSaving] = useState(false);
   const [people, setPeople] = useState<{ id: string; name: string }[]>([]);
   // form
-  const [disease, setDisease] = useState(DISEASES[0].id);
+  const [disease, setDisease] = useState(DISEASES[0]!.id);
   const [level, setLevel] = useState<RoundEuLevel>("lga");
   const [eu, setEu] = useState("");
   const [upper, setUpper] = useState(80);
@@ -103,16 +103,18 @@ export default function LqasRounds({ projectId, entries, previousFails, projectN
     toast.success(`Round saved with ${draft.length} lots`);
     setCreating(false); setEu(""); setSupervisors({}); setOpenRound(r.id);
     load();
-  };
+  return undefined;
+};
 
   const remove = async (id: string) => {
     if (!window.confirm("Delete this round, its lots and linked assessments? This cannot be undone.")) return;
     const { error } = await supabase.from("lqas_rounds").delete().eq("id", id);
     if (error) return toast.error(error.message);
     toast.success("Round deleted"); load();
-  };
+  return undefined;
+};
 
-  const LotTable = ({ rows, editable }: { rows: (Lot | (ReturnType<typeof buildLots>[number] & { id?: string; supervisor_id?: string | null; status?: string }))[]; editable: boolean }) => (
+  const LotTable = ({ rows, editable }: { rows: (Lot | (ReturnType<typeof buildLots>[number] & { id?: string | undefined; supervisor_id?: string | null | undefined; status?: string | undefined }))[]; editable: boolean }) => (
     <div className="max-h-[480px] overflow-auto rounded-lg border">
       <Table>
         <TableHeader className="bg-primary">

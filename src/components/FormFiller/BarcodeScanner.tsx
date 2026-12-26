@@ -17,9 +17,9 @@ import {
 interface BarcodeScannerProps {
   value: string | null;
   onChange: (code: string | null) => void;
-  disabled?: boolean;
-  acceptedFormats?: string[];
-  autoTrigger?: boolean;
+  disabled?: boolean | undefined;
+  acceptedFormats?: string[] | undefined;
+  autoTrigger?: boolean | undefined;
 }
 
 const BarcodeScanner = ({

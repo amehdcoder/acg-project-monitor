@@ -16,7 +16,7 @@ export function relativeLuminance(hex: string): number {
     const srgb = channel / 255;
     return srgb <= 0.03928 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
   });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
 }
 
 export function contrastRatio(foregroundHex: string, backgroundHex: string): number {

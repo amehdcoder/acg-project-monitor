@@ -23,7 +23,7 @@ interface Props {
   onOpenChange: (v: boolean) => void;
   /** Only the Super Admin may add or remove records on a project. */
   allowed: boolean;
-  onChanged?: () => void;
+  onChanged?: (() => void) | undefined;
 }
 
 /**

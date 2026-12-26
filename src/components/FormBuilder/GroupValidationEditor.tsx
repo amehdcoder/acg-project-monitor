@@ -76,7 +76,7 @@ const parseSingleCondition = (constraint: string): ValidationCondition | null =>
     return {
       field: "count",
       operator: countMatch[1] as ValidationCondition["operator"],
-      value: countMatch[2],
+      value: countMatch[2]!,
     };
   }
 
@@ -103,7 +103,7 @@ const buildConstraintString = (conditions: ValidationCondition[], matchType: Con
     .filter(Boolean);
 
   if (conditionStrings.length === 0) return "";
-  if (conditionStrings.length === 1) return conditionStrings[0];
+  if (conditionStrings.length === 1) return conditionStrings[0]!;
 
   return conditionStrings.join(matchType === "and" ? " and " : " or ");
 };
@@ -125,7 +125,7 @@ const GroupValidationEditor = ({
 
   const updateCondition = (index: number, field: keyof ValidationCondition, value: string) => {
     const updated = [...conditions];
-    updated[index] = { ...updated[index], [field]: value };
+    updated[index] = { ...updated[index]!, [field]: value };
     setConditions(updated);
   };
 

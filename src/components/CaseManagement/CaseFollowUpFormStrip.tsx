@@ -6,30 +6,30 @@ import { getFollowUpIcon } from "@/components/FormFiller/followUpIcons";
 export interface FollowUpFormModule {
   id: string;
   name: string;
-  description?: string | null;
-  action?: "update" | "close" | string;
-  questionCount?: number;
-  status?: string;
-  caseTypeId?: string;
-  caseTypeLabel?: string;
+  description?: string | null | undefined;
+  action?: "update" | "close" | string | undefined;
+  questionCount?: number | undefined;
+  status?: string | undefined;
+  caseTypeId?: string | undefined;
+  caseTypeLabel?: string | undefined;
   /** Originating form name — used to group modules in the UI. */
-  formName?: string;
+  formName?: string | undefined;
 }
 
 interface CaseFollowUpFormStripProps {
   forms: FollowUpFormModule[];
   /** Project the case belongs to — shown as the top-level grouping header. */
-  projectName?: string;
+  projectName?: string | undefined;
   /** Modules are only fillable once the case registration exists (case is open). */
-  active?: boolean;
-  getActive?: (form: FollowUpFormModule) => boolean;
+  active?: boolean | undefined;
+  getActive?: ((form: FollowUpFormModule) => boolean) | undefined;
   /**
    * When true the follow-up is not yet due — modules stay visible but cannot be
    * opened until `availableOnLabel`.
    */
-  notYetDue?: boolean;
+  notYetDue?: boolean | undefined;
   /** Human-readable date the follow-up becomes fillable (e.g. "Mar 4, 2026"). */
-  availableOnLabel?: string;
+  availableOnLabel?: string | undefined;
   onLaunch: (formId: string) => void;
 }
 

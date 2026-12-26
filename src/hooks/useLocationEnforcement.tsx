@@ -85,7 +85,6 @@ function haversineMeters(lat1: number, lng1: number, lat2: number, lng2: number)
  */
 async function probePermission(): Promise<"granted" | "denied" | "prompt" | "unsupported"> {
   try {
-    // @ts-ignore Capacitor exposes checkPermissions on both web + native
     const status: PermissionStatus = await Geolocation.checkPermissions();
     const v = (status as any).location || (status as any).coarseLocation;
     if (v === "granted") return "granted";
@@ -248,7 +247,7 @@ async function getHighAccuracyFix(
 
 interface Options {
   /** Set false on the gate's first mount until user explicitly opens the form */
-  enabled?: boolean;
+  enabled?: boolean | undefined;
 }
 
 export function useLocationEnforcement(opts: Options = {}) {
@@ -467,7 +466,7 @@ export function useLocationEnforcement(opts: Options = {}) {
    * downstream admin-level resolution — the user-captured point wins.
    */
   const buildMetadata = useCallback(
-    async (gpsQuestionPos: { lat: number; lng: number; accuracy?: number } | null): Promise<FormLocationMetadata> => {
+    async (gpsQuestionPos: { lat: number; lng: number; accuracy?: number | undefined } | null): Promise<FormLocationMetadata> => {
       const useQuestion = !!gpsQuestionPos;
       let resolvedFinal: ReverseGeocodeResult | null = resolved;
       if (useQuestion) {

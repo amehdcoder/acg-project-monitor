@@ -116,9 +116,9 @@ const statusLabel = (source: LocationSource): string => {
 
 interface Options {
   /** Geographic center of the selected Ward/Community as a Tier-3 fallback. */
-  geoCenter?: GeoCenterFallback | null;
+  geoCenter?: GeoCenterFallback | null | undefined;
   /** Auto-run a live refresh once on mount (default true). */
-  autoRefresh?: boolean;
+  autoRefresh?: boolean | undefined;
 }
 
 export function useInstantLocation(options?: Options) {
@@ -327,7 +327,8 @@ export function useInstantLocation(options?: Options) {
         clearInterval(id);
       };
     }
-  }, [autoRefresh, refresh]);
+  return undefined;
+}, [autoRefresh, refresh]);
 
   return {
     coord,

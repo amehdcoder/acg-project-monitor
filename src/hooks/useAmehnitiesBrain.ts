@@ -51,7 +51,7 @@ export interface DivergenceAlert {
 }
 
 export interface Telemetry {
-  structural?: boolean;
+  structural?: boolean | undefined;
   cfg: { dModel: number; nHeads: number; nLayers: number; dFF: number; ctx: number; vocab: number; lr: number; batch: number };
   params: number;
   step: number;
@@ -68,14 +68,14 @@ export interface Telemetry {
   ctx: number;
   gradNorm: number;
   /** Backpropagation: measured ∂L/∂W per stage of the network. */
-  gradFlow?: { embed: number; blocks: { attn: number; ffn: number }[]; head: number } | null;
+  gradFlow?: { embed: number; blocks: { attn: number; ffn: number }[]; head: number } | null | undefined;
   /** L2 norm of the last Adam weight update (gradient-descent step size). */
-  updateNorm?: number;
+  updateNorm?: number | undefined;
   /** Gradient-clipping scale applied on the last step (1 = unclipped). */
-  clipScale?: number;
+  clipScale?: number | undefined;
   /** Number of optimiser (gradient-descent) updates applied. */
-  optimSteps?: number;
-  lr?: number;
+  optimSteps?: number | undefined;
+  lr?: number | undefined;
 
   tokensPerSec: number;
   stepsPerSec: number;
@@ -90,11 +90,11 @@ export interface Telemetry {
   trainTokens: number;
   valTokens: number;
   /** Autonomous capacity growth ("neurogenesis"). */
-  plasticity?: boolean;
+  plasticity?: boolean | undefined;
   /** FFN activation currently used by the network. */
-  activation?: "swish" | "gelu";
-  growth?: { at: number; reason: string; from: number; to: number; cfg: Telemetry["cfg"] }[];
-  maxParams?: number;
+  activation?: "swish" | "gelu" | undefined;
+  growth?: { at: number; reason: string; from: number; to: number; cfg: Telemetry["cfg"] }[] | undefined;
+  maxParams?: number | undefined;
 }
 
 export interface QueryResult {
@@ -115,11 +115,11 @@ export interface CheckpointRecord {
   withOptimizer: boolean;
   file: CheckpointFile;
   /** Auto-saved best-checkpoint metadata (absent for manual exports). */
-  auto?: boolean;
-  score?: number;
-  valLoss?: number;
-  accuracy?: number;
-  confidence?: number;
+  auto?: boolean | undefined;
+  score?: number | undefined;
+  valLoss?: number | undefined;
+  accuracy?: number | undefined;
+  confidence?: number | undefined;
 }
 
 /** How an auto-saved checkpoint is judged to be "the best so far". */
@@ -190,7 +190,7 @@ export function useAmehnitiesBrain() {
   const [datasetTraining, setDatasetTraining] = useState(false);
   const [datasetRuns, setDatasetRuns] = useState<DatasetRun[]>([]);
   const lastVersionStepRef = useRef(-1);
-  const persistNowRef = useRef<((opts?: { force?: boolean }) => Promise<void>) | null>(null);
+  const persistNowRef = useRef<((opts?: { force?: boolean | undefined }) => Promise<void>) | null>(null);
   /** Pending holdout-benchmark requests, keyed by request id. */
   const benchmarkWaiters = useRef<Map<string, (s: BenchmarkSample | null) => void>>(new Map());
 
@@ -264,7 +264,7 @@ export function useAmehnitiesBrain() {
       } else {
         setSynthetic(false);
       }
-      lastAtRef.current = events.length ? events[events.length - 1].at : null;
+      lastAtRef.current = events.length ? events[events.length - 1]!.at : null;
       const counts: Record<string, number> = {};
       for (const e of events) counts[e.source] = (counts[e.source] || 0) + 1;
       setSourceCounts(counts);
@@ -326,7 +326,7 @@ export function useAmehnitiesBrain() {
           body: { cursor: webCursor.current, count: 2 },
         });
         if (error || cancelled) return;
-        const passages = (data?.passages ?? []) as (WebPassage & { topic?: string })[];
+        const passages = (data?.passages ?? []) as (WebPassage & { topic?: string | undefined })[];
         webCursor.current = Number(data?.cursor ?? webCursor.current + 2);
         if (!passages.length) return;
 
@@ -454,7 +454,7 @@ export function useAmehnitiesBrain() {
    * architecture, including any neurogenesis growth — is written to IndexedDB.
    * The same snapshot is summarised into the assistant's long-term memory so
    * the chat answers always reflect the most recently trained model. */
-  const persistNow = useCallback(async (opts?: { force?: boolean }) => {
+  const persistNow = useCallback(async (opts?: { force?: boolean | undefined }) => {
     const t = telemetryRef.current;
     if (!t || savingRef.current || !restoredRef.current) return;
     if (!opts?.force && t.step <= lastSavedStepRef.current) return;
@@ -535,7 +535,7 @@ export function useAmehnitiesBrain() {
   useEffect(() => { void refreshVersions(); }, [refreshVersions]);
 
   const createVersion = useCallback(
-    async (opts?: { label?: string; trigger?: VersionTrigger; notes?: string }) => {
+    async (opts?: { label?: string | undefined; trigger?: VersionTrigger | undefined; notes?: string | undefined }) => {
       const t = telemetryRef.current;
       const payload = await captureCheckpoint(true);
       const file = buildCheckpointFile(payload, tokenizerRef.current.vocab);
@@ -611,7 +611,7 @@ export function useAmehnitiesBrain() {
    * snapshot so a bad dataset can never degrade the live model.
    */
   const trainOnDataset = useCallback(
-    async (parsed: ParsedDataset, opts?: { epochs?: number; holdoutRatio?: number }) => {
+    async (parsed: ParsedDataset, opts?: { epochs?: number | undefined; holdoutRatio?: number | undefined }) => {
       const w = workerRef.current;
       if (!w) throw new Error("Model is not running");
       if (!parsed.examples.length) throw new Error("No usable examples were found in that dataset");
@@ -773,7 +773,7 @@ export function useAmehnitiesBrain() {
         ...c,
         score: m === "loss" ? -(c.valLoss ?? c.loss) : (c.confidence ?? 0),
       })).sort((a, b) => (b.score ?? -Infinity) - (a.score ?? -Infinity));
-      bestScoreRef.current = rescored.length ? rescored[0].score ?? null : null;
+      bestScoreRef.current = rescored.length ? rescored[0]!.score ?? null : null;
       return rescored;
     });
   }, []);
@@ -843,7 +843,7 @@ export function useAmehnitiesBrain() {
     catch { throw new Error("This file is not valid JSON — expected an .amz.json checkpoint"); }
     const issues = validateCheckpoint(parsedFile, telemetry?.cfg ?? null);
     const blocking = issues.filter((i) => i.level === "error");
-    if (blocking.length) throw new Error(`${blocking[0].title}: ${blocking[0].detail}`);
+    if (blocking.length) throw new Error(`${blocking[0]!.title}: ${blocking[0]!.detail}`);
     const { file, ckpt } = parseCheckpointFile(text);
     workerRef.current?.postMessage({ type: "load", ckpt });
     return file as CheckpointFile;
@@ -871,7 +871,7 @@ export function useAmehnitiesBrain() {
    * resumes — so a config change can never corrupt an in-flight step.
    */
   const applyConfig = useCallback(
-    async (patch: { lr?: number; batch?: number; ctx?: number; budgetMs?: number }, opts?: { fresh?: boolean }) => {
+    async (patch: { lr?: number | undefined; batch?: number | undefined; ctx?: number | undefined; budgetMs?: number | undefined }, opts?: { fresh?: boolean | undefined }) => {
       const w = workerRef.current;
       if (!w) return;
       const wasRunning = running;

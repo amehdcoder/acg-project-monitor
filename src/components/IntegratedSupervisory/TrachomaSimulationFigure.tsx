@@ -14,7 +14,7 @@ const RAMP: [number, number, number][] = [[213, 62, 40], [197, 58, 52], [165, 46
 function ramp(t: number): string {
   const p = Math.min(1, Math.max(0, t)) * (RAMP.length - 1), k = Math.min(RAMP.length - 2, Math.floor(p)), f = p - k;
   const [a, b] = [RAMP[k], RAMP[k + 1]];
-  const mix = (j: number) => a[j] + (b[j] - a[j]) * f;
+  const mix = (j: number) => a![j]! + (b![j]! - a![j]!) * f;
   return `hsl(${((mix(0) + 360) % 360).toFixed(0)} ${mix(1).toFixed(0)}% ${mix(2).toFixed(0)}%)`;
 }
 const heat = (tf: number, max: number) => (tf <= TF_THRESHOLD ? 0.5 * (tf / TF_THRESHOLD) : 0.5 + 0.5 * Math.min(1, (tf - TF_THRESHOLD) / Math.max(1e-6, max - TF_THRESHOLD)));
@@ -22,8 +22,8 @@ const heat = (tf: number, max: number) => (tf <= TF_THRESHOLD ? 0.5 * (tf / TF_T
 const W = 560, H = 300, L = 46, T = 16, B = 40;
 const months = (week: number) => Math.round((week / 52) * 12);
 const p1 = (v: number) => `${v.toFixed(1)}%`;
-const line = (xs: number[], ys: number[]) => xs.map((x, k) => `${k ? "L" : "M"}${x.toFixed(1)},${ys[k].toFixed(1)}`).join("");
-const ribbon = (xs: number[], upper: number[], lower: number[]) => `${line(xs, upper)}${xs.map((_, k) => `L${xs[xs.length - 1 - k].toFixed(1)},${lower[lower.length - 1 - k].toFixed(1)}`).join("")}Z`;
+const line = (xs: number[], ys: number[]) => xs.map((x, k) => `${k ? "L" : "M"}${x.toFixed(1)},${ys[k]!.toFixed(1)}`).join("");
+const ribbon = (xs: number[], upper: number[], lower: number[]) => `${line(xs, upper)}${xs.map((_, k) => `L${xs[xs.length - 1 - k]!.toFixed(1)},${lower[lower.length - 1 - k]!.toFixed(1)}`).join("")}Z`;
 
 function Panel({ letter, title, note, children }: { letter: string; title: string; note: string; children: ReactNode }) {
   return (
@@ -64,7 +64,7 @@ function Fan({ f }: { f: SimulationFigure }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
   const r = f.result;
   const [none, , target] = r.scenarios;
-  const top = Math.max(TF_THRESHOLD * 1.6, ...f.bands[0].high, ...none.points.map((p) => p.tf)) * 1.06;
+  const top = Math.max(TF_THRESHOLD * 1.6, ...f.bands[0]!.high, ...none!.points.map((p) => p.tf)) * 1.06;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full min-w-[460px]" role="img" aria-label={`Range of simulated TF in ${r.lga} from ${f.draws} runs`}>
       <defs>
@@ -77,8 +77,8 @@ function Fan({ f }: { f: SimulationFigure }) {
             <>
               <rect x={L} y={y(TF_THRESHOLD)} width={W - 14 - L} height={y(0) - y(TF_THRESHOLD)} fill={SERIES.target} fillOpacity={0.07} />
               {f.bands.map((b, k) => <path key={b.level} d={ribbon(xs, b.high.map(y), b.low.map(y))} fill={`url(#fan${id})`} fillOpacity={[0.2, 0.34, 0.55][k]} />)}
-              <path d={line(none.points.map((p) => x(p.week)), none.points.map((p) => y(p.tf)))} fill="none" stroke={SERIES.none} strokeWidth={1.25} strokeDasharray="4 4" />
-              {f.markers.target && <path d={line(target.points.map((p) => x(p.week)), target.points.map((p) => y(p.tf)))} fill="none" stroke={SERIES.target} strokeWidth={1.75} strokeLinejoin="round" />}
+              <path d={line(none!.points.map((p) => x(p.week)), none!.points.map((p) => y(p.tf)))} fill="none" stroke={SERIES.none} strokeWidth={1.25} strokeDasharray="4 4" />
+              {f.markers.target && <path d={line(target!.points.map((p) => x(p.week)), target!.points.map((p) => y(p.tf)))} fill="none" stroke={SERIES.target} strokeWidth={1.75} strokeLinejoin="round" />}
               <path d={line(xs, f.median.map(y))} fill="none" stroke={INK} strokeWidth={1.75} strokeLinejoin="round" />
               <line x1={L} x2={W - 14} y1={y(TF_THRESHOLD)} y2={y(TF_THRESHOLD)} stroke={SERIES.a} strokeDasharray="6 4" strokeWidth={1.25} />
               <line x1={x(r.impactWeek)} x2={x(r.impactWeek)} y1={y(f.impact.high)} y2={y(f.impact.low)} stroke={INK} strokeWidth={2} />
@@ -98,10 +98,10 @@ function Surface({ f }: { f: SimulationFigure }) {
   const right = 74, pw = W - L - right, ph = H - T - B;
   const cw = pw / uptake.length, ch = ph / reduction.length;
   const cx = (c: number) => L + c * cw, cy = (k: number) => T + ph - (k + 1) * ch;
-  const stepU = uptake[1] - uptake[0], stepR = reduction[1] - reduction[0];
-  const px = (v: number) => Math.min(L + pw - 5, Math.max(L + 5, L + ((v - (uptake[0] - stepU / 2)) / (uptake.length * stepU)) * pw));
+  const stepU = uptake[1]! - uptake[0]!, stepR = reduction[1]! - reduction[0]!;
+  const px = (v: number) => Math.min(L + pw - 5, Math.max(L + 5, L + ((v - (uptake[0]! - stepU / 2)) / (uptake.length * stepU)) * pw));
   const py = (v: number) => Math.min(T + ph - 5, Math.max(T + 5, T + ph - ((v + stepR / 2) / (reduction.length * stepR)) * ph));
-  const below = (k: number, c: number) => tf[k][c] < TF_THRESHOLD;
+  const below = (k: number, c: number) => tf[k]![c]! < TF_THRESHOLD;
   const edges: string[] = [];
   tf.forEach((row, k) => row.forEach((_, c) => {
     if (c + 1 < row.length && below(k, c) !== below(k, c + 1)) edges.push(`M${cx(c + 1)},${cy(k)}v${ch}`);
@@ -140,7 +140,7 @@ function Surface({ f }: { f: SimulationFigure }) {
 }
 
 function Compartments({ f }: { f: SimulationFigure }) {
-  const pts = f.result.scenarios[1].points;
+  const pts = f.result.scenarios[1]!.points;
   const total = pts.map((p) => (p.i + p.a + p.d) * 100);
   const top = Math.max(1, ...total) * 1.08;
   return (
@@ -190,7 +190,7 @@ function Probability({ f }: { f: SimulationFigure }) {
   );
 }
 
-const Key = ({ color, children, shape = "bar" }: { color: string; children: ReactNode; shape?: "bar" | "line" | "dash" }) => (
+const Key = ({ color, children, shape = "bar" }: { color: string; children: ReactNode; shape?: "bar" | "line" | "dash" | undefined }) => (
   <span className="inline-flex items-center gap-1">
     <span className={`inline-block w-4 ${shape === "bar" ? "h-2 rounded-sm" : "h-0"} ${shape === "dash" ? "border-t-2 border-dashed" : shape === "line" ? "border-t-2" : ""}`} style={shape === "bar" ? { background: color } : { borderColor: color }} />
     {children}

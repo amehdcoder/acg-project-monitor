@@ -36,14 +36,14 @@ export type Agg = "count" | "sum" | "avg" | "min" | "max" | "distinct" | "pct";
 export interface HubWidget {
   id: string;
   title: string;
-  subtitle?: string;
+  subtitle?: string | undefined;
   kind: WidgetKind;
   /** Dimension (category / x-axis). Empty for a raw KPI over all rows. */
-  dimension?: string;
+  dimension?: string | undefined;
   /** Optional series split (stacked / grouped charts). */
-  series?: string;
+  series?: string | undefined;
   /** Numeric field used by sum/avg/min/max. */
-  measure?: string;
+  measure?: string | undefined;
   agg: Agg;
   /** "parent" or a repeat block name — repeat sources are auto-flattened. */
   source: string;
@@ -55,7 +55,7 @@ export interface HubWidget {
   showValues: boolean;
   sort: "desc" | "asc" | "alpha";
   /** Free markdown-ish note for narrative widgets. */
-  body?: string;
+  body?: string | undefined;
 }
 
 export interface HubDashboard {
@@ -216,9 +216,9 @@ export const sourceRows = (rows: Row[], schema: HubSchema, source: string): Row[
     findRepeatArray(r, block.name).forEach((child: any, i: number) => {
       out.push({
         ...(child ?? {}),
-        _submission_time: r._submission_time,
-        _uuid: r._uuid,
-        _id: r._id,
+        _submission_time: r["_submission_time"],
+        _uuid: r["_uuid"],
+        _id: r["_id"],
         __index: i + 1,
       });
     });
@@ -234,8 +234,8 @@ export function fieldOf(schema: HubSchema, name?: string): HubField | undefined 
 
 const dimValue = (schema: HubSchema, name: string | undefined, row: Row): string[] => {
   if (!name) return ["All"];
-  if (name === "__date") return [s(row._submission_time).slice(0, 10) || "Unknown"];
-  if (name === "__month") return [s(row._submission_time).slice(0, 7) || "Unknown"];
+  if (name === "__date") return [s(row["_submission_time"]).slice(0, 10) || "Unknown"];
+  if (name === "__month") return [s(row["_submission_time"]).slice(0, 7) || "Unknown"];
   const f = fieldOf(schema, name);
   const raw = getFlat(row, name);
   const val = f ? resolveValue(schema, f, raw) : s(raw);

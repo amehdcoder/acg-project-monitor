@@ -3,8 +3,8 @@ import { supabase } from "@/integrations/supabase/client";
 
 export interface AcsmKpiPayload {
   generatedAt: string;
-  projectName?: string;
-  kpis: Array<{ key: string; label: string; value: number | string; unit?: string; source?: string }>;
+  projectName?: string | undefined;
+  kpis: Array<{ key: string; label: string; value: number | string; unit?: string | undefined; source?: string | undefined }>;
   indicators: Array<Record<string, any>>;
   duplicates: Record<string, number>;
 }
@@ -24,7 +24,7 @@ function storeKey(projectId?: string | null) {
 function extractSpreadsheetId(url: string): string | null {
   if (!url) return null;
   const m = url.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
-  if (m) return m[1];
+  if (m) return m[1]!;
   // allow pasting a bare id
   if (/^[a-zA-Z0-9-_]{20,}$/.test(url.trim())) return url.trim();
   return null;

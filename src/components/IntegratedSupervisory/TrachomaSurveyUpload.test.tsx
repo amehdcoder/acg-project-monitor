@@ -10,7 +10,7 @@ vi.mock("@/integrations/supabase/client", () => ({
   supabase: { from: () => ({ upsert: (rows: Row[]) => ({ select: async () => {
     if (!db.admin) return { data: null, error: { code: "42501", message: "row-level security" } };
     for (const r of rows) {
-      const old = db.rows.find((x) => x.state === r.state && x.lga === r.lga && x.survey_year === r.survey_year && x.survey_type === r.survey_type);
+      const old = db.rows.find((x) => x["state"] === r["state"] && x["lga"] === r["lga"] && x["survey_year"] === r["survey_year"] && x["survey_type"] === r["survey_type"]);
       if (old) Object.assign(old, r); else db.rows.push({ id: `s${db.rows.length + 1}`, ...r });
     }
     return { data: rows.map((_, i) => ({ id: `x${i}` })), error: null };
@@ -51,7 +51,7 @@ describe("uploading a prevalence results file", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save 2 surveys" }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(db.rows).toHaveLength(3);
-    expect(db.rows.find((r) => r.id === "e2")).toMatchObject({ state: "YOBE", lga: "machina", tf_prevalence: 13.89, tt_prevalence: 0.533 });
+    expect(db.rows.find((r) => r["id"] === "e2")).toMatchObject({ state: "YOBE", lga: "machina", tf_prevalence: 13.89, tt_prevalence: 0.533 });
     expect(db.rows[2]).toMatchObject({ state: "Yobe", lga: "Geidam", survey_year: 2017, survey_type: "baseline", tf_prevalence: 23.06, tt_prevalence: 1.265 });
     expect(db.rows[2]).not.toHaveProperty("mda_rounds_since");
   }, 15000);

@@ -9,14 +9,14 @@ export type KoboSyncPhase = "idle" | "syncing" | "synced" | "error";
 export interface KoboSyncStatusProps {
   phase: KoboSyncPhase;
   /** ISO string or Date of the last successful sync. */
-  lastSyncedAt?: string | Date | null;
+  lastSyncedAt?: string | Date | null | undefined;
   /** Realtime channel connected (auto-sync will trigger on new submissions). */
   live: boolean;
   /** Time of the last realtime Kobo event received. */
-  lastEventAt?: Date | null;
-  recordCount?: number | null;
-  error?: { message: string; hint?: string } | null;
-  onRetry?: () => void;
+  lastEventAt?: Date | null | undefined;
+  recordCount?: number | null | undefined;
+  error?: { message: string; hint?: string | undefined } | null | undefined;
+  onRetry?: (() => void) | undefined;
 }
 
 function relative(ts: number | null): string {

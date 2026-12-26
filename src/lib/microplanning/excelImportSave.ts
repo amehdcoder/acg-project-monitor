@@ -14,7 +14,7 @@ export interface ExcelImportProgress {
 export class ExcelImportSaveError extends Error {
   readonly savedRows: number;
   readonly totalRows: number;
-  readonly cause?: unknown;
+  override readonly cause?: unknown;
 
   constructor(message: string, savedRows: number, totalRows: number, cause?: unknown) {
     super(message);
@@ -43,10 +43,10 @@ export async function saveExcelRowsInBatches({
 }: {
   rows: Record<string, unknown>[];
   writeBatch: (batch: Record<string, unknown>[], signal?: AbortSignal) => Promise<ExcelImportBatchResult>;
-  startAt?: number;
-  batchSize?: number;
-  onProgress?: (progress: ExcelImportProgress) => void;
-  signal?: AbortSignal;
+  startAt?: number | undefined;
+  batchSize?: number | undefined;
+  onProgress?: ((progress: ExcelImportProgress) => void) | undefined;
+  signal?: AbortSignal | undefined;
 }): Promise<ExcelImportProgress> {
   if (!Number.isInteger(startAt) || startAt < 0 || startAt > rows.length) {
     throw new Error("The saved import position is invalid. Review the file again.");

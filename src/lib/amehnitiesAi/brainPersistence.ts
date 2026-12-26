@@ -128,10 +128,10 @@ export interface ModelVersion {
   params: number;
   loss: number;
   perplexity: number;
-  valLoss?: number | null;
-  accuracy?: number | null;
+  valLoss?: number | null | undefined;
+  accuracy?: number | null | undefined;
   bytes: number;
-  notes?: string;
+  notes?: string | undefined;
   file: CheckpointFile;
 }
 
@@ -146,8 +146,8 @@ const stripFile = (v: ModelVersion): ModelVersionMeta => {
 export async function saveVersion(
   file: CheckpointFile,
   meta: {
-    label?: string; trigger?: VersionTrigger; notes?: string;
-    perplexity?: number; valLoss?: number | null; accuracy?: number | null;
+    label?: string | undefined; trigger?: VersionTrigger | undefined; notes?: string | undefined;
+    perplexity?: number | undefined; valLoss?: number | null | undefined; accuracy?: number | null | undefined;
   } = {},
 ): Promise<ModelVersionMeta> {
   const createdAt = new Date().toISOString();

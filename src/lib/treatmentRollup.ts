@@ -102,18 +102,18 @@ function aggregate(
     let grp = groups.get(gk);
     if (!grp) {
       grp = {
-        keys: Object.fromEntries(groupBy.map((g, i) => [g, keyVals[i]])),
+        keys: Object.fromEntries(groupBy.map((g, i) => [g, keyVals[i]!]))!,
         sums: Object.fromEntries(numericFields.map((f) => [f, 0])),
         count: 0,
         childCount: 0,
       };
-      groups.set(gk, grp);
+      groups.set(gk, grp!);
       childSets.set(gk, new Set());
     }
-    grp.count += 1;
+    grp!.count += 1;
     for (const f of numericFields) {
       const n = toNumber(r[f]);
-      if (n != null) grp.sums[f] += n;
+      if (n != null) grp!.sums[f]! += n;
     }
     if (childKey) {
       const cv = String(r[childKey] ?? "").trim();
@@ -181,7 +181,7 @@ function writeSheet(
   ws: ExcelJS.Worksheet,
   title: string,
   subtitle: string,
-  columns: { header: string; key: string; width: number; numeric?: boolean }[],
+  columns: { header: string; key: string; width: number; numeric?: boolean | undefined }[],
   records: Record<string, any>[],
   totalRow?: Record<string, any>,
 ) {
@@ -231,8 +231,8 @@ function writeSheet(
 
 // ── Public API ───────────────────────────────────────────────────────────────
 export interface RollupOptions {
-  projectId?: string;
-  projectName?: string;
+  projectId?: string | undefined;
+  projectName?: string | undefined;
 }
 
 export async function generateTreatmentRollupWorkbook(opts: RollupOptions = {}): Promise<void> {
@@ -319,8 +319,8 @@ export async function generateTreatmentRollupWorkbook(opts: RollupOptions = {}):
   ];
   const lgaRecords = lgaGroups.map((g, i) => ({
     sn: i + 1,
-    state: g.keys.state || "—",
-    lga: g.keys.lga || "—",
+    state: g.keys["state"] || "—",
+    lga: g.keys["lga"] || "—",
     flhfs: g.childCount,
     communities: g.count,
     ...g.sums,
@@ -346,10 +346,10 @@ export async function generateTreatmentRollupWorkbook(opts: RollupOptions = {}):
   ];
   const flhfRecords = flhfGroups.map((g, i) => ({
     sn: i + 1,
-    state: g.keys.state || "—",
-    lga: g.keys.lga || "—",
-    ward: g.keys.ward || "—",
-    flhf_name: g.keys.flhf_name || "—",
+    state: g.keys["state"] || "—",
+    lga: g.keys["lga"] || "—",
+    ward: g.keys["ward"] || "—",
+    flhf_name: g.keys["flhf_name"] || "—",
     communities: g.count,
     ...g.sums,
   }));

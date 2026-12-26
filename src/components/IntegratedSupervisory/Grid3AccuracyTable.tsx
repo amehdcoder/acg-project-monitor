@@ -60,14 +60,14 @@ function parsePoint(v: unknown): { lat: number; lng: number } | null {
   if (!v) return null;
   if (typeof v === "object") {
     const o = v as Record<string, unknown>;
-    const lat = Number(o.lat ?? (o as any).latitude);
+    const lat = Number(o["lat"] ?? (o as any).latitude);
     const lng = Number((o as any).long ?? (o as any).lon ?? (o as any).longitude);
     return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
   }
   const p = s(v).split(/[\s,]+/).map(Number);
   if (p.length < 2 || !Number.isFinite(p[0]) || !Number.isFinite(p[1])) return null;
   if (p[0] === 0 && p[1] === 0) return null;
-  return { lat: p[0], lng: p[1] };
+  return { lat: p[0]!, lng: p[1]! };
 }
 
 type Verdict =
@@ -209,22 +209,22 @@ export default function Grid3AccuracyTable({ parents }: { parents: Row[] }) {
     const byKey = new Map<string, Omit<ResolvedRow, "named" | "nearest" | "lookupAt" | "wardRegistryCount">>();
 
     parents.forEach((p, i) => {
-      const g = parsePoint(p.GPS ?? p._geolocation);
+      const g = parsePoint(p["GPS"] ?? p["_geolocation"]);
       if (!g) return;
-      const community = s(p.COMMUNITIES) || "Unnamed community";
+      const community = s(p["COMMUNITIES"]) || "Unnamed community";
       const key = `${community.toLowerCase()}|${g.lat.toFixed(4)}|${g.lng.toFixed(4)}`;
       const tagged = { ...p, __lat: g.lat, __lng: g.lng };
       const existing = byKey.get(key);
       if (existing) { existing.sources.push(tagged); return; }
       byKey.set(key, {
-        id: s(p._id) || `${i}`,
+        id: s(p["_id"]) || `${i}`,
         community,
-        flhf: s(p.FLHF) || "—",
-        ward: s(p.Ward),
-        lga: s(p.LGA),
-        state: s(p.State),
-        monitor: s(p.Independent_Monitor_s_Name) || s(p.Name_of_Supervisor) || s(p.Designation) || "Unspecified",
-        date: s(p._submission_time).slice(0, 10),
+        flhf: s(p["FLHF"]) || "—",
+        ward: s(p["Ward"]),
+        lga: s(p["LGA"]),
+        state: s(p["State"]),
+        monitor: s(p["Independent_Monitor_s_Name"]) || s(p["Name_of_Supervisor"]) || s(p["Designation"]) || "Unspecified",
+        date: s(p["_submission_time"]).slice(0, 10),
         lat: g.lat, lng: g.lng,
         sources: [tagged],
       });
@@ -244,15 +244,15 @@ export default function Grid3AccuracyTable({ parents }: { parents: Row[] }) {
       for (let i = 0; i < points.length; i++) {
         if (cancelled) return;
         const p = points[i];
-        const named = await findGrid3Named(p.community, p.lat, p.lng, {
-          ward: p.ward, lga: p.lga, state: p.state, strict: true, wardOnly: true,
+        const named = await findGrid3Named(p!.community, p!.lat, p!.lng, {
+          ward: p!.ward, lga: p!.lga, state: p!.state, strict: true, wardOnly: true,
         });
         // Spatial evidence is likewise confined to the declared Ward/LGA/State.
-        const nearest = await nearestGrid3InWard(p.lat, p.lng, {
-          ward: p.ward, lga: p.lga, state: p.state,
+        const nearest = await nearestGrid3InWard(p!.lat, p!.lng, {
+          ward: p!.ward, lga: p!.lga, state: p!.state,
         });
-        const wardRegistryCount = await grid3WardSettlementCount(p.state, p.lga, p.ward);
-        out.push({ ...p, named, nearest, wardRegistryCount, lookupAt: new Date().toISOString() });
+        const wardRegistryCount = await grid3WardSettlementCount(p!.state, p!.lga, p!.ward);
+        out.push({ ...p!, named, nearest, wardRegistryCount, lookupAt: new Date().toISOString() });
 
         if (i % 15 === 0) {
           setProgress({ done: i + 1, total: points.length });
@@ -341,9 +341,9 @@ export default function Grid3AccuracyTable({ parents }: { parents: Row[] }) {
     overscan: 14,
   });
   const virtualRows = virtualizer.getVirtualItems();
-  const padTop = virtualRows.length ? virtualRows[0].start : 0;
+  const padTop = virtualRows.length ? virtualRows[0]!.start : 0;
   const padBottom = virtualRows.length
-    ? virtualizer.getTotalSize() - virtualRows[virtualRows.length - 1].end
+    ? virtualizer.getTotalSize() - virtualRows[virtualRows.length - 1]!.end
     : 0;
 
   const counts = useMemo(() => {
@@ -569,7 +569,7 @@ export default function Grid3AccuracyTable({ parents }: { parents: Row[] }) {
         ) : (
 
           <TooltipProvider delayDuration={200}>
-          <div ref={scrollRef} className="max-h-[600px] overflow-auto rounded-xl border border-slate-300 shadow-sm">
+          <div ref={scrollRef} className="max-h-[600px] overflow-auto rounded-xl border border-slate-300 shadow-xs">
             <table className="w-full min-w-[1180px] table-fixed border-collapse text-[11.5px] leading-snug">
               <colgroup>
                 <col className="w-[38px]" />
@@ -608,46 +608,46 @@ export default function Grid3AccuracyTable({ parents }: { parents: Row[] }) {
                 {virtualRows.map((v) => {
                   const r = paged[v.index];
                   const i = safePage * pageSize + v.index;
-                  const meta = VERDICT_META[r.verdict as Exclude<Verdict, "match">];
+                  const meta = VERDICT_META[r!.verdict as Exclude<Verdict, "match">];
                   return (
                     <tr
-                      key={`${r.id}-${i}`}
-                      onClick={() => openDrill(r)}
+                      key={`${r!.id}-${i}`}
+                      onClick={() => openDrill(r!)}
                       className={`cursor-pointer border-t border-slate-200 align-top transition-colors ${i % 2 ? "bg-slate-50/70" : "bg-background"} hover:bg-sky-50`}
                     >
                       <td className="px-2 py-2.5 text-right tabular-nums text-[10.5px] text-muted-foreground">{i + 1}</td>
                       <td className="px-2.5 py-2.5">
                         <span className="flex items-start gap-1.5">
                           <span className="mt-1 h-2 w-2 shrink-0 rounded-full" style={{ background: meta.dot }} />
-                          <span className="break-words font-semibold text-slate-900">{r.community}</span>
+                          <span className="break-words font-semibold text-slate-900">{r!.community}</span>
                         </span>
                         <span className="mt-0.5 block text-[9.5px] text-muted-foreground">
-                          {r.date || "—"} · <span className="text-sky-700">{r.sources.length} submission{r.sources.length === 1 ? "" : "s"}</span>
+                          {r!.date || "—"} · <span className="text-sky-700">{r!.sources.length} submission{r!.sources.length === 1 ? "" : "s"}</span>
                         </span>
                       </td>
-                      <td className="break-words px-2.5 py-2.5 text-slate-700">{r.flhf}</td>
-                      <td className="break-words px-2.5 py-2.5 text-slate-700">{r.ward || "—"}</td>
-                      <td className="break-words px-2.5 py-2.5 font-medium text-indigo-700">{r.lga || "—"}</td>
-                      <td className="break-words px-2.5 py-2.5 text-teal-700">{r.state || "—"}</td>
-                      <td className="break-words px-2.5 py-2.5 text-slate-700">{r.monitor}</td>
+                      <td className="break-words px-2.5 py-2.5 text-slate-700">{r!.flhf}</td>
+                      <td className="break-words px-2.5 py-2.5 text-slate-700">{r!.ward || "—"}</td>
+                      <td className="break-words px-2.5 py-2.5 font-medium text-indigo-700">{r!.lga || "—"}</td>
+                      <td className="break-words px-2.5 py-2.5 text-teal-700">{r!.state || "—"}</td>
+                      <td className="break-words px-2.5 py-2.5 text-slate-700">{r!.monitor}</td>
                       <td className="px-2.5 py-2.5 font-mono text-[10px] text-slate-600">
                         <span className="flex items-start gap-1">
                           <MapPin className="mt-0.5 h-3 w-3 shrink-0 text-rose-500" />
-                          <span className="break-all">{r.lat.toFixed(5)},<br />{r.lng.toFixed(5)}</span>
+                          <span className="break-all">{r!.lat.toFixed(5)},<br />{r!.lng.toFixed(5)}</span>
                         </span>
                       </td>
                       <td className="px-2.5 py-2.5">
-                        {r.named ? (
+                        {r!.named ? (
                           <>
-                            <span className="block break-words font-medium text-slate-900">{r.named.settlement}</span>
+                            <span className="block break-words font-medium text-slate-900">{r!.named.settlement}</span>
                             <span className="mt-0.5 block break-words text-[9.5px] text-muted-foreground">
-                              {r.named.ward} · {r.named.lga}
+                              {r!.named.ward} · {r!.named.lga}
                             </span>
                           </>
-                        ) : r.verdict === "no_ward_registry" ? (
+                        ) : r!.verdict === "no_ward_registry" ? (
                           <span className="block break-words text-[10.5px] italic text-slate-600">
-                            no GRID3 settlement recorded for {r.ward || "an unnamed Ward"},{" "}
-                            {r.lga || "unnamed LGA"}, {r.state || "unnamed State"} — nothing to compare against
+                            no GRID3 settlement recorded for {r!.ward || "an unnamed Ward"},{" "}
+                            {r!.lga || "unnamed LGA"}, {r!.state || "unnamed State"} — nothing to compare against
                           </span>
                         ) : (
                           <span className="block break-words text-[10.5px] italic text-amber-700">
@@ -659,20 +659,20 @@ export default function Grid3AccuracyTable({ parents }: { parents: Row[] }) {
                       <td className="px-2 py-2.5 text-right">
                         <span
                           className={`inline-block rounded-md px-1.5 py-1 text-[10.5px] font-bold tabular-nums ${
-                            (r.distanceM ?? 0) > radiusM
+                            (r!.distanceM ?? 0) > radiusM
                               ? "bg-rose-100 text-rose-700 ring-1 ring-rose-200"
                               : "bg-amber-100 text-amber-800 ring-1 ring-amber-200"
                           }`}
                         >
-                          {km(r.distanceM)}
+                          {km(r!.distanceM)}
                         </span>
                       </td>
                       <td className="px-2.5 py-2.5">
-                        {r.nearest ? (
+                        {r!.nearest ? (
                           <>
-                            <span className="block break-words font-medium text-slate-900">{r.nearest.settlement}</span>
+                            <span className="block break-words font-medium text-slate-900">{r!.nearest.settlement}</span>
                             <span className="mt-0.5 block break-words text-[9.5px] text-muted-foreground">
-                              {km(r.nearest.distanceM)} away · {r.nearest.ward}
+                              {km(r!.nearest.distanceM)} away · {r!.nearest.ward}
                             </span>
                           </>
                         ) : <span className="text-muted-foreground">—</span>}
@@ -685,55 +685,55 @@ export default function Grid3AccuracyTable({ parents }: { parents: Row[] }) {
                               <Badge
                                 variant="outline"
                                 className={`text-[9px] ${
-                                  r.method === "exact"
+                                  r!.method === "exact"
                                     ? "border-emerald-300 bg-emerald-50 text-emerald-700"
-                                    : r.method === "fuzzy"
+                                    : r!.method === "fuzzy"
                                       ? "border-amber-300 bg-amber-50 text-amber-700"
                                       : "border-slate-300 bg-slate-50 text-slate-600"
                                 }`}
                               >
-                                {r.method === "exact" ? "exact name" : r.method === "fuzzy" ? "fuzzy name" : r.method === "nearest" ? "spatial only" : "no candidate"}
+                                {r!.method === "exact" ? "exact name" : r!.method === "fuzzy" ? "fuzzy name" : r!.method === "nearest" ? "spatial only" : "no candidate"}
                               </Badge>
-                              {r.named && (
+                              {r!.named && (
                                 <Badge
                                   variant="outline"
                                   className={`ml-0.5 text-[9px] ${
-                                    r.named.scope === "ward"
+                                    r!.named.scope === "ward"
                                       ? "border-sky-300 bg-sky-50 text-sky-700"
-                                      : r.named.scope === "lga"
+                                      : r!.named.scope === "lga"
                                         ? "border-indigo-300 bg-indigo-50 text-indigo-700"
                                         : "border-fuchsia-300 bg-fuchsia-50 text-fuchsia-700"
                                   }`}
                                 >
-                                  {SCOPE_LABEL[r.named.scope]}
+                                  {SCOPE_LABEL[r!.named.scope]}
                                 </Badge>
                               )}
                               <span className="block break-all font-mono text-[9.5px] text-muted-foreground">
-                                {(r.named ?? r.nearest)
-                                  ? `${(r.named ?? r.nearest)!.lat.toFixed(4)}, ${(r.named ?? r.nearest)!.lng.toFixed(4)}`
+                                {(r!.named ?? r!.nearest)
+                                  ? `${(r!.named ?? r!.nearest)!.lat.toFixed(4)}, ${(r!.named ?? r!.nearest)!.lng.toFixed(4)}`
                                   : "—"}
                               </span>
                             </div>
                           </TooltipTrigger>
                           <TooltipContent className="max-w-[300px] text-[11px]">
-                            <p className="font-semibold">{METHOD_LABEL[r.method] ?? r.method}</p>
-                            {r.named && <p className="mt-1">Scope enforced: {SCOPE_NOTE[r.named.scope]}</p>}
+                            <p className="font-semibold">{METHOD_LABEL[r!.method] ?? r!.method}</p>
+                            {r!.named && <p className="mt-1">Scope enforced: {SCOPE_NOTE[r!.named.scope]}</p>}
                             <p className="mt-1">Source: {REGISTRY_SOURCE}</p>
-                            {(r.named ?? r.nearest) && (
+                            {(r!.named ?? r!.nearest) && (
                               <p className="mt-1">
-                                Registry record: {(r.named ?? r.nearest)!.settlement} —{" "}
-                                {(r.named ?? r.nearest)!.ward}, {(r.named ?? r.nearest)!.lga},{" "}
-                                {(r.named ?? r.nearest)!.state}
+                                Registry record: {(r!.named ?? r!.nearest)!.settlement} —{" "}
+                                {(r!.named ?? r!.nearest)!.ward}, {(r!.named ?? r!.nearest)!.lga},{" "}
+                                {(r!.named ?? r!.nearest)!.state}
                               </p>
                             )}
-                            <p className="mt-1">Looked up {new Date(r.lookupAt).toLocaleString()}</p>
+                            <p className="mt-1">Looked up {new Date(r!.lookupAt).toLocaleString()}</p>
                             <p className="mt-1">Radius in force: {radiusM / 1000} km</p>
                           </TooltipContent>
                         </Tooltip>
                       </td>
                       <td className="px-2.5 py-2.5">
                         <Badge variant="outline" className={`whitespace-normal text-left text-[9.5px] leading-tight ${meta.cls}`}>
-                          {r.verdict === "out_of_radius" ? <ShieldAlert className="mr-1 h-3 w-3 shrink-0" /> : <AlertTriangle className="mr-1 h-3 w-3 shrink-0" />}
+                          {r!.verdict === "out_of_radius" ? <ShieldAlert className="mr-1 h-3 w-3 shrink-0" /> : <AlertTriangle className="mr-1 h-3 w-3 shrink-0" />}
                           <span className="break-words">{meta.label}</span>
                         </Badge>
                       </td>
@@ -742,7 +742,7 @@ export default function Grid3AccuracyTable({ parents }: { parents: Row[] }) {
                           size="sm"
                           variant="ghost"
                           className="h-7 px-2 text-[10.5px]"
-                          onClick={(e) => { e.stopPropagation(); openDrill(r); }}
+                          onClick={(e) => { e.stopPropagation(); openDrill(r!); }}
                         >
                           Evidence
                         </Button>

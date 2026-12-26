@@ -20,9 +20,9 @@ import { supabase } from "@/integrations/supabase/client";
 
 interface Options {
   /** Disable the subscription (e.g. user lacks permission). */
-  enabled?: boolean;
+  enabled?: boolean | undefined;
   /** Trailing coalesce window so a burst of submissions triggers one refresh. */
-  debounceMs?: number;
+  debounceMs?: number | undefined;
 }
 
 export function useRealtimeKoboChecklist(

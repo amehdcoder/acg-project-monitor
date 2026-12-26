@@ -33,7 +33,7 @@ const InstallAppButton = () => {
             window.matchMedia("(display-mode: fullscreen)").matches ||
             window.matchMedia("(display-mode: minimal-ui)").matches);
         // iOS Safari exposes navigator.standalone instead of display-mode.
-        const iosStandalone = (navigator as unknown as { standalone?: boolean }).standalone === true;
+        const iosStandalone = (navigator as unknown as { standalone?: boolean | undefined }).standalone === true;
         return Boolean(standaloneMatch || iosStandalone);
       } catch {
         return false;

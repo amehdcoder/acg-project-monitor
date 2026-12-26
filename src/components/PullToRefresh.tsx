@@ -7,8 +7,8 @@ import { cn } from "@/lib/utils";
 interface PullToRefreshProps {
   onRefresh: () => Promise<void> | void;
   children: React.ReactNode;
-  className?: string;
-  threshold?: number;
+  className?: string | undefined;
+  threshold?: number | undefined;
 }
 
 const PullToRefresh = ({ onRefresh, children, className, threshold = 72 }: PullToRefreshProps) => {

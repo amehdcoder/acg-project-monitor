@@ -77,15 +77,15 @@ export function hasMdaFollowUpGroups(groups?: Array<Pick<FormGroup, "name" | "la
 }
 
 export function isMdaChecklistLike(args: {
-  settings?: Record<string, any> | null;
-  formName?: string | null;
-  groups?: Array<Pick<FormGroup, "name" | "label">> | null;
+  settings?: Record<string, any> | null | undefined;
+  formName?: string | null | undefined;
+  groups?: Array<Pick<FormGroup, "name" | "label">> | null | undefined;
 }): boolean {
   const settings = args.settings || {};
   const name = String(args.formName || "").toLowerCase();
   return (
-    !!settings.isMdaChecklist ||
-    !!settings.n ||
+    !!settings["isMdaChecklist"] ||
+    !!settings["n"] ||
     name.includes("integrated mda supervisory checklist") ||
     name.includes("mda supervisory checklist") ||
     hasMdaFollowUpGroups(args.groups)
@@ -93,8 +93,8 @@ export function isMdaChecklistLike(args: {
 }
 
 export function canRoleBuildMdaFollowUps(args: {
-  role?: string | null;
-  isOwnerLevel?: boolean | null;
+  role?: string | null | undefined;
+  isOwnerLevel?: boolean | null | undefined;
 }): boolean {
   return args.role === "super_admin" || args.role === "systems_admin" || !!args.isOwnerLevel;
 }

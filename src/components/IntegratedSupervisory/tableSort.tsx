@@ -25,7 +25,7 @@ export function useTableSort<T>(rows: T[], columns: SortColumn<T>[], id: string,
     <select aria-label={`Sort ${id} by`} className="min-h-11 min-w-0 max-w-full rounded-md border bg-background px-2 text-foreground" value={key} onChange={e => update(e.target.value, direction)}>
       <option value="">Original order</option>{columns.map(c => <option key={c.key} value={c.key}>{c.label}</option>)}
     </select>
-    <select aria-label={`Sort ${id} direction`} className="min-h-11 rounded-md border bg-background px-2 text-foreground" value={direction} disabled={!key} onChange={e => update(key, e.target.value)}><option value="asc">Ascending · A–Z / lowest first</option><option value="desc">Descending · Z–A / highest first</option></select>
+    <select aria-label={`Sort ${id} direction`} className="min-h-11 rounded-md border bg-background px-2 text-foreground" value={direction} disabled={!key} onChange={e => update(key!, e.target.value)}><option value="asc">Ascending · A–Z / lowest first</option><option value="desc">Descending · Z–A / highest first</option></select>
     <button type="button" aria-label={`Reset ${id} sorting`} className="inline-flex min-h-11 items-center gap-1 rounded-md px-2 hover:bg-muted/30 focus-visible:outline focus-visible:outline-2" onClick={() => update(defaultKey, defaultDirection)}><RotateCcw className="h-3.5 w-3.5"/>Reset</button>
     <span className="basis-full text-[11px] opacity-75" aria-live="polite">{column ? `${column.label} · ${direction === 'desc' ? 'highest / Z–A first' : 'lowest / A–Z first'}` : 'Original order'} · all {rows.length.toLocaleString()} matching rows · missing values last</span>
   </div>;

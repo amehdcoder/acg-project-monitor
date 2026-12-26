@@ -23,10 +23,10 @@ interface Props {
   onOpen: (b: BeneficiaryRow) => void;
   onRegister: () => void;
   /** Hidden when the person may not add or edit beneficiaries. */
-  canRegister?: boolean;
+  canRegister?: boolean | undefined;
   onRefresh: () => void;
-  projectId?: string;
-  moduleId?: string;
+  projectId?: string | undefined;
+  moduleId?: string | undefined;
 }
 
 /** Rotating token-based accents so the facility wall is colourful but themable. */
@@ -39,7 +39,7 @@ const ACCENTS = [
 ] as const;
 
 const facilityIdOf = (b: BeneficiaryRow) =>
-  (b as unknown as { facility_id?: string | null }).facility_id || null;
+  (b as unknown as { facility_id?: string | null | undefined }).facility_id || null;
 
 const BeneficiaryList = ({
   beneficiaries, config, loading, onOpen, onRegister, onRefresh, projectId, moduleId, canRegister = true,
@@ -95,7 +95,7 @@ const BeneficiaryList = ({
       if (status !== "all" && b.status !== status) return false;
       if (lga !== "all" && b.lga !== lga) return false;
       if (!term) return true;
-      return [b.full_name, b.case_id, String(b.profile?.phone ?? ""), b.village]
+      return [b.full_name, b.case_id, String(b.profile?.["phone"] ?? ""), b.village]
         .filter(Boolean)
         .some((v) => String(v).toLowerCase().includes(term));
     });
@@ -263,11 +263,11 @@ const BeneficiaryList = ({
                 onKeyDown={(e) => e.key === "Enter" && setActiveFacilityId(f.id)}
                 className={cn(
                   "group cursor-pointer border p-5 transition-all hover:-translate-y-0.5 hover:shadow-lg",
-                  accent.card,
+                  accent!.card,
                 )}
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-xl", accent.icon)}>
+                  <div className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-xl", accent!.icon)}>
                     <Building2 className="h-6 w-6" />
                   </div>
                   <ChevronRight className="h-5 w-5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
@@ -281,7 +281,7 @@ const BeneficiaryList = ({
                   </span>
                 </p>
                 <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                  <Badge variant="outline" className={cn("gap-1 border", accent.chip)}>
+                  <Badge variant="outline" className={cn("gap-1 border", accent!.chip)}>
                     <Users className="h-3 w-3" /> {stats.total} beneficiar{stats.total === 1 ? "y" : "ies"}
                   </Badge>
                   {config.workflow.statuses

@@ -25,7 +25,7 @@ export function exportBankDirectory(captured: string[] = []): ExportBank[] {
   const names = [...new Set([...bankNames.names, ...bankCodes.banks.map(b => b.name), ...captured.map(text).filter(Boolean)])];
   return names.sort((a, b) => a.localeCompare(b)).map(name => {
     const candidates = [...(codes.get(canonical(name)) || [])];
-    const code = candidates.length === 1 ? candidates[0] : '';
+    const code = candidates.length === 1 ? candidates[0]! : '';
     return { name, code, key: canonical(name), checksumCode: /^\d{3}$/.test(code) ? code : '', source: code ? `Public bank-code directory · ${bankCodes.retrievedAt}` : bankNames.names.includes(name) ? `CBN / public directory · ${bankNames.retrievedAt}` : 'Captured bank; independently confirm institution/code' };
   });
 }
@@ -41,14 +41,14 @@ export function personnelBankingRows(entries: Record<string, unknown>[]): Person
   const out: PersonnelBankingRow[] = [];
   const facilities = new Set<string>();
   for (const e of entries) {
-    const location = { state: text(e.state), lga: text(e.lga), ward: text(e.ward), facility: text(e.flhf_name), community: text(e.community_name), settlement: text(e.settlement_name), sourceId: text(e.id) };
+    const location = { state: text(e["state"]), lga: text(e["lga"]), ward: text(e["ward"]), facility: text(e["flhf_name"]), community: text(e["community_name"]), settlement: text(e["settlement_name"]), sourceId: text(e["id"]) };
     const details = cddDetailsFromLegacy(e);
     // Preserve orphan legacy bank evidence even where no CDD name was captured.
-    if (!details.length && [e.cdd_bank, e.cdd_account_name, e.cdd_account_number].some(v => text(v))) details.push({ name: '', phone: text(e.cdd_phone_numbers), bank: text(e.cdd_bank), account_name: text(e.cdd_account_name), account_number: text(e.cdd_account_number) });
+    if (!details.length && [e["cdd_bank"], e["cdd_account_name"], e["cdd_account_number"]].some(v => text(v))) details.push({ name: '', phone: text(e["cdd_phone_numbers"]), bank: text(e["cdd_bank"]), account_name: text(e["cdd_account_name"]), account_number: text(e["cdd_account_number"]) });
     for (const cdd of details) out.push({ ...location, role: 'CDD', person: text(cdd.name), phone: text(cdd.phone), accountType: 'CDD account (reported)', accountName: text(cdd.account_name), accountNumber: text(cdd.account_number), bank: text(cdd.bank) });
-    const worker = { ...location, community: '', settlement: '', role: 'Health worker / FLHF' as const, person: text(e.flhf_incharge_name), phone: text(e.flhf_incharge_phone), accountType: 'Facility account (reported; not personal)', accountName: text(e.flhf_account_name), accountNumber: text(e.flhf_account_number), bank: text(e.flhf_bank) };
+    const worker = { ...location, community: '', settlement: '', role: 'Health worker / FLHF' as const, person: text(e["flhf_incharge_name"]), phone: text(e["flhf_incharge_phone"]), accountType: 'Facility account (reported; not personal)', accountName: text(e["flhf_account_name"]), accountNumber: text(e["flhf_account_number"]), bank: text(e["flhf_bank"]) };
     if ([worker.facility, worker.person, worker.accountName, worker.accountNumber, worker.bank].some(Boolean)) {
-      const key = JSON.stringify([e.project_id, worker.state, worker.lga, worker.ward, worker.facility, worker.person, worker.phone, worker.accountName, worker.accountNumber, worker.bank]);
+      const key = JSON.stringify([e["project_id"], worker.state, worker.lga, worker.ward, worker.facility, worker.person, worker.phone, worker.accountName, worker.accountNumber, worker.bank]);
       if (!facilities.has(key)) { out.push(worker); facilities.add(key); }
     }
   }

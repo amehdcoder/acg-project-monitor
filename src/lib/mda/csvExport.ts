@@ -10,16 +10,16 @@ import { neutralizeFormula, csvCell } from "@/lib/security/csvSafe";
  * filters).
  */
 
-interface CsvOption { id?: string; label?: string; value?: string }
+interface CsvOption { id?: string | undefined; label?: string | undefined; value?: string | undefined }
 interface CsvQuestion {
-  id: string; name?: string; label?: string; type?: string;
-  options?: CsvOption[]; questions?: CsvQuestion[];
+  id: string; name?: string | undefined; label?: string | undefined; type?: string | undefined;
+  options?: CsvOption[] | undefined; questions?: CsvQuestion[] | undefined;
 }
 export interface CsvRow {
   id: string;
-  state?: string | null; lga?: string | null; ward?: string | null;
-  submitter?: string | null; submittedAt?: string | null; status?: string | null;
-  data?: Record<string, any>;
+  state?: string | null | undefined; lga?: string | null | undefined; ward?: string | null | undefined;
+  submitter?: string | null | undefined; submittedAt?: string | null | undefined; status?: string | null | undefined;
+  data?: Record<string, any> | undefined;
 }
 
 const stripTags = (s?: any) => String(s ?? "").replace(/<[^>]*>/g, "").trim();
@@ -86,11 +86,11 @@ export function buildSubmissionsCsv(rows: CsvRow[], questions: CsvQuestion[]): s
     const d = r.data || {};
     return [
       r.id,
-      stripTags(r.state ?? d.state),
-      stripTags(r.lga ?? d.lga),
-      stripTags(r.ward ?? d.ward),
-      stripTags(d.community_name ?? d.community),
-      stripTags(d.settlement_name ?? d.settlement),
+      stripTags(r.state ?? d["state"]),
+      stripTags(r.lga ?? d["lga"]),
+      stripTags(r.ward ?? d["ward"]),
+      stripTags(d["community_name"] ?? d["community"]),
+      stripTags(d["settlement_name"] ?? d["settlement"]),
       stripTags(r.submitter),
       r.submittedAt ? new Date(r.submittedAt).toISOString() : "",
       r.status ?? "",

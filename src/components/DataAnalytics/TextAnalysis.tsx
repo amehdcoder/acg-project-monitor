@@ -7,7 +7,7 @@ import type { SubmissionRecord, FormAnalytics } from "@/hooks/useDataAnalytics";
 interface TextAnalysisProps {
   submissions: SubmissionRecord[];
   selectedForm: FormAnalytics | null;
-  loading?: boolean;
+  loading?: boolean | undefined;
 }
 
 interface WordFrequency {
@@ -227,7 +227,7 @@ const TextAnalysis = ({ submissions, selectedForm, loading }: TextAnalysisProps)
                   key={item.word}
                   className="inline-flex items-center rounded-full bg-muted px-3 py-1 text-sm"
                   style={{
-                    fontSize: `${Math.max(0.75, Math.min(1.25, 0.75 + (item.count / textAnalysis.topWords[0].count) * 0.5))}rem`,
+                    fontSize: `${Math.max(0.75, Math.min(1.25, 0.75 + (item.count / textAnalysis.topWords[0]!.count) * 0.5))}rem`,
                     opacity: Math.max(0.6, 1 - index * 0.03),
                   }}
                 >

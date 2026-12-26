@@ -7,7 +7,7 @@ export function routineMilestones(rows: EyeReportRow[]) {
   const good = measured > 0 ? c.followup.presenting.good / measured * 100 : null;
   return {
     reports: a.reports, facilities: a.facilities, cataract: t(s.surgery.cataract),
-    glasses: t(sums.glasses), lenses: t(sums.lenses), tt: t(s.screen.tt), ttReferrals: t(s.referOut.tt),
+    glasses: t(sums.glasses), lenses: t(sums.lenses), tt: t(s.screen.tt), ttReferrals: t(s.referOut["tt"]!),
     goodFollowup: good, goodCount: c.followup.presenting.good, measuredFollowup: measured,
     poorFollowup: measured > 0 ? c.followup.presenting.poor / measured * 100 : null,
   };

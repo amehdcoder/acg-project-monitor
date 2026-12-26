@@ -28,12 +28,12 @@ interface Props {
   formId: string;
   formName: string;
   sections: SectionRef[];
-  projectId?: string | null;
+  projectId?: string | null | undefined;
   /**
    * When true, access is granted for the ENTIRE checklist as a single unit
    * (one grant per member) instead of per-module. The module selector is hidden.
    */
-  wholeChecklist?: boolean;
+  wholeChecklist?: boolean | undefined;
 }
 
 /**
@@ -57,7 +57,7 @@ export default function SarmaanChecklistAccessManager({ open, onOpenChange, form
   const [busy, setBusy] = useState<string | null>(null);
 
   useEffect(() => {
-    if (sections.length && !sections.some((s) => s.id === activeSection)) setActiveSection(sections[0].id);
+    if (sections.length && !sections.some((s) => s.id === activeSection)) setActiveSection(sections[0]!.id);
   }, [sections, activeSection]);
 
   const loadGrants = async () => {

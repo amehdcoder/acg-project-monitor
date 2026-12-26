@@ -9,7 +9,7 @@
  * questions based on what it actually found.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "@/lib/router-compat";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import {
@@ -42,17 +42,17 @@ interface ChatMessage {
   id: string;
   role: "user" | "assistant";
   content: string;
-  citations?: Citation[];
-  followups?: string[];
+  citations?: Citation[] | undefined;
+  followups?: string[] | undefined;
   /** Learned-policy entries that shaped this answer — used for reward credit. */
-  policyIds?: string[];
-  policyToken?: string | null;
-  policyApplied?: PolicyApplied[];
+  policyIds?: string[] | undefined;
+  policyToken?: string | null | undefined;
+  policyApplied?: PolicyApplied[] | undefined;
   /** The question this answer responded to (needed by the learning loop). */
-  question?: string;
-  rated?: -1 | 0 | 1;
+  question?: string | undefined;
+  rated?: -1 | 0 | 1 | undefined;
   /** Which model tier answered, and why. */
-  route?: RouteInfo;
+  route?: RouteInfo | undefined;
 }
 
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
@@ -71,7 +71,7 @@ export default function AmehnitiesChatBox({
   telemetry, corpusEvents,
 }: { telemetry: Telemetry | null; corpusEvents: number }) {
   const navigate = useNavigate();
-  const { conversationId } = useParams<{ conversationId?: string }>();
+  const { conversationId } = useParams<{ conversationId?: string | undefined }>();
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
@@ -184,12 +184,12 @@ export default function AmehnitiesChatBox({
     let route: RouteInfo | undefined;
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat-app-data`, {
+      const res = await fetch(`${import.meta.env["VITE_SUPABASE_URL"]}/functions/v1/chat-app-data`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-          Authorization: `Bearer ${session?.access_token ?? import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+          apikey: import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"],
+          Authorization: `Bearer ${session?.access_token ?? import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"]}`,
         },
         body: JSON.stringify({
           messages: history.map((m) => ({ role: m.role, content: m.content })),

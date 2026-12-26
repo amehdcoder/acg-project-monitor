@@ -88,74 +88,74 @@ export const PREDICTORS: PredictorDef[] = [
     key: "no_inventory",
     label: "No medicine inventory at the site",
     meaning: "Medicine inventory was not available when the monitor visited",
-    read: (p) => { const t = tri("Is_Medicine_Inventory_Availabl", p.Is_Medicine_Inventory_Availabl); return t == null ? null : 1 - t; },
+    read: (p) => { const t = tri("Is_Medicine_Inventory_Availabl", p["Is_Medicine_Inventory_Availabl"]); return t == null ? null : 1 - t; },
   },
   {
     key: "insufficient_medicine",
     label: "CDD medicine stock insufficient",
     meaning: "The CDD did not hold enough medicine to treat the community",
-    read: (p) => { const t = tri("Does_CDI_CDD_have_sufficient_d", p.Does_CDI_CDD_have_sufficient_d); return t == null ? null : 1 - t; },
+    read: (p) => { const t = tri("Does_CDI_CDD_have_sufficient_d", p["Does_CDI_CDD_have_sufficient_d"]); return t == null ? null : 1 - t; },
   },
   {
     key: "no_register",
     label: "Treatment register missing",
     meaning: "No treatment register was available at the community",
-    read: (p) => { const t = tri("Is_Treatment_Register_Availabl", p.Is_Treatment_Register_Availabl); return t == null ? null : 1 - t; },
+    read: (p) => { const t = tri("Is_Treatment_Register_Availabl", p["Is_Treatment_Register_Availabl"]); return t == null ? null : 1 - t; },
   },
   {
     key: "register_wrong",
     label: "Register entries incorrect",
     meaning: "Register entries failed the monitor's correctness check",
-    read: (p) => { const t = tri("Are_entries_in_Register_CORRECT", p.Are_entries_in_Register_CORRECT); return t == null ? null : 1 - t; },
+    read: (p) => { const t = tri("Are_entries_in_Register_CORRECT", p["Are_entries_in_Register_CORRECT"]); return t == null ? null : 1 - t; },
   },
   {
     key: "no_census",
     label: "Census update not done",
     meaning: "The pre-MDA census update had not been conducted",
-    read: (p) => { const t = tri("Has_Census_Update_been_conducted", p.Has_Census_Update_been_conducted); return t == null ? null : 1 - t; },
+    read: (p) => { const t = tri("Has_Census_Update_been_conducted", p["Has_Census_Update_been_conducted"]); return t == null ? null : 1 - t; },
   },
   {
     key: "no_cdds",
     label: "No CDDs in the community",
     meaning: "The community had no community-directed distributors in place",
-    read: (p) => { const t = tri("Are_there_trained_CDDs_Commun", p.Are_there_trained_CDDs_Commun); return t == null ? null : 1 - t; },
+    read: (p) => { const t = tri("Are_there_trained_CDDs_Commun", p["Are_there_trained_CDDs_Commun"]); return t == null ? null : 1 - t; },
   },
   {
     key: "cdd_untrained",
     label: "CDD not trained",
     meaning: "The CDD had not received MDA training before the campaign",
-    read: (p) => { const t = tri("Has_CDI_CDD_been_trained", p.Has_CDI_CDD_been_trained); return t == null ? null : 1 - t; },
+    read: (p) => { const t = tri("Has_CDI_CDD_been_trained", p["Has_CDI_CDD_been_trained"]); return t == null ? null : 1 - t; },
   },
   {
 
     key: "no_dose_pole",
     label: "Dose pole unavailable",
     meaning: "No dose pole was available for height-based dosing",
-    read: (p) => { const t = tri("Is_Dose_Pole_Available", p.Is_Dose_Pole_Available); return t == null ? null : 1 - t; },
+    read: (p) => { const t = tri("Is_Dose_Pole_Available", p["Is_Dose_Pole_Available"]); return t == null ? null : 1 - t; },
   },
   {
     key: "dose_pole_skill_gap",
     label: "CDD cannot use the dose pole",
     meaning: "The CDD could not demonstrate correct dose-pole use",
-    read: (p) => { const t = tri("Does_CDI_CDD_Know_how_to_use_Dose_Pole", p.Does_CDI_CDD_Know_how_to_use_Dose_Pole); return t == null ? null : 1 - t; },
+    read: (p) => { const t = tri("Does_CDI_CDD_Know_how_to_use_Dose_Pole", p["Does_CDI_CDD_Know_how_to_use_Dose_Pole"]); return t == null ? null : 1 - t; },
   },
   {
     key: "no_posters",
     label: "No NTD mobilisation posters",
     meaning: "No NTD posters were displayed anywhere in the community",
-    read: (p) => { const t = tri("Are_any_NTD_posters_the_School_Community", p.Are_any_NTD_posters_the_School_Community); return t == null ? null : 1 - t; },
+    read: (p) => { const t = tri("Are_any_NTD_posters_the_School_Community", p["Are_any_NTD_posters_the_School_Community"]); return t == null ? null : 1 - t; },
   },
   {
     key: "sae",
     label: "SAE complaint reported",
     meaning: "A serious adverse event complaint was recorded in the community",
-    read: (p) => tri("Any_SAE_Complain", p.Any_SAE_Complain),
+    read: (p) => tri("Any_SAE_Complain", p["Any_SAE_Complain"]),
   },
   {
     key: "not_commenced",
     label: "Treatment never commenced",
     meaning: "Treatment had not commenced in the community at the time of visit",
-    read: (p) => { const t = tri("has_treatment_commenced", p.has_treatment_commenced); return t == null ? null : 1 - t; },
+    read: (p) => { const t = tri("has_treatment_commenced", p["has_treatment_commenced"]); return t == null ? null : 1 - t; },
   },
 ];
 
@@ -164,7 +164,7 @@ export const PREDICTORS: PredictorDef[] = [
 export type MdaClass = "Completed" | "Not started" | "Ongoing" | "Halted" | "Unknown";
 
 export function mdaClass(p: Row): MdaClass {
-  const s = label("Status_of_MDA", p.Status_of_MDA) || String(p.Status_of_MDA ?? "");
+  const s = label("Status_of_MDA", p["Status_of_MDA"]) || String(p["Status_of_MDA"] ?? "");
   if (!s) return "Unknown";
   if (/complete/i.test(s)) return "Completed";
   if (/halt|stopp|suspend|paus/i.test(s)) return "Halted";
@@ -209,7 +209,7 @@ export interface RegressionResult {
   pseudoR2: number;
   accuracy: number;
   converged: boolean;
-  note?: string;
+  note?: string | undefined;
   /** All records entering the model (drill-down evidence). */
   rows: Row[];
   diagnostics: RegressionDiagnostics | null;
@@ -252,16 +252,16 @@ function invert(m: number[][]): number[][] | null {
   const a = m.map((r, i) => [...r, ...Array.from({ length: n }, (_, j) => (i === j ? 1 : 0))]);
   for (let c = 0; c < n; c++) {
     let piv = c;
-    for (let r = c + 1; r < n; r++) if (Math.abs(a[r][c]) > Math.abs(a[piv][c])) piv = r;
-    if (Math.abs(a[piv][c]) < 1e-10) return null;
-    [a[c], a[piv]] = [a[piv], a[c]];
-    const d = a[c][c];
-    for (let j = 0; j < 2 * n; j++) a[c][j] /= d;
+    for (let r = c + 1; r < n; r++) if (Math.abs(a[r]![c]!) > Math.abs(a[piv]![c]!)) piv = r;
+    if (Math.abs(a[piv]![c]!) < 1e-10) return null;
+    [a[c], a[piv]] = [a[piv]!, a[c]!];
+    const d = a[c]![c];
+    for (let j = 0; j < 2 * n; j++) a[c]![j]! /= d!;
     for (let r = 0; r < n; r++) {
       if (r === c) continue;
-      const f = a[r][c];
+      const f = a[r]![c];
       if (!f) continue;
-      for (let j = 0; j < 2 * n; j++) a[r][j] -= f * a[c][j];
+      for (let j = 0; j < 2 * n; j++) a[r]![j]! -= f * a[c]![j]!;
     }
   }
   return a.map((r) => r.slice(n));
@@ -270,7 +270,7 @@ function invert(m: number[][]): number[][] | null {
 /** Ridge-regularised IRLS logistic regression (intercept in column 0). */
 function fitLogistic(X: number[][], y: number[], ridge = 1e-3) {
   const n = X.length;
-  const k = X[0].length;
+  const k = X[0]!.length;
   let beta = new Array(k).fill(0);
   let converged = false;
 
@@ -283,16 +283,16 @@ function fitLogistic(X: number[][], y: number[], ridge = 1e-3) {
     const grad = new Array(k).fill(0);
     const H: number[][] = Array.from({ length: k }, () => new Array(k).fill(0));
     for (let i = 0; i < n; i++) {
-      const w = Math.max(mu[i] * (1 - mu[i]), 1e-6);
-      const r = y[i] - mu[i];
+      const w = Math.max(mu[i]! * (1 - mu[i]!), 1e-6);
+      const r = y[i]! - mu[i]!;
       for (let j = 0; j < k; j++) {
-        grad[j] += X[i][j] * r;
-        for (let l = 0; l <= j; l++) H[j][l] += X[i][j] * X[i][l] * w;
+        grad[j] += X[i]![j]! * r;
+        for (let l = 0; l <= j; l++) H[j]![l]! += X[i]![j]! * X[i]![l]! * w;
       }
     }
     for (let j = 0; j < k; j++) {
-      for (let l = 0; l < j; l++) H[l][j] = H[j][l];
-      H[j][j] += ridge;
+      for (let l = 0; l < j; l++) H[l]![j] = H[j]![l]!;
+      H[j]![j]! += ridge;
       if (j > 0) grad[j] -= ridge * beta[j];
     }
     const Hinv = invert(H);
@@ -300,7 +300,7 @@ function fitLogistic(X: number[][], y: number[], ridge = 1e-3) {
     let maxStep = 0;
     const next = beta.slice();
     for (let j = 0; j < k; j++) {
-      const step = Hinv[j].reduce((s, v, l) => s + v * grad[l], 0);
+      const step = Hinv[j]!.reduce((s, v, l) => s + v * grad[l], 0);
       next[j] += step;
       maxStep = Math.max(maxStep, Math.abs(step));
     }
@@ -315,20 +315,20 @@ function fitLogistic(X: number[][], y: number[], ridge = 1e-3) {
   });
   const H: number[][] = Array.from({ length: k }, () => new Array(k).fill(0));
   for (let i = 0; i < X.length; i++) {
-    const w = Math.max(mu[i] * (1 - mu[i]), 1e-6);
-    for (let j = 0; j < k; j++) for (let l = 0; l < k; l++) H[j][l] += X[i][j] * X[i][l] * w;
+    const w = Math.max(mu[i]! * (1 - mu[i]!), 1e-6);
+    for (let j = 0; j < k; j++) for (let l = 0; l < k; l++) H[j]![l]! += X[i]![j]! * X[i]![l]! * w;
   }
-  for (let j = 0; j < k; j++) H[j][j] += ridge;
+  for (let j = 0; j < k; j++) H[j]![j]! += ridge;
   const cov = invert(H);
-  const se = beta.map((_, j) => (cov ? Math.sqrt(Math.max(cov[j][j], 0)) : NaN));
+  const se = beta.map((_, j) => (cov ? Math.sqrt(Math.max(cov[j]![j]!, 0)) : NaN));
 
   // Fit statistics
   const eps = 1e-9;
-  const ll = y.reduce((s, yi, i) => s + (yi ? Math.log(mu[i] + eps) : Math.log(1 - mu[i] + eps)), 0);
+  const ll = y.reduce((s, yi, i) => s + (yi ? Math.log(mu[i]! + eps) : Math.log(1 - mu[i]! + eps)), 0);
   const base = y.reduce((s, v) => s + v, 0) / Math.max(y.length, 1);
   const ll0 = y.reduce((s, yi) => s + (yi ? Math.log(base + eps) : Math.log(1 - base + eps)), 0);
   const pseudoR2 = ll0 === 0 ? 0 : Math.max(0, Math.min(1, 1 - ll / ll0));
-  const accuracy = y.reduce((s, yi, i) => s + ((mu[i] >= 0.5 ? 1 : 0) === yi ? 1 : 0), 0) / Math.max(y.length, 1);
+  const accuracy = y.reduce((s, yi, i) => s + ((mu[i]! >= 0.5 ? 1 : 0) === yi ? 1 : 0), 0) / Math.max(y.length, 1);
 
   return { beta, se, pseudoR2, accuracy, converged };
 }
@@ -347,7 +347,7 @@ export function runCompletionRegression(parents: Row[], target: "any" | MdaClass
   });
 
   const y = usable.map((p) => (mdaClass(p) === "Completed" ? 0 : 1));
-  const events = y.reduce((s, v) => s + v, 0);
+  const events = y.reduce<number>((s, v) => s + v, 0);
   const n = usable.length;
 
   // Keep predictors with enough answered records and real variation.
@@ -388,16 +388,16 @@ export function runCompletionRegression(parents: Row[], target: "any" | MdaClass
     usable.forEach((row, i) => {
       const v = c.vals[i];
       if (v == null) return;
-      if (v === 1) { nP++; failP += y[i]; } else { nA++; failA += y[i]; }
+      if (v === 1) { nP++; failP += y[i]!; } else { nA++; failA += y[i]!; }
     });
     return {
       key: c.d.key,
       label: c.d.label,
       meaning: c.d.meaning,
-      coef, se, z, p,
+      coef, se: se!, z, p,
       oddsRatio: Math.exp(coef),
-      ciLow: Math.exp(coef - 1.959964 * se),
-      ciHigh: Math.exp(coef + 1.959964 * se),
+      ciLow: Math.exp(coef - 1.959964 * se!),
+      ciHigh: Math.exp(coef + 1.959964 * se!),
       prevalence: c.answered ? c.present / c.answered : 0,
       failWhenPresent: nP ? failP / nP : 0,
       failWhenAbsent: nA ? failA / nA : 0,
@@ -407,7 +407,7 @@ export function runCompletionRegression(parents: Row[], target: "any" | MdaClass
       rowsPresent: usable.filter((_, i) => c.vals[i] === 1),
       rowsAbsent: usable.filter((_, i) => c.vals[i] === 0),
     };
-  }).sort((a, b) => Math.abs(b.z) - Math.abs(a.z));
+  }).sort((a, b) => Math.abs(b.z) - Math.abs(a.z))!;
 
   const predicted = X.map((row) => {
     const eta = row.reduce((s2, v, j) => s2 + v * fit.beta[j], 0);
@@ -464,30 +464,30 @@ function lnGamma(x: number): number {
   let y = x, tmp = x + 5.5;
   tmp -= (x + 0.5) * Math.log(tmp);
   let ser = 1.000000000190015;
-  for (let j = 0; j < 6; j++) ser += c[j] / ++y;
+  for (let j = 0; j < 6; j++) ser += c[j]! / ++y;
   return -tmp + Math.log((2.5066282746310005 * ser) / x);
 }
 
 /** Variance inflation factors from the predictor block (no intercept column). */
 export function computeVIF(cols: number[][]): number[] {
   const n = cols.length;
-  const k = n ? cols[0].length : 0;
+  const k = n ? cols[0]!.length : 0;
   if (k < 2) return new Array(k).fill(1);
-  const mean = Array.from({ length: k }, (_, j) => cols.reduce((s, r) => s + r[j], 0) / n);
+  const mean = Array.from({ length: k }, (_, j) => cols.reduce((s, r) => s + r[j]!, 0) / n);
   const sd = Array.from({ length: k }, (_, j) =>
-    Math.sqrt(cols.reduce((s, r) => s + (r[j] - mean[j]) ** 2, 0) / Math.max(n - 1, 1)));
+    Math.sqrt(cols.reduce((s, r) => s + (r[j]! - mean[j]!) ** 2, 0) / Math.max(n - 1, 1)));
   const corr: number[][] = Array.from({ length: k }, () => new Array(k).fill(0));
   for (let a = 0; a < k; a++) {
     for (let b2 = 0; b2 < k; b2++) {
-      if (!sd[a] || !sd[b2]) { corr[a][b2] = a === b2 ? 1 : 0; continue; }
-      const cov = cols.reduce((s, r) => s + (r[a] - mean[a]) * (r[b2] - mean[b2]), 0) / Math.max(n - 1, 1);
-      corr[a][b2] = cov / (sd[a] * sd[b2]);
+      if (!sd[a] || !sd[b2]) { corr[a]![b2] = a === b2 ? 1 : 0; continue; }
+      const cov = cols.reduce((s, r) => s + (r[a]! - mean[a]!) * (r[b2]! - mean[b2]!), 0) / Math.max(n - 1, 1);
+      corr[a]![b2] = cov / (sd[a]! * sd[b2]!);
     }
   }
-  for (let a = 0; a < k; a++) corr[a][a] += 1e-8;
+  for (let a = 0; a < k; a++) corr[a]![a]! += 1e-8;
   const inv = invert(corr);
   if (!inv) return new Array(k).fill(NaN);
-  return Array.from({ length: k }, (_, j) => Math.max(1, inv[j][j]));
+  return Array.from({ length: k }, (_, j) => Math.max(1, inv[j]![j]!));
 }
 
 function buildDiagnostics(args: {
@@ -498,21 +498,21 @@ function buildDiagnostics(args: {
   imputedShare: number;
 }): RegressionDiagnostics {
   const { y, predicted, terms, converged, imputedShare } = args;
-  const events = y.reduce((s, v) => s + v, 0);
+  const events = y.reduce<number>((s, v) => s + v, 0);
   const epv = terms.length ? Math.min(events, y.length - events) / terms.length : 0;
   const maxVif = terms.reduce((m, t) => Math.max(m, Number.isFinite(t.vif) ? t.vif : 0), 0);
   const separation = terms.some((t) => Math.abs(t.coef) > 5 || t.ciHigh > 500 || (t.ciLow > 0 && t.ciLow < 1e-3));
 
   // Calibration: order by predicted risk, split into up to 10 equal bins.
-  const idx = predicted.map((p, i) => i).sort((a, b2) => predicted[a] - predicted[b2]);
+  const idx = predicted.map((p, i) => i).sort((a, b2) => predicted[a]! - predicted[b2]!);
   const g = Math.max(2, Math.min(10, Math.floor(y.length / 10) || 2));
   const calibration: CalibrationBin[] = [];
   let hl = 0;
   for (let b2 = 0; b2 < g; b2++) {
     const slice = idx.slice(Math.floor((b2 * idx.length) / g), Math.floor(((b2 + 1) * idx.length) / g));
     if (!slice.length) continue;
-    const exp = slice.reduce((s, i) => s + predicted[i], 0);
-    const obs = slice.reduce((s, i) => s + y[i], 0);
+    const exp = slice.reduce((s, i) => s + predicted[i]!, 0);
+    const obs = slice.reduce((s, i) => s + y[i]!, 0);
     const nb = slice.length;
     const pbar = exp / nb;
     if (pbar > 0 && pbar < 1) hl += ((obs - exp) ** 2) / (nb * pbar * (1 - pbar));
@@ -521,7 +521,7 @@ function buildDiagnostics(args: {
   const hlDf = Math.max(1, calibration.length - 2);
   const hlP = chiSquareP(hl, hlDf);
 
-  const brier = y.reduce((s, yi, i) => s + (predicted[i] - yi) ** 2, 0) / Math.max(y.length, 1);
+  const brier = y.reduce((s, yi, i) => s + (predicted[i]! - yi) ** 2, 0) / Math.max(y.length, 1);
 
   // AUC via rank statistic.
   const pos = y.map((v, i) => (v === 1 ? predicted[i] : null)).filter((v): v is number => v != null);
@@ -633,14 +633,14 @@ export interface EvidenceLedger {
 }
 
 const dayOf = (p: Row): string | null => {
-  const raw = (p._end ?? p._submission_time ?? p.end) as string | undefined;
+  const raw = (p["_end"] ?? p["_submission_time"] ?? p["end"]) as string | undefined;
   if (!raw) return null;
   const d = new Date(String(raw));
   return Number.isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10);
 };
 
 const place = (p: Row) =>
-  [p.COMMUNITIES, p.Ward, p.LGA, p.State].map((v) => String(v ?? "").trim()).filter(Boolean).join(", ") || "Unspecified location";
+  [p["COMMUNITIES"], p["Ward"], p["LGA"], p["State"]].map((v) => String(v ?? "").trim()).filter(Boolean).join(", ") || "Unspecified location";
 
 /** Facts a single checklist submission asserts. */
 function factsOf(p: Row): { theme: string; statement: string; severity: EvidenceFact["severity"] }[] {
@@ -801,11 +801,11 @@ export function buildGeoVerdicts(parents: Row[], level: GeoVerdict["level"], min
       n < minN
         ? `Only ${n} checklist${n === 1 ? "" : "s"} recorded — no defensible conclusion yet.`
         : failed.length
-          ? `${Math.round(rate * 100)}% completion. Binding constraint: ${failed[0].label.toLowerCase()} in ${Math.round(failed[0].rate * 100)}% of visits${failed[1] ? `, followed by ${failed[1].label.toLowerCase()} (${Math.round(failed[1].rate * 100)}%)` : ""}.`
+          ? `${Math.round(rate * 100)}% completion. Binding constraint: ${failed[0]!.label.toLowerCase()} in ${Math.round(failed[0]!.rate * 100)}% of visits${failed[1] ? `, followed by ${failed[1].label.toLowerCase()} (${Math.round(failed[1].rate * 100)}%)` : ""}.`
           : `${Math.round(rate * 100)}% completion with no supervisory factor failing in 40%+ of visits — execution held up.`;
 
     out.push({
-      unit: id.split(" › ").slice(-1)[0],
+      unit: id.split(" › ").slice(-1)[0]!,
       parent: id.split(" › ").slice(0, -1).join(" › "),
       level, n, completed, rate, ciLow, ciHigh,
       lift: rate - overall, p, verdict,
@@ -830,7 +830,7 @@ export interface DistilledFact {
   p: number;
   kind: "fact" | "decoy";
   /** Why a claim was discarded (decoys only). */
-  discardReason?: string;
+  discardReason?: string | undefined;
   /** Records where the condition was present (drill-down evidence). */
   rows: Row[];
 }
@@ -933,12 +933,12 @@ export function compareUnits(verdicts: GeoVerdict[], selected: string[]): UnitCo
   for (let i = 0; i < units.length; i++) {
     for (let j = i + 1; j < units.length; j++) {
       const A = units[i], B = units[j];
-      const { p, diff } = twoProportionTest(A.completed, A.n, B.completed, B.n);
+      const { p, diff } = twoProportionTest(A!.completed, A!.n, B!.completed, B!.n);
       const significant = p < 0.05;
       pairs.push({
-        a: unitId(A), b: unitId(B), diff, p, significant,
+        a: unitId(A!), b: unitId(B!), diff, p, significant,
         verdict: significant
-          ? `${diff > 0 ? A.unit : B.unit} completes ${Math.abs(Math.round(diff * 100))} points more often — a real difference.`
+          ? `${diff > 0 ? A!.unit : B!.unit} completes ${Math.abs(Math.round(diff * 100))} points more often — a real difference.`
           : `The ${Math.abs(Math.round(diff * 100))}-point gap is within sampling noise; treat these units as equivalent for now.`,
       });
     }
@@ -953,15 +953,15 @@ export function compareUnits(verdicts: GeoVerdict[], selected: string[]): UnitCo
     }
     const ids = Object.keys(byUnit);
     if (ids.length < 2) continue;
-    const sorted = ids.slice().sort((a, b) => byUnit[a].rate - byUnit[b].rate);
+    const sorted = ids.slice().sort((a, b) => byUnit[a]!.rate - byUnit[b]!.rate);
     const best = sorted[0];
     const worst = sorted[sorted.length - 1];
-    const spread = byUnit[worst].rate - byUnit[best].rate;
+    const spread = byUnit[worst!]!.rate - byUnit[best!]!.rate;
     const { p } = twoProportionTest(
-      Math.round(byUnit[worst].rate * byUnit[worst].n), byUnit[worst].n,
-      Math.round(byUnit[best].rate * byUnit[best].n), byUnit[best].n,
+      Math.round(byUnit[worst!]!.rate * byUnit[worst!]!.n), byUnit[worst!]!.n,
+      Math.round(byUnit[best!]!.rate * byUnit[best!]!.n), byUnit[best!]!.n,
     );
-    factors.push({ key: d.key, label: d.label, byUnit, spread, best, worst, p, significant: p < 0.05 && spread >= 0.15 });
+    factors.push({ key: d.key, label: d.label, byUnit, spread, best: best!, worst: worst!, p, significant: p < 0.05 && spread >= 0.15 });
   }
   factors.sort((a, b) => Number(b.significant) - Number(a.significant) || b.spread - a.spread);
   return { units, pairs, factors };

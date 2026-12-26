@@ -63,7 +63,7 @@ export default function SourceVarianceDumbbell({ rows }: SourceVarianceDumbbellP
                   <span
                     key={x.key}
                     title={`${x.label}: ${pct(x.v)}`}
-                    className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full border border-white shadow-sm"
+                    className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full border border-white shadow-xs"
                     style={{ left: `${x.v}%`, background: x.color }}
                   />
                 ))}

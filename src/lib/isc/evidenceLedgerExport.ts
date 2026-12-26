@@ -106,7 +106,7 @@ export function exportEvidenceLedgerPDF(ledger: EvidenceLedger, filename?: strin
   y += 14;
   const cols = [M, M + 110, M + 210, M + 320, M + 430];
   doc.setFontSize(8).setTextColor(90);
-  ["Field day", "Submissions", "New evidence", "Corroborations", "Cumulative"].forEach((h, i) => doc.text(h, cols[i], y));
+  ["Field day", "Submissions", "New evidence", "Corroborations", "Cumulative"].forEach((h, i) => doc.text(h, cols[i]!, y));
   doc.setTextColor(0).setFont("helvetica", "normal");
   y += 6;
   doc.setDrawColor(225).line(M, y, W - M, y);
@@ -115,7 +115,7 @@ export function exportEvidenceLedgerPDF(ledger: EvidenceLedger, filename?: strin
     ensure(16);
     doc.setFontSize(8.5);
     [d.day, String(d.submissions), String(d.newFacts), String(d.repeatFacts), String(d.cumulative)]
-      .forEach((t, i) => doc.text(t, cols[i], y));
+      .forEach((t, i) => doc.text(t, cols[i]!, y));
     y += 13;
   }
   y += 12;

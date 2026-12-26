@@ -39,9 +39,9 @@ export function KoboThumb({
 }: {
   cfg: KoboConfig | null;
   attachment: KoboAttachment;
-  label?: string;
-  onOpen?: () => void;
-  size?: number;
+  label?: string | undefined;
+  onOpen?: (() => void) | undefined;
+  size?: number | undefined;
 }) {
   const { src, loading, failed } = useAttachmentSrc(cfg, attachment.smallUrl || attachment.downloadUrl);
   return (

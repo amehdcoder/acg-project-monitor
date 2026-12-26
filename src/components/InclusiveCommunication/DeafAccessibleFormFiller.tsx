@@ -17,7 +17,7 @@ import {
 interface Props {
   formName: string;
   questions: Question[];
-  groups?: FormGroup[];
+  groups?: FormGroup[] | undefined;
   responses: Record<string, any>;
   onSetResponse: (questionId: string, value: any) => void;
   onSubmit: () => void;

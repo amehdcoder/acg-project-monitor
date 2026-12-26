@@ -31,7 +31,7 @@ const COLUMNS: { key: keyof LearningLogEntry | "author"; header: string; width: 
 ];
 
 export interface ExportEntry extends LearningLogEntry {
-  author?: string;
+  author?: string | undefined;
 }
 
 const cellText = (v: unknown) => (v == null || v === "" ? "—" : String(v));

@@ -40,13 +40,13 @@ export default function VisualAcuityTrajectory({projectId,userId,canReport,repor
     const m=new Map<string,VisualTrajectory[]>();for(const r of filtered){const k=compare==="lga"?r.lga:r.facility_name;m.set(k,[...(m.get(k)??[]),r]);}
     return [...m].sort((a,b)=>b[1].length-a[1].length).slice(0,6).map(([label,rows],i)=>({key:`g${i}`,label,rows}));
   },[filtered,compare,episode]);
-  const chart=MILESTONES.map((m,i)=>{const item:Record<string,string|number|null>={milestone:m.label};for(const g of groups){const p=meanMilestones(g.rows)[i];item[g.key]=p.value;item[`${g.key}_n`]=p.n;}return item;});
+  const chart=MILESTONES.map((m,i)=>{const item:Record<string,string|number|null>={milestone:m.label};for(const g of groups){const p=meanMilestones(g.rows)[i];item[g.key]=p!.value;item[`${g.key}_n`]=p!.n;}return item;});
   const scopedReports=reports.filter((r)=>(lga==="all"||r.lga===lga)&&(facility==="all"||r.facility_name===facility));
   const csom=aggregate(scopedReports).csom,den=vaTotal(csom.discharge.presenting);
   const remote=remoteGoodOutcome(dhis);
   const importFile=async(selected:File|undefined)=>{
     if(!selected)return;setBusy(true);
-    try{const XLSX=await import("xlsx");const workbook=XLSX.read(await selected.arrayBuffer(),{type:"array"});const sheet=workbook.Sheets[workbook.SheetNames[0]];if(!sheet)throw new Error("No worksheet found.");const data=XLSX.utils.sheet_to_json<Record<string,unknown>>(sheet,{defval:"",raw:false});const result=await importTrajectories(projectId,userId,data,rows);toast.success(result.queued?"Tracker episodes saved offline — awaiting sync":"Tracker episodes imported");await load();}catch(e){toast.error(e instanceof Error?e.message:"Import failed");}finally{setBusy(false);if(file.current)file.current.value="";}
+    try{const XLSX=await import("xlsx");const workbook=XLSX.read(await selected.arrayBuffer(),{type:"array"});const sheet=workbook.Sheets[workbook.SheetNames[0]!];if(!sheet)throw new Error("No worksheet found.");const data=XLSX.utils.sheet_to_json<Record<string,unknown>>(sheet,{defval:"",raw:false});const result=await importTrajectories(projectId,userId,data,rows);toast.success(result.queued?"Tracker episodes saved offline — awaiting sync":"Tracker episodes imported");await load();}catch(e){toast.error(e instanceof Error?e.message:"Import failed");}finally{setBusy(false);if(file.current)file.current.value="";}
   };
   const template=()=>{const blob=new Blob([sanitizeCsvText("episode_key,facility_name,lga,surgery_date,baseline,day30,day90,day180\n")],{type:"text/csv"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="visual-acuity-tracker-template.csv";a.click();URL.revokeObjectURL(url);};
   return <section className="space-y-4 border-y border-eye-blue/20 bg-card p-4 sm:p-5" aria-label="Visual Acuity Trajectory">

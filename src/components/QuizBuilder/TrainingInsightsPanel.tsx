@@ -10,7 +10,7 @@ import { trainingInsights, type TrainingObservation, type TrainingQuiz } from "@
 const score = (n: number | null) => n === null ? "—" : `${n.toFixed(1)}%`;
 const gain = (n: number | null) => n === null ? "—" : `${n > 0 ? "+" : ""}${n.toFixed(1)} pp`;
 
-export default function TrainingInsightsPanel({ rows, quizzes, loading = false }: { rows: TrainingObservation[]; quizzes: TrainingQuiz[]; loading?: boolean }) {
+export default function TrainingInsightsPanel({ rows, quizzes, loading = false }: { rows: TrainingObservation[]; quizzes: TrainingQuiz[]; loading?: boolean | undefined }) {
   const insight = useMemo(() => trainingInsights(rows, quizzes), [rows, quizzes]);
   const [search, setSearch] = useState("");
   const [action, setAction] = useState("all");

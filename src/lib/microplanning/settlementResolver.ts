@@ -43,32 +43,32 @@ export interface ResolvedPoint {
 }
 
 export interface MicroplanGeoRow {
-  id?: string;
-  state?: string | null;
-  lga?: string | null;
-  ward?: string | null;
-  flhf_name?: string | null;
-  community_name?: string | null;
-  settlement_name?: string | null;
-  community_latitude?: number | null;
-  community_longitude?: number | null;
-  settlement_latitude?: number | null;
-  settlement_longitude?: number | null;
-  flhf_latitude?: number | null;
-  flhf_longitude?: number | null;
+  id?: string | undefined;
+  state?: string | null | undefined;
+  lga?: string | null | undefined;
+  ward?: string | null | undefined;
+  flhf_name?: string | null | undefined;
+  community_name?: string | null | undefined;
+  settlement_name?: string | null | undefined;
+  community_latitude?: number | null | undefined;
+  community_longitude?: number | null | undefined;
+  settlement_latitude?: number | null | undefined;
+  settlement_longitude?: number | null | undefined;
+  flhf_latitude?: number | null | undefined;
+  flhf_longitude?: number | null | undefined;
 }
 
 export interface RowResolution {
-  id?: string;
+  id?: string | undefined;
   state: string;
   lga: string;
   ward: string;
   /** Which of the three geo slots were filled. */
-  community?: ResolvedPoint;
-  settlement?: ResolvedPoint;
-  flhf?: ResolvedPoint;
+  community?: ResolvedPoint | undefined;
+  settlement?: ResolvedPoint | undefined;
+  flhf?: ResolvedPoint | undefined;
   /** Best GRID3 settlement name found for a row whose settlement is blank. */
-  suggestedSettlementName?: string | null;
+  suggestedSettlementName?: string | null | undefined;
 }
 
 // ── normalisation & similarity ──────────────────────────────────────────
@@ -128,7 +128,7 @@ function levenshtein(a: string, b: string): number {
     for (let j = 1; j <= b.length; j++) {
       cur[j] = Math.min(
         prev[j] + 1,
-        cur[j - 1] + 1,
+        cur[j - 1]! + 1,
         prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
       );
     }
@@ -284,30 +284,30 @@ export async function resolveMissingCoordinates(
 
   for (let i = 0; i < targets.length; i++) {
     const r = targets[i];
-    const state = String(r.state ?? "").trim();
-    const lga = String(r.lga ?? "").trim();
-    const ward = String(r.ward ?? "").trim();
+    const state = String(r!.state ?? "").trim();
+    const lga = String(r!.lga ?? "").trim();
+    const ward = String(r!.ward ?? "").trim();
     if (!state || !lga) { onProgress?.(i + 1, targets.length); continue; }
 
     const pools = await loadPools(cache, state, lga, ward);
-    const res: RowResolution = { id: r.id, state, lga, ward };
+    const res: RowResolution = { id: r!.id, state, lga, ward };
 
-    if (r.flhf_name && !hasCoords(r.flhf_latitude, r.flhf_longitude)) {
-      const p = resolveName(String(r.flhf_name), pools, "facility");
+    if (r!.flhf_name && !hasCoords(r!.flhf_latitude, r!.flhf_longitude)) {
+      const p = resolveName(String(r!.flhf_name), pools, "facility");
       if (p.method !== "unresolved") res.flhf = p;
     }
-    if (r.community_name && !hasCoords(r.community_latitude, r.community_longitude)) {
-      const p = resolveName(String(r.community_name), pools, "settlement");
+    if (r!.community_name && !hasCoords(r!.community_latitude, r!.community_longitude)) {
+      const p = resolveName(String(r!.community_name), pools, "settlement");
       if (p.method !== "unresolved") res.community = p;
     }
-    if (r.settlement_name && !hasCoords(r.settlement_latitude, r.settlement_longitude)) {
-      const p = resolveName(String(r.settlement_name), pools, "settlement");
+    if (r!.settlement_name && !hasCoords(r!.settlement_latitude, r!.settlement_longitude)) {
+      const p = resolveName(String(r!.settlement_name), pools, "settlement");
       if (p.method !== "unresolved") res.settlement = p;
     }
     // Row has no settlement recorded at all → suggest the closest GRID3
     // settlement name inside the ward so the gap can be closed in the data.
-    if (!r.settlement_name && r.community_name) {
-      const m = bestMatch(String(r.community_name), pools.setWard.length ? pools.setWard : pools.setLga);
+    if (!r!.settlement_name && r!.community_name) {
+      const m = bestMatch(String(r!.community_name), pools.setWard.length ? pools.setWard : pools.setLga);
       if (m && m.score >= MATCH_THRESHOLD) res.suggestedSettlementName = m.rec.name;
     }
 
@@ -322,17 +322,17 @@ export async function resolveMissingCoordinates(
 export function resolutionToUpdate(res: RowResolution): Record<string, unknown> {
   const patch: Record<string, unknown> = {};
   if (res.community) {
-    patch.community_latitude = res.community.latitude;
-    patch.community_longitude = res.community.longitude;
+    patch["community_latitude"] = res.community.latitude;
+    patch["community_longitude"] = res.community.longitude;
   }
   if (res.settlement) {
-    patch.settlement_latitude = res.settlement.latitude;
-    patch.settlement_longitude = res.settlement.longitude;
+    patch["settlement_latitude"] = res.settlement.latitude;
+    patch["settlement_longitude"] = res.settlement.longitude;
   }
   if (res.flhf) {
-    patch.flhf_latitude = res.flhf.latitude;
-    patch.flhf_longitude = res.flhf.longitude;
+    patch["flhf_latitude"] = res.flhf.latitude;
+    patch["flhf_longitude"] = res.flhf.longitude;
   }
-  if (res.suggestedSettlementName) patch.settlement_name = res.suggestedSettlementName;
+  if (res.suggestedSettlementName) patch["settlement_name"] = res.suggestedSettlementName;
   return patch;
 }

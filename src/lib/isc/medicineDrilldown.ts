@@ -18,21 +18,21 @@ export type DrillKey = "shrinkage" | "expiry" | "buffer" | "equity";
 export interface DrillColumn {
   key: string;
   label: string;
-  align?: "left" | "right";
+  align?: "left" | "right" | undefined;
   /** render value as a coloured severity badge */
-  badge?: boolean;
+  badge?: boolean | undefined;
 }
 
 export interface DrillRow {
   [k: string]: string | number | undefined;
   /** 0 = fine, 1 = watch, 2 = breach — drives row tinting */
-  _sev?: number;
+  _sev?: number | undefined;
 }
 
 export interface DrillTable {
   id: string;
   title: string;
-  note?: string;
+  note?: string | undefined;
   columns: DrillColumn[];
   rows: DrillRow[];
 }
@@ -80,7 +80,7 @@ function shrinkageByScope(ds: LogisticsDataset, allocations: Allocation[]) {
     if (!rec.length) continue;
     const got = rec.reduce((s, r) => s + r.qtyReceived, 0);
     add(byState, a.state || "—", a.state || "—", "", qty, got);
-    const lga = a.lga || rec[0].lga || "—";
+    const lga = a.lga || rec[0]!.lga || "—";
     add(byLga, `${a.state}||${lga}`, a.state || "—", lga, qty, got);
   }
 
@@ -177,7 +177,7 @@ export function buildDrilldown(
             _sev: rate > 0.05 ? 2 : rate > 0.02 ? 1 : 0,
           } as DrillRow;
         })
-        .sort((a, b) => Number(b.variance) - Number(a.variance));
+        .sort((a, b) => Number(b["variance"]) - Number(a["variance"]));
 
     const fac = facilityShrinkage(ds)
       .filter((f) => f.issued > 0)
@@ -190,7 +190,7 @@ export function buildDrilldown(
           _sev: rate > 0.05 ? 2 : rate > 0.02 ? 1 : 0,
         } as DrillRow;
       })
-      .sort((a, b) => Number(b.variance) - Number(a.variance));
+      .sort((a, b) => Number(b["variance"]) - Number(a["variance"]));
 
     return {
       key,
@@ -327,7 +327,7 @@ export function buildDrilldown(
               state: r.state, lga: r.lga, batches: r.batches, atRisk: r0(r.atRisk), stock: r0(stock),
               index: p1(idx), _sev: idx > 0.15 ? 2 : idx > 0.05 ? 1 : 0,
             } as DrillRow;
-          }).sort((a, b) => Number(b.atRisk) - Number(a.atRisk)),
+          }).sort((a, b) => Number(b["atRisk"]) - Number(a["atRisk"])),
         },
       ],
     };
@@ -350,14 +350,14 @@ export function buildDrilldown(
         band: share > 0.6 ? "under-deployed" : share < 0.2 ? "over-deployed" : "balanced",
         _sev: share > 0.6 ? 2 : share < 0.2 ? 1 : 0,
       } as DrillRow;
-    }).sort((a, b) => Number(b.retained) - Number(a.retained));
+    }).sort((a, b) => Number(b["retained"]) - Number(a["retained"]));
 
     const byState = new Map<string, { retained: number; deployed: number }>();
     for (const r of rowsLga) {
-      const k = String(r.state);
+      const k = String(r["state"]);
       const cur = byState.get(k) ?? { retained: 0, deployed: 0 };
-      cur.retained += Number(r.retained);
-      cur.deployed += Number(r.deployed);
+      cur.retained += Number(r["retained"]);
+      cur.deployed += Number(r["deployed"]);
       byState.set(k, cur);
     }
 
@@ -390,7 +390,7 @@ export function buildDrilldown(
               ratio: v.deployed > 0 ? `${(v.retained / v.deployed).toFixed(2)} : 1` : "—",
               share: p1(share), _sev: share > 0.6 ? 2 : share < 0.2 ? 1 : 0,
             } as DrillRow;
-          }).sort((a, b) => Number(b.retained) - Number(a.retained)),
+          }).sort((a, b) => Number(b["retained"]) - Number(a["retained"])),
         },
         {
           id: "lga", title: "By LGA",
@@ -427,7 +427,7 @@ export function buildDrilldown(
       status: mean <= 0 ? "—" : ratio > 1.5 ? "Over-served" : ratio < 0.5 ? "Under-served" : "Within band",
       _sev: mean <= 0 ? 0 : ratio < 0.5 ? 2 : ratio > 1.5 ? 1 : 0,
     } as DrillRow;
-  }).sort((a, b) => Number(b.units) - Number(a.units));
+  }).sort((a, b) => Number(b["units"]) - Number(a["units"]));
 
   return {
     key: "equity",
@@ -534,7 +534,7 @@ export interface MedicineAlert {
 
 export function evaluateAlerts(
   integrity: SupplyIntegrity,
-  drillCache: { shrinkageLga?: DrillRow[]; expiryLga?: DrillRow[]; bufferLga?: DrillRow[] },
+  drillCache: { shrinkageLga?: DrillRow[] | undefined; expiryLga?: DrillRow[] | undefined; bufferLga?: DrillRow[] | undefined },
   t: AlertThresholds,
 ): MedicineAlert[] {
   const out: MedicineAlert[] = [];
@@ -570,16 +570,16 @@ export function evaluateAlerts(
     }
   }
   for (const r of (drillCache.shrinkageLga ?? []).slice(0, 8)) {
-    const rate = Number(String(r.rate).replace("%", "")) / 100;
+    const rate = Number(String(r["rate"]).replace("%", "")) / 100;
     if (!Number.isFinite(rate) || rate < t.shrinkageWarn) continue;
     out.push({
-      id: `shrinkage-lga-${r.state}-${r.lga}`,
+      id: `shrinkage-lga-${r["state"]}-${r["lga"]}`,
       kpi: "shrinkage",
       severity: rate >= t.shrinkageCrit ? "critical" : "warning",
-      scope: `${r.lga}, ${r.state}`,
+      scope: `${r["lga"]}, ${r["state"]}`,
       title: "LGA transit shrinkage above tolerance",
-      detail: `${Number(r.variance).toLocaleString()} units unaccounted between dispatch and confirmed receipt.`,
-      value: String(r.rate),
+      detail: `${Number(r["variance"]).toLocaleString()} units unaccounted between dispatch and confirmed receipt.`,
+      value: String(r["rate"]),
       threshold: `≥ ${p1(rate >= t.shrinkageCrit ? t.shrinkageCrit : t.shrinkageWarn)}`,
       action: "Schedule a verification visit to the LGA store and re-count the affected batches.",
     });
@@ -601,16 +601,16 @@ export function evaluateAlerts(
     });
   }
   for (const r of (drillCache.expiryLga ?? []).slice(0, 8)) {
-    const idx = Number(String(r.index).replace("%", "")) / 100;
+    const idx = Number(String(r["index"]).replace("%", "")) / 100;
     if (!Number.isFinite(idx) || idx < t.expiryWarn) continue;
     out.push({
-      id: `expiry-lga-${r.state}-${r.lga}`,
+      id: `expiry-lga-${r["state"]}-${r["lga"]}`,
       kpi: "expiry",
       severity: idx >= t.expiryCrit ? "critical" : "warning",
-      scope: `${r.lga}, ${r.state}`,
+      scope: `${r["lga"]}, ${r["state"]}`,
       title: "LGA holding short-dated stock",
-      detail: `${Number(r.atRisk).toLocaleString()} of ${Number(r.stock).toLocaleString()} units on hand expire soon.`,
-      value: String(r.index),
+      detail: `${Number(r["atRisk"]).toLocaleString()} of ${Number(r["stock"]).toLocaleString()} units on hand expire soon.`,
+      value: String(r["index"]),
       threshold: `≥ ${p1(idx >= t.expiryCrit ? t.expiryCrit : t.expiryWarn)}`,
       action: "Move short-dated batches to the highest-volume facilities in the LGA immediately.",
     });
@@ -646,17 +646,17 @@ export function evaluateAlerts(
     }
   }
   for (const r of (drillCache.bufferLga ?? []).slice(0, 8)) {
-    const s = Number(String(r.share).replace("%", "")) / 100;
+    const s = Number(String(r["share"]).replace("%", "")) / 100;
     if (!Number.isFinite(s)) continue;
     if (s > t.bufferMax) {
       out.push({
-        id: `buffer-lga-${r.state}-${r.lga}`,
+        id: `buffer-lga-${r["state"]}-${r["lga"]}`,
         kpi: "buffer",
         severity: "warning",
-        scope: `${r.lga}, ${r.state}`,
+        scope: `${r["lga"]}, ${r["state"]}`,
         title: "LGA holding back stock from CDDs",
-        detail: `${Number(r.retained).toLocaleString()} units retained versus ${Number(r.deployed).toLocaleString()} deployed.`,
-        value: String(r.share),
+        detail: `${Number(r["retained"]).toLocaleString()} units retained versus ${Number(r["deployed"]).toLocaleString()} deployed.`,
+        value: String(r["share"]),
         threshold: `> ${p1(t.bufferMax)}`,
         action: "Follow up with the LGA EDO / Logistic Officer on the outstanding facility dispatch plan.",
       });

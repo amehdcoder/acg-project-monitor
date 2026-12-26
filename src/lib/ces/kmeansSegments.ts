@@ -30,14 +30,14 @@ function convexHull(pts: LatLng[]): LatLng[] {
     (a.lng - o.lng) * (b.lat - o.lat) - (a.lat - o.lat) * (b.lng - o.lng);
   const lower: LatLng[] = [];
   for (const pt of p) {
-    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], pt) <= 0) lower.pop();
+    while (lower.length >= 2 && cross(lower[lower.length - 2]!, lower[lower.length - 1]!, pt) <= 0) lower.pop();
     lower.push(pt);
   }
   const upper: LatLng[] = [];
   for (let i = p.length - 1; i >= 0; i--) {
     const pt = p[i];
-    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], pt) <= 0) upper.pop();
-    upper.push(pt);
+    while (upper.length >= 2 && cross(upper[upper.length - 2]!, upper[upper.length - 1]!, pt!) <= 0) upper.pop();
+    upper.push(pt!);
   }
   return lower.slice(0, -1).concat(upper.slice(0, -1));
 }
@@ -55,17 +55,17 @@ export function kmeansSegments(points: LatLng[], k: number, seed = 42): Segment[
   };
 
   // k-means++ init
-  const centroids: LatLng[] = [points[Math.floor(rng() * points.length)]];
+  const centroids: LatLng[] = [points[Math.floor(rng() * points.length)]!];
   while (centroids.length < k) {
     const dists = points.map((p) => Math.min(...centroids.map((c) => distSq(p, c))));
     const sum = dists.reduce((a, b) => a + b, 0);
     let r = rng() * sum;
     let idx = 0;
     for (let i = 0; i < dists.length; i++) {
-      r -= dists[i];
+      r -= dists[i]!;
       if (r <= 0) { idx = i; break; }
     }
-    centroids.push(points[idx]);
+    centroids.push(points[idx]!);
   }
 
   const assign = new Array(points.length).fill(0);
@@ -74,7 +74,7 @@ export function kmeansSegments(points: LatLng[], k: number, seed = 42): Segment[
     for (let i = 0; i < points.length; i++) {
       let best = 0, bd = Infinity;
       for (let c = 0; c < centroids.length; c++) {
-        const d = distSq(points[i], centroids[c]);
+        const d = distSq(points[i]!, centroids[c]!);
         if (d < bd) { bd = d; best = c; }
       }
       if (assign[i] !== best) { assign[i] = best; changed = true; }
@@ -83,12 +83,12 @@ export function kmeansSegments(points: LatLng[], k: number, seed = 42): Segment[
     const sums = centroids.map(() => ({ lat: 0, lng: 0, n: 0 }));
     for (let i = 0; i < points.length; i++) {
       const a = assign[i];
-      sums[a].lat += points[i].lat;
-      sums[a].lng += points[i].lng;
-      sums[a].n++;
+      sums[a]!.lat += points[i]!.lat;
+      sums[a]!.lng += points[i]!.lng;
+      sums[a]!.n++;
     }
     for (let c = 0; c < centroids.length; c++) {
-      if (sums[c].n > 0) centroids[c] = { lat: sums[c].lat / sums[c].n, lng: sums[c].lng / sums[c].n };
+      if (sums[c]!.n > 0) centroids[c] = { lat: sums[c]!.lat / sums[c]!.n, lng: sums[c]!.lng / sums[c]!.n };
     }
     if (!changed) break;
   }
@@ -97,13 +97,13 @@ export function kmeansSegments(points: LatLng[], k: number, seed = 42): Segment[
     label: `S${i + 1}`,
     centroid: c,
     polygon: [],
-    color: PALETTE[i % PALETTE.length],
+    color: PALETTE[i % PALETTE.length]!,
     count: 0,
     members: [],
-  }));
+  }))!;
   for (let i = 0; i < points.length; i++) {
-    segments[assign[i]].members.push(points[i]);
-    segments[assign[i]].count++;
+    segments[assign[i]]!.members.push(points[i]!);
+    segments[assign[i]]!.count++;
   }
   for (const seg of segments) seg.polygon = convexHull(seg.members);
   return segments;
@@ -131,5 +131,5 @@ export function pickRandomSegmentIndex(usedIdx: number[], total: number, seed?: 
   const remaining = Array.from({ length: total }, (_, i) => i).filter((i) => !usedIdx.includes(i));
   if (remaining.length === 0) return -1;
   const r = (seed ?? Date.now()) % remaining.length;
-  return remaining[Math.abs(r) % remaining.length];
+  return remaining[Math.abs(r) % remaining.length]!;
 }

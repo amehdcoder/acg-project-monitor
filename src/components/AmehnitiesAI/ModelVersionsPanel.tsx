@@ -27,7 +27,7 @@ export default function ModelVersionsPanel({
   versions, createVersion, rollbackToVersion, removeVersion, downloadVersion, clearAllVersions,
 }: {
   versions: ModelVersionMeta[];
-  createVersion: (opts?: { label?: string }) => Promise<ModelVersionMeta>;
+  createVersion: (opts?: { label?: string | undefined }) => Promise<ModelVersionMeta>;
   rollbackToVersion: (id: string) => Promise<unknown>;
   removeVersion: (id: string) => Promise<void>;
   downloadVersion: (id: string) => Promise<number>;

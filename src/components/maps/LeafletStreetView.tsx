@@ -4,7 +4,7 @@ import { useMap } from "react-leaflet";
 import GoogleStreetViewPanel from "@/components/maps/GoogleStreetViewPanel";
 import { attachStreetViewControl } from "@/lib/maps/leafletStreetViewControl";
 
-type SvPoint = { lat: number; lng: number; accuracy?: number | null } | null;
+type SvPoint = { lat: number; lng: number; accuracy?: number | null | undefined } | null;
 
 /**
  * Reusable Street View wiring for imperative (vanilla Leaflet) maps.
@@ -46,7 +46,7 @@ export function useLeafletStreetView(title = "Street View") {
  * Render it as a child of `<MapContainer>`:
  *   <MapContainer>...<StreetViewLayer /></MapContainer>
  */
-export function StreetViewLayer({ title = "Street View" }: { title?: string }) {
+export function StreetViewLayer({ title = "Street View" }: { title?: string | undefined }) {
   const map = useMap();
   const [sv, setSv] = useState<SvPoint>(null);
 

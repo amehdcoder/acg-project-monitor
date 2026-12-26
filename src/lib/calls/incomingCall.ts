@@ -15,12 +15,12 @@ export const CALL_OVERLAY_Z_INDEX = 2147483000;
 export const CALL_MAX_AGE_MS = 10 * 60 * 1000;
 
 export interface RawCallRow {
-  id?: string | null;
-  chat_group_id?: string | null;
-  started_by?: string | null;
-  call_type?: string | null;
-  started_at?: string | null;
-  is_active?: boolean | null;
+  id?: string | null | undefined;
+  chat_group_id?: string | null | undefined;
+  started_by?: string | null | undefined;
+  call_type?: string | null | undefined;
+  started_at?: string | null | undefined;
+  is_active?: boolean | null | undefined;
 }
 
 export interface RingDecisionContext {
@@ -29,8 +29,8 @@ export interface RingDecisionContext {
   prompted: Set<string>;
   /** Calls the user explicitly declined. */
   dismissed: Set<string>;
-  now?: number;
-  maxAgeMs?: number;
+  now?: number | undefined;
+  maxAgeMs?: number | undefined;
 }
 
 export type CallType = "voice" | "video";

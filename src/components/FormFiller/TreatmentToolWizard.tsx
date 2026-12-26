@@ -48,13 +48,13 @@ interface WizardProps {
   nameToId: Record<string, string>;
   /** merge updates into FormFiller responses (keys are question ids / raw keys) */
   onSet: (updates: Record<string, any>) => void;
-  stateScope?: string[];
+  stateScope?: string[] | undefined;
   isSubmitting: boolean;
   isOnline: boolean;
   onSubmit: () => void;
   onSaveDraft: () => void;
   onClose: () => void;
-  submitLabel?: string;
+  submitLabel?: string | undefined;
 }
 
 // ──────────────────────────────────────────────────────────────────────────
@@ -115,7 +115,7 @@ const StepHeader = ({
   </div>
 );
 
-const SectionTitle = ({ icon: Icon, title, subtitle }: { icon: any; title: string; subtitle?: string }) => (
+const SectionTitle = ({ icon: Icon, title, subtitle }: { icon: any; title: string; subtitle?: string | undefined }) => (
   <div className="mb-4 flex items-start gap-3">
     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
       <Icon className="h-5 w-5" />
@@ -129,7 +129,7 @@ const SectionTitle = ({ icon: Icon, title, subtitle }: { icon: any; title: strin
 
 const Stepper = ({
   value, onChange, min = 0, compact,
-}: { value: number; onChange: (v: number) => void; min?: number; compact?: boolean }) => (
+}: { value: number; onChange: (v: number) => void; min?: number | undefined; compact?: boolean | undefined }) => (
   <div className="flex items-center gap-2">
     <Button
       type="button" variant="outline" size="icon"
@@ -156,8 +156,8 @@ const Stepper = ({
 
 const CountCard = ({
   icon: Icon, label, value, onChange, tint = "text-primary",
-}: { icon: any; label: string; value: number; onChange: (v: number) => void; tint?: string }) => (
-  <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+}: { icon: any; label: string; value: number; onChange: (v: number) => void; tint?: string | undefined }) => (
+  <div className="rounded-2xl border border-border bg-card p-4 shadow-xs">
     <div className="mb-3 flex items-center gap-2">
       <Icon className={cn("h-5 w-5", tint)} />
       <span className="text-xs font-medium leading-tight text-foreground">{label}</span>
@@ -183,9 +183,9 @@ const FooterNav = ({
   onBack, onNext, nextLabel = "Next", backLabel = "Back", showBack = true,
   isFinal, isSubmitting, onSubmit, submitLabel = "Submit Form", onSaveDraft, nextDisabled,
 }: {
-  onBack?: () => void; onNext?: () => void; nextLabel?: string; backLabel?: string; showBack?: boolean;
-  isFinal?: boolean; isSubmitting?: boolean; onSubmit?: () => void; submitLabel?: string; onSaveDraft?: () => void;
-  nextDisabled?: boolean;
+  onBack?: (() => void) | undefined; onNext?: (() => void) | undefined; nextLabel?: string | undefined; backLabel?: string | undefined; showBack?: boolean | undefined;
+  isFinal?: boolean | undefined; isSubmitting?: boolean | undefined; onSubmit?: (() => void) | undefined; submitLabel?: string | undefined; onSaveDraft?: (() => void) | undefined;
+  nextDisabled?: boolean | undefined;
 }) => (
   <div
     className="sticky bottom-0 z-20 border-t border-border bg-card/95 px-4 py-3 backdrop-blur"
@@ -218,7 +218,7 @@ const FooterNav = ({
   </div>
 );
 
-const FieldLabel = ({ children, required }: { children: React.ReactNode; required?: boolean }) => (
+const FieldLabel = ({ children, required }: { children: React.ReactNode; required?: boolean | undefined }) => (
   <Label className="mb-1.5 block text-xs font-semibold text-foreground">
     {children} {required && <span className="text-destructive">*</span>}
   </Label>
@@ -391,14 +391,14 @@ const CommunitySummaryWizard = (p: InnerProps) => {
   const compareRows = useMemo(() => {
     if (!microRow) return [] as { name: string; label: string; entered: number; micro: number }[];
     return [
-      { name: "", label: "Total population", entered: enteredTotalPop, micro: Number(microRow.estimated_total_population) || 0 },
-      { name: "children_0_4", label: "Children 0–4 yrs", entered: p.getNum("children_0_4"), micro: Number(microRow.estimated_children_0_4) || 0 },
-      { name: "children_5_14", label: "Children 5–14 yrs", entered: p.getNum("children_5_14"), micro: Number(microRow.estimated_children_5_14) || 0 },
-      { name: "persons_15_plus", label: "Persons 15+ yrs", entered: p.getNum("persons_15_plus"), micro: Number(microRow.estimated_adults_15_plus) || 0 },
-      { name: "total_households", label: "Households", entered: p.getNum("total_households"), micro: Number(microRow.number_of_households) || 0 },
-      { name: "trachoma_0_5m", label: "Trachoma 0–5 mo", entered: p.getNum("trachoma_0_5m"), micro: Number(microRow.trachoma_0_5_months) || 0 },
-      { name: "trachoma_6m_6y", label: "Trachoma 6mo–6y", entered: p.getNum("trachoma_6m_6y"), micro: Number(microRow.trachoma_6m_6y) || 0 },
-      { name: "trachoma_7_15y", label: "Trachoma 7–15y", entered: p.getNum("trachoma_7_15y"), micro: Number(microRow.trachoma_7_14y) || 0 },
+      { name: "", label: "Total population", entered: enteredTotalPop, micro: Number(microRow["estimated_total_population"]) || 0 },
+      { name: "children_0_4", label: "Children 0–4 yrs", entered: p.getNum("children_0_4"), micro: Number(microRow["estimated_children_0_4"]) || 0 },
+      { name: "children_5_14", label: "Children 5–14 yrs", entered: p.getNum("children_5_14"), micro: Number(microRow["estimated_children_5_14"]) || 0 },
+      { name: "persons_15_plus", label: "Persons 15+ yrs", entered: p.getNum("persons_15_plus"), micro: Number(microRow["estimated_adults_15_plus"]) || 0 },
+      { name: "total_households", label: "Households", entered: p.getNum("total_households"), micro: Number(microRow["number_of_households"]) || 0 },
+      { name: "trachoma_0_5m", label: "Trachoma 0–5 mo", entered: p.getNum("trachoma_0_5m"), micro: Number(microRow["trachoma_0_5_months"]) || 0 },
+      { name: "trachoma_6m_6y", label: "Trachoma 6mo–6y", entered: p.getNum("trachoma_6m_6y"), micro: Number(microRow["trachoma_6m_6y"]) || 0 },
+      { name: "trachoma_7_15y", label: "Trachoma 7–15y", entered: p.getNum("trachoma_7_15y"), micro: Number(microRow["trachoma_7_14y"]) || 0 },
     ];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [microRow, p.responses]);
@@ -448,12 +448,12 @@ const CommunitySummaryWizard = (p: InnerProps) => {
   const populationCeiling = enteredTotalPop;
   const ALL_TREAT_MEDS = [...PZ_MEDS, ...TRACHOMA_MEDS];
   const treatmentChecks = ALL_TREAT_MEDS.map((m) => {
-    const target = targetByIntervention[MED_TARGET[m.key].key] || 0;
+    const target = targetByIntervention[MED_TARGET[m.key]!.key] || 0;
     const treated = treatedForMed(m.key);
     return {
       key: m.key,
       label: m.label,
-      intervention: MED_TARGET[m.key].label,
+      intervention: MED_TARGET[m.key]!.label,
       treated,
       target,
       // Only exceeding the overall population is treated as an error.
@@ -506,7 +506,7 @@ const CommunitySummaryWizard = (p: InnerProps) => {
   const TreatmentMatrix = ({
     meds, group, age, setAge, title,
   }: { meds: { key: string; label: string }[]; group: "pz" | "tr"; age: string; setAge: (v: string) => void; title: string }) => (
-    <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+    <div className="rounded-2xl border border-border bg-card p-4 shadow-xs">
       <h3 className="mb-3 text-sm font-bold text-foreground">{title}</h3>
       <p className="mb-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Select age group</p>
       <div className="mb-4 flex gap-2">
@@ -756,7 +756,7 @@ const CommunitySummaryWizard = (p: InnerProps) => {
           <div className="space-y-5">
             <SectionTitle icon={Stethoscope} title="Treatments" subtitle="Record treatments by age and sex" />
 
-            <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+            <div className="rounded-2xl border border-border bg-card p-4 shadow-xs">
               <h3 className="mb-1 text-sm font-bold text-foreground">Treatment vs Population</h3>
               <p className="mb-3 text-[11px] text-muted-foreground">
                 Target population is shown for context (SCH/STH → Children 5–14 · Trachoma → total population · Oncho/LF → Children 5–14 + Adults 15+).
@@ -804,7 +804,7 @@ const CommunitySummaryWizard = (p: InnerProps) => {
             {hasTrachoma && (
               <TreatmentMatrix meds={TRACHOMA_MEDS} group="tr" age={trAge} setAge={setTrAge} title="Treatment (Trachoma)" />
             )}
-            <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+            <div className="rounded-2xl border border-border bg-card p-4 shadow-xs">
               <div className="mb-3 flex items-center gap-2">
                 <AlertTriangle className="h-4 w-4 text-orange-500" />
                 <h3 className="text-sm font-bold text-foreground">Adverse Events</h3>
@@ -820,7 +820,7 @@ const CommunitySummaryWizard = (p: InnerProps) => {
                 </div>
               </div>
             </div>
-            <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+            <div className="rounded-2xl border border-border bg-card p-4 shadow-xs">
               <div className="mb-3 flex items-center gap-2">
                 <HeartPulse className="h-4 w-4 text-violet-600" />
                 <h3 className="text-sm font-bold text-foreground">Disability Status Treatment</h3>
@@ -868,7 +868,7 @@ const CommunitySummaryWizard = (p: InnerProps) => {
                 </>
               )}
             </div>
-            <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+            <div className="rounded-2xl border border-border bg-card p-4 shadow-xs">
               <div className="mb-3 flex items-center gap-2">
                 <Users className="h-4 w-4 text-primary" />
                 <h3 className="text-sm font-bold text-foreground">CI (CDDs or Teachers) Information</h3>
@@ -887,7 +887,7 @@ const CommunitySummaryWizard = (p: InnerProps) => {
                 ))}
               </div>
             </div>
-            <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+            <div className="rounded-2xl border border-border bg-card p-4 shadow-xs">
               <div className="mb-3 flex items-center gap-2">
                 <PenLine className="h-4 w-4 text-primary" />
                 <h3 className="text-sm font-bold text-foreground">Signatures</h3>
@@ -953,14 +953,14 @@ const TreatmentRegisterWizard = (p: InnerProps) => {
   const [step, setStep] = useState(0);
   const steps = ["Setup", "Roster", "Treatment", "Review"];
 
-  const roster: RosterPerson[] = Array.isArray(p.responses.treatment_roster) ? p.responses.treatment_roster : [];
+  const roster: RosterPerson[] = Array.isArray(p.responses["treatment_roster"]) ? p.responses["treatment_roster"] : [];
   const setRoster = (next: RosterPerson[]) => {
     const males = next.filter((r) => r.sex === "Male").length;
     const females = next.filter((r) => r.sex === "Female").length;
     p.onSet({
       treatment_roster: next,
-      [p.nameToId.persons_registered || "persons_registered"]: next.length,
-      [p.nameToId.persons_treated || "persons_treated"]: next.filter((r) => r.treated).length,
+      [p.nameToId["persons_registered"] || "persons_registered"]: next.length,
+      [p.nameToId["persons_treated"] || "persons_treated"]: next.filter((r) => r.treated).length,
       _roster_males: males, _roster_females: females,
     });
   };
@@ -992,10 +992,10 @@ const TreatmentRegisterWizard = (p: InnerProps) => {
     roster.forEach((r) => {
       if (r.sex === "Male") male++; else if (r.sex === "Female") female++;
       if (r.ageBand && byBand[r.ageBand]) {
-        if (r.sex === "Male") byBand[r.ageBand].m++;
-        else if (r.sex === "Female") byBand[r.ageBand].f++;
+        if (r.sex === "Male") byBand[r.ageBand]!.m++;
+        else if (r.sex === "Female") byBand[r.ageBand]!.f++;
       }
-      REG_MEDS.forEach((m) => { if ((r.meds[m.key] || 0) > 0) medCov[m.key]++; });
+      REG_MEDS.forEach((m) => { if ((r.meds[m.key] || 0) > 0) medCov[m.key]!++; });
     });
     const treated = roster.filter((r) => r.treated).length;
     const aztTeo = roster.filter((r) => REG_MEDS.slice(4).some((m) => (r.meds[m.key] || 0) > 0)).length;
@@ -1057,17 +1057,17 @@ const TreatmentRegisterWizard = (p: InnerProps) => {
           <div className="space-y-4">
             <SectionTitle icon={Users} title="Household / Person Roster" subtitle="Add all persons in this household" />
             <div className="grid grid-cols-3 gap-3">
-              <div className="rounded-2xl border border-border bg-card p-3 text-center shadow-sm">
+              <div className="rounded-2xl border border-border bg-card p-3 text-center shadow-xs">
                 <Users className="mx-auto mb-1 h-4 w-4 text-primary" />
                 <p className="text-[11px] text-muted-foreground">Total Persons</p>
                 <p className="text-2xl font-extrabold text-foreground">{summary.total}</p>
               </div>
-              <div className="rounded-2xl border border-border bg-card p-3 text-center shadow-sm">
+              <div className="rounded-2xl border border-border bg-card p-3 text-center shadow-xs">
                 <User className="mx-auto mb-1 h-4 w-4 text-sky-600" />
                 <p className="text-[11px] text-muted-foreground">Male</p>
                 <p className="text-2xl font-extrabold text-foreground">{summary.male}</p>
               </div>
-              <div className="rounded-2xl border border-border bg-card p-3 text-center shadow-sm">
+              <div className="rounded-2xl border border-border bg-card p-3 text-center shadow-xs">
                 <User className="mx-auto mb-1 h-4 w-4 text-rose-500" />
                 <p className="text-[11px] text-muted-foreground">Female</p>
                 <p className="text-2xl font-extrabold text-foreground">{summary.female}</p>
@@ -1086,7 +1086,7 @@ const TreatmentRegisterWizard = (p: InnerProps) => {
                   key={r.id}
                   type="button"
                   onClick={() => { setActivePerson(i); go(2); }}
-                  className="flex w-full items-center gap-3 rounded-xl border border-border bg-card p-3 text-left shadow-sm transition-colors hover:bg-muted/40"
+                  className="flex w-full items-center gap-3 rounded-xl border border-border bg-card p-3 text-left shadow-xs transition-colors hover:bg-muted/40"
                 >
                   <span className="flex h-7 w-7 items-center justify-center rounded-full bg-muted text-xs font-bold text-foreground">{i + 1}</span>
                   <div className="min-w-0 flex-1">
@@ -1107,7 +1107,7 @@ const TreatmentRegisterWizard = (p: InnerProps) => {
             </div>
 
             {adding ? (
-              <div className="rounded-2xl border border-primary/40 bg-card p-4 shadow-sm">
+              <div className="rounded-2xl border border-primary/40 bg-card p-4 shadow-xs">
                 <h3 className="mb-3 text-sm font-bold text-foreground">New Person</h3>
                 <div className="space-y-3">
                   <div><FieldLabel required>Full Name</FieldLabel><Input value={draftPerson.name} onChange={(e) => setDraftPerson({ ...draftPerson, name: e.target.value })} placeholder="Enter full name" /></div>
@@ -1172,23 +1172,23 @@ const TreatmentRegisterWizard = (p: InnerProps) => {
               const person = roster[idx];
               return (
                 <>
-                  <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm">
+                  <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs">
                     <span className="relative flex h-11 w-11 items-center justify-center rounded-full bg-primary/10 text-primary">
                       <User className="h-5 w-5" />
                       <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">{idx + 1}</span>
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-bold text-foreground">{person.name || "Unnamed"}</p>
-                      <p className="text-[11px] text-muted-foreground">{person.sex || "—"} · {person.ageBand ? `${AGE_LABEL[person.ageBand]} yrs` : "—"} · {person.disability}</p>
+                      <p className="truncate text-sm font-bold text-foreground">{person!.name || "Unnamed"}</p>
+                      <p className="text-[11px] text-muted-foreground">{person!.sex || "—"} · {person!.ageBand ? `${AGE_LABEL[person!.ageBand]} yrs` : "—"} · {person!.disability}</p>
                     </div>
                   </div>
 
                   <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Medicines Given <span className="font-normal normal-case text-muted-foreground/70">(0 if not given)</span></p>
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                     {REG_MEDS.map((m) => (
-                      <div key={m.key} className="rounded-xl border border-border bg-card p-3 shadow-sm">
+                      <div key={m.key} className="rounded-xl border border-border bg-card p-3 shadow-xs">
                         <span className={cn("mb-2 inline-block rounded-md px-2 py-0.5 text-[11px] font-bold text-white", MED_TINT[m.key])}>{m.label}</span>
-                        <Stepper compact value={person.meds[m.key] || 0} onChange={(v) => updatePerson(idx, { meds: { ...person.meds, [m.key]: v } })} />
+                        <Stepper compact value={person!.meds[m.key] || 0} onChange={(v) => updatePerson(idx, { meds: { ...person!.meds, [m.key]: v } })} />
                       </div>
                     ))}
                   </div>
@@ -1198,7 +1198,7 @@ const TreatmentRegisterWizard = (p: InnerProps) => {
                     <div className="flex gap-2">
                       {([true, false] as const).map((t) => (
                         <button key={String(t)} type="button" onClick={() => updatePerson(idx, { treated: t })}
-                          className={cn("rounded-lg border px-4 py-1.5 text-sm font-medium", person.treated === t ? "border-primary bg-primary text-primary-foreground" : "border-border text-foreground")}>
+                          className={cn("rounded-lg border px-4 py-1.5 text-sm font-medium", person!.treated === t ? "border-primary bg-primary text-primary-foreground" : "border-border text-foreground")}>
                           {t ? "Yes" : "No"}
                         </button>
                       ))}
@@ -1207,7 +1207,7 @@ const TreatmentRegisterWizard = (p: InnerProps) => {
 
                   <div>
                     <FieldLabel>Remark (optional)</FieldLabel>
-                    <Textarea value={person.remark} onChange={(e) => updatePerson(idx, { remark: e.target.value })} rows={2} placeholder="Enter any remark" />
+                    <Textarea value={person!.remark} onChange={(e) => updatePerson(idx, { remark: e.target.value })} rows={2} placeholder="Enter any remark" />
                   </div>
 
                   <div className="flex items-center gap-3">
@@ -1234,12 +1234,12 @@ const TreatmentRegisterWizard = (p: InnerProps) => {
           <div className="space-y-5">
             <SectionTitle icon={ClipboardCheck} title="Review & Submission" subtitle="Confirm and submit treatment register" />
             <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-2xl border border-border bg-card p-4 text-center shadow-sm">
+              <div className="rounded-2xl border border-border bg-card p-4 text-center shadow-xs">
                 <Users className="mx-auto mb-1 h-5 w-5 text-primary" />
                 <p className="text-[11px] text-muted-foreground">Registered Population</p>
                 <p className="text-2xl font-extrabold text-foreground">{summary.total}</p>
               </div>
-              <div className="rounded-2xl border border-border bg-card p-4 text-center shadow-sm">
+              <div className="rounded-2xl border border-border bg-card p-4 text-center shadow-xs">
                 <CheckCircle2 className="mx-auto mb-1 h-5 w-5 text-status-success" />
                 <p className="text-[11px] text-muted-foreground">Persons Treated</p>
                 <p className="text-2xl font-extrabold text-foreground">{summary.treated}</p>
@@ -1250,7 +1250,7 @@ const TreatmentRegisterWizard = (p: InnerProps) => {
               <p className="text-2xl font-extrabold text-status-success">{summary.aztTeo}</p>
             </div>
 
-            <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+            <div className="rounded-2xl border border-border bg-card p-4 shadow-xs">
               <h3 className="mb-1 text-sm font-bold text-foreground">Treatment Summary</h3>
               <p className="mb-3 text-[11px] text-muted-foreground">By age / sex</p>
               <table className="w-full text-sm">
@@ -1281,20 +1281,20 @@ const TreatmentRegisterWizard = (p: InnerProps) => {
               </table>
             </div>
 
-            <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+            <div className="rounded-2xl border border-border bg-card p-4 shadow-xs">
               <h3 className="mb-3 text-sm font-bold text-foreground">Medicine Coverage</h3>
               <div className="grid grid-cols-3 gap-2">
                 {REG_MEDS.map((m) => (
                   <div key={m.key} className="rounded-xl border border-border/70 p-2 text-center">
                     <span className={cn("inline-block rounded px-1.5 py-0.5 text-[10px] font-bold text-white", MED_TINT[m.key])}>{m.label}</span>
                     <p className="mt-1 text-xs font-semibold text-foreground tabular-nums">{summary.medCov[m.key]} / {summary.total}</p>
-                    <p className="text-[11px] text-muted-foreground">{pct(summary.medCov[m.key])}%</p>
+                    <p className="text-[11px] text-muted-foreground">{pct(summary.medCov[m.key]!)}%</p>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+            <div className="rounded-2xl border border-border bg-card p-4 shadow-xs">
               <h3 className="mb-3 text-sm font-bold text-foreground">Roster Preview ({summary.total})</h3>
               <div className="space-y-1.5">
                 {roster.slice(0, 4).map((r, i) => (

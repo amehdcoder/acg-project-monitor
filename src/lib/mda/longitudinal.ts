@@ -321,11 +321,11 @@ export function findDuplicateCommunities(
 
     out.push({
       key: k,
-      state: geo(ordered[0], "state"),
-      lga: geo(ordered[0], "lga"),
-      ward: geo(ordered[0], "ward"),
-      flhf: geo(ordered[0], "flhf"),
-      community: geo(ordered[0], "community"),
+      state: geo(ordered[0]!, "state"),
+      lga: geo(ordered[0]!, "lga"),
+      ward: geo(ordered[0]!, "ward"),
+      flhf: geo(ordered[0]!, "flhf"),
+      community: geo(ordered[0]!, "community"),
       visits,
       distinctSubmitters,
       diffs,

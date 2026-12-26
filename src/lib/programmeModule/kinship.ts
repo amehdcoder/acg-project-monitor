@@ -14,11 +14,11 @@ export interface GraphNode {
   id: string;
   kind: NodeKind;
   label: string;
-  sub?: string;
+  sub?: string | undefined;
   /** Number of confirmed/affected cases attached — drives node size. */
   weight: number;
   /** True when this node carries an active disease case. */
-  affected?: boolean;
+  affected?: boolean | undefined;
   x: number;
   y: number;
 }
@@ -63,7 +63,7 @@ export const buildKinshipGraph = (
 
   const membersByHousehold = new Map<string, BeneficiaryRow[]>();
   for (const b of beneficiaries) {
-    const hid = (b as unknown as { household_id?: string | null }).household_id || "";
+    const hid = (b as unknown as { household_id?: string | null | undefined }).household_id || "";
     if (!hid || !householdById.has(hid)) continue;
     const list = membersByHousehold.get(hid) || [];
     list.push(b);
@@ -172,23 +172,23 @@ const layout = (nodes: GraphNode[], edges: GraphEdge[], width = 1000, height = 7
     for (let i = 0; i < nodes.length; i += 1) {
       for (let j = i + 1; j < nodes.length; j += 1) {
         const a = nodes[i]; const b = nodes[j];
-        let dx = a.x - b.x; let dy = a.y - b.y;
+        let dx = a!.x - b!.x; let dy = a!.y - b!.y;
         let d2 = dx * dx + dy * dy;
         if (d2 < 1) { dx = rand() - 0.5; dy = rand() - 0.5; d2 = 1; }
         const f = (5200 / d2) * cool;
         const d = Math.sqrt(d2);
-        a.x += (dx / d) * f; a.y += (dy / d) * f;
-        b.x -= (dx / d) * f; b.y -= (dy / d) * f;
+        a!.x += (dx / d) * f; a!.y += (dy / d) * f;
+        b!.x -= (dx / d) * f; b!.y -= (dy / d) * f;
       }
     }
     // Attraction along edges
     for (const [i, j] of links) {
       const a = nodes[i]; const b = nodes[j];
-      const dx = b.x - a.x; const dy = b.y - a.y;
+      const dx = b!.x - a!.x; const dy = b!.y - a!.y;
       const d = Math.max(1, Math.hypot(dx, dy));
       const f = ((d - 95) * 0.045) * cool;
-      a.x += (dx / d) * f; a.y += (dy / d) * f;
-      b.x -= (dx / d) * f; b.y -= (dy / d) * f;
+      a!.x += (dx / d) * f; a!.y += (dy / d) * f;
+      b!.x -= (dx / d) * f; b!.y -= (dy / d) * f;
     }
     // Gentle pull to the centre
     for (const n of nodes) {

@@ -13,24 +13,24 @@
  */
 import { communityKey } from "./dashboardData";
 
-export interface AOption { id?: string; label?: string; value?: string }
+export interface AOption { id?: string | undefined; label?: string | undefined; value?: string | undefined }
 export interface AQuestion {
-  id: string; name?: string; label?: string; type?: string;
-  options?: AOption[]; questions?: AQuestion[];
+  id: string; name?: string | undefined; label?: string | undefined; type?: string | undefined;
+  options?: AOption[] | undefined; questions?: AQuestion[] | undefined;
 }
 export interface ASubmission {
-  id: string; projectId?: string | null;
-  state?: string | null; lga?: string | null; ward?: string | null;
-  submitter?: string | null; submittedAt?: string | null; status?: string | null;
-  location?: { latitude?: number; longitude?: number } | null;
-  data?: Record<string, any>;
+  id: string; projectId?: string | null | undefined;
+  state?: string | null | undefined; lga?: string | null | undefined; ward?: string | null | undefined;
+  submitter?: string | null | undefined; submittedAt?: string | null | undefined; status?: string | null | undefined;
+  location?: { latitude?: number | undefined; longitude?: number | undefined } | null | undefined;
+  data?: Record<string, any> | undefined;
 }
 
 const stripTags = (s?: any) => String(s ?? "").replace(/<[^>]*>/g, "").trim();
 const norm = (v: any) => stripTags(v).toLowerCase();
 
 /** Flatten the question tree, keeping the effective storage key (name || id). */
-export interface ResolvedQ { key: string; label: string; type?: string; options: AOption[] }
+export interface ResolvedQ { key: string; label: string; type?: string | undefined; options: AOption[] }
 
 const safeOptions = (options: unknown): AOption[] =>
   Array.isArray(options)
@@ -128,11 +128,11 @@ export class MdaQuestionIndex {
 // ── Geography helpers (tolerant of cascade vs typed answers) ──
 export function geo(s: ASubmission, kind: "state" | "lga" | "ward" | "flhf" | "community"): string {
   const d = s.data || {};
-  if (kind === "state") return stripTags(s.state || d.state || d.state_name);
-  if (kind === "lga") return stripTags(s.lga || d.lga || d.LGA || d.local_government || d.local_government_area);
-  if (kind === "ward") return stripTags(s.ward || d.ward || d.ward_name);
-  if (kind === "flhf") return stripTags(d.flhf_name || d.flhf || d.health_facility || d.facility);
-  return stripTags(d.community || d.community_name || d.settlement_name || d.settlement);
+  if (kind === "state") return stripTags(s.state || d["state"] || d["state_name"]);
+  if (kind === "lga") return stripTags(s.lga || d["lga"] || d["LGA"] || d["local_government"] || d["local_government_area"]);
+  if (kind === "ward") return stripTags(s.ward || d["ward"] || d["ward_name"]);
+  if (kind === "flhf") return stripTags(d["flhf_name"] || d["flhf"] || d["health_facility"] || d["facility"]);
+  return stripTags(d["community"] || d["community_name"] || d["settlement_name"] || d["settlement"]);
 }
 
 const POSITIVE = new Set(["yes", "true", "1", "available", "present", "completed", "complete", "done"]);
@@ -185,7 +185,7 @@ export function aggregateByCommunity(subs: ASubmission[]): CommunityAgg[] {
     agg.ward = geo(s, "ward") || agg.ward;
     agg.flhf = geo(s, "flhf") || agg.flhf;
     agg.community = geo(s, "community") || agg.community;
-    agg.submitter = stripTags(s.submitter || s.data?.supervisor_name) || agg.submitter;
+    agg.submitter = stripTags(s.submitter || s.data?.["supervisor_name"]) || agg.submitter;
     if (ts) { agg.firstTs = Math.min(agg.firstTs, ts); agg.lastTs = Math.max(agg.lastTs, ts); }
     const loc = readGps(s); if (loc) agg.location = loc;
     for (const [key, val] of Object.entries(s.data || {})) {
@@ -249,7 +249,7 @@ export function visitTrendByLga(subs: ASubmission[], maxDays = 365): { rows: Tre
     }
     for (const lga of topLgas) if (row[lga] === undefined) row[lga] = 0;
     if (hasOther) row["Other LGAs"] = other;
-    row.Total = total;
+    row["Total"] = total;
     return row;
   });
   return { rows, lgas };
@@ -263,7 +263,7 @@ export interface WorkerStat {
 export function workerAccountability(subs: ASubmission[]): WorkerStat[] {
   const map = new Map<string, { name: string; communities: Set<string>; days: Set<string>; subs: number; first: number; last: number }>();
   for (const s of subs) {
-    const name = stripTags(s.submitter || s.data?.supervisor_name) || "Unknown";
+    const name = stripTags(s.submitter || s.data?.["supervisor_name"]) || "Unknown";
     const rec = map.get(name) || { name, communities: new Set<string>(), days: new Set<string>(), subs: 0, first: Infinity, last: 0 };
     rec.subs++;
     rec.communities.add(communityKey(s as any));

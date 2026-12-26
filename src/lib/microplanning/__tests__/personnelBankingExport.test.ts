@@ -8,8 +8,8 @@ describe('complete-data personnel banking review', () => {
     const rows = personnelBankingRows([base, { ...base, id: 'two', community_name: 'B' }]);
     expect(rows.filter(r => r.role === 'CDD')).toHaveLength(2);
     expect(rows.filter(r => r.role === 'Health worker / FLHF')).toHaveLength(1);
-    expect(rows[0].accountNumber).toBe('0123456789');
-    expect(rows[1].accountType).toBe('Facility account (reported; not personal)');
+    expect(rows[0]!.accountNumber).toBe('0123456789');
+    expect(rows[1]!.accountType).toBe('Facility account (reported; not personal)');
   });
   it('distinguishes bank subsidiaries and retains unsupported institution codes without guessing', () => {
     const banks = exportBankDirectory(['Access Bank', 'Access Bank (Diamond)', 'GTBank', 'Typed future bank']);
@@ -22,7 +22,7 @@ describe('complete-data personnel banking review', () => {
   });
   it.each(['0000000000', '12345', '01234abc89', '12345678901'])('flags invalid Nigerian account %s', number => {
     const rows = personnelBankingRows([{ ...base, cdd_details: [{ ...base.cdd_details[0], account_number: number }] }]);
-    expect(auditPersonnelBanking(rows)[0].format).toBe('Invalid');
+    expect(auditPersonnelBanking(rows)[0]!.format).toBe('Invalid');
   });
   it('flags missing information and conflicting names sharing a bank/account', () => {
     const rows = personnelBankingRows([base]);
@@ -33,9 +33,9 @@ describe('complete-data personnel banking review', () => {
   it('checks bank-specific NUBAN digits without calling the number an owned account', () => {
     const rows = personnelBankingRows([{ ...base, cdd_details: [{ ...base.cdd_details[0], account_number: '0123456784' }] }]);
     const audit = auditPersonnelBanking(rows);
-    expect(audit[0].checksum).toBe('Pass (checksum only)');
-    rows[0].accountNumber = '0123456781';
-    expect(auditPersonnelBanking(rows)[0].checksum).toBe('Bank / number mismatch');
+    expect(audit[0]!.checksum).toBe('Pass (checksum only)');
+    rows[0]!.accountNumber = '0123456781';
+    expect(auditPersonnelBanking(rows)[0]!.checksum).toBe('Bank / number mismatch');
   });
   it('exports late appearing fields beyond row 1000 and preserves invalid source evidence', () => {
     const rows = Array.from({ length: 1001 }, (_, i) => ({ state: 'Kano', lga: 'Ungogo', ...(i === 1000 ? { future_field: 'Late evidence' } : {}) }));

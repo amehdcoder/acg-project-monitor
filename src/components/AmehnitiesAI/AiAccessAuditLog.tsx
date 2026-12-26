@@ -54,7 +54,7 @@ export default function AiAccessAuditLog({
 }: {
   pageId: string;
   /** user_id → display name, supplied by the access manager. */
-  names: Map<string, { name: string; isOwner?: boolean }>;
+  names: Map<string, { name: string; isOwner?: boolean | undefined }>;
 }) {
   const [rows, setRows] = useState<AuditRow[]>([]);
   const [loading, setLoading] = useState(true);

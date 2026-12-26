@@ -35,9 +35,9 @@ export interface ExtractedAnswer {
 
 interface UseConversationalSLMOptions {
   /** Model id from the WebLLM prebuilt config. Phi-3-mini-4k q4f16 ~2.4GB. */
-  modelId?: string;
+  modelId?: string | undefined;
   /** Called whenever loading progress updates. */
-  onProgress?: (p: SLMProgress) => void;
+  onProgress?: ((p: SLMProgress) => void) | undefined;
 }
 
 const DEFAULT_MODEL = "Phi-3-mini-4k-instruct-q4f16_1-MLC";

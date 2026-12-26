@@ -107,28 +107,28 @@ function analyzeNumeric(values: number[]): Omit<NumericFieldAnalysis, "kind" | "
   const n = sorted.length;
   const sum = sorted.reduce((a, b) => a + b, 0);
   const mean = sum / n;
-  const median = n % 2 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
+  const median = n % 2 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1]! + sorted[n / 2]!) / 2;
   const min = sorted[0];
   const max = sorted[n - 1];
   const variance = sorted.reduce((a, b) => a + (b - mean) ** 2, 0) / n;
   const sd = Math.sqrt(variance);
   const cv = mean ? Math.round((sd / mean) * 100) : 0;
   const bins = Math.min(7, Math.max(3, Math.ceil(Math.sqrt(n))));
-  const range = max - min || 1;
+  const range = max! - min! || 1;
   const binSize = range / bins;
   const histogram = Array.from({ length: bins }, (_, i) => ({
     name: binSize >= 1
-      ? `${Math.round(min + i * binSize)}–${Math.round(min + (i + 1) * binSize)}`
-      : `${(min + i * binSize).toFixed(1)}`,
+      ? `${Math.round(min! + i * binSize)}–${Math.round(min! + (i + 1) * binSize)}`
+      : `${(min! + i * binSize).toFixed(1)}`,
     value: 0,
   }));
   for (const v of sorted) {
-    let idx = Math.floor((v - min) / binSize);
+    let idx = Math.floor((v - min!) / binSize);
     if (idx >= bins) idx = bins - 1;
     if (idx < 0) idx = 0;
-    histogram[idx].value++;
+    histogram[idx]!.value++;
   }
-  return { sum: Math.round(sum * 100) / 100, mean: Math.round(mean * 100) / 100, median, min, max, sd: Math.round(sd * 100) / 100, cv, histogram };
+  return { sum: Math.round(sum * 100) / 100, mean: Math.round(mean * 100) / 100, median: median!, min: min!, max: max!, sd: Math.round(sd * 100) / 100, cv, histogram };
 }
 
 /** Analyze every SAIRF field across all reports. Returns categorical & numeric breakdowns. */
@@ -192,7 +192,7 @@ export function analyzeFields(rows: IrfReport[]): { categorical: CategoricalFiel
       const data = [...counts.entries()]
         .map(([name, value], i) => ({ name, value, pct: Math.round((value / answered) * 1000) / 10, color: MCKINSEY_PALETTE[i % MCKINSEY_PALETTE.length] }))
         .sort((a, b) => b.value - a.value)
-        .map((d, i) => ({ ...d, color: MCKINSEY_PALETTE[i % MCKINSEY_PALETTE.length] }));
+        .map((d, i) => ({ ...d, color: MCKINSEY_PALETTE[i % MCKINSEY_PALETTE.length]! }));
 
       // Per-LGA distribution across the categories
       const lgaMap = new Map<string, Record<string, number>>();
@@ -220,7 +220,7 @@ export function analyzeFields(rows: IrfReport[]): { categorical: CategoricalFiel
       categorical.push({
         kind: "categorical", key: f.key, label: f.label, activity: f.activity, section: f.sectionId, form: formOf(f.key),
         answered, responseRate: Math.round((answered / total) * 100), unique: counts.size,
-        top: data[0], data, byLga,
+        top: data[0]!, data, byLga,
       });
     }
   }
@@ -295,7 +295,7 @@ export function interpretDataset(
 }
 
 export type InsightTone = "positive" | "warning" | "neutral";
-export interface FieldInsight { tone: InsightTone; text: string; recommendation?: string; }
+export interface FieldInsight { tone: InsightTone; text: string; recommendation?: string | undefined; }
 
 const nf = (n: number) => new Intl.NumberFormat().format(Math.round(n || 0));
 

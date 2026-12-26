@@ -21,14 +21,14 @@ export interface Attachment {
   mime: string;
   size: number;
   kind: "image" | "video" | "audio" | "document";
-  pending?: boolean;
+  pending?: boolean | undefined;
   captured_at: string;
 }
 
 interface Props {
   label: string;
-  hint?: string;
-  accept?: string;
+  hint?: string | undefined;
+  accept?: string | undefined;
   value: Attachment[];
   projectId: string;
   beneficiaryId: string;

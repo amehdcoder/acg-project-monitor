@@ -41,7 +41,7 @@ const LocationGate = ({ status, attempts, onRetry, onCancel }: LocationGateProps
   const isChecking = status === "checking" || status === "capturing";
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-background/95 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-background/95 backdrop-blur-xs p-4">
       <Card className="w-full max-w-lg border-2 border-destructive/40 shadow-2xl">
         <CardContent className="p-6 space-y-5">
           <div className="flex items-start gap-4">
@@ -83,7 +83,7 @@ const LocationGate = ({ status, attempts, onRetry, onCancel }: LocationGateProps
                 How to enable on {platform === "ios" ? "iPhone" : platform === "android" ? "Android" : "Desktop"}
               </div>
               <ol className="list-decimal pl-5 text-sm space-y-1 text-muted-foreground">
-                {tips.map((t, i) => (
+                {tips!.map((t, i) => (
                   <li key={i}>{t}</li>
                 ))}
               </ol>

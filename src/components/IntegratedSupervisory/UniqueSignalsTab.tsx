@@ -60,7 +60,7 @@ export default function UniqueSignalsTab({
           <span className="whitespace-nowrap text-[11px] font-medium">Uniqueness floor: {floor}</span>
           <Slider
             value={[floor]}
-            onValueChange={(v) => setFloor(v[0])}
+            onValueChange={(v) => setFloor(v[0]!)}
             min={30}
             max={95}
             step={5}

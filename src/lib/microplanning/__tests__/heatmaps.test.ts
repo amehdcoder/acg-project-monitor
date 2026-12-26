@@ -14,7 +14,7 @@ describe("planning heatmaps", () => {
       { state: "Jigawa", community_latitude: 7, community_longitude: 5 },
       { state: "Jigawa" },
     ], [{ properties: { state: "Jigawa" }, geometry: square }]);
-    expect(g[0].points.length).toBe(1); expect(g[0].outside).toBe(1); expect(g[0].noGps).toBe(1);
+    expect(g[0]!.points.length).toBe(1); expect(g[0]!.outside).toBe(1); expect(g[0]!.noGps).toBe(1);
   });
   it("classifies categories and population bands", () => {
     expect(categoryOf({ accessibility: "Hard to reach" }, "accessibility").key).toBe("hard_to_reach");

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "@/lib/router-compat";
 import { AlertTriangle, ArrowLeft, BookOpen, CalendarClock, HeartHandshake, MessageCircle, Pill, Printer, Search, Share2, ShieldAlert, Stethoscope } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,7 +43,7 @@ export default function MhgapGuide() {
     return () => clearTimeout(t);
   }, [active]);
 
-  const go = (k: string) => navigate({ hash: k }, { replace: true });
+  const go = (k: string) => navigate(`#${k}`, { replace: true });
   const back = () => (window.history.length > 1 ? navigate(-1) : navigate("/"));
 
   return (
@@ -83,12 +83,12 @@ export default function MhgapGuide() {
         </p>
 
         <div className="grid gap-4 md:grid-cols-2">
-          <section id="mod-CARE" className="scroll-mt-32 rounded-lg border border-border bg-background p-4 shadow-sm">
+          <section id="mod-CARE" className="scroll-mt-32 rounded-lg border border-border bg-background p-4 shadow-xs">
             <Section icon={HeartHandshake} title="Essential care & practice (all conditions)" hue="199 85% 42%">
               <ol className="list-decimal space-y-1.5 pl-5 text-sm text-foreground">{ESSENTIAL_CARE.map((t) => <li key={t}>{t}</li>)}</ol>
             </Section>
           </section>
-          <section id="mod-EMERGENCY" className="scroll-mt-32 rounded-lg border border-destructive/40 bg-background p-4 shadow-sm">
+          <section id="mod-EMERGENCY" className="scroll-mt-32 rounded-lg border border-destructive/40 bg-background p-4 shadow-xs">
             <Section icon={ShieldAlert} title="Emergency presentations — act first" hue="0 75% 50%">
               <ul className="space-y-1.5 text-sm text-foreground">{EMERGENCY_FLAGS.map((t) => <li key={t} className="flex gap-2"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-destructive" />{t}</li>)}</ul>
               <div className="mt-3 grid gap-2">
@@ -103,7 +103,7 @@ export default function MhgapGuide() {
         {mods.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">No guideline content matches “{q}”.</p>}
 
         {mods.map((m) => (
-          <section key={m.key} id={`mod-${m.key}`} className="scroll-mt-32 overflow-hidden rounded-lg border bg-background shadow-sm"
+          <section key={m.key} id={`mod-${m.key}`} className="scroll-mt-32 overflow-hidden rounded-lg border bg-background shadow-xs"
             style={{ borderColor: active === m.key ? hsl(m.hue) : undefined }}>
             <div className="flex flex-wrap items-center gap-3 px-4 py-3" style={{ background: hsl(m.hue, 0.1) }}>
               <span className="rounded-md px-2 py-1 text-xs font-bold text-primary-foreground" style={{ background: hsl(m.hue) }}>{m.short}</span>

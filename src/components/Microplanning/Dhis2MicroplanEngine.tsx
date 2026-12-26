@@ -15,7 +15,7 @@ import { ArrowDownToLine, ArrowUpFromLine, Database, Loader2, Lock, Network, Ref
 
 type Conn = { id: string; name: string; base_url: string; project_id: string; last_sync_at: string | null; last_status: string | null };
 type Coc = { id: string; name: string };
-type El = { id: string; name: string; kind: "dataElement" | "indicator"; dataSet?: string | null; categoryOptionCombos?: Coc[] };
+type El = { id: string; name: string; kind: "dataElement" | "indicator"; dataSet?: string | null | undefined; categoryOptionCombos?: Coc[] | undefined };
 type Sug = { remote_id: string; remote_name: string; kind: El["kind"]; coc_id: string | null; coc_name: string | null; score: number };
 type YearInfo = { year: string; values: number; kpis: number; total: number };
 type Schema = Record<string, any> & {
@@ -26,7 +26,7 @@ type Schema = Record<string, any> & {
   levels: { level: number; name: string }[];
   counts: { dataSets: number; dataElements: number; indicators: number; programs: number };
   suggestions: Record<string, Sug[]>;
-  mappings: { indicator_key: string; remote_id: string; remote_name: string | null; category_option_combo: string | null; dimensions: { kind?: string } }[];
+  mappings: { indicator_key: string; remote_id: string; remote_name: string | null; category_option_combo: string | null; dimensions: { kind?: string | undefined } }[];
 };
 type Pick = { remote_id: string; coc_id: string | null };
 
@@ -46,7 +46,7 @@ const NONE = "__none";
 const defaultPeriod = () => String(new Date().getFullYear());
 
 export default function Dhis2MicroplanEngine({ projectId, projectName, canUse, onPulled, onExchangeActivity, scope = "microplanning" }: {
-  projectId: string; projectName?: string | null; canUse: boolean; onPulled?: () => void; onExchangeActivity?: () => void; scope?: "microplanning" | "integrations";
+  projectId: string; projectName?: string | null | undefined; canUse: boolean; onPulled?: (() => void) | undefined; onExchangeActivity?: (() => void) | undefined; scope?: "microplanning" | "integrations" | undefined;
 }) {
   const [conns, setConns] = useState<Conn[]>([]);
   const [connId, setConnId] = useState("");
@@ -73,9 +73,9 @@ export default function Dhis2MicroplanEngine({ projectId, projectName, canUse, o
     if (!connId || !canUse) { setYears(null); return; }
     setBusy((b) => b ?? "years");
     try {
-      const r = await call<{ years: YearInfo[]; reason?: string }>({ action: "mp_years", connection_id: connId });
+      const r = await call<{ years: YearInfo[]; reason?: string | undefined }>({ action: "mp_years", connection_id: connId });
       setYears(r.years ?? []); setYearsNote(r.reason ?? null);
-      if (r.years?.length) setPeriod((cur) => (r.years.some((y) => y.year === cur) ? cur : r.years[0].year));
+      if (r.years?.length) setPeriod((cur) => (r.years.some((y) => y.year === cur) ? cur : r.years[0]!.year));
     } catch (e) { setYears([]); setYearsNote((e as Error).message); }
     finally { setBusy((b) => (b === "years" ? null : b)); }
   }, [connId, canUse]);
@@ -180,7 +180,7 @@ export default function Dhis2MicroplanEngine({ projectId, projectName, canUse, o
 
   return (
     <>
-      <Card className="rounded-xl border border-border p-5 shadow-sm flex flex-col gap-4">
+      <Card className="rounded-xl border border-border p-5 shadow-xs flex flex-col gap-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3">
             <Network className="h-5 w-5 text-primary mt-0.5" strokeWidth={1.5} />
@@ -395,7 +395,7 @@ export default function Dhis2MicroplanEngine({ projectId, projectName, canUse, o
                             </SelectContent>
                           </Select>
                           <Select disabled={!el || el.kind === "indicator" || !el.categoryOptionCombos?.length} value={pick?.coc_id ?? NONE}
-                            onValueChange={(v) => setPicks((p) => ({ ...p, [k.key]: { ...p[k.key], coc_id: v === NONE ? null : v } }))}>
+                            onValueChange={(v) => setPicks((p) => ({ ...p!, [k.key]: { ...p[k.key]!, coc_id: v === NONE ? null : v } }))}>
                             <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Disaggregation" /></SelectTrigger>
                             <SelectContent>
                               <SelectItem value={NONE}>Total (no disaggregation)</SelectItem>

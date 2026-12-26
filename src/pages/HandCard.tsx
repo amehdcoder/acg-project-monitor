@@ -1,4 +1,4 @@
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate } from "@/lib/router-compat";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ClipboardList, IdCard, Loader2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,6 @@ export default function HandCard() {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["hand-card", beneficiaryId],
     enabled: Boolean(beneficiaryId),
-    placeholderData: undefined,
     queryFn: async () => {
       if (!beneficiaryId) return null;
       const { data, error } = await supabase.from("beneficiaries").select("*").eq("id", beneficiaryId).maybeSingle();
@@ -22,7 +21,7 @@ export default function HandCard() {
   });
   return (
     <main className="h-dvh overflow-y-auto bg-background text-foreground">
-      <header className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur-sm">
+      <header className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur-xs">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-3 px-4 py-4">
           <Button variant="outline" size="icon" aria-label="Back to records" title="Back to records" onClick={() => navigate("/?tab=records")}><ArrowLeft className="h-5 w-5" /></Button>
           <IdCard className="h-6 w-6 text-primary" />

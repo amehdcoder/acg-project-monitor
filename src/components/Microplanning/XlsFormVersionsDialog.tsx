@@ -22,7 +22,7 @@ interface VersionRow {
   sha256: string | null;
   survey_row_count: number;
   choices_row_count: number;
-  validation_report: { ok?: boolean; odk_valid?: boolean; errors?: any[]; warnings?: any[] } | null;
+  validation_report: { ok?: boolean | undefined; odk_valid?: boolean | undefined; errors?: any[] | undefined; warnings?: any[] | undefined } | null;
   kobo_asset_uid: string | null;
   kobo_version_id: string | null;
   kobo_server_url: string | null;

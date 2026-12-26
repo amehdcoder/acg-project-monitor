@@ -21,7 +21,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getAllStates } from "@/lib/nigeriaAdminData";
 
 interface Props {
-  projectId?: string | null;
+  projectId?: string | null | undefined;
   onClose: () => void;
 }
 
@@ -154,7 +154,7 @@ const ClinicalSuiteView = ({ projectId, onClose }: Props) => {
       const { error } = await supabase.from("antidepressant_stock").insert({
         facility_id: pharmFacility,
         project_id: projectId ?? null,
-        drug_name: stockForm.drug_name.trim(),
+        drug_name: stockForm.drug_name!.trim(),
         unit: stockForm.unit.trim() || "tablet",
         reorder_level: Number(stockForm.reorder_level) || 0,
         quantity_on_hand: 0,
@@ -315,7 +315,7 @@ const ClinicalSuiteView = ({ projectId, onClose }: Props) => {
     try {
       const { error } = await supabase.from("patient_referrals").update({
         status,
-        accepted_by: status === "accepted" ? (user?.id ?? null) : undefined,
+        accepted_by: (status === "accepted" ? (user?.id ?? null) : undefined)!,
         resolved_at: status === "completed" || status === "declined" ? new Date().toISOString() : null,
       }).eq("id", id);
       if (error) throw error;
@@ -331,7 +331,7 @@ const ClinicalSuiteView = ({ projectId, onClose }: Props) => {
   const TabBtn = ({ id, icon: Icon, label }: { id: Tab; icon: any; label: string }) => (
     <button
       onClick={() => setTab(id)}
-      className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition ${tab === id ? "bg-white text-emerald-700 shadow-sm" : "text-white/80 hover:text-white"}`}
+      className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition ${tab === id ? "bg-white text-emerald-700 shadow-xs" : "text-white/80 hover:text-white"}`}
     >
       <Icon className="h-4 w-4" /> {label}
     </button>
@@ -371,7 +371,7 @@ const ClinicalSuiteView = ({ projectId, onClose }: Props) => {
             ) : (
               <div className="space-y-2">
                 {facilities.map((f) => (
-                  <div key={f.id} className="flex items-center gap-3 rounded-xl border border-emerald-100 bg-white p-3 shadow-sm">
+                  <div key={f.id} className="flex items-center gap-3 rounded-xl border border-emerald-100 bg-white p-3 shadow-xs">
                     <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${f.facility_type === "tertiary" ? "bg-violet-100 text-violet-700" : f.facility_type === "secondary" ? "bg-sky-100 text-sky-700" : "bg-emerald-100 text-emerald-700"}`}>
                       <Hospital className="h-5 w-5" />
                     </div>
@@ -407,7 +407,7 @@ const ClinicalSuiteView = ({ projectId, onClose }: Props) => {
                   const out = s.quantity_on_hand <= 0;
                   const low = !out && s.quantity_on_hand <= s.reorder_level;
                   return (
-                    <div key={s.id} className="rounded-xl border border-emerald-100 bg-white p-3 shadow-sm">
+                    <div key={s.id} className="rounded-xl border border-emerald-100 bg-white p-3 shadow-xs">
                       <div className="flex items-center gap-3">
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700"><Pill className="h-5 w-5" /></div>
                         <div className="min-w-0 flex-1">
@@ -438,7 +438,7 @@ const ClinicalSuiteView = ({ projectId, onClose }: Props) => {
             ) : (
               <div className="space-y-2">
                 {referrals.map((r) => (
-                  <div key={r.id} className="rounded-xl border border-emerald-100 bg-white p-3 shadow-sm">
+                  <div key={r.id} className="rounded-xl border border-emerald-100 bg-white p-3 shadow-xs">
                     <div className="flex items-start gap-2">
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold text-foreground">
@@ -511,7 +511,7 @@ const ClinicalSuiteView = ({ projectId, onClose }: Props) => {
           <DialogHeader><DialogTitle>Add antidepressant to stock</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <Field label="Antidepressant">
-              <Select value={stockForm.drug_name} onValueChange={(v) => setStockForm((s) => ({ ...s, drug_name: v }))}>
+              <Select value={stockForm.drug_name!} onValueChange={(v) => setStockForm((s) => ({ ...s, drug_name: v }))}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>{ANTIDEPRESSANTS.map((d) => <SelectItem key={d} value={d}>{d}</SelectItem>)}</SelectContent>
               </Select>
@@ -577,7 +577,7 @@ const ClinicalSuiteView = ({ projectId, onClose }: Props) => {
             </Field>
             <Field label="Reason for referral"><Input value={refForm.reason} onChange={(e) => setRefForm((f) => ({ ...f, reason: e.target.value }))} /></Field>
             <Field label="Clinical summary (optional)">
-              <textarea value={refForm.clinical_summary} onChange={(e) => setRefForm((f) => ({ ...f, clinical_summary: e.target.value }))} rows={3} className="w-full rounded-md border border-input bg-background p-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+              <textarea value={refForm.clinical_summary} onChange={(e) => setRefForm((f) => ({ ...f, clinical_summary: e.target.value }))} rows={3} className="w-full rounded-md border border-input bg-background p-2 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" />
             </Field>
           </div>
           <DialogFooter>

@@ -139,7 +139,7 @@ const FormTemplatesView = () => {
 
   // Save from existing form dialog
   const [showSaveFromForm, setShowSaveFromForm] = useState(false);
-  const [existingForms, setExistingForms] = useState<{ id: string; name: string; questions: any[]; settings: any; project_name?: string }[]>([]);
+  const [existingForms, setExistingForms] = useState<{ id: string; name: string; questions: any[]; settings: any; project_name?: string | undefined }[]>([]);
   const [loadingForms, setLoadingForms] = useState(false);
   const [formSearch, setFormSearch] = useState("");
 
@@ -228,8 +228,8 @@ const FormTemplatesView = () => {
         name: `${form.name} (Template)`,
         description: `Template created from "${form.name}"`,
         category: (form.settings as any)?.caseManagement?.enabled ? "follow_up" : "general",
-        questions: form.questions as unknown as Json,
-        settings: form.settings as unknown as Json,
+        questions: form.questions as unknown as NonNullable<Json>,
+        settings: form.settings as unknown as NonNullable<Json>,
         created_by: profile.user_id,
         is_published: false,
       });
@@ -289,8 +289,8 @@ const FormTemplatesView = () => {
           name: editorName,
           description: editorDescription || null,
           category: editorCategory,
-          questions: [] as unknown as Json,
-          settings: {} as unknown as Json,
+          questions: [] as unknown as NonNullable<Json>,
+          settings: {} as unknown as NonNullable<Json>,
           created_by: profile.user_id,
           is_published: editorPublished,
         });
@@ -344,8 +344,8 @@ const FormTemplatesView = () => {
         name: `${template.name} (Copy)`,
         description: template.description,
         category: template.category,
-        questions: template.questions as unknown as Json,
-        settings: template.settings as unknown as Json,
+        questions: template.questions as unknown as NonNullable<Json>,
+        settings: template.settings as unknown as NonNullable<Json>,
         created_by: profile.user_id,
         is_published: false,
       });
@@ -370,8 +370,8 @@ const FormTemplatesView = () => {
           name: b.name,
           description: b.description,
           category: b.category,
-          questions: b.questions as unknown as Json,
-          settings: b.settings as unknown as Json,
+          questions: b.questions as unknown as NonNullable<Json>,
+          settings: b.settings as unknown as NonNullable<Json>,
           created_by: profile.user_id,
           is_published: true,
         }));
@@ -413,7 +413,7 @@ const FormTemplatesView = () => {
       monitoring: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400",
       follow_up: "bg-primary/10 text-primary",
     };
-    return colors[cat] || colors.general;
+    return colors[cat] || colors["general"];
   };
 
   return (
@@ -758,7 +758,7 @@ const FormTemplatesView = () => {
             <div className="bg-gradient-to-br from-primary via-primary/90 to-primary/70 px-6 py-5 text-primary-foreground">
               <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(255,255,255,0.15),_transparent_60%)]" />
               <div className="relative flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/20 backdrop-blur-xs">
                   <LayoutTemplate className="h-5 w-5" />
                 </div>
                 <div>

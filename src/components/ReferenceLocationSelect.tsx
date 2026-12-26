@@ -34,23 +34,23 @@ const TYPE_LABEL: Record<ReferenceEntityType, string> = {
 
 export interface ReferenceLocationSelectProps {
   entityType: ReferenceEntityType;
-  value?: string | null;
+  value?: string | null | undefined;
   onChange: (id: string, entity: ReferenceLocation) => void;
   /** hierarchy defaults applied to a newly-created entity */
-  scope?: { state?: string | null; lga?: string | null; ward?: string | null };
+  scope?: { state?: string | null | undefined; lga?: string | null | undefined; ward?: string | null | undefined } | undefined;
   /** optional project to stamp on new entities */
-  projectId?: string | null;
+  projectId?: string | null | undefined;
   /**
    * Filter predicate applied to the list when strict filtering is ON. Return
    * true for entities inside the supervisor's microplan scope. When the bypass
    * toggle is enabled this filter is skipped and the full master index shows.
    */
-  inScope?: (e: ReferenceLocation) => boolean;
-  placeholder?: string;
-  disabled?: boolean;
+  inScope?: ((e: ReferenceLocation) => boolean) | undefined;
+  placeholder?: string | undefined;
+  disabled?: boolean | undefined;
   /** show the "Bypass Strict Microplan Filtering" switch inline */
-  showBypassToggle?: boolean;
-  className?: string;
+  showBypassToggle?: boolean | undefined;
+  className?: string | undefined;
 }
 
 export function ReferenceLocationSelect({
@@ -172,7 +172,7 @@ export function ReferenceLocationSelect({
             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+        <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
           <Command shouldFilter={false}>
             <CommandInput
               placeholder={`Search ${label.toLowerCase()}…`}

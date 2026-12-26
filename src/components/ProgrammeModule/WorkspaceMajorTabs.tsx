@@ -8,9 +8,9 @@ export default function WorkspaceMajorTabs({ selected, canReport, canBrain, canR
   selected: MajorTab;
   canReport: boolean;
   canBrain: boolean;
-  canRecords?: boolean;
-  canGuide?: boolean;
-  canAssessments?: boolean;
+  canRecords?: boolean | undefined;
+  canGuide?: boolean | undefined;
+  canAssessments?: boolean | undefined;
   onSelect: (tab: MajorTab) => void;
 }) {
   const tabs = [

@@ -28,7 +28,7 @@ interface Props {
   components: { key: string; label: string }[];
   facilities: FacilityRow[];
   states: string[];
-  initial?: ViewAsConfig | null;
+  initial?: ViewAsConfig | null | undefined;
   onApply: (v: ViewAsConfig) => void;
 }
 
@@ -134,7 +134,7 @@ export default function ViewAsDialog({ open, onOpenChange, components, facilitie
   );
 }
 
-export function ViewAsBanner({ config, facilityName, onChange, onExit }: { config: ViewAsConfig; facilityName?: string; onChange: () => void; onExit: () => void }) {
+export function ViewAsBanner({ config, facilityName, onChange, onExit }: { config: ViewAsConfig; facilityName?: string | undefined; onChange: () => void; onExit: () => void }) {
   return (
     <div role="status" className="sticky top-0 z-30 flex flex-wrap items-center gap-3 rounded-xl border border-primary/30 bg-gradient-to-r from-primary/10 via-health-teal/10 to-primary/10 p-3 shadow-card">
       <span className="relative flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground">

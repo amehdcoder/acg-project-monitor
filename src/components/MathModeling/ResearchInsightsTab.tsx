@@ -39,11 +39,11 @@ interface Props {
   parameters: { name: string; value: number }[];
   initialValues: { name: string; value: number }[];
   /** Optional AI-interpretation hook: callMathModel("interpret_simulation", payload) */
-  callMathModel?: (action: string, payload?: any) => Promise<any>;
+  callMathModel?: ((action: string, payload?: any) => Promise<any>) | undefined;
   /** SEITF/SEITRF preset definition (equations + defaults) */
   preset: SEITFPreset;
   /** When this nonce changes, the tab automatically runs all 5 analyses. */
-  autoRunNonce?: number;
+  autoRunNonce?: number | undefined;
 }
 
 const COLORS = ["#2563eb", "#16a34a", "#ea580c", "#9333ea", "#dc2626", "#0891b2", "#ca8a04"];
@@ -348,7 +348,7 @@ const ResearchInsightsTab = ({
                   <Sparkles className="h-3 w-3" /> Generate AI interpretation
                 </Button>
               )}
-              {aiInsights.q1 && <p className="text-xs italic text-muted-foreground border-l-2 border-primary/40 pl-3">{aiInsights.q1}</p>}
+              {aiInsights["q1"] && <p className="text-xs italic text-muted-foreground border-l-2 border-primary/40 pl-3">{aiInsights["q1"]}</p>}
             </>
           )}
         </CardContent>
@@ -389,7 +389,7 @@ const ResearchInsightsTab = ({
                   <Sparkles className="h-3 w-3" /> Generate AI interpretation
                 </Button>
               )}
-              {aiInsights.q2 && <p className="text-xs italic text-muted-foreground border-l-2 border-primary/40 pl-3">{aiInsights.q2}</p>}
+              {aiInsights["q2"] && <p className="text-xs italic text-muted-foreground border-l-2 border-primary/40 pl-3">{aiInsights["q2"]}</p>}
             </>
           )}
         </CardContent>
@@ -448,7 +448,7 @@ const ResearchInsightsTab = ({
                   <Sparkles className="h-3 w-3" /> Generate AI interpretation
                 </Button>
               )}
-              {aiInsights.q3 && <p className="text-xs italic text-muted-foreground border-l-2 border-primary/40 pl-3">{aiInsights.q3}</p>}
+              {aiInsights["q3"] && <p className="text-xs italic text-muted-foreground border-l-2 border-primary/40 pl-3">{aiInsights["q3"]}</p>}
             </>
           )}
         </CardContent>
@@ -498,7 +498,7 @@ const ResearchInsightsTab = ({
                   <Sparkles className="h-3 w-3" /> Generate AI interpretation
                 </Button>
               )}
-              {aiInsights.q4 && <p className="text-xs italic text-muted-foreground border-l-2 border-primary/40 pl-3">{aiInsights.q4}</p>}
+              {aiInsights["q4"] && <p className="text-xs italic text-muted-foreground border-l-2 border-primary/40 pl-3">{aiInsights["q4"]}</p>}
             </>
           )}
         </CardContent>
@@ -557,7 +557,7 @@ const ResearchInsightsTab = ({
                   <Sparkles className="h-3 w-3" /> Generate AI interpretation
                 </Button>
               )}
-              {aiInsights.q5 && <p className="text-xs italic text-muted-foreground border-l-2 border-primary/40 pl-3">{aiInsights.q5}</p>}
+              {aiInsights["q5"] && <p className="text-xs italic text-muted-foreground border-l-2 border-primary/40 pl-3">{aiInsights["q5"]}</p>}
             </>
           )}
         </CardContent>

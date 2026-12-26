@@ -6,13 +6,13 @@ export interface CesLocationPrefill {
   community_name: string;
   settlement_name: string;
   /** Optional coordinates carried from the checklist/submission so the CES satellite map can mount immediately. */
-  lat?: number;
-  lng?: number;
-  accuracy?: number;
-  projectId?: string;
-  formId?: string;
-  submissionId?: string;
-  source?: "mda_checklist" | "mda_community_list";
+  lat?: number | undefined;
+  lng?: number | undefined;
+  accuracy?: number | undefined;
+  projectId?: string | undefined;
+  formId?: string | undefined;
+  submissionId?: string | undefined;
+  source?: "mda_checklist" | "mda_community_list" | undefined;
   ts: number;
 }
 
@@ -34,16 +34,16 @@ const finiteNumber = (...values: unknown[]): number | undefined => {
 };
 
 const normalizePrefill = (input: Partial<CesLocationPrefill> & Record<string, unknown>): CesLocationPrefill => {
-  const lat = finiteNumber(input.lat, input.latitude, input.community_latitude, input.settlement_latitude);
-  const lng = finiteNumber(input.lng, input.lon, input.long, input.longitude, input.community_longitude, input.settlement_longitude);
-  const accuracy = finiteNumber(input.accuracy, input.gps_accuracy, input.gps_accuracy_m);
+  const lat = finiteNumber(input.lat, input["latitude"], input["community_latitude"], input["settlement_latitude"]);
+  const lng = finiteNumber(input.lng, input["lon"], input["long"], input["longitude"], input["community_longitude"], input["settlement_longitude"]);
+  const accuracy = finiteNumber(input.accuracy, input["gps_accuracy"], input["gps_accuracy_m"]);
   return {
     state: clean(input.state),
     lga: clean(input.lga),
     ward: clean(input.ward),
-    flhf_name: clean(input.flhf_name ?? input.flhf),
-    community_name: clean(input.community_name ?? input.community),
-    settlement_name: clean(input.settlement_name ?? input.settlement),
+    flhf_name: clean(input.flhf_name ?? input["flhf"]),
+    community_name: clean(input.community_name ?? input["community"]),
+    settlement_name: clean(input.settlement_name ?? input["settlement"]),
     ...(lat !== undefined && lng !== undefined ? { lat, lng } : {}),
     ...(accuracy !== undefined ? { accuracy } : {}),
     projectId: clean(input.projectId) || undefined,

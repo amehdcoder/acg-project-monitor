@@ -14,11 +14,11 @@ import { readGate } from "@/lib/programmeModule/graduation";
 
 interface Props {
   beneficiaries: BeneficiaryRow[];
-  assessed: Map<string, { assessed_at?: string | null; created_at?: string | null } & Record<string, unknown>>;
+  assessed: Map<string, { assessed_at?: string | null | undefined; created_at?: string | null | undefined } & Record<string, unknown>>;
   canAssess: boolean;
   onAssess: (b: BeneficiaryRow) => void;
-  onOpen?: (b: BeneficiaryRow) => void;
-  onDecide?: (id: string, decision: string) => void;
+  onOpen?: ((b: BeneficiaryRow) => void) | undefined;
+  onDecide?: ((id: string, decision: string) => void) | undefined;
 }
 
 const PAGE = 30;
@@ -118,7 +118,7 @@ export default function LivelihoodAssessmentRegister({ beneficiaries, assessed, 
                     </Button>
                   )}
                   {a && onDecide && (
-                    <Select value={String(a.decision || "assessed")} onValueChange={value => onDecide(b.id, value)}>
+                    <Select value={String(a["decision"] || "assessed")} onValueChange={value => onDecide(b.id, value)}>
                       <SelectTrigger className="w-40" aria-label={`Selection decision for ${b.full_name}`}><SelectValue placeholder="Decision" /></SelectTrigger>
                       <SelectContent className="z-[10000]">
                         {DECISIONS.map(d => <SelectItem key={d.value} value={d.value}>{d.label}</SelectItem>)}

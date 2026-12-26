@@ -10,7 +10,7 @@ const removed: unknown[] = [];
 vi.mock("@/integrations/supabase/client", () => {
   const channelApi = {
     on: (_event: string, _cfg: unknown, handler: Handler) => {
-      emitters.current = handler;
+      emitters["current"] = handler;
       return channelApi;
     },
     subscribe: () => channelApi,
@@ -30,7 +30,7 @@ import { subscribeToFormSubmissionChanges } from "./dashboardSync";
 describe("dashboardSync — linked dashboards react to saved submission changes", () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    delete (emitters as Record<string, Handler>).current;
+    delete (emitters as Record<string, Handler>)["current"];
     removed.length = 0;
   });
   afterEach(() => {
@@ -42,7 +42,7 @@ describe("dashboardSync — linked dashboards react to saved submission changes"
     subscribeToFormSubmissionChanges({ formId: "form-1", onChange, debounceMs: 800 });
 
     // Simulate an admin saving an edit to an existing submission.
-    emitters.current({ eventType: "UPDATE", new: { form_id: "form-1" } });
+    emitters["current"]!({ eventType: "UPDATE", new: { form_id: "form-1" } });
 
     // Debounced: nothing yet.
     expect(onChange).not.toHaveBeenCalled();
@@ -56,9 +56,9 @@ describe("dashboardSync — linked dashboards react to saved submission changes"
     const onChange = vi.fn();
     subscribeToFormSubmissionChanges({ formId: "form-1", onChange, debounceMs: 500 });
 
-    emitters.current({ eventType: "INSERT", new: { form_id: "form-1" } });
-    emitters.current({ eventType: "UPDATE", new: { form_id: "form-1" } });
-    emitters.current({ eventType: "UPDATE", new: { form_id: "form-1" } });
+    emitters["current"]!({ eventType: "INSERT", new: { form_id: "form-1" } });
+    emitters["current"]!({ eventType: "UPDATE", new: { form_id: "form-1" } });
+    emitters["current"]!({ eventType: "UPDATE", new: { form_id: "form-1" } });
 
     vi.advanceTimersByTime(500);
     expect(onChange).toHaveBeenCalledTimes(1);
@@ -68,7 +68,7 @@ describe("dashboardSync — linked dashboards react to saved submission changes"
     const onChange = vi.fn();
     subscribeToFormSubmissionChanges({ formId: null, onChange, debounceMs: 100 });
 
-    emitters.current({ eventType: "DELETE", old: { form_id: "form-9" } });
+    emitters["current"]!({ eventType: "DELETE", old: { form_id: "form-9" } });
     vi.advanceTimersByTime(100);
 
     expect(onChange).toHaveBeenCalledWith({ eventType: "DELETE", formId: "form-9" });
@@ -78,7 +78,7 @@ describe("dashboardSync — linked dashboards react to saved submission changes"
     const onChange = vi.fn();
     const unsub = subscribeToFormSubmissionChanges({ formId: "form-1", onChange, debounceMs: 300 });
 
-    emitters.current({ eventType: "UPDATE", new: { form_id: "form-1" } });
+    emitters["current"]!({ eventType: "UPDATE", new: { form_id: "form-1" } });
     unsub();
     vi.advanceTimersByTime(300);
 

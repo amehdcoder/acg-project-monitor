@@ -124,7 +124,7 @@ export function DirectChatView({ chat, onBack, onArchive, onDelete }: DirectChat
             <div key={date}>
               <div className="flex justify-center my-3">
                 <span
-                  className="px-3 py-1 rounded-lg text-xs font-medium shadow-sm"
+                  className="px-3 py-1 rounded-lg text-xs font-medium shadow-xs"
                   style={{ backgroundColor: "hsl(var(--wa-panel))", color: "hsl(var(--wa-secondary-text))" }}
                 >
                   {date === new Date().toLocaleDateString() ? "Today" : date}
@@ -137,7 +137,7 @@ export function DirectChatView({ chat, onBack, onArchive, onDelete }: DirectChat
                   <div key={m.id} className={`group flex mb-1.5 ${mine ? "justify-end" : "justify-start"}`}>
                     <div className="relative max-w-[85%]">
                       <div
-                        className="rounded-lg px-2.5 py-1.5 shadow-sm"
+                        className="rounded-lg px-2.5 py-1.5 shadow-xs"
                         style={{
                           backgroundColor: mine ? "hsl(var(--wa-bubble-out))" : "hsl(var(--wa-bubble-in))",
                           color: "hsl(var(--wa-bubble-foreground))",
@@ -191,7 +191,7 @@ export function DirectChatView({ chat, onBack, onArchive, onDelete }: DirectChat
           ))}
           {otherTyping && (
             <div className="flex justify-start">
-              <div className="rounded-lg px-3 py-2 shadow-sm" style={{ backgroundColor: "hsl(var(--wa-bubble-in))" }}>
+              <div className="rounded-lg px-3 py-2 shadow-xs" style={{ backgroundColor: "hsl(var(--wa-bubble-in))" }}>
                 <span className="flex items-center gap-1">
                   <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/60 animate-bounce [animation-delay:-0.2s]" />
                   <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/60 animate-bounce [animation-delay:-0.1s]" />

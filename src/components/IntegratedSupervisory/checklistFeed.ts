@@ -20,8 +20,8 @@ export interface ChecklistFeed {
   name: string;
   form_uid: string;
   server_url: string;
-  is_active?: boolean;
-  updated_at?: string;
+  is_active?: boolean | undefined;
+  updated_at?: string | undefined;
 }
 
 export interface FeedRegistry {

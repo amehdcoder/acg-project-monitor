@@ -23,11 +23,11 @@ interface DayData {
   submissions: number;
   avg7: number | null;
   forecast: number | null;
-  isForecast?: boolean;
+  isForecast?: boolean | undefined;
 }
 
 interface TrendsProps {
-  selectedProjectId?: string | null;
+  selectedProjectId?: string | null | undefined;
 }
 
 const TrendsProjectionsChart = ({ selectedProjectId }: TrendsProps) => {
@@ -88,12 +88,12 @@ const TrendsProjectionsChart = ({ selectedProjectId }: TrendsProps) => {
       for (let i = 13; i >= 0; i--) {
         const d = new Date(now);
         d.setDate(d.getDate() - i);
-        dailyCounts[d.toISOString().split("T")[0]] = 0;
+        dailyCounts[d.toISOString().split("T")[0]!] = 0;
       }
 
       submissions.forEach((s: any) => {
         const day = s.created_at.split("T")[0];
-        if (day in dailyCounts) dailyCounts[day]++;
+        if (day in dailyCounts) dailyCounts[day]!++;
       });
 
       // Merge standalone special-form activity (Bloomberg, SeeClear) into the trend.
@@ -105,7 +105,7 @@ const TrendsProjectionsChart = ({ selectedProjectId }: TrendsProps) => {
             const ts = r.submitted_at || r.created_at;
             if (!ts) return;
             const day = ts.split("T")[0];
-            if (day in dailyCounts) dailyCounts[day]++;
+            if (day! in dailyCounts) dailyCounts[day!]!++;
           });
         } catch (e) {
           console.warn("Trends special-form merge failed (non-fatal):", e);
@@ -153,17 +153,17 @@ const TrendsProjectionsChart = ({ selectedProjectId }: TrendsProps) => {
           date,
           label: new Date(date).toLocaleDateString(undefined, { month: "short", day: "numeric" }),
           submissions: count,
-          avg7: movingAvg[i],
+          avg7: movingAvg[i]!,
           forecast: null,
         };
-      });
+      })!;
 
       for (let f = 1; f <= 3; f++) {
         const forecastDate = new Date(now);
         forecastDate.setDate(forecastDate.getDate() + f);
         const forecastVal = Math.max(0, Math.round(intercept + slope * (n - 1 + f)));
         data.push({
-          date: forecastDate.toISOString().split("T")[0],
+          date: forecastDate.toISOString().split("T")[0]!,
           label: forecastDate.toLocaleDateString(undefined, { month: "short", day: "numeric" }),
           submissions: 0,
           avg7: null,

@@ -65,7 +65,7 @@ export default function Dhis2IntegrationsHub({ projects }: { projects: { id: str
     <section className="dhis2-exchange space-y-5 rounded-xl bg-muted/30 p-3 sm:p-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
             <Network className="h-5 w-5" strokeWidth={1.75} />
           </div>
           <div>
@@ -84,7 +84,7 @@ export default function Dhis2IntegrationsHub({ projects }: { projects: { id: str
           { label: "Active mappings", value: stats.mappings, icon: Waypoints },
           { label: "Submissions transferred", value: stats.submissions, icon: ArrowLeftRight },
         ].map(({ label, value, icon: Icon }) => (
-          <Card key={label} className="rounded-xl border border-border bg-card p-4 shadow-sm">
+          <Card key={label} className="rounded-xl border border-border bg-card p-4 shadow-xs">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-[11px] font-semibold uppercase text-muted-foreground">{label}</p>
@@ -99,7 +99,7 @@ export default function Dhis2IntegrationsHub({ projects }: { projects: { id: str
       </div>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]" onClickCapture={() => setTimeout(() => setTick((t) => t + 1), 4000)}>
         <Dhis2MicroplanEngine projectId={projectId} projectName={projectName} canUse={canUse} scope="integrations" onExchangeActivity={() => setTick((t) => t + 1)} />
-        <Card className="rounded-xl border border-border bg-card p-5 shadow-sm flex flex-col gap-4">
+        <Card className="rounded-xl border border-border bg-card p-5 shadow-xs flex flex-col gap-4">
           <div className="flex items-start gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <LayoutDashboard className="h-4 w-4" strokeWidth={1.75} />

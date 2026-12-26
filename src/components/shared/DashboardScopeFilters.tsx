@@ -28,10 +28,10 @@ interface Props {
   lgas: string[];
   facilitySuggestions: string[];
   supervisorSuggestions: string[];
-  facilityLabel?: string;
-  matchCount?: number;
-  totalCount?: number;
-  accent?: string;
+  facilityLabel?: string | undefined;
+  matchCount?: number | undefined;
+  totalCount?: number | undefined;
+  accent?: string | undefined;
 }
 
 const DashboardScopeFilters = ({
@@ -48,7 +48,7 @@ const DashboardScopeFilters = ({
   const active = [values.lga, values.facility, values.supervisor, values.date, values.month].filter(Boolean).length;
 
   return (
-    <div className="rounded-2xl bg-white p-3 shadow-sm">
+    <div className="rounded-2xl bg-white p-3 shadow-xs">
       <div className="mb-2 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-sm font-semibold" style={{ color: accent }}>
           <Filter className="h-4 w-4" />

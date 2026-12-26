@@ -19,7 +19,7 @@ import { STANDARD_ASSESSMENTS, StandardFormCode } from "@/lib/standardAssessment
 
 interface Props {
   code: StandardFormCode;
-  projectId?: string | null;
+  projectId?: string | null | undefined;
   onClose: () => void;
 }
 

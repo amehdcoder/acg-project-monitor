@@ -4,7 +4,7 @@ import { listQueued, type QueuedItem } from "@/lib/programmeModule/offlineQueue"
 import type { OpPayload } from "@/lib/programmeModule/offlineWrite";
 
 export type EyeTable = "eye_daily_reports" | "eye_daily_patients";
-export type SyncRow = { id: string; project_id: string; updated_at?: string; report_date: string };
+export type SyncRow = { id: string; project_id: string; updated_at?: string | undefined; report_date: string };
 type SyncMeta = { cursor: string | null; reconciledAt: number };
 const db = supabase as unknown as { from: (table: string) => any };
 const flights = new Map<string, Promise<SyncResult<SyncRow>>>();
@@ -28,16 +28,16 @@ export function overlayPending<T extends SyncRow>(rows: T[], items: QueuedItem[]
   const apply = (op: OpPayload) => {
     if (op.action === "batch") { for (const child of op.operations ?? []) apply(child); return; }
     if (table === "eye_daily_patients" && op.table === "eye_daily_reports" && op.action === "delete" && op.id) {
-      for (const [id, row] of merged) if ((row as T & { report_id?: string | null }).report_id === op.id && row.project_id === projectId) merged.delete(id);
+      for (const [id, row] of merged) if ((row as T & { report_id?: string | null | undefined }).report_id === op.id && row.project_id === projectId) merged.delete(id);
       return;
     }
     if (op.table !== table) return;
     if (op.action === "delete") { if (op.id) merged.delete(op.id); return; }
     for (const values of Array.isArray(op.values) ? op.values : [op.values]) {
       if (!values) continue;
-      const id = String(values.id || op.id || "");
+      const id = String(values["id"] || op.id || "");
       const prior = merged.get(id);
-      if (!id || (values.project_id ?? prior?.project_id) !== projectId) continue;
+      if (!id || (values["project_id"] ?? prior?.project_id) !== projectId) continue;
       merged.set(id, { ...prior, ...values, id } as T);
     }
   };

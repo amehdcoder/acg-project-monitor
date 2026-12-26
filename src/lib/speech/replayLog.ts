@@ -17,12 +17,12 @@ const TTL_MS = 24 * 60 * 60 * 1000;
 export interface ReplayClipMeta {
   id: string;
   ts: number;
-  qId?: string;
+  qId?: string | undefined;
   tier: string;
-  lang?: string;
-  transcript?: string;
-  conf?: number;
-  durationMs?: number;
+  lang?: string | undefined;
+  transcript?: string | undefined;
+  conf?: number | undefined;
+  durationMs?: number | undefined;
 }
 
 export interface ReplayClip extends ReplayClipMeta {

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Box, RotateCcw, Eye, Layers, BarChart3 } from "lucide-react";
 
 interface ARDataVisualizationProps {
-  realtimeKey?: number;
+  realtimeKey?: number | undefined;
 }
 
 const ARDataVisualization = ({ realtimeKey = 0 }: ARDataVisualizationProps) => {

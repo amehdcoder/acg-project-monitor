@@ -36,7 +36,7 @@ export async function loadReportAttachments(reportId: string): Promise<EyeAttach
   return Array.isArray(data?.attachments) ? data.attachments : [];
 }
 
-export type ReportPayload = Omit<EyeReportRow, "id" | "created_by" | "device_id" | "collector_label"> & { id?: string };
+export type ReportPayload = Omit<EyeReportRow, "id" | "created_by" | "device_id" | "collector_label"> & { id?: string | undefined };
 
 async function patchEyeCache(key: string, id: string, values: Record<string, unknown> | null) {
   if (await cacheGet(key) === null) await cacheSet(key, []);
@@ -108,7 +108,7 @@ export async function saveDeviceReport(payload: ReportPayload, device: { deviceI
 export async function listDeviceReports(deviceId: string, projectId: string): Promise<EyeReportRow[]> {
   const lists = await Promise.all([listAllSavedEntries("finalized"), listAllSavedEntries("sent")]);
   return lists.flat()
-    .filter((e) => e.settings?.kind === "eye_daily" && e.userId === `device:${deviceId}` && e.projectId === projectId)
+    .filter((e) => e.settings?.["kind"] === "eye_daily" && e.userId === `device:${deviceId}` && e.projectId === projectId)
     .map((e) => ({ ...(e.submissionData as any), id: e.id, _status: e.status } as EyeReportRow));
 }
 
@@ -119,7 +119,7 @@ export async function loadPatients(projectId: string): Promise<{ rows: EyePatien
   return { rows: data ?? [], fromCache, unavailable: data === null };
 }
 
-export type PatientPayload = Omit<EyePatientRow, "id" | "created_by" | "device_id" | "collector_label" | "created_at" | "updated_at"> & { id?: string };
+export type PatientPayload = Omit<EyePatientRow, "id" | "created_by" | "device_id" | "collector_label" | "created_at" | "updated_at"> & { id?: string | undefined };
 
 /**
  * Saves the screenings for one facility day. When `replaceReportId` is given the
@@ -169,6 +169,6 @@ export async function saveDevicePatients(rows: PatientPayload[], device: { devic
 export async function listDevicePatients(deviceId: string, projectId: string): Promise<EyePatientRow[]> {
   const lists = await Promise.all([listAllSavedEntries("finalized"), listAllSavedEntries("sent")]);
   return lists.flat()
-    .filter((e) => e.settings?.kind === "eye_wgss" && e.userId === `device:${deviceId}` && e.projectId === projectId)
+    .filter((e) => e.settings?.["kind"] === "eye_wgss" && e.userId === `device:${deviceId}` && e.projectId === projectId)
     .flatMap((e) => (((e.submissionData as any)?.patients ?? []) as any[]).map((p, i) => ({ ...p, id: p.id ?? `${e.id}-${i}`, _status: e.status } as EyePatientRow)));
 }

@@ -42,19 +42,19 @@ const parseSingleCondition = (conditionStr: string): LogicCondition | null => {
   // not(selected(${name}, 'value'))  → inequality
   const notSel = str.match(/not\s*\(\s*selected\s*\(\s*\$\{(.+?)\}\s*,\s*['"](.+?)['"]\s*\)\s*\)/);
   if (notSel) {
-    return { questionId: notSel[1], operator: "!=", value: notSel[2], join: "and" };
+    return { questionId: notSel[1]!, operator: "!=", value: notSel[2]!, join: "and" };
   }
   // selected(${name}, 'value')  → equality
   const sel = str.match(/selected\s*\(\s*\$\{(.+?)\}\s*,\s*['"](.+?)['"]\s*\)/);
   if (sel) {
-    return { questionId: sel[1], operator: "=", value: sel[2], join: "and" };
+    return { questionId: sel[1]!, operator: "=", value: sel[2]!, join: "and" };
   }
   const match = str.match(/\$\{(.+?)\}\s*(=|!=|>=|<=|>|<)\s*['"]?(.+?)['"]?$/);
   if (match) {
     return {
-      questionId: match[1],
+      questionId: match[1]!,
       operator: match[2] as LogicCondition["operator"],
-      value: match[3],
+      value: match[3]!,
       join: "and",
     };
   }
@@ -68,9 +68,9 @@ const parseRelevantString = (relevant?: string): LogicCondition[] => {
   const tokens = relevant.split(/\s+(and|or)\s+/i);
   const conditions: LogicCondition[] = [];
   for (let i = 0; i < tokens.length; i += 2) {
-    const parsed = parseSingleCondition(tokens[i]);
+    const parsed = parseSingleCondition(tokens[i]!);
     if (!parsed) continue;
-    const joiner = i > 0 ? (tokens[i - 1].toLowerCase() as ConditionOperator) : "and";
+    const joiner = i > 0 ? (tokens[i - 1]!.toLowerCase() as ConditionOperator) : "and";
     parsed.join = joiner;
     conditions.push(parsed);
   }
@@ -96,9 +96,9 @@ const buildRelevantString = (
     return `\${${c.questionId}} ${c.operator} '${c.value}'`;
   };
 
-  let result = toExpr(valid[0]);
+  let result = toExpr(valid[0]!);
   for (let i = 1; i < valid.length; i++) {
-    result += ` ${valid[i].join} ${toExpr(valid[i])}`;
+    result += ` ${valid[i]!.join} ${toExpr(valid[i]!)}`;
   }
   return result;
 };

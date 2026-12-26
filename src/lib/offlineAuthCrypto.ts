@@ -78,7 +78,7 @@ export const hashOfflinePassword = async (
  */
 export const verifyOfflinePassword = async (
   password: string,
-  cache: { passwordHash?: string; salt?: string; iterations?: number },
+  cache: { passwordHash?: string | undefined; salt?: string | undefined; iterations?: number | undefined },
 ): Promise<boolean> => {
   if (!cache?.passwordHash) return false;
   if (cache.salt) {

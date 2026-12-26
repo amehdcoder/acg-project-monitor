@@ -40,10 +40,10 @@ interface CaseSelectorProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   projectId: string;
-  caseTypeId?: string;
+  caseTypeId?: string | undefined;
   onSelectCase: (caseData: Case) => void;
-  onCreateNewCase?: () => void;
-  allowNewCase?: boolean;
+  onCreateNewCase?: (() => void) | undefined;
+  allowNewCase?: boolean | undefined;
 }
 
 // Helper to safely parse JSON properties

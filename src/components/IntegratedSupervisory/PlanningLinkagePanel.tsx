@@ -44,7 +44,7 @@ interface Props {
   projectName: string;
   /** Human label of the saved target-population definition. */
   targetLabel: string;
-  canExport?: boolean;
+  canExport?: boolean | undefined;
 }
 
 
@@ -217,7 +217,7 @@ export default function PlanningLinkagePanel({
             </CardHeader>
             <CardContent className="grid gap-3 lg:grid-cols-2">
               {answers.map((a) => (
-                <div key={a.id} className={`rounded-lg border p-3 ${TONE[a.tone] ?? TONE.info}`}>
+                <div key={a.id} className={`rounded-lg border p-3 ${TONE[a.tone] ?? TONE["info"]}`}>
                   <div className="flex items-start justify-between gap-2">
                     <p className="text-xs font-semibold">{a.question}</p>
                     {a.metric && <Badge variant="outline" className="shrink-0 bg-background/70 text-[10px]">{a.metric}</Badge>}

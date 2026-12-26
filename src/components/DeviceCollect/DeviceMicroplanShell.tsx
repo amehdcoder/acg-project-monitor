@@ -25,13 +25,13 @@ export default function DeviceMicroplanShell(){
   resize();viewport?.addEventListener('resize',resize);window.addEventListener('resize',resize);
   return()=>{viewport?.removeEventListener('resize',resize);window.removeEventListener('resize',resize);};
  },[]);
- const load=async()=>{if(session) setEntries((await listSavedEntries(deviceUserId(session.deviceId))).filter(e=>e.projectId===session.projectId && e.settings.kind==='microplan'));};
+ const load=async()=>{if(session) setEntries((await listSavedEntries(deviceUserId(session.deviceId))).filter(e=>e.projectId===session.projectId && e.settings["kind"]==='microplan'));};
  useEffect(()=>{
   if(!session)return;
   void load(); const timer=window.setInterval(()=>void load(),3000);
   let cancelled=false;
   const scope=microplanScope;
-  const states=scope?.states.length ? scope.states : scope?.lgas.length ? [...new Set(scope.lgas.map(v=>v.split('|')[0]))] : scope?.wards.length ? [...new Set(scope.wards.map(v=>v.split('|')[0]))] : getAllStates();
+  const states=scope?.states.length ? scope.states : scope?.lgas.length ? [...new Set(scope.lgas.map((v: string)=>v.split('|')[0]!))] : scope?.wards.length ? [...new Set(scope.wards.map((v: string)=>v.split('|')[0]!))] : getAllStates();
   void (async()=>{for(const state of states){if(cancelled || !navigator.onLine)break;await prefetchGrid3State(state);} if(!cancelled)setPreparing(false);})();
   return()=>{cancelled=true;window.clearInterval(timer);};
  },[session?.projectId]);

@@ -48,9 +48,9 @@ interface WidgetRendererProps {
   widget: DashboardWidget;
   submissions: SubmissionRecord[];
   questions: any[];
-  isEditing?: boolean;
-  onEdit?: (widget: DashboardWidget) => void;
-  onDelete?: (widgetId: string) => void;
+  isEditing?: boolean | undefined;
+  onEdit?: ((widget: DashboardWidget) => void) | undefined;
+  onDelete?: ((widgetId: string) => void) | undefined;
 }
 
 const WidgetRenderer = ({
@@ -136,12 +136,12 @@ const WidgetRenderer = ({
           
           // Fall back to submission metadata location
           const metadataLoc = s.location as { 
-            lat?: number; 
-            lng?: number; 
-            latitude?: number; 
-            longitude?: number;
-            accuracy?: number;
-            altitude?: number;
+            lat?: number | undefined; 
+            lng?: number | undefined; 
+            latitude?: number | undefined; 
+            longitude?: number | undefined;
+            accuracy?: number | undefined;
+            altitude?: number | undefined;
           } | null;
           
           // Determine final coordinates - prefer form data over metadata
@@ -497,7 +497,7 @@ const WidgetRenderer = ({
   const widgetHeight = widget.position.h * 60;
 
   return (
-    <Card className="relative h-full overflow-hidden border bg-card/80 shadow-card backdrop-blur-sm transition-all duration-200 hover:shadow-lg hover:border-primary/30 group">
+    <Card className="relative h-full overflow-hidden border bg-card/80 shadow-card backdrop-blur-xs transition-all duration-200 hover:shadow-lg hover:border-primary/30 group">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-primary/60 via-primary/20 to-transparent" />
       <CardHeader className="py-3 px-4 flex flex-row items-center justify-between space-y-0">
 

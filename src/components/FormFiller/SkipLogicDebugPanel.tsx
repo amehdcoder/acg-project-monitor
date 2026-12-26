@@ -21,9 +21,9 @@ import { cn } from "@/lib/utils";
 
 interface DebugQuestion {
   id: string;
-  name?: string;
-  label?: string;
-  relevant?: string;
+  name?: string | undefined;
+  label?: string | undefined;
+  relevant?: string | undefined;
 }
 
 interface SkipLogicDebugPanelProps {

@@ -68,7 +68,7 @@ const extractFromData = (d: Record<string, any>, patterns: string[]): string | n
 };
 
 interface RiskAssessmentWidgetProps {
-  selectedProjectId?: string | null;
+  selectedProjectId?: string | null | undefined;
 }
 
 const RiskAssessmentWidget = ({ selectedProjectId }: RiskAssessmentWidgetProps) => {
@@ -221,8 +221,8 @@ const RiskAssessmentWidget = ({ selectedProjectId }: RiskAssessmentWidgetProps) 
         // (4) GPS reverse-lookup
         if (!foundState && s.location) {
           const loc = s.location as Record<string, any>;
-          const lat = Number(loc.lat || loc.latitude);
-          const lng = Number(loc.lng || loc.longitude || loc.lon);
+          const lat = Number(loc["lat"] || loc["latitude"]);
+          const lng = Number(loc["lng"] || loc["longitude"] || loc["lon"]);
           if (!isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0) {
             const gpsState = getStateFromGPS(lat, lng);
             if (gpsState) foundState = gpsState;
@@ -329,7 +329,7 @@ const RiskAssessmentWidget = ({ selectedProjectId }: RiskAssessmentWidgetProps) 
       : "text-emerald-500";
 
   return (
-    <Card className="border border-border/30 shadow-card bg-card/95 backdrop-blur-sm h-full flex flex-col">
+    <Card className="border border-border/30 shadow-card bg-card/95 backdrop-blur-xs h-full flex flex-col">
       <CardHeader className="pb-2 flex-shrink-0">
         <div className="flex items-center justify-between">
           <CardTitle className="flex items-center gap-2">

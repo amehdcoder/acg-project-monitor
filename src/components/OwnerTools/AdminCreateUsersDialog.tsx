@@ -164,7 +164,7 @@ interface RowResult {
   status: "created" | "failed";
   account_created: boolean;
   email_sent: boolean;
-  error?: string;
+  error?: string | undefined;
 }
 
 interface HistoryRow {

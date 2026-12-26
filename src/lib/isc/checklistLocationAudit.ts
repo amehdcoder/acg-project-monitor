@@ -45,9 +45,9 @@ export interface ChecklistLocationAuditInput {
   reportedCommunity: string;
   monitor: string;
   supervisor: string;
-  designation?: string;
+  designation?: string | undefined;
   /** Source submission time; it is not represented as the GPS fix time. */
-  submitted?: string;
+  submitted?: string | undefined;
 }
 
 export type LocationAuditVerdict =
@@ -74,10 +74,10 @@ export interface ChecklistLocationAuditFinding extends ChecklistLocationAuditInp
   actualWard: string | null;
   actualCommunity: string | null;
   nearestSettlementM: number | null;
-  registryWard?: string | null;
-  wardEvidence?: WardEvidence;
+  registryWard?: string | null | undefined;
+  wardEvidence?: WardEvidence | undefined;
   /** Optional, explicitly requested corroboration; never alters the GPS verdict. */
-  communityEvidence?: CommunityEvidence;
+  communityEvidence?: CommunityEvidence | undefined;
   distanceToReportedStateM: number | null;
   reportedStateResolved: boolean;
   actualAdminResolved: boolean;
@@ -343,15 +343,15 @@ function clusterFindings(findings: ChecklistLocationAuditFinding[]): ChecklistLo
   const unique = (values: string[]) => [...new Set(values.map((value) => value.trim()).filter(Boolean))].sort();
   return [...groups.entries()].filter(([, rows]) => rows.length > 1).map<ChecklistLocationAuditCluster>(([key, rows]) => ({
     key,
-    lat: rows[0].lat,
-    lng: rows[0].lng,
+    lat: rows[0]!.lat,
+    lng: rows[0]!.lng,
     count: rows.length,
     findingIds: rows.map((row) => row.id),
     monitors: unique(rows.map((row) => row.monitor)),
     supervisors: unique(rows.map((row) => row.supervisor)),
     reportedState: unique(rows.map((row) => row.reportedState)).join(" / ") || "Not recorded",
-    actualState: rows[0].actualState,
-    actualLga: rows[0].actualLga,
+    actualState: rows[0]!.actualState,
+    actualLga: rows[0]!.actualLga,
     verdict: rows.some((row) => row.verdict === "location-discrepancy-investigate")
       ? "location-discrepancy-investigate"
       : rows.some((row) => row.verdict === "outside-reference-review")
@@ -507,17 +507,17 @@ export async function enrichChecklistLocationAudit(
   const verifyWard = async () => {
     while (cursor < report.findings.length) {
       const finding = report.findings[cursor++];
-      finding.wardEvidence = unavailableWardEvidence();
-      const key = `${Math.floor(finding.lat * 10)}|${Math.floor(finding.lng * 10)}`;
+      finding!.wardEvidence = unavailableWardEvidence();
+      const key = `${Math.floor(finding!.lat * 10)}|${Math.floor(finding!.lng * 10)}`;
       // At most 48 public cells per run, with four concurrent workers and a
       // single deadline. Unavailable enrichment must never fail ordinary maps.
       if (signal.aborted || (!wardCells.has(key) && wardCells.size >= 48)) continue;
       try {
-        if (!wardCells.has(key)) wardCells.set(key, fetchAuditWardCell(finding.lat, finding.lng, signal));
+        if (!wardCells.has(key)) wardCells.set(key, fetchAuditWardCell(finding!.lat, finding!.lng, signal));
         const features = await wardCells.get(key)!;
-        const evidence = resolveAuditWard(finding.lat, finding.lng, finding.accuracy, finding.actualState, finding.actualLga, features);
-        finding.wardEvidence = { ...evidence, retrievedAt: new Date().toISOString() };
-        finding.actualWard = evidence.ward;
+        const evidence = resolveAuditWard(finding!.lat, finding!.lng, finding!.accuracy, finding!.actualState, finding!.actualLga, features);
+        finding!.wardEvidence = { ...evidence, retrievedAt: new Date().toISOString() };
+        finding!.actualWard = evidence.ward;
       } catch { /* retain qualified offline evidence */ }
     }
   };

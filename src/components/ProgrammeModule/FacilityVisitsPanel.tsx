@@ -54,9 +54,9 @@ const outcomeTone: Record<string, string> = {
 
 interface Props {
   facilityId: string;
-  projectId?: string;
+  projectId?: string | undefined;
   /** Focal persons with record/manage access and admins may log visits. */
-  canRecord?: boolean;
+  canRecord?: boolean | undefined;
 }
 
 const emptyDraft = {
@@ -165,7 +165,7 @@ const FacilityVisitsPanel = ({ facilityId, projectId, canRecord = false }: Props
             </p>
             {v.notes && <p className="mt-1 text-xs text-muted-foreground">{v.notes}</p>}
           </div>
-          <Badge variant="outline" className={cn("border gap-1", outcomeTone[v.outcome] || outcomeTone.other)}>
+          <Badge variant="outline" className={cn("border gap-1", outcomeTone[v.outcome] || outcomeTone["other"])}>
             <ClipboardCheck className="h-3.5 w-3.5" />
             {VISIT_OUTCOME_LABEL[v.outcome] || v.outcome}
           </Badge>

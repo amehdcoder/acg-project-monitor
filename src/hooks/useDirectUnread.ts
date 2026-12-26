@@ -6,7 +6,7 @@ import { withTimeoutFallback } from "@/lib/withTimeout";
 
 interface UseDirectUnreadOptions {
   /** When true, show an in-app toast whenever a new 1:1 message arrives. */
-  withToast?: boolean;
+  withToast?: boolean | undefined;
 }
 
 /**
@@ -76,7 +76,7 @@ export function useDirectUnread({ withToast = false }: UseDirectUnreadOptions = 
           filter: `recipient_id=eq.${user.id}`,
         },
         async (payload) => {
-          const msg = payload.new as { sender_id: string; body: string; message_type?: string };
+          const msg = payload.new as { sender_id: string; body: string; message_type?: string | undefined };
           refetch();
           if (withToast && msg.sender_id !== user.id) {
             const name = await resolveName(msg.sender_id);

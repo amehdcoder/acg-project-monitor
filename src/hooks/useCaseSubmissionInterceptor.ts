@@ -26,12 +26,12 @@ export interface InterceptInput {
   case_type: CaseType;
   search_keys: CaseSearchKeys;
   properties: Record<string, unknown>;
-  external_id?: string | null;
-  parent_case_id?: string | null;
-  project_id?: string | null;
-  owner_user_id?: string | null;
-  media?: Array<{ field: string; file: File | Blob; filename?: string }>;
-  threshold?: number;
+  external_id?: string | null | undefined;
+  parent_case_id?: string | null | undefined;
+  project_id?: string | null | undefined;
+  owner_user_id?: string | null | undefined;
+  media?: Array<{ field: string; file: File | Blob; filename?: string | undefined }> | undefined;
+  threshold?: number | undefined;
 }
 
 export type InterceptResolution =

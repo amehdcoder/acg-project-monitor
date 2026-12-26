@@ -13,8 +13,8 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
-const Box = ({ title, children, wide }: { title: string; children: React.ReactNode; wide?: boolean }) => (
-  <div className={`rounded-2xl bg-white p-4 shadow-sm ${wide ? "md:col-span-2" : ""}`}>
+const Box = ({ title, children, wide }: { title: string; children: React.ReactNode; wide?: boolean | undefined }) => (
+  <div className={`rounded-2xl bg-white p-4 shadow-xs ${wide ? "md:col-span-2" : ""}`}>
     <h3 className="mb-3 text-sm font-bold" style={{ color: BMZ_GREEN }}>{title}</h3>
     {children}
   </div>
@@ -170,7 +170,7 @@ export default function BmzExtraInsights({ rows, canDelete, onDeleted }: Props) 
         <div className="mb-2 flex items-center gap-2 rounded-lg border border-border px-2">
           <Search className="h-4 w-4 text-muted-foreground" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search community, LGA, facility, supervisor…"
-            className="h-9 flex-1 bg-transparent text-xs outline-none" />
+            className="h-9 flex-1 bg-transparent text-xs outline-hidden" />
         </div>
         <div className="-mx-2 overflow-x-auto">
           <table className="w-full min-w-[720px] text-left text-xs">

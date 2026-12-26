@@ -72,7 +72,7 @@ const DIRECTIONS: { id: Direction; label: string; text: string; icon: typeof Upl
 ];
 const STEPS = ["Choose app", "Link to Amehnities", "Their fields", "Match fields", "Finish"];
 
-type Q = { name?: string; id?: string; key?: string; label?: string; title?: string; question?: string; type?: string; questions?: Q[]; children?: Q[]; fields?: Q[] };
+type Q = { name?: string | undefined; id?: string | undefined; key?: string | undefined; label?: string | undefined; title?: string | undefined; question?: string | undefined; type?: string | undefined; questions?: Q[] | undefined; children?: Q[] | undefined; fields?: Q[] | undefined };
 function formFields(questions: unknown): MapField[] {
   const out: MapField[] = [];
   const walk = (list: unknown, group?: string) => {
@@ -90,7 +90,7 @@ function formFields(questions: unknown): MapField[] {
 }
 function recordFields(config: unknown, name: string): MapField[] {
   try {
-    const spec = buildLbrApiSpec({ config: config as ProgrammeModuleConfig, moduleName: name, projectName: "", supabaseUrl: import.meta.env.VITE_SUPABASE_URL || "" });
+    const spec = buildLbrApiSpec({ config: config as ProgrammeModuleConfig, moduleName: name, projectName: "", supabaseUrl: import.meta.env["VITE_SUPABASE_URL"] || "" });
     const f = (x: { key: string; label: string; type: string }, group: string, prefix = "") => ({ key: prefix + x.key, label: x.label, type: x.type, group });
     return [
       ...spec.coreFields.filter((x) => !["id", "version", "created_at", "updated_at", "profile"].includes(x.key)).map((x) => f(x, "Person")),
@@ -158,14 +158,14 @@ const IntegrationStudio = ({ projects }: { projects: Project[] }) => {
         ) : (
           <div className="grid gap-3 md:grid-cols-2">
             {conns.map((c) => {
-              const app = APPS.find((a) => a.id === c.app_kind) ?? APPS[APPS.length - 1];
+              const app = (APPS.find((a) => a.id === c.app_kind) ?? APPS[APPS.length - 1])!;
               const dir = DIRECTIONS.find((d) => d.id === c.direction);
               return (
                 <div key={c.id} className="flex items-start gap-3 rounded-xl border border-border bg-card p-4">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10"><app.icon className="h-5 w-5 text-primary" /></div>
                   <div className="min-w-0 flex-1 space-y-1">
                     <p className="font-semibold text-foreground">{c.name}</p>
-                    <p className="text-xs text-muted-foreground">{app.name} ⇄ {c.target_label || (c.target_type === "form" ? "Form" : "Records")} · {projectName(c.project_id)}</p>
+                    <p className="text-xs text-muted-foreground">{app!.name} ⇄ {c.target_label || (c.target_type === "form" ? "Form" : "Records")} · {projectName(c.project_id)}</p>
                     <div className="flex flex-wrap gap-1">
                       <Badge variant="secondary">{dir?.label ?? c.direction}</Badge>
                       <Badge variant="outline">{(c.mappings || []).length} fields matched</Badge>
@@ -200,7 +200,7 @@ function ConnectionWizard({ projects, onClose, onSaved }: { projects: Project[];
   const [autoDetect, setAutoDetect] = useState(true);
   const [maps, setMaps] = useState<FieldMap[]>([]);
   const [saving, setSaving] = useState(false);
-  const [issued, setIssued] = useState<{ key?: string; secret?: string } | null>(null);
+  const [issued, setIssued] = useState<{ key?: string | undefined; secret?: string | undefined } | null>(null);
   const [copied, setCopied] = useState("");
 
   useEffect(() => {
@@ -246,7 +246,7 @@ function ConnectionWizard({ projects, onClose, onSaved }: { projects: Project[];
     if (!target) return;
     setSaving(true);
     const { data: { user } } = await supabase.auth.getUser();
-    const out: { key?: string; secret?: string } = {};
+    const out: { key?: string | undefined; secret?: string | undefined } = {};
     let webhookId: string | null = null;
     let apiKeyId: string | null = null;
     try {
@@ -254,7 +254,7 @@ function ConnectionWizard({ projects, onClose, onSaved }: { projects: Project[];
         const secret = generateWebhookSecret();
         const { data, error } = await supabase.from("webhook_endpoints").insert({
           project_id: target.projectId, url: baseUrl.trim(), description: `${name.trim()} (connection)`,
-          secret, events: target.type === "form" ? ["form.submitted"] : ["beneficiary.created", "beneficiary.updated", "service.recorded"], created_by: user?.id,
+          secret, events: target.type === "form" ? ["form.submitted"] : ["beneficiary.created", "beneficiary.updated", "service.recorded"], created_by: user?.id!,
         }).select("id").single();
         if (error) throw error;
         webhookId = data.id; out.secret = secret;
@@ -263,7 +263,7 @@ function ConnectionWizard({ projects, onClose, onSaved }: { projects: Project[];
         const { raw, prefix } = generateApiKey();
         const { data: k, error } = await supabase.from("api_keys").insert({
           project_id: target.projectId, name: `${name.trim()} (connection)`, key_prefix: prefix, key_hash: await sha256Hex(raw),
-          scopes: ["records:read", "records:write"], created_by: user?.id,
+          scopes: ["records:read", "records:write"], created_by: user?.id!,
         }).select("id").single();
         if (error) throw error;
         apiKeyId = k.id;
@@ -273,7 +273,7 @@ function ConnectionWizard({ projects, onClose, onSaved }: { projects: Project[];
         project_id: target.projectId, name: name.trim(), app_kind: app, direction, base_url: baseUrl.trim() || null,
         target_type: target.type, target_id: target.id, target_label: target.name,
         external_fields: external as never, mappings: maps as never, auto_detect: autoDetect,
-        webhook_endpoint_id: webhookId, api_key_id: apiKeyId, created_by: user?.id,
+        webhook_endpoint_id: webhookId, api_key_id: apiKeyId, created_by: user?.id!,
       });
       if (error) throw error;
       setIssued(out); onSaved();
@@ -438,7 +438,7 @@ function ConnectionWizard({ projects, onClose, onSaved }: { projects: Project[];
                 {issued.key && <Secret label="Access key (lets their app send and read data)" value={issued.key} tag="k" copied={copied} copy={copy} />}
                 {issued.secret && <Secret label="Signing secret (lets their app confirm data came from Amehnities)" value={issued.secret} tag="s" copied={copied} copy={copy} />}
                 {issued.key && target?.type === "records" && (
-                  <Secret label="Their app sends and reads entries here, using its own field names" value={`https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co/functions/v1/external-api/v1/connection/records`} tag="u" copied={copied} copy={copy} />
+                  <Secret label="Their app sends and reads entries here, using its own field names" value={`https://${import.meta.env["VITE_SUPABASE_PROJECT_ID"]}.supabase.co/functions/v1/external-api/v1/connection/records`} tag="u" copied={copied} copy={copy} />
                 )}
                 {issued.secret && <p className="text-xs text-muted-foreground">New and updated records in “{target?.name}” are sent to {baseUrl} using their field names.</p>}
                 {!issued.key && !issued.secret && <p className="text-sm text-muted-foreground">The field matching is saved.</p>}

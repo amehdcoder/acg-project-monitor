@@ -16,7 +16,7 @@ import type { Telemetry } from "@/hooks/useAmehnitiesBrain";
 const LR_STOPS = [1e-4, 3e-4, 5e-4, 1e-3, 2e-3, 3e-3, 5e-3, 8e-3, 1.2e-2, 2e-2];
 const CTX_STOPS = [16, 24, 32, 48, 64, 96, 128];
 const nearestIndex = (stops: number[], v: number) =>
-  stops.reduce((best, s, i) => (Math.abs(s - v) < Math.abs(stops[best] - v) ? i : best), 0);
+  stops.reduce((best, s, i) => (Math.abs(s - v) < Math.abs(stops[best]! - v) ? i : best), 0);
 
 function Row({ label, value, hint, children }: { label: string; value: string; hint: string; children: React.ReactNode }) {
   return (
@@ -39,15 +39,15 @@ export default function TrainingControlPanel({
   exportCheckpoint: (includeOptimizer?: boolean) => Promise<{ file: any; bytes: number }>;
   importCheckpoint: (file: File) => Promise<any>;
   applyConfig: (
-    patch: { lr?: number; batch?: number; ctx?: number; budgetMs?: number },
-    opts?: { fresh?: boolean },
+    patch: { lr?: number | undefined; batch?: number | undefined; ctx?: number | undefined; budgetMs?: number | undefined },
+    opts?: { fresh?: boolean | undefined },
   ) => Promise<void>;
   persistence?: {
     supported: boolean; savedAt: string | null; step: number; params: number;
     bytes: number; restored: boolean; saving: boolean; error: string | null;
-  };
-  persistNow?: (opts?: { force?: boolean }) => Promise<void>;
-  forgetSavedBrain?: () => Promise<void>;
+  } | undefined;
+  persistNow?: ((opts?: { force?: boolean | undefined }) => Promise<void>) | undefined;
+  forgetSavedBrain?: (() => Promise<void>) | undefined;
 }) {
 
   const cfg = telemetry?.cfg;
@@ -120,20 +120,20 @@ export default function TrainingControlPanel({
       </div>
 
       <div className="space-y-4">
-        <Row label="Learning rate" value={lr.toExponential(1)} hint="Adam step size. Lower = steadier convergence, higher = faster but noisier.">
-          <Slider value={[lrIdx]} min={0} max={LR_STOPS.length - 1} step={1} onValueChange={(v) => setLrIdx(v[0])} />
+        <Row label="Learning rate" value={lr!.toExponential(1)} hint="Adam step size. Lower = steadier convergence, higher = faster but noisier.">
+          <Slider value={[lrIdx]} min={0} max={LR_STOPS.length - 1} step={1} onValueChange={(v) => setLrIdx(v[0]!)} />
         </Row>
 
         <Row label="Batch size" value={`${batch} seq`} hint="Sequences accumulated per optimiser step — larger batches smooth the gradient.">
-          <Slider value={[batch]} min={1} max={16} step={1} onValueChange={(v) => setBatch(v[0])} />
+          <Slider value={[batch]} min={1} max={16} step={1} onValueChange={(v) => setBatch(v[0]!)} />
         </Row>
 
         <Row label="Context length" value={`${ctx} tokens`} hint="How far back the model attends. Changing this rebuilds the positional table (weights are warm-started).">
-          <Slider value={[ctxIdx]} min={0} max={CTX_STOPS.length - 1} step={1} onValueChange={(v) => setCtxIdx(v[0])} />
+          <Slider value={[ctxIdx]} min={0} max={CTX_STOPS.length - 1} step={1} onValueChange={(v) => setCtxIdx(v[0]!)} />
         </Row>
 
         <Row label="Worker budget" value={`${budgetMs} ms / tick`} hint="Hard compute ceiling per tick inside the Web Worker — keeps the rest of Amehnities responsive.">
-          <Slider value={[budgetMs]} min={2} max={40} step={1} onValueChange={(v) => setBudgetMs(v[0])} />
+          <Slider value={[budgetMs]} min={2} max={40} step={1} onValueChange={(v) => setBudgetMs(v[0]!)} />
         </Row>
       </div>
 

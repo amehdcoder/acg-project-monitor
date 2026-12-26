@@ -17,21 +17,21 @@ const ZEBRA = "FFF1F5F9";
 interface QOption { label: string; value: string; }
 interface FormQuestion {
   id: string;
-  name?: string;
-  label?: string;
-  type?: string;
-  options?: QOption[];
-  questions?: FormQuestion[];
+  name?: string | undefined;
+  label?: string | undefined;
+  type?: string | undefined;
+  options?: QOption[] | undefined;
+  questions?: FormQuestion[] | undefined;
 }
 export interface DashSubmission {
   id: string;
-  state?: string | null;
-  lga?: string | null;
-  ward?: string | null;
-  submitter?: string | null;
-  submittedAt?: string | null;
-  status?: string | null;
-  data?: Record<string, any>;
+  state?: string | null | undefined;
+  lga?: string | null | undefined;
+  ward?: string | null | undefined;
+  submitter?: string | null | undefined;
+  submittedAt?: string | null | undefined;
+  status?: string | null | undefined;
+  data?: Record<string, any> | undefined;
 }
 
 const stripTags = (s?: string) => String(s || "").replace(/<[^>]*>/g, "").trim();
@@ -89,9 +89,9 @@ export function computeDashboardMetrics(submissions: DashSubmission[], questions
   let finalized = 0;
   for (const s of submissions) {
     if (s.submitter) supervisors.add(String(s.submitter));
-    const st = s.state || s.data?.state; if (st) states.add(norm(st));
-    const lg = s.lga || s.data?.lga; if (lg) lgas.add(norm(lg));
-    const wd = s.ward || s.data?.ward; if (wd) wards.add(`${norm(lg)}|${norm(wd)}`);
+    const st = s.state || s.data?.["state"]; if (st) states.add(norm(st));
+    const lg = s.lga || s.data?.["lga"]; if (lg) lgas.add(norm(lg));
+    const wd = s.ward || s.data?.["ward"]; if (wd) wards.add(`${norm(lg)}|${norm(wd)}`);
     if (["finalized", "sent", "submitted"].includes(norm(s.status))) finalized++;
   }
   const overview: OverviewMetric[] = [
@@ -140,7 +140,7 @@ export function computeDashboardMetrics(submissions: DashSubmission[], questions
           base.insight = `${pct}% positive / compliant`;
           base.topValue = sorted.map(([n, c]) => `${n}: ${c}`).join(" • ");
         } else if (sorted.length) {
-          const [topName, topCount] = sorted[0];
+          const [topName, topCount] = sorted[0]!;
           const pct = answered ? Math.round((topCount / answered) * 100) : 0;
           base.insight = `Top: ${topName} (${pct}%)`;
           base.topValue = sorted.slice(0, 5).map(([n, c]) => `${n}: ${c}`).join(" • ");
@@ -208,7 +208,7 @@ function buildCollectedDataSheet(
   wb: ExcelJS.Workbook, submissions: DashSubmission[], questions: FormQuestion[], formName: string, projectName?: string,
 ) {
   const sections = buildSections(questions);
-  type Col = { header: string; width: number; group: string; q?: FormQuestion };
+  type Col = { header: string; width: number; group: string; q?: FormQuestion | undefined };
   const cols: Col[] = [
     { header: "#", width: 5, group: "Record" },
     { header: "Status", width: 13, group: "Record" },
@@ -226,7 +226,7 @@ function buildCollectedDataSheet(
   });
 
   const groupColor: Record<string, string> = { Record: NAVY, Location: INDIGO };
-  sections.forEach((s, i) => { groupColor[s.label] = GROUP_TONES[i % GROUP_TONES.length]; });
+  sections.forEach((s, i) => { groupColor[s.label] = GROUP_TONES[i % GROUP_TONES.length]!; });
 
   const ws = wb.addWorksheet("Collected Data", {
     views: [{ state: "frozen", xSplit: 4, ySplit: 3, showGridLines: false }],
@@ -246,9 +246,9 @@ function buildCollectedDataSheet(
   // Row 2: Group band
   let ci = 1;
   while (ci <= totalCols) {
-    const g = cols[ci - 1].group;
+    const g = cols[ci - 1]!.group;
     let span = 1;
-    while (ci + span <= totalCols && cols[ci - 1 + span].group === g) span++;
+    while (ci + span <= totalCols && cols[ci - 1 + span]!.group === g) span++;
     if (span > 1) ws.mergeCells(2, ci, 2, ci + span - 1);
     const cell = ws.getCell(2, ci);
     cell.value = g;
@@ -282,12 +282,12 @@ function buildCollectedDataSheet(
   submissions.forEach((s, idx) => {
     const row: any[] = [
       idx + 1,
-      s.status ? s.status[0].toUpperCase() + s.status.slice(1) : "—",
+      s.status ? s.status[0]!.toUpperCase() + s.status.slice(1) : "—",
       s.submitter || "—",
       s.submittedAt ? new Date(s.submittedAt).toLocaleString() : "—",
-      s.state || s.data?.state || "—",
-      s.lga || s.data?.lga || "—",
-      s.ward || s.data?.ward || "—",
+      s.state || s.data?.["state"] || "—",
+      s.lga || s.data?.["lga"] || "—",
+      s.ward || s.data?.["ward"] || "—",
     ];
     sections.forEach((sec) => sec.questions.forEach((q) => row.push(cellValue(q, s.data?.[keyFor(q)]))));
     const r = ws.addRow(row);
@@ -305,7 +305,7 @@ function buildCollectedDataSheet(
     const statusCell = r.getCell(2);
     if (STATUS_FILL[stKey]) {
       statusCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: STATUS_FILL[stKey] } };
-      statusCell.font = { size: 9, bold: true, color: { argb: STATUS_FG[stKey] }, name: "Arial" };
+      statusCell.font = { size: 9, bold: true, color: { argb: STATUS_FG[stKey]! }, name: "Arial" };
     }
   });
 

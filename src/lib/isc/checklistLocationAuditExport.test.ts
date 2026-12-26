@@ -47,15 +47,15 @@ describe("Checklist location-audit evidence CSV", () => {
   });
   it("exports completed OSM checks and marks unchecked findings without upgrading verdicts", () => {
     const report = analyseChecklistLocations([row(0), row(1)], lgas, states);
-    report.findings[0].communityEvidence = resolveCommunityEvidence({ elements: [{ type: "area", id: 3600000042, tags: { place: "village", name: "Evidence village" } }] }, 12.25, 9.2, null);
+    report.findings[0]!.communityEvidence = resolveCommunityEvidence({ elements: [{ type: "area", id: 3600000042, tags: { place: "village", name: "Evidence village" } }] }, 12.25, 9.2, null);
     const csv = buildChecklistLocationAuditCsv(report);
     expect(csv).toContain('"Evidence village"');
     expect(csv).toContain("https://www.openstreetmap.org/relation/42");
     expect(csv).toContain('"Not requested"');
     expect(csv).toContain("not the device uncertainty radius");
-    expect(csv).toContain(report.findings[0].verdictLabel);
-    expect(csv).toContain(report.findings[0].evidenceBasis);
-    expect(csv).toContain(report.findings[0].recommendedAction);
+    expect(csv).toContain(report.findings[0]!.verdictLabel);
+    expect(csv).toContain(report.findings[0]!.evidenceBasis);
+    expect(csv).toContain(report.findings[0]!.recommendedAction);
     expect(csv).toContain("Team pattern");
   });
 });

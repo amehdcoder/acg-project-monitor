@@ -118,10 +118,10 @@ export const DASHBOARD_NAV = [
 /** Detects the Integrated Supervisory Checklist & Learning Dashboard form. */
 export function isSupervisoryLearningForm(input: {
   settings?: unknown;
-  name?: string;
+  name?: string | undefined;
 }): boolean {
   const s = (input.settings || {}) as Record<string, unknown>;
-  if (s.presetKey === "supervisory_learning") return true;
+  if (s["presetKey"] === "supervisory_learning") return true;
   return /integrated supervisory checklist & learning/i.test(input.name || "");
 }
 
@@ -186,7 +186,7 @@ export interface ModuleGuidance {
   whoToAsk: string;
   whatToCheck: string;
   howToCollect: string;
-  scoring?: string;
+  scoring?: string | undefined;
   tips: string[];
 }
 
@@ -460,7 +460,7 @@ export const SUPERVISORY_CHAPTERS: SupervisoryChapter[] = [
 export function chapterCodeFromLabel(label: string): string | null {
   if (!label) return null;
   const m = label.match(/(?:^|section\s+)([A-M])(?=[\s.)*:—–-]|$)/i);
-  return m ? m[1].toUpperCase() : null;
+  return m ? m[1]!.toUpperCase() : null;
 }
 
 /** Find the chapter that owns a given raw module letter code. */

@@ -123,7 +123,7 @@ export default function KoboSchemaUpdateBanner({ cache, scopeId }: { cache: Kobo
   );
 }
 
-function Section({ title, tone, note, items }: { title: string; tone: string; note?: string; items: { key: string; main: string; sub: string }[] }) {
+function Section({ title, tone, note, items }: { title: string; tone: string; note?: string | undefined; items: { key: string; main: string; sub: string }[] }) {
   if (!items.length) return null;
   return (
     <section>

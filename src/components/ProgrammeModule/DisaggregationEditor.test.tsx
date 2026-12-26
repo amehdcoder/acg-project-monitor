@@ -14,9 +14,9 @@ describe("disaggregation catalog", () => {
     expect(dimensionFor("Gender").key).toBe("sex");
     expect(dimensionFor("Sex").label).toBe("Sex");
     expect(dimensionFor("Age band").groups!.flatMap(g => g.options)).toContain("5–14 years");
-    expect(dimensionFor("Disease condition").groups![0].options).toContain("Hydrocoele");
-    expect(dimensionFor("Impairment / Disability type").groups![0].options).toContain("Albinism");
-    expect(dimensionFor("Stakeholder type").groups![0].options).toContain("Community Directed Distributors (CDDs)");
+    expect(dimensionFor("Disease condition").groups![0]!.options).toContain("Hydrocoele");
+    expect(dimensionFor("Impairment / Disability type").groups![0]!.options).toContain("Albinism");
+    expect(dimensionFor("Stakeholder type").groups![0]!.options).toContain("Community Directed Distributors (CDDs)");
     expect(dimensionFor("State").kind).toBe("location");
     expect(dimensionFor("LGA").kind).toBe("location");
     expect(dimensionFor("Ward").kind).toBe("location");

@@ -20,9 +20,9 @@ interface LocationAlert {
   title: string;
   message: string;
   targetType: "all" | "near_geofence" | "outside_geofence" | "idle";
-  radius?: number;
-  sentAt?: string;
-  recipientCount?: number;
+  radius?: number | undefined;
+  sentAt?: string | undefined;
+  recipientCount?: number | undefined;
 }
 
 const LocationNotifications = ({ projectId }: Props) => {

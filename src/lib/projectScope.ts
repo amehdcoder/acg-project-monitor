@@ -68,7 +68,7 @@ export function filterWards(state: string, lga: string, all: string[], scope?: P
  */
 export function rowInScope(
   scope: ProjectScope | null | undefined,
-  row: { state?: string | null; lga?: string | null; ward?: string | null },
+  row: { state?: string | null | undefined; lga?: string | null | undefined; ward?: string | null | undefined },
 ): boolean {
   if (isUnrestricted(scope)) return true;
   const s = (row.state ?? "").trim();

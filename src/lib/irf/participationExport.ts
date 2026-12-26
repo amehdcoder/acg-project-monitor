@@ -11,11 +11,11 @@ const ACCENT = "0891B2";
 export interface ParticipationTable {
   /** Sheet / section title. */
   title: string;
-  subtitle?: string;
+  subtitle?: string | undefined;
   headers: string[];
   rows: (string | number)[][];
   /** Accent colour for this table's header band (hex without #). */
-  accent?: string;
+  accent?: string | undefined;
 }
 
 const stamp = () => new Date().toISOString().slice(0, 10);

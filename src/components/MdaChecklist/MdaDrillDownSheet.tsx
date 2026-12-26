@@ -31,33 +31,33 @@ import { buildSubmissionsCsv, downloadCsv, slugify, type CsvRow } from "@/lib/md
 import { exportDrilldownPdf, type PdfRow } from "@/lib/mda/pdfExport";
 import TablePagination from "@/components/ui/table-pagination";
 
-interface QOption { id?: string; label: string; value: string; }
+interface QOption { id?: string | undefined; label: string; value: string; }
 interface FormQuestion {
   id: string;
-  name?: string;
-  label?: string;
-  type?: string;
-  options?: QOption[];
-  questions?: FormQuestion[];
-  linkedSourceField?: string;
+  name?: string | undefined;
+  label?: string | undefined;
+  type?: string | undefined;
+  options?: QOption[] | undefined;
+  questions?: FormQuestion[] | undefined;
+  linkedSourceField?: string | undefined;
 }
 export interface DrillSubmission {
   id: string;
-  state?: string | null;
-  lga?: string | null;
-  ward?: string | null;
-  submitter?: string | null;
-  submittedAt?: string | null;
-  status?: string | null;
+  state?: string | null | undefined;
+  lga?: string | null | undefined;
+  ward?: string | null | undefined;
+  submitter?: string | null | undefined;
+  submittedAt?: string | null | undefined;
+  status?: string | null | undefined;
   /** Optional follow-up module label, enables the module filter. */
-  module?: string | null;
-  data?: Record<string, any>;
+  module?: string | null | undefined;
+  data?: Record<string, any> | undefined;
 }
 
 export interface DrillData {
   title: string;
-  subtitle?: string;
-  tint?: string;
+  subtitle?: string | undefined;
+  tint?: string | undefined;
   rows: DrillSubmission[];
 }
 
@@ -65,7 +65,7 @@ interface Props {
   data: DrillData | null;
   questions: FormQuestion[];
   /** Names of follow-up question/source fields, to flag updated answers. */
-  followUpFields?: Set<string>;
+  followUpFields?: Set<string> | undefined;
   onClose: () => void;
 }
 
@@ -109,18 +109,18 @@ function displayValue(q: FormQuestion, raw: any): string {
 function locationOf(s: DrillSubmission): string {
   const d = s.data || {};
   const parts = [
-    s.state ?? d.state,
-    s.lga ?? d.lga,
-    s.ward ?? d.ward,
-    d.community_name ?? d.community,
-    d.settlement_name ?? d.settlement,
+    s.state ?? d["state"],
+    s.lga ?? d["lga"],
+    s.ward ?? d["ward"],
+    d["community_name"] ?? d["community"],
+    d["settlement_name"] ?? d["settlement"],
   ].map((x) => stripTags(x as string)).filter(Boolean);
   return parts.join(" › ") || "Location not recorded";
 }
 
 function SubmissionCard({
   s, flat, followUpFields,
-}: { s: DrillSubmission; flat: FlatQ[]; followUpFields?: Set<string> }) {
+}: { s: DrillSubmission; flat: FlatQ[]; followUpFields?: Set<string> | undefined }) {
   const [open, setOpen] = useState(false);
   const answered = flat.filter((f) => {
     const v = s.data?.[f.key];
@@ -213,12 +213,12 @@ export default function MdaDrillDownSheet({ data, questions, followUpFields, onC
     setPage(1);
   }, [data]);
 
-  const stateOf = (s: DrillSubmission) => stripTags(s.state ?? s.data?.state);
-  const lgaOf = (s: DrillSubmission) => stripTags(s.lga ?? s.data?.lga);
-  const monitorOf = (s: DrillSubmission) => stripTags(s.submitter ?? s.data?.supervisor_name);
+  const stateOf = (s: DrillSubmission) => stripTags(s.state ?? s.data?.["state"]);
+  const lgaOf = (s: DrillSubmission) => stripTags(s.lga ?? s.data?.["lga"]);
+  const monitorOf = (s: DrillSubmission) => stripTags(s.submitter ?? s.data?.["supervisor_name"]);
   const communityOf = (s: DrillSubmission) =>
-    stripTags(s.data?.community_name ?? s.data?.community ?? s.data?.settlement_name ?? s.data?.settlement);
-  const statusOf = (s: DrillSubmission) => stripTags(s.status);
+    stripTags(s.data?.["community_name"] ?? s.data?.["community"] ?? s.data?.["settlement_name"] ?? s.data?.["settlement"]);
+  const statusOf = (s: DrillSubmission) => stripTags(s.status ?? undefined);
   // A community counts as "followed up" if any follow-up field carries an answer.
   const wasFollowedUp = (s: DrillSubmission) => {
     if (!followUpFields || followUpFields.size === 0) return false;
@@ -374,7 +374,7 @@ export default function MdaDrillDownSheet({ data, questions, followUpFields, onC
                 type="button"
                 onClick={() => setSearch("")}
                 aria-label="Clear search"
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-sm text-muted-foreground hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-sm text-muted-foreground hover:text-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
               >
                 <X className="h-3.5 w-3.5" />
               </button>

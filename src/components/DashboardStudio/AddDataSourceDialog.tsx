@@ -32,7 +32,7 @@ const APP_TABLES = [
 interface Props {
   open: boolean;
   onClose: () => void;
-  onCreated?: (id: string) => void;
+  onCreated?: ((id: string) => void) | undefined;
 }
 
 export default function AddDataSourceDialog({ open, onClose, onCreated }: Props) {
@@ -121,8 +121,8 @@ export default function AddDataSourceDialog({ open, onClose, onCreated }: Props)
     try {
       const buf = await file.arrayBuffer();
       const wb = XLSX.read(buf, { type: "array" });
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws, { defval: "" });
+      const ws = wb.Sheets[wb.SheetNames[0]!];
+      const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws!, { defval: "" });
       if (rows.length === 0) throw new Error("File has no rows");
       setPreview({ fields: fieldsFromRows(rows), rows });
       if (!name) setName(file.name.replace(/\.[^.]+$/, ""));

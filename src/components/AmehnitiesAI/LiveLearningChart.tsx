@@ -14,11 +14,11 @@ const cssVar = (name: string, fallback: string) =>
 
 export default function LiveLearningChart({
   metrics, running, height = 220, windowSize = 240,
-}: { metrics: MetricSample[]; running: boolean; height?: number; windowSize?: number }) {
+}: { metrics: MetricSample[]; running: boolean; height?: number | undefined; windowSize?: number | undefined }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
   const data = useMemo(() => metrics.slice(-windowSize), [metrics, windowSize]);
   const latest = data[data.length - 1];
-  const spanMs = data.length > 1 ? data[data.length - 1].at - data[0].at : 0;
+  const spanMs = data.length > 1 ? data[data.length - 1]!.at - data[0]!.at : 0;
 
   useEffect(() => {
     const c = ref.current; if (!c) return;
@@ -89,10 +89,10 @@ export default function LiveLearningChart({
 
     // head markers
     ctx.beginPath();
-    ctx.arc(px(loss.length - 1), py(loss[loss.length - 1], rL), 3, 0, Math.PI * 2);
+    ctx.arc(px(loss.length - 1), py(loss[loss.length - 1]!, rL), 3, 0, Math.PI * 2);
     ctx.fillStyle = `hsl(${primary})`; ctx.fill();
     ctx.beginPath();
-    ctx.arc(px(gn.length - 1), py(gn[gn.length - 1], rG), 3, 0, Math.PI * 2);
+    ctx.arc(px(gn.length - 1), py(gn[gn.length - 1]!, rG), 3, 0, Math.PI * 2);
     ctx.fillStyle = `hsl(${grad})`; ctx.fill();
   }, [data]);
 

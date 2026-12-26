@@ -105,7 +105,7 @@ const OutcomePicker = ({ componentKey, projectId, action, options, value, onChan
           onKeyDown={(e) => {
             if (e.key !== "Enter") return;
             e.preventDefault();
-            if (matches.length && (exact || matches.length === 1)) { onChange(matches.find((s) => s.toLowerCase() === q) || matches[0]); setQuery(""); }
+            if (matches.length && (exact || matches.length === 1)) { onChange((matches.find((s) => s.toLowerCase() === q) || matches[0])!); setQuery(""); }
             else addCustom();
           }}
           placeholder="Search or type a new outcome…"

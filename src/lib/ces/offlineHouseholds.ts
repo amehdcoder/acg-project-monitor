@@ -53,11 +53,11 @@ export interface OfflineHousehold {
   retry_count: number;
   segment_label: string | null;
   gps_snapshot: string;
-  eligible_persons?: number;
-  treated_persons?: number;
-  last_error?: string;
-  queued_at?: string;
-  queue_seq?: number;
+  eligible_persons?: number | undefined;
+  treated_persons?: number | undefined;
+  last_error?: string | undefined;
+  queued_at?: string | undefined;
+  queue_seq?: number | undefined;
 }
 
 export interface OfflineAuditEntry {
@@ -80,9 +80,9 @@ export interface OfflineSurveyDraft {
   updated_at: string;
   synced: boolean;
   retry_count: number;
-  last_error?: string;
-  queued_at?: string;
-  queue_seq?: number;
+  last_error?: string | undefined;
+  queued_at?: string | undefined;
+  queue_seq?: number | undefined;
 }
 
 const nextQueueSeq = () => {
@@ -92,7 +92,7 @@ const nextQueueSeq = () => {
   return next;
 };
 
-const sortQueued = <T extends { queue_seq?: number; queued_at?: string; updated_at?: string; visited_at?: string }>(rows: T[]) =>
+const sortQueued = <T extends { queue_seq?: number | undefined; queued_at?: string | undefined; updated_at?: string | undefined; visited_at?: string | undefined }>(rows: T[]) =>
   rows.sort((a, b) => {
     const qa = Number.isFinite(a.queue_seq) ? Number(a.queue_seq) : Number.MAX_SAFE_INTEGER;
     const qb = Number.isFinite(b.queue_seq) ? Number(b.queue_seq) : Number.MAX_SAFE_INTEGER;

@@ -82,7 +82,7 @@ export default function Dhis2LgaExchangeDialog({ projectId, geography, open, onO
           scopedMonthlyValues(connectionId, period, geography.state, geography.lga),
         ]);
         const ranked = rankDhis2LgaMatches(found.orgUnits, geography.state, geography.lga);
-        setCatalog(live); setMappings(links); setUnits(ranked); setOrgUnitId(ranked.length === 1 ? ranked[0].id : "");
+        setCatalog(live); setMappings(links); setUnits(ranked); setOrgUnitId(ranked.length === 1 ? ranked[0]!.id : "");
         setValues(aggregate.values); setBeneficiaryCount(aggregate.geography.beneficiaryCount);
       } catch (error) {
         toast({ title: "Could not prepare the LGA report", description: (error as Error).message, variant: "destructive" });

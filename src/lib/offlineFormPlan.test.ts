@@ -31,7 +31,7 @@ describe("offline form incremental download plan", () => {
     expect(plan.addedForms.map((f) => f.id)).toEqual(["one", "two"]);
     expect(plan.updatedForms).toHaveLength(0);
     expect(plan.unchangedForms).toHaveLength(0);
-    expect(plan.puts[0].id).toBe(offlineFormKey("user-1", "one"));
+    expect(plan.puts[0]!.id).toBe(offlineFormKey("user-1", "one"));
   });
 
   it("does not rewrite an unchanged form", () => {
@@ -46,7 +46,7 @@ describe("offline form incremental download plan", () => {
     const plan = planOfflineFormChanges([cached()], [changed], "user-1");
     expect(plan.puts).toHaveLength(1);
     expect(plan.updatedForms.map((f) => f.id)).toEqual(["form-1"]);
-    expect(plan.puts[0].questions[0].label).toBe("Number of households");
+    expect(plan.puts[0]!.questions[0].label).toBe("Number of households");
   });
 
   it("ignores submission-count metadata so new submissions do not redownload the definition", () => {

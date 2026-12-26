@@ -333,9 +333,9 @@ const DashboardBuilder = ({ formId, formName, isAdmin, onBack }: DashboardBuilde
     // Update positions based on new order
     for (let i = 0; i < reorderedWidgets.length; i++) {
       const widget = reorderedWidgets[i];
-      if (widget.position.y !== i * 4) {
-        await updateWidget(widget.id, {
-          position: { ...widget.position, y: i * 4 },
+      if (widget!.position.y !== i * 4) {
+        await updateWidget(widget!.id, {
+          position: { ...widget!.position, y: i * 4 },
         });
       }
     }
@@ -394,7 +394,7 @@ const DashboardBuilder = ({ formId, formName, isAdmin, onBack }: DashboardBuilde
     return (
       <div className="min-h-screen bg-background">
         {/* Header */}
-        <div className="border-b bg-card/50 backdrop-blur-sm sticky top-0 z-10">
+        <div className="border-b bg-card/50 backdrop-blur-xs sticky top-0 z-10">
           <div className="container mx-auto px-4 py-3 flex items-center justify-between">
             <div className="flex items-center gap-3">
               <Button variant="ghost" size="icon" onClick={() => selectDashboard(null)}>
@@ -537,7 +537,7 @@ const DashboardBuilder = ({ formId, formName, isAdmin, onBack }: DashboardBuilde
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <div className="border-b bg-card/50 backdrop-blur-sm sticky top-0 z-10">
+      <div className="border-b bg-card/50 backdrop-blur-xs sticky top-0 z-10">
         <div className="container mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Button variant="ghost" size="icon" onClick={onBack}>

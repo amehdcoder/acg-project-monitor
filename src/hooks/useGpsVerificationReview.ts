@@ -34,11 +34,11 @@ export interface GpsHistoryRow {
 
 export interface HistorySnapshot {
   locKey: string;
-  submissionId?: string;
+  submissionId?: string | undefined;
   community: string;
-  ward?: string;
-  lga?: string;
-  state?: string;
+  ward?: string | undefined;
+  lga?: string | undefined;
+  state?: string | undefined;
   lat: number;
   lng: number;
   verify: VerifyResult;
@@ -127,9 +127,9 @@ export function useGpsVerificationReview() {
 
   const saveOverride = useCallback(async (
     payload: {
-      locKey: string; submissionId?: string; community: string;
+      locKey: string; submissionId?: string | undefined; community: string;
       lat: number; lng: number; decision: OverrideDecision;
-      correctedName?: string; note?: string;
+      correctedName?: string | undefined; note?: string | undefined;
     },
   ) => {
     if (!isAdmin || !user) { toast.error("Only administrators can review GPS matches."); return false; }
@@ -167,8 +167,8 @@ export function useGpsVerificationReview() {
   /** Apply the same decision + note to many locations in one round trip. */
 
   const saveOverridesBulk = useCallback(async (
-    items: { locKey: string; submissionId?: string; community: string; lat: number; lng: number }[],
-    opts: { decision: OverrideDecision; correctedName?: string; note?: string },
+    items: { locKey: string; submissionId?: string | undefined; community: string; lat: number; lng: number }[],
+    opts: { decision: OverrideDecision; correctedName?: string | undefined; note?: string | undefined },
   ) => {
     if (!isAdmin || !user) { toast.error("Only administrators can review GPS matches."); return false; }
     if (!items.length) { toast.error("Select at least one point to review."); return false; }

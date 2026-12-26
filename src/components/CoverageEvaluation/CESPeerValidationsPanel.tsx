@@ -29,8 +29,8 @@ export interface PeerValidationRow {
   agreement_pct: number | null;
   notes: string | null;
   created_at: string;
-  validator_name?: string;
-  validator_email?: string;
+  validator_name?: string | undefined;
+  validator_email?: string | undefined;
 }
 
 interface NoteAudit {
@@ -40,7 +40,7 @@ interface NoteAudit {
   previous_notes: string | null;
   new_notes: string | null;
   edited_at: string;
-  editor_name?: string;
+  editor_name?: string | undefined;
 }
 
 const verdictStyle: Record<Verdict, { label: string; cls: string; Icon: any; chartColor: string; ord: number }> = {
@@ -51,8 +51,8 @@ const verdictStyle: Record<Verdict, { label: string; cls: string; Icon: any; cha
 
 interface Props {
   surveyId: string;
-  collapsible?: boolean;
-  realtime?: boolean;
+  collapsible?: boolean | undefined;
+  realtime?: boolean | undefined;
 }
 
 export default function CESPeerValidationsPanel({ surveyId, collapsible = true, realtime = true }: Props) {

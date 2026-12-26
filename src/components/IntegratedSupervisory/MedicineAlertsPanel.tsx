@@ -40,7 +40,7 @@ function PctField({ label, value, onChange, hint }: { label: string; value: numb
   );
 }
 
-function NumField({ label, value, onChange, hint, step = 0.05 }: { label: string; value: number; onChange: (n: number) => void; hint: string; step?: number }) {
+function NumField({ label, value, onChange, hint, step = 0.05 }: { label: string; value: number; onChange: (n: number) => void; hint: string; step?: number | undefined }) {
   return (
     <div className="space-y-1">
       <Label className="text-[11px] font-medium">{label}</Label>

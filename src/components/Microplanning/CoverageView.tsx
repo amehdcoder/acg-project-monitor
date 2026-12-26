@@ -65,26 +65,26 @@ interface CoverageEntry {
   estimated_children_5_14: number | null;
   estimated_adults_15_plus: number | null;
   total_treated: number | null;
-  medicine_used?: number | null;
-  number_of_households?: number | null;
-  households_treated?: number | null;
+  medicine_used?: number | null | undefined;
+  number_of_households?: number | null | undefined;
+  households_treated?: number | null | undefined;
   year_of_microplanning: number | null;
   campaign_type: string | null;
-  total_households_reported?: number | null;
-  total_households_treated?: number | null;
-  medicine_returns?: MedicineReturn[] | null;
-  coverage_target_population?: number | null;
+  total_households_reported?: number | null | undefined;
+  total_households_treated?: number | null | undefined;
+  medicine_returns?: MedicineReturn[] | null | undefined;
+  coverage_target_population?: number | null | undefined;
 }
 
 
 interface CoverageViewProps {
   entries: CoverageEntry[];
   onRefresh: () => void;
-  entriesReady?: boolean;
-  projectId?: string | null;
-  projectName?: string | null;
-  allocationRows?: WorkbookAllocation[];
-  readOnly?: boolean;
+  entriesReady?: boolean | undefined;
+  projectId?: string | null | undefined;
+  projectName?: string | null | undefined;
+  allocationRows?: WorkbookAllocation[] | undefined;
+  readOnly?: boolean | undefined;
 }
 
 const CoverageView = ({ entries, onRefresh, projectId, projectName, allocationRows = [], readOnly, entriesReady = true }: CoverageViewProps) => {
@@ -181,10 +181,10 @@ const CoverageView = ({ entries, onRefresh, projectId, projectName, allocationRo
     }
     setSaving(id);
     const patch: Record<string, number | null> = {};
-    if (treatedVal !== undefined) patch.total_treated = treatedVal === "" ? null : Number(treatedVal);
-    if (usedVal !== undefined) patch.medicine_used = usedVal === "" ? null : Number(usedVal);
-    if (hhReportedVal !== undefined) patch.total_households_reported = hhReportedVal === "" ? null : Number(hhReportedVal);
-    if (hhTreatedVal !== undefined) patch.total_households_treated = hhTreatedVal === "" ? null : Number(hhTreatedVal);
+    if (treatedVal !== undefined) patch["total_treated"] = treatedVal === "" ? null : Number(treatedVal);
+    if (usedVal !== undefined) patch["medicine_used"] = usedVal === "" ? null : Number(usedVal);
+    if (hhReportedVal !== undefined) patch["total_households_reported"] = hhReportedVal === "" ? null : Number(hhReportedVal);
+    if (hhTreatedVal !== undefined) patch["total_households_treated"] = hhTreatedVal === "" ? null : Number(hhTreatedVal);
     
     const { error } = await supabase
       .from("microplan_entries")
@@ -355,7 +355,7 @@ const CoverageView = ({ entries, onRefresh, projectId, projectName, allocationRo
           Download Coverage XLSForm
         </Button></MdaExportGate>
       </div>
-      <CoverageExcelExchange key={projectId} entries={entries} allocations={allocationRows} projectId={projectId} projectName={projectName} target={getTargetPop} onRefresh={onRefresh} readOnly={readOnly} entriesReady={entriesReady}/>
+      <CoverageExcelExchange key={projectId} entries={entries} allocations={allocationRows} projectId={projectId} projectName={projectName} target={(e) => getTargetPop(e as CoverageEntry)} onRefresh={onRefresh} readOnly={readOnly} entriesReady={entriesReady}/>
       {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <Card className="border-border/50 bg-gradient-to-br from-blue-50 to-background dark:from-blue-950/20">

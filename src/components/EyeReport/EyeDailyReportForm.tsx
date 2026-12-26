@@ -33,14 +33,14 @@ import { useEyeGpsCapture } from "./useEyeGpsCapture";
 import { EYE_GPS_REQUIRED_MESSAGE, eyeGpsRequired, normEyeGps, type EyeGps } from "@/lib/eyeReport/gps";
 import SourcePhotoPreview from './SourcePhotoPreview';
 
-export interface EyeFacility { id: string; name: string; state?: string | null; lga?: string | null }
+export interface EyeFacility { id: string; name: string; state?: string | null | undefined; lga?: string | null | undefined }
 type Mode = { kind: "user"; userId: string } | { kind: "device"; deviceId: string; label: string };
 interface Props {
-  projectId: string; projectName?: string; facilities: EyeFacility[]; mode: Mode;
-  existing?: EyeReportRow | null; existingPatients?: EyePatientRow[];
+  projectId: string; projectName?: string | undefined; facilities: EyeFacility[]; mode: Mode;
+  existing?: EyeReportRow | null | undefined; existingPatients?: EyePatientRow[] | undefined;
   /** WG-SS-only mode: screen patients without the daily summary / CSOM. */
-  wgOnly?: boolean;
-  otherReports?: EyeReportRow[]; onClose: () => void; onSaved?: () => void;
+  wgOnly?: boolean | undefined;
+  otherReports?: EyeReportRow[] | undefined; onClose: () => void; onSaved?: (() => void) | undefined;
 }
 
 const today = localReportDate;
@@ -58,7 +58,7 @@ const STEPS = [
 ] as const;
 const WG_ONLY_STEPS = ["who", "patients", "review"] as const;
 
-function NumberCell({ value, onChange, label, invalid }: { value: number; onChange: (v: number) => void; label: string; invalid?: boolean }) {
+function NumberCell({ value, onChange, label, invalid }: { value: number; onChange: (v: number) => void; label: string; invalid?: boolean | undefined }) {
   return (
     <Input
       inputMode="numeric" aria-label={label} value={value === 0 ? "" : String(value)} placeholder="0"
@@ -68,9 +68,9 @@ function NumberCell({ value, onChange, label, invalid }: { value: number; onChan
   );
 }
 
-function MFRow({ label, icon: Icon, value, onChange, invalid, tone = "text-eye-blue" }: { label: string; icon?: any; value: MF; onChange: (v: MF) => void; invalid?: boolean; tone?: string }) {
+function MFRow({ label, icon: Icon, value, onChange, invalid, tone = "text-eye-blue" }: { label: string; icon?: any; value: MF; onChange: (v: MF) => void; invalid?: boolean | undefined; tone?: string | undefined }) {
   return (
-    <div className="grid grid-cols-[minmax(0,1.4fr)_1fr_1fr_auto] items-center gap-2 rounded-2xl border bg-card p-3 shadow-sm">
+    <div className="grid grid-cols-[minmax(0,1.4fr)_1fr_1fr_auto] items-center gap-2 rounded-2xl border bg-card p-3 shadow-xs">
       <div className="flex min-w-0 items-center gap-2">{Icon && <Icon className={`h-4 w-4 shrink-0 ${tone}`} />}<span className="text-sm font-semibold leading-tight">{label}</span></div>
       <NumberCell label={`${label} male`} value={value.m} invalid={invalid} onChange={(m) => onChange({ ...value, m })} />
       <NumberCell label={`${label} female`} value={value.f} invalid={invalid} onChange={(f) => onChange({ ...value, f })} />
@@ -88,7 +88,7 @@ function VaTable({ title, colA, colB, a, b, onA, onB, ceiling }: { title: string
   const rows = [["good", "Good (6/6 – 6/12)", "bg-status-success/10"], ["borderline", "Borderline (6/18 – 6/60)", "bg-eye-gold/15"], ["poor", "Poor (< 6/60)", "bg-eye-rose/10"]] as const;
   const ta = vaTotal(a), tb = vaTotal(b);
   return (
-    <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+    <div className="overflow-hidden rounded-2xl border bg-card shadow-xs">
       <div className="flex items-center justify-between bg-eye-teal px-4 py-2.5 text-primary-foreground"><span className="text-sm font-bold">{title}</span><span className="text-xs opacity-80">of {ceiling} surgeries</span></div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[420px] text-sm">
@@ -112,10 +112,10 @@ function VaTable({ title, colA, colB, a, b, onA, onB, ceiling }: { title: string
 }
 
 /** One item broken down by age band, each band split by sex (0–14 = boys/girls). */
-function AgeMFBlock({ label, icon: Icon, tone = "text-eye-blue", value, onChange, invalid, children }: { label: string; icon?: any; tone?: string; value: AgeMF; onChange: (v: AgeMF) => void; invalid?: boolean; children?: React.ReactNode }) {
+function AgeMFBlock({ label, icon: Icon, tone = "text-eye-blue", value, onChange, invalid, children }: { label: string; icon?: any; tone?: string | undefined; value: AgeMF; onChange: (v: AgeMF) => void; invalid?: boolean | undefined; children?: React.ReactNode | undefined }) {
   const tot = ageTotal(value);
   return (
-    <div className={`overflow-hidden rounded-2xl border bg-card shadow-sm ${invalid ? "border-destructive" : ""}`}>
+    <div className={`overflow-hidden rounded-2xl border bg-card shadow-xs ${invalid ? "border-destructive" : ""}`}>
       <div className="flex items-center justify-between gap-2 border-b bg-eye-sky/60 px-3 py-2.5">
         <span className="flex min-w-0 items-center gap-2 text-sm font-bold">{Icon && <Icon className={`h-4 w-4 shrink-0 ${tone}`} />}<span className="leading-tight">{label}</span></span>
         <span className="shrink-0 rounded-full bg-eye-gold/25 px-2.5 py-1 text-xs font-bold tabular-nums text-eye-ink">M {tot.m} · F {tot.f} · {t(tot)}</span>
@@ -140,7 +140,7 @@ function AgeMFBlock({ label, icon: Icon, tone = "text-eye-blue", value, onChange
   );
 }
 
-interface PatientEntry { id?: string; draft: WgPatientDraft; record: WgResult; /** Id of the standalone screening row this entry was pre-filled from (deleted on save). */ srcId?: string }
+interface PatientEntry { id?: string | undefined; draft: WgPatientDraft; record: WgResult; /** Id of the standalone screening row this entry was pre-filled from (deleted on save). */ srcId?: string | undefined }
 
 export default function EyeDailyReportForm({ projectId, projectName, facilities, mode, existing, existingPatients = [], wgOnly = false, otherReports = [], onClose, onSaved }: Props) {
   const draftKey = `eye-report-draft:${projectId}:${mode.kind === "user" ? mode.userId : mode.deviceId}${wgOnly ? ":wg" : ""}`;
@@ -173,7 +173,7 @@ export default function EyeDailyReportForm({ projectId, projectName, facilities,
   useEffect(() => {
     if (existing) return;
     let live = true;
-    void loadEyeDraft<typeof initial & { patients?: PatientEntry[]; submissionId?: string }>(draftKey).then((saved) => {
+    void loadEyeDraft<typeof initial & { patients?: PatientEntry[] | undefined; submissionId?: string | undefined }>(draftKey).then((saved) => {
       if (!live) return;
       const draft = saved ?? initial;
       if (saved) setF((previous: typeof initial) => ({ ...saved, summary: normSummary(saved.summary), csom: normCsom(saved.csom), attachments: normAttachments(saved.attachments), gps: normEyeGps(saved.gps) ?? previous.gps }));
@@ -203,7 +203,7 @@ export default function EyeDailyReportForm({ projectId, projectName, facilities,
 
   const selectFacility = (facility: EyeFacility) => {
     const defaults = facilityEntryDefaults(!!existing, f.date, patients);
-    setF((previous) => ({
+    setF((previous: typeof initial) => ({
       ...previous, facilityId: facility.id, facility: facility.name,
       state: facility.state ?? "", lga: facility.lga ?? "", date: defaults.date,
       summary: existing ? previous.summary : { ...previous.summary, pwd: { m: 0, f: 0 }, pwdAge: emptySummary().pwdAge },
@@ -230,7 +230,7 @@ export default function EyeDailyReportForm({ projectId, projectName, facilities,
     const arms = structuredClone(cur.split); fn(arms[arm]);
     return { ...p, summary: combineArms(arms.facility, arms.outreach, cur) };
   });
-  const setAge = (path: string, v: AgeMF) => setA((s) => { s.ages[path] = v; const [g, k] = path.split("."); (s as any)[g][k] = ageTotal(v); });
+  const setAge = (path: string, v: AgeMF) => setA((s) => { s.ages[path] = v; const [g, k] = path.split("."); (s as any)[g!][k!] = ageTotal(v); });
   const toggleOutreach = (on: boolean) => {
     if (on) { setF((p: any) => { const { split: _x, ...fac } = p.summary; return { ...p, summary: combineArms(fac as EyeSummary, emptySummary(), p.summary) }; }); setArm("outreach"); return; }
     if (split && armTotals(split.outreach) > 0 && !confirm("Remove all outreach figures recorded for this day?")) return;
@@ -239,7 +239,7 @@ export default function EyeDailyReportForm({ projectId, projectName, facilities,
   };
   const armTotals = (x: EyeSummary) => { const tt = totals(x); return t(tt.consulted) + SCREEN_ITEMS.reduce((a, i) => a + t(x.screen[i.key]), 0) + t(tt.surgeries) + t(tt.glasses); };
   const ArmSwitch = () => (
-    <div className="overflow-hidden rounded-3xl border bg-card shadow-sm">
+    <div className="overflow-hidden rounded-3xl border bg-card shadow-xs">
       <div className="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-eye-blue/10 via-eye-teal/10 to-eye-orange/10 px-4 py-3">
         <p className="text-sm font-bold text-eye-deep">Where were these services delivered?</p>
         <label className="flex items-center gap-2 text-xs font-semibold">
@@ -295,7 +295,7 @@ export default function EyeDailyReportForm({ projectId, projectName, facilities,
   if (wgOnly) {
     // WG-SS-only entries carry no summary — drop summary-driven rules, keep identity rules.
     for (let i = issues.length - 1; i >= 0; i--) {
-      const k = issues[i].field;
+      const k = issues[i]!.field;
       if (k.startsWith("pwd") || k.startsWith("glasses") || k.startsWith("surgery") || k.startsWith("consult") || k.startsWith("csom") || k.startsWith("lenses") || k.startsWith("screen")) issues.splice(i, 1);
     }
     if (patients.length === 0) issues.push({ field: "patients", message: "Screen at least one patient with the WG-SS before saving.", level: "error" });
@@ -345,7 +345,7 @@ export default function EyeDailyReportForm({ projectId, projectName, facilities,
   }));
 
   const submit = async () => {
-    if (errors.length) { toast.error(errors[0].message); return; }
+    if (errors.length) { toast.error(errors[0]!.message); return; }
     if (warnings.length && !ack) { toast.warning("Please confirm the highlighted checks before saving."); return; }
     setSaving(true);
     try {
@@ -415,7 +415,7 @@ export default function EyeDailyReportForm({ projectId, projectName, facilities,
     const b = document.body, h = document.documentElement;
     const prev = [b.style.overflow, h.style.overflow, b.style.overscrollBehavior];
     b.style.overflow = "hidden"; h.style.overflow = "hidden"; b.style.overscrollBehavior = "none";
-    return () => { b.style.overflow = prev[0]; h.style.overflow = prev[1]; b.style.overscrollBehavior = prev[2]; };
+    return () => { b.style.overflow = prev[0]!; h.style.overflow = prev[1]!; b.style.overscrollBehavior = prev[2]!; };
   }, []);
 
   return createPortal(
@@ -458,11 +458,11 @@ export default function EyeDailyReportForm({ projectId, projectName, facilities,
       <main ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain records-scroll">
         <div className="mx-auto w-full max-w-5xl px-3 py-4 pb-24 sm:px-4 sm:py-5">
           <AnimatePresence mode="wait">
-            <motion.section key={cur.key} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.22 }} className="space-y-3">
-              {cur.key === "who" && (
+            <motion.section key={cur!.key} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.22 }} className="space-y-3">
+              {cur!.key === "who" && (
                 <div className="grid gap-4 md:grid-cols-2">
                   {!wgOnly && <EyeGpsCapture required={gpsRequired} value={f.gps} busy={gpsCapture.busy} error={gpsCapture.error} onCapture={gpsCapture.capture} onRemove={() => { gpsCapture.cancel(); setF((previous: typeof initial) => ({ ...previous, gps: null })); }} />}
-                  <label className="space-y-1.5 rounded-2xl border bg-card p-4 shadow-sm md:col-span-2">
+                  <label className="space-y-1.5 rounded-2xl border bg-card p-4 shadow-xs md:col-span-2">
                     <span className="flex items-center gap-2 text-sm font-bold"><Building2 className="h-4 w-4 text-eye-blue" /> Reporting facility <span className="text-destructive">*</span></span>
                     {!showManualFacility ? (
                       <>
@@ -505,11 +505,11 @@ export default function EyeDailyReportForm({ projectId, projectName, facilities,
                       </div>
                     )}
                   </label>
-                  <label className="space-y-1.5 rounded-2xl border bg-card p-4 shadow-sm">
+                  <label className="space-y-1.5 rounded-2xl border bg-card p-4 shadow-xs">
                     <span className="flex items-center gap-2 text-sm font-bold"><CalendarDays className="h-4 w-4 text-eye-blue" /> Report date <span className="text-destructive">*</span></span>
                     <Input aria-label="Report date" type="date" max={today()} value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} className={`h-12 text-base ${has("date") ? "border-destructive" : ""}`} />
                   </label>
-                  <div className="rounded-2xl border bg-card p-4 shadow-sm">
+                  <div className="rounded-2xl border bg-card p-4 shadow-xs">
                     <span className="text-sm font-bold">Location <span className="text-destructive">*</span></span>
                     <div className="mt-1.5 grid gap-3 sm:grid-cols-2">
                       <GeoCombobox label="State" value={f.state} options={states} placeholder="Select state"
@@ -523,7 +523,7 @@ export default function EyeDailyReportForm({ projectId, projectName, facilities,
                 </div>
               )}
 
-              {cur.key === "consult" && (
+              {cur!.key === "consult" && (
                 <>
                   <ArmSwitch />
                   <h2 className="text-lg font-extrabold text-eye-deep">Persons consulted today</h2>
@@ -551,7 +551,7 @@ export default function EyeDailyReportForm({ projectId, projectName, facilities,
                 </>
               )}
 
-              {cur.key === "screening" && (
+              {cur!.key === "screening" && (
                 <>
                   <ArmSwitch />
                   <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-eye-blue via-eye-deep to-eye-deep p-5 text-primary-foreground shadow-lg">
@@ -563,7 +563,7 @@ export default function EyeDailyReportForm({ projectId, projectName, facilities,
                   <div className="grid gap-3 lg:grid-cols-2">
                     {SCREEN_ITEMS.map((i) => (
                       <AgeMFBlock key={i.key} label={i.label} icon={i.key === "refractive" ? Glasses : i.key === "other" ? Sparkles : Eye} tone="text-eye-blue"
-                        value={A.ages[`screen.${i.key}`]} invalid={has(`screen.${i.key}`)} onChange={(v) => setAge(`screen.${i.key}`, v)}>
+                        value={A.ages[`screen.${i.key}`]!} invalid={has(`screen.${i.key}`)} onChange={(v) => setAge(`screen.${i.key}`, v)}>
                         {i.key === "other" && t(A.screen.other) > 0 && (
                           <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="pt-1">
                             <label className="text-xs font-bold">Specify other eye condition(s) <span className="text-destructive">*</span></label>
@@ -577,12 +577,12 @@ export default function EyeDailyReportForm({ projectId, projectName, facilities,
                 </>
               )}
 
-              {cur.key === "surgery" && (
+              {cur!.key === "surgery" && (
                 <>
                   <ArmSwitch />
                   <h2 className="text-lg font-extrabold text-eye-deep">Surgeries</h2>
                   <div className="grid gap-3 lg:grid-cols-2">
-                    {SURGERY_ITEMS.map((i) => <AgeMFBlock key={i.key} label={i.label} icon={Scissors} tone="text-eye-teal" value={A.ages[`surgery.${i.key}`]} onChange={(v) => setAge(`surgery.${i.key}`, v)} />)}
+                    {SURGERY_ITEMS.map((i) => <AgeMFBlock key={i.key} label={i.label} icon={Scissors} tone="text-eye-teal" value={A.ages[`surgery.${i.key}`]!} onChange={(v) => setAge(`surgery.${i.key}`, v)} />)}
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-eye-gold bg-eye-gold/10 p-3">
                     <p className="text-sm"><strong>CSOM outcome monitoring</strong> is recorded separately with its own number of surgeries, including follow-ups of earlier operations.</p>
@@ -591,19 +591,19 @@ export default function EyeDailyReportForm({ projectId, projectName, facilities,
                 </>
               )}
 
-              {cur.key === "refraction" && (
+              {cur!.key === "refraction" && (
                 <div className="space-y-4"><ArmSwitch /><div className="grid gap-5 lg:grid-cols-2">
                   {(["lenses", "glasses"] as const).map((grp) => (
                     <div key={grp} className="space-y-2">
                       <h2 className={`flex items-center gap-2 text-lg font-extrabold ${grp === "lenses" ? "text-eye-violet" : "text-eye-orange"}`}>{grp === "lenses" ? <Eye className="h-5 w-5" /> : <Glasses className="h-5 w-5" />}{grp === "lenses" ? "Refraction — lenses" : "Glasses dispensed"}</h2>
-                      {LENS_TYPES.map((l) => <AgeMFBlock key={l.key} label={l.label} tone={grp === "lenses" ? "text-eye-violet" : "text-eye-orange"} icon={grp === "lenses" ? Eye : Glasses} value={A.ages[`${grp}.${l.key}`]} invalid={grp === "glasses" && warnings.some((w) => w.field.startsWith("glasses"))} onChange={(v) => setAge(`${grp}.${l.key}`, v)} />)}
+                      {LENS_TYPES.map((l) => <AgeMFBlock key={l.key} label={l.label} tone={grp === "lenses" ? "text-eye-violet" : "text-eye-orange"} icon={grp === "lenses" ? Eye : Glasses} value={A.ages[`${grp}.${l.key}`]!} invalid={grp === "glasses" && warnings.some((w) => w.field.startsWith("glasses"))} onChange={(v) => setAge(`${grp}.${l.key}`, v)} />)}
                       <div className={`flex justify-between rounded-2xl px-4 py-3 font-bold text-primary-foreground ${grp === "lenses" ? "bg-eye-violet" : "bg-eye-orange"}`}><span>Total</span><span className="tabular-nums">M {totals(A)[grp].m} · F {totals(A)[grp].f} · T {t(totals(A)[grp])}</span></div>
                     </div>
                   ))}
                 </div></div>
               )}
 
-              {cur.key === "referrals" && (
+              {cur!.key === "referrals" && (
                 <div className="space-y-4"><ArmSwitch />
                   <p className="rounded-2xl border bg-card p-3 text-xs text-muted-foreground">Follows the WHO integrated people-centred eye care (IPEC) referral pathway: record where patients were <strong className="text-foreground">referred in from</strong> and the condition each patient was <strong className="text-foreground">referred out for</strong>. Count each patient once per direction.</p>
                   <div className="grid gap-5 lg:grid-cols-2">
@@ -613,7 +613,7 @@ export default function EyeDailyReportForm({ projectId, projectName, facilities,
                         <div key={grp} className="space-y-2">
                           <h2 className={`flex items-center gap-2 text-lg font-extrabold ${tone}`}>{grp === "referIn" ? <ArrowLeft className="h-5 w-5" /> : <ArrowRight className="h-5 w-5" />}{title}</h2>
                           <MFHead />
-                          {items.map((r) => <MFRow key={r.key} label={r.label} tone={tone} value={A[grp][r.key]} invalid={grp === "referOut" && has("refer.out")} onChange={(v) => setA((s) => { s[grp][r.key] = v; })} />)}
+                          {items.map((r) => <MFRow key={r.key} label={r.label} tone={tone} value={A[grp][r.key]!} invalid={grp === "referOut" && has("refer.out")} onChange={(v) => setA((s) => { s[grp][r.key] = v; })} />)}
                           <div className={`flex justify-between rounded-2xl px-4 py-3 font-bold text-primary-foreground ${bg}`}><span>Total</span><span className="tabular-nums">M {tot.m} · F {tot.f} · T {t(tot)}</span></div>
                         </div>
                       );
@@ -623,21 +623,21 @@ export default function EyeDailyReportForm({ projectId, projectName, facilities,
                 </div>
               )}
 
-              {cur.key === "csom" && (() => { const C = f.csom ?? emptyCsom(); return (
+              {cur!.key === "csom" && (() => { const C = f.csom ?? emptyCsom(); return (
                 <motion.div initial={{ rotateX: -8 }} animate={{ rotateX: 0 }} className="space-y-4">
                   <div className="rounded-3xl bg-gradient-to-br from-eye-teal via-eye-teal to-eye-deep p-5 text-primary-foreground shadow-lg">
                     <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-eye-gold"><ScanEye className="h-4 w-4" /> Cataract Surgery Outcome Monitoring</p>
                     <p className="mt-1 text-2xl font-extrabold">{C.surgeries} surgeries this episode</p>
                     <p className="text-xs opacity-80">A general episode, like follow-up — not tied to today's summary surgeries. Leave blank if not monitored today.</p>
                   </div>
-                  <div className={`rounded-2xl border bg-card p-4 shadow-sm ${has("csom.surgeries") ? "border-destructive" : ""}`}>
+                  <div className={`rounded-2xl border bg-card p-4 shadow-xs ${has("csom.surgeries") ? "border-destructive" : ""}`}>
                     <p className="text-sm font-bold">Number of surgeries (CSOM)</p>
                     <p className="text-xs text-muted-foreground">Denominator for the IOL and biometry percentages.</p>
                     <div className="mt-2 w-32"><NumberCell label="Number of surgeries for CSOM" value={C.surgeries} invalid={has("csom.surgeries")} onChange={(v) => setC((c) => { c.surgeries = v; })} /></div>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2">
                     {([["biometry", "Surgeries done after biometry"], ["iol", "Surgeries with IOL"]] as const).map(([k, label]) => (
-                      <div key={k} className={`rounded-2xl border bg-card p-4 shadow-sm ${has(`csom.${k}`) ? "border-destructive" : ""}`}>
+                      <div key={k} className={`rounded-2xl border bg-card p-4 shadow-xs ${has(`csom.${k}`) ? "border-destructive" : ""}`}>
                         <p className="text-sm font-bold">{label}</p>
                         <div className="mt-2 flex items-center gap-3"><div className="w-24"><NumberCell label={label} value={C[k]} onChange={(v) => setC((c) => { c[k] = v; })} /></div>
                           <div className="flex-1"><div className="h-3 overflow-hidden rounded-full bg-muted"><motion.div className="h-full bg-eye-teal" animate={{ width: `${Math.min(100, pct(C[k], C.surgeries))}%` }} /></div><p className="mt-1 text-right text-lg font-extrabold text-eye-teal">{pct(C[k], C.surgeries)}%</p></div></div>
@@ -646,7 +646,7 @@ export default function EyeDailyReportForm({ projectId, projectName, facilities,
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2">
                     {([["dischargeSurgeries", "Surgeries · At discharge", "Validates Section 2 outcomes"], ["followupSurgeries", "Surgeries · Follow up (≥ 4 weeks)", "Validates Section 3 outcomes"]] as const).map(([k, label, hint]) => (
-                      <div key={k} className={`rounded-2xl border bg-card p-4 shadow-sm ${has(`csom.${k}`) ? "border-destructive" : ""}`}>
+                      <div key={k} className={`rounded-2xl border bg-card p-4 shadow-xs ${has(`csom.${k}`) ? "border-destructive" : ""}`}>
                         <p className="text-sm font-bold">{label}</p>
                         <p className="text-xs text-muted-foreground">{hint}</p>
                         <div className="mt-2 w-32"><NumberCell label={label} value={C[k] ?? 0} invalid={has(`csom.${k}`)} onChange={(v) => setC((c) => { c[k] = v; })} /></div>
@@ -661,7 +661,7 @@ export default function EyeDailyReportForm({ projectId, projectName, facilities,
                 </motion.div>
               ); })()}
 
-              {cur.key === "patients" && (
+              {cur!.key === "patients" && (
                 <div className="space-y-4">
                   <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-eye-violet via-eye-blue to-eye-deep p-5 text-primary-foreground shadow-lg">
                     <Accessibility className="absolute -right-3 -top-3 h-24 w-24 opacity-15" />
@@ -678,7 +678,7 @@ export default function EyeDailyReportForm({ projectId, projectName, facilities,
 
                   {wizard.open ? (
                     <WgPatientWizard
-                      initial={wizard.index !== null ? patients[wizard.index].draft : undefined}
+                      initial={wizard.index !== null ? patients[wizard.index]!.draft : undefined}
                       suggestedLabel={`Patient ${patients.length + 1}`}
                       onCancel={() => setWizard({ open: false, index: null })}
                       onSave={(draft, record) => {
@@ -699,7 +699,7 @@ export default function EyeDailyReportForm({ projectId, projectName, facilities,
                       <ul className="space-y-2">
                         {patients.map((p, i) => (
                           <motion.li key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-                            className="flex items-center gap-3 rounded-2xl border bg-card p-3 shadow-sm">
+                            className="flex items-center gap-3 rounded-2xl border bg-card p-3 shadow-xs">
                             <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-primary-foreground ${p.record.hasDisability ? "bg-eye-violet" : "bg-status-success"}`}>
                               <Accessibility className="h-5 w-5" />
                             </span>
@@ -720,7 +720,7 @@ export default function EyeDailyReportForm({ projectId, projectName, facilities,
                 </div>
               )}
 
-              {cur.key === "docs" && (
+              {cur!.key === "docs" && (
                 <div className="space-y-4">
                   <div className="rounded-3xl bg-gradient-to-br from-eye-orange to-eye-rose p-5 text-primary-foreground shadow-lg">
                     <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-eye-gold"><Paperclip className="h-4 w-4" /> Source documents <span className="text-primary-foreground">*</span></p>
@@ -749,8 +749,8 @@ export default function EyeDailyReportForm({ projectId, projectName, facilities,
                     </div>
                   )}
                   <ul className="grid gap-3 sm:grid-cols-2">
-                    {f.attachments.map((a, i) => (
-                      <li key={i} className="space-y-2 rounded-2xl border bg-card p-3 shadow-sm">
+                    {f.attachments.map((a: EyeAttachment, i: number) => (
+                      <li key={i} className="space-y-2 rounded-2xl border bg-card p-3 shadow-xs">
                         {a.mime.startsWith('image/') && <SourcePhotoPreview refPath={a.ref} label={a.label} />}
                         <div className="flex items-center gap-2">
                           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-eye-orange/15 text-eye-orange"><ImagePlus className="h-4 w-4" /></span>
@@ -769,14 +769,14 @@ export default function EyeDailyReportForm({ projectId, projectName, facilities,
                 </div>
               )}
 
-              {cur.key === "review" && (
+              {cur!.key === "review" && (
                 <div className="space-y-4">
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="space-y-1.5 rounded-2xl border bg-card p-4 shadow-sm"><span className="text-sm font-bold">Prepared by <span className="text-destructive">*</span></span><Input value={f.prepared} onChange={(e) => setF({ ...f, prepared: e.target.value.slice(0, 120) })} placeholder="Data clerk name" className={`h-12 ${has("prepared") ? "border-destructive" : ""}`} /></label>
-                    <label className="space-y-1.5 rounded-2xl border bg-card p-4 shadow-sm"><span className="text-sm font-bold">Confirmed by <span className="text-destructive">*</span></span><Input value={f.confirmed} onChange={(e) => setF({ ...f, confirmed: e.target.value.slice(0, 120) })} placeholder="Facility in-charge" className={`h-12 ${has("confirmed") ? "border-destructive" : ""}`} /></label>
+                    <label className="space-y-1.5 rounded-2xl border bg-card p-4 shadow-xs"><span className="text-sm font-bold">Prepared by <span className="text-destructive">*</span></span><Input value={f.prepared} onChange={(e) => setF({ ...f, prepared: e.target.value.slice(0, 120) })} placeholder="Data clerk name" className={`h-12 ${has("prepared") ? "border-destructive" : ""}`} /></label>
+                    <label className="space-y-1.5 rounded-2xl border bg-card p-4 shadow-xs"><span className="text-sm font-bold">Confirmed by <span className="text-destructive">*</span></span><Input value={f.confirmed} onChange={(e) => setF({ ...f, confirmed: e.target.value.slice(0, 120) })} placeholder="Facility in-charge" className={`h-12 ${has("confirmed") ? "border-destructive" : ""}`} /></label>
                   </div>
-                  <label className="block space-y-1.5 rounded-2xl border bg-card p-4 shadow-sm"><span className="text-sm font-bold">Notes (optional)</span><Textarea value={f.notes} maxLength={2000} onChange={(e) => setF({ ...f, notes: e.target.value })} rows={3} /></label>
-                  <div className="rounded-2xl border bg-card p-4 shadow-sm">
+                  <label className="block space-y-1.5 rounded-2xl border bg-card p-4 shadow-xs"><span className="text-sm font-bold">Notes (optional)</span><Textarea value={f.notes} maxLength={2000} onChange={(e) => setF({ ...f, notes: e.target.value })} rows={3} /></label>
+                  <div className="rounded-2xl border bg-card p-4 shadow-xs">
                     <p className="mb-3 flex items-center gap-2 text-sm font-bold"><ShieldCheck className="h-4 w-4 text-status-success" /> Data quality checks</p>
                     {issues.length === 0 && <p className="text-sm text-status-success">All checks passed — this report is ready.</p>}
                     <ul className="space-y-2">{issues.map((i, k) => (
@@ -789,7 +789,7 @@ export default function EyeDailyReportForm({ projectId, projectName, facilities,
                 </div>
               )}
 
-              {cur.key !== "review" && cur.key !== "patients" && stepErrors(cur.key).map((e, i) => (
+              {cur!.key !== "review" && cur!.key !== "patients" && stepErrors(cur!.key).map((e, i) => (
                 <p key={i} className="flex gap-2 rounded-xl bg-destructive/10 p-2.5 text-sm text-destructive"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{e.message}</p>
               ))}
             </motion.section>
@@ -798,7 +798,7 @@ export default function EyeDailyReportForm({ projectId, projectName, facilities,
           {!wizard.open && (
             <div className="mt-6 flex items-center justify-between gap-3 border-t pt-4">
               <Button variant="outline" className="h-12" onClick={() => (step === 0 ? onClose() : setStep(step - 1))}><ArrowLeft className="mr-1 h-4 w-4" />{step === 0 ? "Cancel" : "Back"}</Button>
-              {cur.key !== "review" ? (
+              {cur!.key !== "review" ? (
                 <Button className="h-12 bg-eye-blue hover:bg-eye-blue/90" onClick={() => setStep(Math.min(step + 1, steps.length - 1))}>Next<ArrowRight className="ml-1 h-4 w-4" /></Button>
               ) : (
                 <Button className="h-12 bg-eye-teal hover:bg-eye-teal/90" onClick={submit} disabled={saving || errors.length > 0 || (warnings.length > 0 && !ack)}>

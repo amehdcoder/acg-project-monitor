@@ -35,10 +35,10 @@ export interface SurveyHousehold {
   lat: number;
   lng: number;
   coverage_status: string;
-  segment_id?: string | null;
-  segment_label?: string | null;
-  eligible_persons?: number;
-  treated_persons?: number;
+  segment_id?: string | null | undefined;
+  segment_label?: string | null | undefined;
+  eligible_persons?: number | undefined;
+  treated_persons?: number | undefined;
 }
 
 
@@ -47,61 +47,61 @@ type CesBasemap = "satellite" | "hybrid" | "street" | "terrain" | "google" | "go
 interface CESSurveyMapProps {
   centerLat: number;
   centerLng: number;
-  perimeter?: LatLng[];
+  perimeter?: LatLng[] | undefined;
   segments: Segment[];
   selectedSegmentIds: string[]; // labels
   households: SurveyHousehold[];
-  routeTo?: { lat: number; lng: number } | null;
-  basemap?: CesBasemap;
-  onMapTap?: (lat: number, lng: number) => void;
-  onHouseholdClick?: (id: string) => void;
-  height?: string;
-  exclusionZones?: ExclusionZones | null;
-  showExclusions?: boolean;
-  residentialBuildings?: LatLng[] | null;
-  showResidential?: boolean;
+  routeTo?: { lat: number; lng: number } | null | undefined;
+  basemap?: CesBasemap | undefined;
+  onMapTap?: ((lat: number, lng: number) => void) | undefined;
+  onHouseholdClick?: ((id: string) => void) | undefined;
+  height?: string | undefined;
+  exclusionZones?: ExclusionZones | null | undefined;
+  showExclusions?: boolean | undefined;
+  residentialBuildings?: LatLng[] | null | undefined;
+  showResidential?: boolean | undefined;
   /** Rich feature geometry (footprints + road/water polylines) to render. */
-  mapFeatures?: FeatureGeometry | null;
+  mapFeatures?: FeatureGeometry | null | undefined;
   /** When true, render building footprints + road/water lines on the map. */
-  showFeatures?: boolean;
+  showFeatures?: boolean | undefined;
   /** Per-feature layer visibility toggles. */
-  featureLayers?: { buildings: boolean; roads: boolean; waterways: boolean };
+  featureLayers?: { buildings: boolean; roads: boolean; waterways: boolean } | undefined;
   /** Highlight low-confidence features with QA styling. */
-  qaOverlay?: boolean;
+  qaOverlay?: boolean | undefined;
   /** Filter to only features below the QA confidence threshold. */
-  showUncertainOnly?: boolean;
+  showUncertainOnly?: boolean | undefined;
   /** Enables click-to-confirm/correct labels for supervised training. */
-  labelMode?: boolean;
+  labelMode?: boolean | undefined;
   /** User-confirmed/corrected labels keyed by classifier feature id. */
-  correctedLabels?: Record<string, string>;
-  onFeatureLabel?: (feature: FeatureLabelRequest) => void;
+  correctedLabels?: Record<string, string> | undefined;
+  onFeatureLabel?: ((feature: FeatureLabelRequest) => void) | undefined;
   /** Optional LQAS validity overlay state for the walked perimeter. */
   lqas?: {
     closureM: number | null;
     selfIntersects: boolean;
     ready: boolean;
     areaM2: number | null;
-  } | null;
+  } | null | undefined;
   /** Live device GPS position; used to draw the live closure line. */
-  livePosition?: LatLng | null;
+  livePosition?: LatLng | null | undefined;
   /** When true, map clicks add vertices to a draft polygon (manual draw mode). */
-  drawMode?: boolean;
+  drawMode?: boolean | undefined;
   /** Draft polygon points being drawn manually (rendered as dashed). */
-  draftPolygon?: LatLng[];
+  draftPolygon?: LatLng[] | undefined;
   /** When true, perimeter vertices are rendered as draggable handles. */
-  editablePerimeter?: boolean;
+  editablePerimeter?: boolean | undefined;
   /** Fired when a perimeter vertex is dragged to a new location. */
-  onVertexMove?: (index: number, lat: number, lng: number) => void;
+  onVertexMove?: ((index: number, lat: number, lng: number) => void) | undefined;
   /** Fired when a perimeter vertex marker is right-clicked / long-pressed (for delete). */
-  onVertexDelete?: (index: number) => void;
+  onVertexDelete?: ((index: number) => void) | undefined;
   /** Optional GPS breadcrumb trail to render as a faint blue polyline. */
-  gpsTrail?: LatLng[];
+  gpsTrail?: LatLng[] | undefined;
   /** Red sampling pins (e.g. building centroids) drawn over rooftops in Step 3. */
-  samplingPins?: LatLng[];
+  samplingPins?: LatLng[] | undefined;
   /** Tooltip for the center marker; defaults to live GPS wording for capture screens. */
-  centerLabel?: string;
+  centerLabel?: string | undefined;
   /** Initial/current zoom. Coarse fallback centres use lower zooms so imagery paints immediately. */
-  zoom?: number;
+  zoom?: number | undefined;
 }
 
 const STATUS_COLORS: Record<string, string> = {
@@ -122,7 +122,7 @@ const STATUS_SYMBOL: Record<string, string> = {
   unassessed: "?",
 };
 
-const TILE_LAYERS: Record<CesBasemap, { url: string; attribution: string; subdomains?: string }> = {
+const TILE_LAYERS: Record<CesBasemap, { url: string; attribution: string; subdomains?: string | undefined }> = {
   satellite: {
     url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
     attribution: "Tiles © Esri — World Imagery",
@@ -158,7 +158,7 @@ const ESRI_LABELS_URL =
   "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}";
 
 const getCesLayerBudget = () => {
-  const nav = typeof navigator !== "undefined" ? navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } } : null;
+  const nav = typeof navigator !== "undefined" ? navigator as Navigator & { deviceMemory?: number | undefined; connection?: { saveData?: boolean | undefined } | undefined } : null;
   const lowPower = (nav?.hardwareConcurrency ?? 4) <= 4 || (nav?.deviceMemory ?? 4) <= 4 || nav?.connection?.saveData === true;
   return {
     buildings: lowPower ? 900 : 1800,
@@ -195,7 +195,7 @@ const readStoredTileQuality = (): CesTileQuality => {
     if (v === "high" || v === "balanced" || v === "smooth") return v;
   } catch { /* ignore */ }
   // Auto-pick a lighter default on constrained devices.
-  const nav = typeof navigator !== "undefined" ? navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } } : null;
+  const nav = typeof navigator !== "undefined" ? navigator as Navigator & { deviceMemory?: number | undefined; connection?: { saveData?: boolean | undefined } | undefined } : null;
   const lowPower = (nav?.hardwareConcurrency ?? 4) <= 4 || (nav?.deviceMemory ?? 4) <= 4 || nav?.connection?.saveData === true;
   return lowPower ? "smooth" : "high";
 };
@@ -525,7 +525,7 @@ const CESSurveyMap = ({
     // device while matching the enlarged Workbox tile cache budget.
     const prefetchOfflineTiles = async (
     btn?: HTMLElement,
-    opts: { maxTiles?: number; zoomAhead?: number; zoomBack?: number; padRatio?: number; quiet?: boolean; concurrency?: number } = {},
+    opts: { maxTiles?: number | undefined; zoomAhead?: number | undefined; zoomBack?: number | undefined; padRatio?: number | undefined; quiet?: boolean | undefined; concurrency?: number | undefined } = {},
   ) => {
     const map = mapRef.current;
     if (!map) return;
@@ -555,7 +555,7 @@ const CESSurveyMap = ({
       while (idx < requests.length) {
         const i = idx++;
         try {
-          if (await putCesTileInCache(cache, requests[i])) saved++;
+          if (await putCesTileInCache(cache, requests[i]!)) saved++;
         } catch { /* offline / blocked tiles are skipped */ }
         done++;
         if (btn) btn.title = `Caching offline map… ${done}/${requests.length}`;
@@ -656,10 +656,10 @@ const CESSurveyMap = ({
       selectedSegmentIds.join(","),
       samplingPins.length,
       samplingPins[0] ? `${samplingPins[0].lat.toFixed(6)},${samplingPins[0].lng.toFixed(6)}` : "",
-      samplingPins[samplingPins.length - 1] ? `${samplingPins[samplingPins.length - 1].lat.toFixed(6)},${samplingPins[samplingPins.length - 1].lng.toFixed(6)}` : "",
+      samplingPins[samplingPins.length - 1] ? `${samplingPins[samplingPins.length - 1]!.lat.toFixed(6)},${samplingPins[samplingPins.length - 1]!.lng.toFixed(6)}` : "",
       households.length,
       households[0] ? `${households[0].id}:${households[0].coverage_status}:${households[0].lat.toFixed(6)},${households[0].lng.toFixed(6)}` : "",
-      households[households.length - 1] ? `${households[households.length - 1].id}:${households[households.length - 1].coverage_status}:${households[households.length - 1].lat.toFixed(6)},${households[households.length - 1].lng.toFixed(6)}` : "",
+      households[households.length - 1] ? `${households[households.length - 1]!.id}:${households[households.length - 1]!.coverage_status}:${households[households.length - 1]!.lat.toFixed(6)},${households[households.length - 1]!.lng.toFixed(6)}` : "",
       Object.entries(householdSummary).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${k}:${v}`).join(","),
     ].join("|");
     const boundaryDirty = boundaryKey !== boundaryRenderKeyRef.current;
@@ -753,8 +753,8 @@ const CESSurveyMap = ({
       // Skip the duplicated closing vertex (last === first) when rendering handles
       // so we don't show two markers stacked at the start.
       const isClosed = perimeter.length >= 2
-        && Math.abs(perimeter[0].lat - perimeter[perimeter.length - 1].lat) < 1e-9
-        && Math.abs(perimeter[0].lng - perimeter[perimeter.length - 1].lng) < 1e-9;
+        && Math.abs(perimeter[0]!.lat - perimeter[perimeter.length - 1]!.lat) < 1e-9
+        && Math.abs(perimeter[0]!.lng - perimeter[perimeter.length - 1]!.lng) < 1e-9;
       const renderMax = isClosed ? perimeter.length - 1 : perimeter.length;
 
       perimeter.slice(0, renderMax).forEach((p, i) => {
@@ -810,8 +810,8 @@ const CESSurveyMap = ({
       }
       if (draftPolygon.length >= 3) {
         L.polyline(
-          [[draftPolygon[draftPolygon.length - 1].lat, draftPolygon[draftPolygon.length - 1].lng],
-           [draftPolygon[0].lat, draftPolygon[0].lng]] as L.LatLngExpression[],
+          [[draftPolygon[draftPolygon.length - 1]!.lat, draftPolygon[draftPolygon.length - 1]!.lng],
+           [draftPolygon[0]!.lat, draftPolygon[0]!.lng]] as L.LatLngExpression[],
           { color: "hsl(38 92% 50%)", weight: 2, opacity: 0.6, dashArray: "2 4", interactive: false },
         ).addTo(lg);
         L.polygon(pts, {
@@ -860,13 +860,13 @@ const CESSurveyMap = ({
         if (!shouldRender(b.confidence)) continue;
         deferLayer(() => {
           if (cancelled || destroyedRef.current) return;
-          const st = sizeStyle[b.sizeClass] ?? sizeStyle.medium;
+          const st = sizeStyle[b.sizeClass] ?? sizeStyle["medium"];
           const uncertain = isUncertain(b.confidence);
           const poly = L.polygon(b.ring.map((p) => [p.lat, p.lng]) as L.LatLngExpression[], {
-            color: qaOverlay && uncertain ? "hsl(0 84% 60%)" : st.stroke,
+            color: qaOverlay && uncertain ? "hsl(0 84% 60%)" : st!.stroke,
             weight: qaOverlay && uncertain ? 3 : 1,
             opacity: qaOverlay && uncertain ? 1 : 0.9,
-            fillColor: st.fill,
+            fillColor: st!.fill,
             fillOpacity: qaOverlay && uncertain ? 0.72 : 0.55,
             dashArray: uncertain ? "6 3" : b.inferred ? "2 2" : undefined,
           }).addTo(lg);
@@ -1048,7 +1048,7 @@ const CESSurveyMap = ({
     if (livePosition && perimeter.length >= 3) {
       const start = perimeter[0];
       L.polyline(
-        [[livePosition.lat, livePosition.lng], [start.lat, start.lng]] as L.LatLngExpression[],
+        [[livePosition.lat, livePosition.lng], [start!.lat, start!.lng]] as L.LatLngExpression[],
         { color: closureColor, weight: 2, opacity: 0.85, dashArray: "4 6" },
       )
         .bindTooltip(`Closure: ${escapeHtmlText(closureM)} to start vertex`, { permanent: false, sticky: true })

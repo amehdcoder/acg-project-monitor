@@ -28,8 +28,8 @@ const IMAGE_MAX_DIMENSION = 1280;
 const IMAGE_JPEG_QUALITY = 0.7;
 
 // ---- Resumable (TUS) upload constants -------------------------------------
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
-const SUPABASE_ANON = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
+const SUPABASE_URL = import.meta.env["VITE_SUPABASE_URL"] as string;
+const SUPABASE_ANON = import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] as string;
 const RESUMABLE_ENDPOINT = `${SUPABASE_URL}/storage/v1/upload/resumable`;
 const TUS_VERSION = "1.0.0";
 // Supabase's resumable endpoint requires 6MB chunks (except the final chunk).
@@ -45,11 +45,11 @@ export interface PendingMedia {
   upsert: boolean;
   created_at: string;
   attempts: number;
-  last_error?: string | null;
+  last_error?: string | null | undefined;
   /** TUS upload URL once a resumable session has been created. */
-  tusUrl?: string | null;
+  tusUrl?: string | null | undefined;
   /** Bytes already committed to the server; where a resume continues from. */
-  uploadOffset?: number;
+  uploadOffset?: number | undefined;
 }
 
 let flushing = false;
@@ -270,7 +270,7 @@ export async function queueOrUploadMedia(
   bucket: string,
   path: string,
   file: Blob,
-  opts: { upsert?: boolean; contentType?: string } = {},
+  opts: { upsert?: boolean | undefined; contentType?: string | undefined } = {},
 ): Promise<{ path: string; queued: boolean }> {
   const rawContentType = opts.contentType || (file as File).type || "application/octet-stream";
   const upsert = opts.upsert ?? true;

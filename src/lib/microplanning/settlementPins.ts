@@ -7,44 +7,44 @@ export interface SettlementPinEntry {
   cdd_details?: unknown;
   extra_metadata?: unknown;
   community_name: string;
-  state?: string | null;
-  lga?: string | null;
-  ward?: string | null;
-  flhf_name?: string | null;
-  number_of_households?: number | null;
-  population_source?: string | null;
-  terrain_type?: string | null;
-  accessibility?: string | null;
-  security_clearance?: string | null;
-  settlement_distance_to_flhf_km?: number | null;
-  settlement_mai_unguwa?: string | null;
-  community_leader_phone?: string | null;
-  cdd_from_community?: boolean | null;
-  cdd_phone_numbers?: string | null;
-  cdd_account_name?: string | null;
-  cdd_account_number?: string | null;
-  cdd_bank?: string | null;
-  estimated_children_0_4?: number | null;
-  estimated_children_5_14?: number | null;
-  estimated_adults_15_plus?: number | null;
-  trachoma_0_5_months?: number | null;
-  trachoma_6m_6y?: number | null;
-  trachoma_7_14y?: number | null;
-  trachoma_15_plus?: number | null;
-  trachoma_1_9_male?: number | null;
-  trachoma_1_9_female?: number | null;
-  pwd_total?: number | null;
-  pwd_visual?: number | null;
-  pwd_hearing?: number | null;
-  pwd_physical?: number | null;
-  pwd_intellectual?: number | null;
-  pwd_communication?: number | null;
-  pwd_selfcare?: number | null;
-  pwd_albinism?: number | null;
-  campaign_type?: string | null;
-  mda_type?: string | null;
-  year_of_microplanning?: number | null;
-  notes?: string | null;
+  state?: string | null | undefined;
+  lga?: string | null | undefined;
+  ward?: string | null | undefined;
+  flhf_name?: string | null | undefined;
+  number_of_households?: number | null | undefined;
+  population_source?: string | null | undefined;
+  terrain_type?: string | null | undefined;
+  accessibility?: string | null | undefined;
+  security_clearance?: string | null | undefined;
+  settlement_distance_to_flhf_km?: number | null | undefined;
+  settlement_mai_unguwa?: string | null | undefined;
+  community_leader_phone?: string | null | undefined;
+  cdd_from_community?: boolean | null | undefined;
+  cdd_phone_numbers?: string | null | undefined;
+  cdd_account_name?: string | null | undefined;
+  cdd_account_number?: string | null | undefined;
+  cdd_bank?: string | null | undefined;
+  estimated_children_0_4?: number | null | undefined;
+  estimated_children_5_14?: number | null | undefined;
+  estimated_adults_15_plus?: number | null | undefined;
+  trachoma_0_5_months?: number | null | undefined;
+  trachoma_6m_6y?: number | null | undefined;
+  trachoma_7_14y?: number | null | undefined;
+  trachoma_15_plus?: number | null | undefined;
+  trachoma_1_9_male?: number | null | undefined;
+  trachoma_1_9_female?: number | null | undefined;
+  pwd_total?: number | null | undefined;
+  pwd_visual?: number | null | undefined;
+  pwd_hearing?: number | null | undefined;
+  pwd_physical?: number | null | undefined;
+  pwd_intellectual?: number | null | undefined;
+  pwd_communication?: number | null | undefined;
+  pwd_selfcare?: number | null | undefined;
+  pwd_albinism?: number | null | undefined;
+  campaign_type?: string | null | undefined;
+  mda_type?: string | null | undefined;
+  year_of_microplanning?: number | null | undefined;
+  notes?: string | null | undefined;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
@@ -58,12 +58,12 @@ const choice = (value: string | null | undefined) => value ? ({
 export function settlementPinData(entry: SettlementPinEntry) {
   const lat = entry.settlement_latitude, lng = entry.settlement_longitude;
   if (!entry.settlement_name?.trim() || lat == null || lng == null || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0)) return null;
-  const metadata = entry.extra_metadata as { ame_microplan?: { kind?: string; measure_scope?: string } } | null;
+  const metadata = entry.extra_metadata as { ame_microplan?: { kind?: string | undefined; measure_scope?: string | undefined } | undefined } | null;
   const ownMeasures = metadata?.ame_microplan?.measure_scope === 'settlement';
   const names = Array.isArray(entry.cdd_details) ? entry.cdd_details.flatMap(item => item && typeof item === 'object' && typeof item.name === 'string' && item.name.trim() ? [item.name.trim()] : []) : [];
   const cdds = ownMeasures && Array.isArray(entry.cdd_details) ? entry.cdd_details.filter(isRecord).flatMap(item => {
-    const name = text(item.name);
-    return name ? [{ name, phone: text(item.phone), bank: text(item.bank), accountName: text(item.account_name), accountNumber: text(item.account_number) }] : [];
+    const name = text(item["name"]);
+    return name ? [{ name, phone: text(item["phone"]), bank: text(item["bank"]), accountName: text(item["account_name"]), accountNumber: text(item["account_number"]) }] : [];
   }) : [];
   if (ownMeasures && !cdds.length && entry.cdd_names?.trim()) {
     const phones = entry.cdd_phone_numbers?.split(',') ?? [];
@@ -164,7 +164,7 @@ const distanceKm = (a: [number, number], b: [number, number]) => {
 const median = (values: number[]) => {
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1]! + sorted[mid]!) / 2;
 };
 
 /**
@@ -173,10 +173,10 @@ const median = (values: number[]) => {
  */
 export function settlementFocusPoints(points: Array<[number, number]>) {
   if (points.length < 4) return { focus: points, outliers: [] as Array<[number, number]> };
-  const centre: [number, number] = [median(points.map(p => p[0])), median(points.map(p => p[1]))];
+  const centre: [number, number] = [median(points.map(p => p[0]))!, median(points.map(p => p[1]))!];
   const distances = points.map(p => distanceKm(centre, p));
-  const limit = Math.max(75, median(distances) * 4);
-  const focus = points.filter((_, i) => distances[i] <= limit);
+  const limit = Math.max(75, median(distances)! * 4);
+  const focus = points.filter((_, i) => distances[i]! <= limit);
   if (focus.length < points.length / 2) return { focus: points, outliers: [] as Array<[number, number]> };
-  return { focus, outliers: points.filter((_, i) => distances[i] > limit) };
+  return { focus, outliers: points.filter((_, i) => distances[i]! > limit) };
 }

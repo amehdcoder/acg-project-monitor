@@ -36,7 +36,7 @@ function suggestRoles(designation: string | null): RoleKey[] {
 interface Props {
   open: boolean;
   onOpenChange: (o: boolean) => void;
-  defaultProjectId?: string;
+  defaultProjectId?: string | undefined;
 }
 
 export default function CESAccessManager({ open, onOpenChange, defaultProjectId }: Props) {
@@ -81,7 +81,7 @@ export default function CESAccessManager({ open, onOpenChange, defaultProjectId 
     const map: Record<string, Set<RoleKey>> = {};
     ((data as any) ?? []).forEach((r: any) => {
       if (!map[r.user_id]) map[r.user_id] = new Set();
-      map[r.user_id].add(r.role);
+      map[r.user_id]!.add(r.role);
     });
     setAssignments(map);
   };

@@ -15,7 +15,7 @@ export interface MdaLensGrant {
   lgas: string[];
   wards: string[];
   project_ids: string[];
-  effective_project_ids?: string[];
+  effective_project_ids?: string[] | undefined;
   campaign_types: string[];
   can_export: boolean;
 }

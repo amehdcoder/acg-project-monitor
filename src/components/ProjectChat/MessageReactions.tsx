@@ -26,9 +26,9 @@ interface MessageReactionsProps {
   messageId: string;
   currentUserId: string;
   isOwn: boolean;
-  nameFor?: (uid: string) => string;
+  nameFor?: ((uid: string) => string) | undefined;
   /** Reactions table to use. Defaults to group-chat reactions. */
-  table?: string;
+  table?: string | undefined;
 }
 
 export function MessageReactions({ messageId, currentUserId, isOwn, nameFor, table = "message_reactions" }: MessageReactionsProps) {
@@ -84,8 +84,8 @@ export function MessageReactions({ messageId, currentUserId, isOwn, nameFor, tab
 
   const groupedReactions = reactions.reduce((acc, reaction) => {
     if (!acc[reaction.emoji]) acc[reaction.emoji] = { count: 0, hasUserReacted: false };
-    acc[reaction.emoji].count++;
-    if (reaction.user_id === currentUserId) acc[reaction.emoji].hasUserReacted = true;
+    acc[reaction.emoji]!.count++;
+    if (reaction.user_id === currentUserId) acc[reaction.emoji]!.hasUserReacted = true;
     return acc;
   }, {} as Record<string, { count: number; hasUserReacted: boolean }>);
 

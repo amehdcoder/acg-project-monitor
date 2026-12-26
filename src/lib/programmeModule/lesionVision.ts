@@ -161,7 +161,7 @@ export const analyseLesion = async (src: string, referenceMm = 0): Promise<Lesio
   const N = W * H;
   const lab = new Float32Array(N * 3);
   for (let p = 0; p < N; p += 1) {
-    const [l, a, bb] = toLab(data[p * 4], data[p * 4 + 1], data[p * 4 + 2]);
+    const [l, a, bb] = toLab(data[p * 4]!, data[p * 4 + 1]!, data[p * 4 + 2]!);
     lab[p * 3] = l; lab[p * 3 + 1] = a; lab[p * 3 + 2] = bb;
   }
 
@@ -172,7 +172,7 @@ export const analyseLesion = async (src: string, referenceMm = 0): Promise<Lesio
     for (let x = 0; x < W; x += 1) {
       if (x > border && x < W - border && y > border && y < H - border) continue;
       const p = y * W + x;
-      ls.push(lab[p * 3]); as.push(lab[p * 3 + 1]); bs.push(lab[p * 3 + 2]);
+      ls.push(lab[p * 3]!); as.push(lab[p * 3 + 1]!); bs.push(lab[p * 3 + 2]!);
     }
   }
   const median = (arr: number[]) => {
@@ -189,7 +189,7 @@ export const analyseLesion = async (src: string, referenceMm = 0): Promise<Lesio
   for (let y = 0; y < H; y += 1) {
     for (let x = 0; x < W; x += 1) {
       const p = y * W + x;
-      const d = Math.hypot(lab[p * 3] - ref[0], lab[p * 3 + 1] - ref[1], lab[p * 3 + 2] - ref[2]);
+      const d = Math.hypot(lab[p * 3]! - ref[0]!, lab[p * 3 + 1]! - ref[1]!, lab[p * 3 + 2]! - ref[2]!);
       const dx = (x - W / 2) / (W / 2); const dy = (y - H / 2) / (H / 2);
       const centreWeight = 1 - 0.45 * Math.min(1, Math.hypot(dx, dy));
       const v = d * centreWeight;
@@ -202,7 +202,7 @@ export const analyseLesion = async (src: string, referenceMm = 0): Promise<Lesio
   // Otsu threshold over the normalised distance map.
   const bins = 64;
   const hist = new Array(bins).fill(0);
-  for (let p = 0; p < N; p += 1) hist[Math.min(bins - 1, Math.floor((dist[p] / maxD) * bins))] += 1;
+  for (let p = 0; p < N; p += 1) hist[Math.min(bins - 1, Math.floor((dist[p]! / maxD) * bins))] += 1;
   let sumAll = 0;
   for (let i = 0; i < bins; i += 1) sumAll += i * hist[i];
   let sumB = 0; let wB = 0; let best = 0; let threshBin = bins / 2;
@@ -220,7 +220,7 @@ export const analyseLesion = async (src: string, referenceMm = 0): Promise<Lesio
   const threshold = ((threshBin + 1) / bins) * maxD;
 
   const mask = new Uint8Array(N);
-  for (let p = 0; p < N; p += 1) mask[p] = dist[p] >= threshold ? 1 : 0;
+  for (let p = 0; p < N; p += 1) mask[p] = dist[p]! >= threshold ? 1 : 0;
 
   // Largest connected component (4-neighbour flood fill), preferring the one
   // nearest the frame centre when two are comparable.
@@ -230,7 +230,7 @@ export const analyseLesion = async (src: string, referenceMm = 0): Promise<Lesio
   let bestScore = -1;
   let comp = 0;
   for (let seed = 0; seed < N; seed += 1) {
-    if (!mask[seed] || labels[seed] >= 0) continue;
+    if (!mask[seed] || labels[seed]! >= 0) continue;
     stack.length = 0; stack.push(seed);
     labels[seed] = comp;
     const pixels: number[] = [];
@@ -238,7 +238,7 @@ export const analyseLesion = async (src: string, referenceMm = 0): Promise<Lesio
       const p = stack.pop() as number;
       pixels.push(p);
       const x = p % W; const y = (p - x) / W;
-      const push = (q: number) => { if (q >= 0 && q < N && mask[q] && labels[q] < 0) { labels[q] = comp; stack.push(q); } };
+      const push = (q: number) => { if (q >= 0 && q < N && mask[q] && labels[q]! < 0) { labels[q] = comp; stack.push(q); } };
       if (x > 0) push(p - 1);
       if (x < W - 1) push(p + 1);
       if (y > 0) push(p - W);
@@ -263,7 +263,7 @@ export const analyseLesion = async (src: string, referenceMm = 0): Promise<Lesio
     const x = p % W; const y = (p - x) / W;
     if (x < minX) minX = x; if (x > maxX) maxX = x;
     if (y < minY) minY = y; if (y > maxY) maxY = y;
-    rSum += data[p * 4]; gSum += data[p * 4 + 1]; bSum += data[p * 4 + 2];
+    rSum += data[p * 4]!; gSum += data[p * 4 + 1]!; bSum += data[p * 4 + 2]!;
   }
   const area = bestPixels.length;
   const areaFraction = area / N;
@@ -306,14 +306,14 @@ export const analyseLesion = async (src: string, referenceMm = 0): Promise<Lesio
   if (octx) {
     const im = octx.createImageData(W, H);
     for (let p = 0; p < N; p += 1) {
-      im.data[p * 4] = data[p * 4];
-      im.data[p * 4 + 1] = data[p * 4 + 1];
-      im.data[p * 4 + 2] = data[p * 4 + 2];
+      im.data[p * 4] = data[p * 4]!;
+      im.data[p * 4 + 1] = data[p * 4 + 1]!;
+      im.data[p * 4 + 2] = data[p * 4 + 2]!;
       im.data[p * 4 + 3] = 255;
       if (inRegion[p]) {
-        im.data[p * 4] = Math.min(255, data[p * 4] * 0.45 + 255 * 0.55);
-        im.data[p * 4 + 1] = data[p * 4 + 1] * 0.45;
-        im.data[p * 4 + 2] = data[p * 4 + 2] * 0.45 + 60;
+        im.data[p * 4] = Math.min(255, data[p * 4]! * 0.45 + 255 * 0.55);
+        im.data[p * 4 + 1] = data[p * 4 + 1]! * 0.45;
+        im.data[p * 4 + 2] = data[p * 4 + 2]! * 0.45 + 60;
       }
     }
     octx.putImageData(im, 0, 0);
@@ -416,9 +416,9 @@ export interface LesionComparison {
 
 export interface LesionPoint {
   assessed_on: string;
-  area_fraction?: number | null;
-  area_mm2?: number | null;
-  stage?: number | null;
+  area_fraction?: number | null | undefined;
+  area_mm2?: number | null | undefined;
+  stage?: number | null | undefined;
 }
 
 const pctChange = (from: number, to: number) => (from > 0 ? ((to - from) / from) * 100 : 0);
@@ -440,9 +440,9 @@ export const compareLesions = (points: LesionPoint[]): LesionComparison => {
   const scaled = series.every((p) => Number(p.area_mm2 || 0) > 0);
   const val = (p: LesionPoint) => Number(scaled ? p.area_mm2 : p.area_fraction) || 0;
 
-  const latest = val(series[series.length - 1]);
-  const previous = val(series[series.length - 2]);
-  const baseline = val(series[0]);
+  const latest = val(series[series.length - 1]!);
+  const previous = val(series[series.length - 2]!);
+  const baseline = val(series[0]!);
 
   const percentChange = +pctChange(previous, latest).toFixed(1);
   const percentSinceBaseline = +pctChange(baseline, latest).toFixed(1);
@@ -491,14 +491,14 @@ export interface ClinicalCriterion {
   label: string;
   /** Stage this sign establishes when present. */
   stage: number;
-  hint?: string;
+  hint?: string | undefined;
 }
 
 export interface MeasurementField {
   key: string;
   label: string;
   unit: string;
-  hint?: string;
+  hint?: string | undefined;
 }
 
 /** Signs a clinician ticks off at the bedside, in ascending severity. */
@@ -600,7 +600,7 @@ const topCriterion = (condition: LesionCondition, criteria: Record<string, boole
 
 /** Longest lesion diameter in centimetres, from the measurement or the picture. */
 const longestCm = (e: StagingEvidence) => {
-  const typed = num(e.measures.longest_cm);
+  const typed = num(e.measures["longest_cm"]);
   if (typed && typed > 0) return { cm: typed, from: "measured at the bedside" };
   const mm = e.metrics?.longestMm;
   if (mm && mm > 0) return { cm: mm / 10, from: "measured from the photograph" };
@@ -646,14 +646,14 @@ export const stageFromEvidence = (
 
   /* Lymphoedema — WHO/Dreyer seven-stage scale --------------------------- */
   if (condition === "lymphoedema") {
-    const aff = num(e.measures.circumference_cm);
-    const opp = num(e.measures.opposite_cm);
+    const aff = num(e.measures["circumference_cm"]);
+    const opp = num(e.measures["opposite_cm"]);
     let excess: number | null = null;
     if (aff && opp && opp > 0) {
       excess = +(((aff - opp) / opp) * 100).toFixed(0);
       inputs.push(`Affected limb ${aff} cm against ${opp} cm on the other side — ${excess}% larger.`);
     }
-    const attacks = num(e.measures.acute_attacks);
+    const attacks = num(e.measures["acute_attacks"]);
     if (attacks && attacks > 0) inputs.push(`${attacks} acute attack${attacks === 1 ? "" : "s"} since the last visit.`);
 
     let stage = sign?.stage ?? 0;
@@ -676,7 +676,7 @@ export const stageFromEvidence = (
       attacks && attacks > 0 ? "Acute attacks recorded — reinforce hygiene and skin care." : "",
     ].filter(Boolean).join(" ");
     return {
-      stage, label: LYMPH_LABELS[Math.min(7, stage)], rationale,
+      stage, label: LYMPH_LABELS[Math.min(7, stage)]!, rationale,
       scale: "WHO / Dreyer lymphoedema staging (7 stages)",
       source,
       confidence: Math.min(0.95, (sign ? 0.7 : 0.4) + (excess != null ? 0.2 : 0) + (e.metrics ? 0.1 : 0)),
@@ -686,7 +686,7 @@ export const stageFromEvidence = (
 
   /* Hydrocoele — clinical grade, corroborated by circumference ------------ */
   if (condition === "hydrocoele") {
-    const circ = num(e.measures.circumference_cm);
+    const circ = num(e.measures["circumference_cm"]);
     if (circ) inputs.push(`Scrotal circumference ${circ} cm.`);
     let stage = sign?.stage ?? 0;
     let source: AutoStageResult["source"] = sign ? "clinical" : "none";
@@ -703,7 +703,7 @@ export const stageFromEvidence = (
     if (sign && circ) source = "combined";
     const labels = ["", "Grade 1 — mild", "Grade 2 — moderate", "Grade 3 — large", "Grade 4 — very large"];
     return {
-      stage, label: labels[Math.min(4, stage)],
+      stage, label: labels[Math.min(4, stage)]!,
       rationale: [
         sign ? `${sign.label}.` : "",
         circ ? `Scrotal circumference ${circ} cm.` : "",
@@ -718,7 +718,7 @@ export const stageFromEvidence = (
 
   /* Trachoma — WHO simplified grading ------------------------------------ */
   if (condition === "trachoma_tt") {
-    const lashes = num(e.measures.lashes);
+    const lashes = num(e.measures["lashes"]);
     if (lashes != null) inputs.push(`${lashes} in-turned lash${lashes === 1 ? "" : "es"} touching the eyeball.`);
     let stage = sign?.stage ?? 0;
     let source: AutoStageResult["source"] = sign ? "clinical" : "none";
@@ -730,7 +730,7 @@ export const stageFromEvidence = (
     if (!stage) return none;
     if (sign && e.metrics) source = "combined";
     return {
-      stage, label: TRACHOMA_LABELS[Math.min(5, stage)],
+      stage, label: TRACHOMA_LABELS[Math.min(5, stage)]!,
       rationale: [
         sign ? `${sign.label}.` : "",
         lashes != null && lashes >= 1 ? "At least one lash touches the eyeball — this is trichiasis and needs surgery." : "",
@@ -755,7 +755,7 @@ export const stageFromEvidence = (
     if (!stage) return none;
     const labels = ["", "Category I — single lesion under 5 cm", "Category II — 5 to 15 cm", "Category III — over 15 cm, multiple or critical site"];
     return {
-      stage, label: labels[Math.min(3, stage)],
+      stage, label: labels[Math.min(3, stage)]!,
       rationale: [
         size ? `Longest diameter ${size.cm.toFixed(1)} cm ${size.from}.` : "",
         sign ? `${sign.label}.` : "",
@@ -771,7 +771,7 @@ export const stageFromEvidence = (
   /* Leprosy / plantar ulcer and other wounds ----------------------------- */
   const size = longestCm(e);
   if (size) inputs.push(`Longest diameter ${size.cm.toFixed(1)} cm, ${size.from}.`);
-  const depth = num(e.measures.depth_mm);
+  const depth = num(e.measures["depth_mm"]);
   if (depth) inputs.push(`Depth ${depth} mm.`);
 
   let stage = sign?.stage ?? 0;
@@ -787,7 +787,7 @@ export const stageFromEvidence = (
     : ["Not gradable", "Clean wound", "Sloughy wound", "Infected wound"][Math.min(3, stage)];
 
   return {
-    stage, label: grade,
+    stage, label: grade!,
     rationale: [
       sign ? `${sign.label}.` : "",
       size ? `Longest diameter ${size.cm.toFixed(1)} cm ${size.from}.` : "",

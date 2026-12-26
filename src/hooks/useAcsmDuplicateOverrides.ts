@@ -83,8 +83,8 @@ export const useAcsmDuplicateOverrides = (projectId?: string | null) => {
     sourceTable: "irf_reports" | "acsm_reports";
     submissionId: string;
     decision: OverrideDecision;
-    signature?: string | null;
-    reason?: string | null;
+    signature?: string | null | undefined;
+    reason?: string | null | undefined;
   }) => {
     const { data: { user } } = await supabase.auth.getUser();
     let name: string | null = null;

@@ -8,12 +8,12 @@ import { useProjectMhgapDrugs } from "./MhgapDrugsManager";
 import type { BeneficiaryRow, BeneficiaryServiceRow } from "@/lib/programmeModule/types";
 
 export interface MhgapValue {
-  mhgap_module?: MhgapModuleKey;
-  mhgap_criteria?: Record<string, boolean>;
-  mhgap_level?: string;
-  mhgap_medication_indicated?: boolean;
-  mhgap_prescriptions?: { drug: string; dose: string }[];
-  mhgap_psychosocial?: string[];
+  mhgap_module?: MhgapModuleKey | undefined;
+  mhgap_criteria?: Record<string, boolean> | undefined;
+  mhgap_level?: string | undefined;
+  mhgap_medication_indicated?: boolean | undefined;
+  mhgap_prescriptions?: { drug: string; dose: string }[] | undefined;
+  mhgap_psychosocial?: string[] | undefined;
 }
 
 export const isMentalHealthComponent = (key?: string, label?: string) =>
@@ -21,11 +21,11 @@ export const isMentalHealthComponent = (key?: string, label?: string) =>
 
 function latestPhq9(services: BeneficiaryServiceRow[]): number | null {
   const rows = services
-    .filter((s) => /phq/i.test(`${s.service_name} ${(s.data as Record<string, unknown>)?.instrument ?? ""}`))
+    .filter((s) => /phq/i.test(`${s.service_name} ${(s.data as Record<string, unknown>)?.["instrument"] ?? ""}`))
     .sort((a, b) => b.service_date.localeCompare(a.service_date));
   for (const r of rows) {
     const d = r.data as Record<string, unknown>;
-    const v = Number(d.total_score ?? d.score ?? d.total ?? r.result);
+    const v = Number(d["total_score"] ?? d["score"] ?? d["total"] ?? r.result);
     if (Number.isFinite(v)) return v;
   }
   return null;
@@ -35,7 +35,7 @@ interface Props {
   projectId: string;
   priorServices: BeneficiaryServiceRow[];
   /** The person being assessed — age and sex drive the guide's special-population rules. */
-  beneficiary?: BeneficiaryRow;
+  beneficiary?: BeneficiaryRow | undefined;
   value: MhgapValue;
   onChange: (v: MhgapValue) => void;
 }
@@ -48,13 +48,13 @@ function patientFrom(b?: BeneficiaryRow): PatientContext {
     const n = Number(v);
     return Number.isFinite(n) && n > 0 ? n : null;
   };
-  let ageYears = num(p.age ?? p.age_years ?? p.Age);
-  const dob = p.date_of_birth ?? p.dob ?? p.birth_date;
+  let ageYears = num(p["age"] ?? p["age_years"] ?? p["Age"]);
+  const dob = p["date_of_birth"] ?? p["dob"] ?? p["birth_date"];
   if (ageYears == null && dob) {
     const d = new Date(String(dob));
     if (!isNaN(d.getTime())) ageYears = Math.floor((Date.now() - d.getTime()) / (365.25 * 864e5));
   }
-  const sex = String(p.sex ?? p.gender ?? "").toLowerCase();
+  const sex = String(p["sex"] ?? p["gender"] ?? "").toLowerCase();
   return { ageYears, female: /^f/.test(sex) };
 }
 
@@ -99,7 +99,7 @@ export default function MhgapSupportEngine({ projectId, priorServices, beneficia
   const psy = value.mhgap_psychosocial || [];
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border shadow-sm">
+    <div className="overflow-hidden rounded-xl border border-border shadow-xs">
       <div className="flex items-center gap-3 px-4 py-3 text-primary-foreground" style={{ background: "linear-gradient(120deg, hsl(262 70% 50%), hsl(199 85% 42%))" }}>
         <BookOpen className="h-5 w-5" />
         <div className="min-w-0 flex-1">

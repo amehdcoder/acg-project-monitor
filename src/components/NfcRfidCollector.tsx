@@ -18,7 +18,7 @@ interface TagReading {
   serialNumber: string;
   data: Record<string, string>;
   timestamp: string;
-  signalStrength?: number;
+  signalStrength?: number | undefined;
 }
 
 const NfcRfidCollector = () => {
@@ -99,7 +99,7 @@ const NfcRfidCollector = () => {
         item_id: `ITEM-${Math.floor(Math.random() * 10000)}`,
         location: "Warehouse Section B",
         last_scanned: new Date().toISOString(),
-        category: ["Medical Supply", "Equipment", "Consumable"][Math.floor(Math.random() * 3)],
+        category: ["Medical Supply", "Equipment", "Consumable"][Math.floor(Math.random() * 3)]!,
       },
       timestamp: new Date().toISOString(),
       signalStrength: Math.floor(Math.random() * 40) + 60,

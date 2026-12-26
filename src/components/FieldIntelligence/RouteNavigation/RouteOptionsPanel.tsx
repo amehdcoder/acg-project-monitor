@@ -33,7 +33,7 @@ const RouteOptionsPanel = ({ routes, selectedId, onSelect }: Props) => {
             onClick={() => onSelect(r.id)}
             className={`w-full text-left p-2 rounded-md border text-sm transition-all ${
               r.id === selectedId
-                ? "border-primary bg-primary/5 shadow-sm"
+                ? "border-primary bg-primary/5 shadow-xs"
                 : "border-border hover:border-primary/50"
             }`}
           >

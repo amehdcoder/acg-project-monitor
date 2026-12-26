@@ -14,7 +14,7 @@ import casesearchArt from "@/assets/people-care/casesearch-art.jpg.asset.json";
 import livelihoodIcon from "@/assets/people-care/livelihood-icon.png.asset.json";
 import livelihoodArt from "@/assets/people-care/livelihood-art.jpg.asset.json";
 
-interface Person { next_follow_up_date?: string | null; household_id?: string | null }
+interface Person { next_follow_up_date?: string | null | undefined; household_id?: string | null | undefined }
 
 interface Props {
   projectId: string;

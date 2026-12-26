@@ -12,6 +12,9 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  /* Keep the focus-ring width and colour the app was designed with. */
+  --default-ring-width: 3px;
+  --default-ring-color: rgb(59 130 246 / 0.5);
   --breakpoint-xs: 25rem;
   --font-sans: Inter, system-ui, sans-serif;
   --font-display: Inter, system-ui, sans-serif;

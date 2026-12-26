@@ -17,7 +17,7 @@ type Account = Pick<Member, "user_id" | "first_name" | "last_name" | "email">;
 const nameOf = (account: Account) => [account.first_name, account.last_name].filter(Boolean).join(" ") || account.email || "Member";
 
 export default function MicroplanRolesDialog({ open, onOpenChange, projectId, projectName }: {
-  open: boolean; onOpenChange: (open: boolean) => void; projectId: string; projectName?: string;
+  open: boolean; onOpenChange: (open: boolean) => void; projectId: string; projectName?: string | undefined;
 }) {
   const [members, setMembers] = useState<Member[]>([]);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -70,7 +70,7 @@ export default function MicroplanRolesDialog({ open, onOpenChange, projectId, pr
     setBusy(userId); setError(null);
     try {
       const { error: saveError } = await supabase.rpc("set_microplan_project_role", {
-        _project_id: projectId, _user_id: userId, _role: role,
+        _project_id: projectId, _user_id: userId, _role: role!,
       });
       if (saveError) throw saveError;
       await load();

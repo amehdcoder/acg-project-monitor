@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef } from "react";
 
-export default function LossSparkline({ history, height = 110 }: { history: number[]; height?: number }) {
+export default function LossSparkline({ history, height = 110 }: { history: number[]; height?: number | undefined }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
     const c = ref.current; if (!c) return;

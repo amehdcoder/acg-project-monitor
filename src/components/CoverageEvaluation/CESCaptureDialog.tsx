@@ -12,8 +12,8 @@ interface CESCaptureDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   projectId: string;
-  formId?: string | null;
-  onSaved?: (sessionId: string) => void;
+  formId?: string | null | undefined;
+  onSaved?: ((sessionId: string) => void) | undefined;
 }
 
 const CESCaptureDialog = ({ open, onOpenChange, projectId, formId, onSaved }: CESCaptureDialogProps) => {
@@ -340,8 +340,8 @@ const PerimeterPreview = ({ points }: { points: Array<{ lat: number; lng: number
       <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">Live perimeter</div>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-32 bg-background rounded">
         <path d={path} fill="hsl(var(--primary) / 0.15)" stroke="hsl(var(--primary))" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-        <circle cx={sx(start.lng)} cy={sy(start.lat)} r={5} fill="hsl(var(--primary))" stroke="white" strokeWidth={1.5} />
-        <circle cx={sx(last.lng)} cy={sy(last.lat)} r={5} fill="hsl(var(--destructive))" stroke="white" strokeWidth={1.5}>
+        <circle cx={sx(start!.lng)} cy={sy(start!.lat)} r={5} fill="hsl(var(--primary))" stroke="white" strokeWidth={1.5} />
+        <circle cx={sx(last!.lng)} cy={sy(last!.lat)} r={5} fill="hsl(var(--destructive))" stroke="white" strokeWidth={1.5}>
           <animate attributeName="r" values="5;8;5" dur="1.4s" repeatCount="indefinite" />
         </circle>
       </svg>

@@ -97,7 +97,7 @@ export function exportKoboPDF(ctx: KoboExportContext) {
   const drawHead = () => {
     doc.setFont("helvetica", "bold").setFontSize(9).setTextColor(255);
     doc.setFillColor(37, 99, 235).rect(40, y - 11, W - 80, 16, "F");
-    head.forEach((h, i) => doc.text(h, cols[i], y));
+    head.forEach((h, i) => doc.text(h, cols[i]!, y));
     doc.setTextColor(0).setFont("helvetica", "normal");
     y += 16;
   };
@@ -113,7 +113,7 @@ export function exportKoboPDF(ctx: KoboExportContext) {
       p.delta == null ? "—" : `${p.delta > 0 ? "+" : ""}${p.delta.toFixed(1)}`,
       p.trend === "incomplete" ? "Awaiting pair" : p.trend,
     ];
-    row.forEach((c, ci) => doc.text(String(c), cols[ci], y));
+    row.forEach((c, ci) => doc.text(String(c), cols[ci]!, y));
     y += 14;
   });
 

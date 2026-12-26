@@ -18,7 +18,7 @@ export interface SpecialSource {
   /** Accent colour (hex) used for the colourful card treatment. */
   accent: string;
   /** Optional resolver for a more specific per-row title. */
-  title?: (row: any) => string | undefined;
+  title?: ((row: any) => string | undefined) | undefined;
 }
 
 const EXCLUDE_KEYS = new Set([
@@ -56,8 +56,8 @@ export interface SpecialSubmission {
   created_at: string;
   submitted_at: string | null;
   isSpecial: true;
-  lat?: number | null;
-  lng?: number | null;
+  lat?: number | null | undefined;
+  lng?: number | null | undefined;
 }
 
 function humanize(key: string) {
@@ -89,7 +89,7 @@ function buildData(row: any): Record<string, any> {
  */
 export async function fetchUserSpecialSubmissions(
   userId: string,
-  opts: { allUsers?: boolean } = {},
+  opts: { allUsers?: boolean | undefined } = {},
 ): Promise<SpecialSubmission[]> {
   const results = await Promise.all(
     SPECIAL_SOURCES.map(async (src) => {

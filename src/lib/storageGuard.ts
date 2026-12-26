@@ -66,7 +66,7 @@ const isDisposable = (key: string) =>
   !isProtected(key) && DISPOSABLE_PATTERNS.some((p) => p.test(key));
 
 const isQuotaError = (err: unknown): boolean => {
-  const e = err as { name?: string; code?: number; message?: string };
+  const e = err as { name?: string | undefined; code?: number | undefined; message?: string | undefined };
   if (!e) return false;
   return (
     e.name === "QuotaExceededError" ||

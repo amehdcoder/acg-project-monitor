@@ -12,9 +12,9 @@ export interface OfflineAuthCredential {
   email: string;
   user_id: string;
   passwordHash: string;
-  salt?: string;
-  iterations?: number;
-  algo?: string;
+  salt?: string | undefined;
+  iterations?: number | undefined;
+  algo?: string | undefined;
   user: User;
   profile: any | null;
   role: string | null;
@@ -139,7 +139,7 @@ export const saveOfflineCredential = async (args: {
 
 export const refreshOfflineCredentialSnapshot = async (args: {
   email: string;
-  user?: User | null;
+  user?: User | null | undefined;
   profile: any | null;
   role: string | null;
 }): Promise<void> => {

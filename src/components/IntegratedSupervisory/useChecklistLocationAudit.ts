@@ -44,7 +44,7 @@ export function useChecklistLocationAudit(inputs: ChecklistLocationAuditInput[])
     };
     try {
       worker = new Worker(new URL("./checklistMapAudit.worker.ts", import.meta.url), { type: "module" });
-      worker.onmessage = (event: MessageEvent<{ report?: ChecklistLocationAuditReport; error?: string }>) => {
+      worker.onmessage = (event: MessageEvent<{ report?: ChecklistLocationAuditReport | undefined; error?: string | undefined }>) => {
         if (!live || settled) return;
         const next = event.data.report;
         if (!next || !Array.isArray(next.findings) || !Array.isArray(next.clusters)) {

@@ -22,17 +22,17 @@ export interface CaseTransaction {
   case_id: string;
   kind: "create" | "update";
   delta: Record<string, unknown>;
-  search_keys?: CaseEntity["search_keys"];
-  case_type?: CaseEntity["case_type"];
-  parent_case_id?: string | null;
-  external_id?: string | null;
-  flagged_override?: boolean;
+  search_keys?: CaseEntity["search_keys"] | undefined;
+  case_type?: CaseEntity["case_type"] | undefined;
+  parent_case_id?: string | null | undefined;
+  external_id?: string | null | undefined;
+  flagged_override?: boolean | undefined;
   media: Array<Omit<CaseMediaChunk, "blob" | "uploaded">>;
   submitted_at: string;
   attempts: number;
-  last_error?: string | null;
-  project_id?: string | null;
-  owner_user_id?: string | null;
+  last_error?: string | null | undefined;
+  project_id?: string | null | undefined;
+  owner_user_id?: string | null | undefined;
 }
 
 const DB_NAME = "amehnities_case_engine";
@@ -84,14 +84,14 @@ export interface EnqueueCaseInput {
   case_id: string;
   kind: "create" | "update";
   delta: Record<string, unknown>;
-  search_keys?: CaseEntity["search_keys"];
-  case_type?: CaseEntity["case_type"];
-  parent_case_id?: string | null;
-  external_id?: string | null;
-  flagged_override?: boolean;
-  project_id?: string | null;
-  owner_user_id?: string | null;
-  media?: Array<{ field: string; file: File | Blob; filename?: string }>;
+  search_keys?: CaseEntity["search_keys"] | undefined;
+  case_type?: CaseEntity["case_type"] | undefined;
+  parent_case_id?: string | null | undefined;
+  external_id?: string | null | undefined;
+  flagged_override?: boolean | undefined;
+  project_id?: string | null | undefined;
+  owner_user_id?: string | null | undefined;
+  media?: Array<{ field: string; file: File | Blob; filename?: string | undefined }> | undefined;
 }
 
 export const enqueueCaseTransaction = async (
@@ -200,12 +200,12 @@ export const buildTransactionPayload = async (
     case_id: string;
     kind: CaseTransaction["kind"];
     delta: Record<string, unknown>;
-    search_keys?: CaseEntity["search_keys"];
+    search_keys?: CaseEntity["search_keys"] | undefined;
     submitted_at: string;
-    flagged_override?: boolean;
-    parent_case_id?: string | null;
-    external_id?: string | null;
-    project_id?: string | null;
+    flagged_override?: boolean | undefined;
+    parent_case_id?: string | null | undefined;
+    external_id?: string | null | undefined;
+    project_id?: string | null | undefined;
   };
   mediaRefs: CaseTransaction["media"];
 }> => {

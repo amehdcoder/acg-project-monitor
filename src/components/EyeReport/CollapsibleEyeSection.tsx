@@ -3,8 +3,8 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 
 interface Props {
   title: string;
-  hint?: string;
-  icon: ComponentType<{ className?: string }>;
+  hint?: string | undefined;
+  icon: ComponentType<{ className?: string | undefined }>;
   children: ReactNode;
 }
 
@@ -16,7 +16,7 @@ export default function CollapsibleEyeSection({ title, hint, icon: Icon, childre
       type="button"
       onClick={() => setOpen((o) => !o)}
       aria-expanded={open}
-      className="flex w-full items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3 text-left shadow-sm transition-colors hover:bg-accent/40"
+      className="flex w-full items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3 text-left shadow-xs transition-colors hover:bg-accent/40"
     >
       <span className="flex min-w-0 items-center gap-3">
         <Icon className="h-5 w-5 shrink-0 text-eye-teal" />

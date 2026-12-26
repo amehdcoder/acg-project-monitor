@@ -41,12 +41,12 @@ export default function Dhis2DataTable({ connId, items }: { connId: string; item
     return a.rows.map((row) => {
       const ids = idx.map((i) => row[i]);
       const v = Number(row[vi]);
-      return { ids, cells: [...ids.map((id) => nameOf(a, id)), Number.isFinite(v) ? v : row[vi] ?? ""] };
+      return { ids, cells: [...ids.map((id) => nameOf(a, id!)), Number.isFinite(v) ? v : row[vi] ?? ""] };
     });
   }, [a, dims]);
   const options = useMemo(() => dims.map((_, di) => {
     const m = new Map<string, string>();
-    allRows.forEach((row) => m.set(row.ids[di], String(row.cells[di])));
+    allRows.forEach((row) => m.set(row.ids[di]!, String(row.cells[di])));
     return [...m.entries()].sort((x, y) => x[1].localeCompare(y[1]));
   }), [dims, allRows]);
 
@@ -79,7 +79,7 @@ export default function Dhis2DataTable({ connId, items }: { connId: string; item
   };
 
   return (
-    <section className="mt-4 rounded-xl border border-border/60 bg-card shadow-sm overflow-hidden">
+    <section className="mt-4 rounded-xl border border-border/60 bg-card shadow-xs overflow-hidden">
       <div className="flex flex-wrap items-center gap-2 border-b border-border/60 px-4 py-3">
         <Table2 className="h-4 w-4 text-primary" strokeWidth={1.75} />
         <h3 className="text-sm font-semibold text-foreground">DHIS2 Data Table</h3>
@@ -110,7 +110,7 @@ export default function Dhis2DataTable({ connId, items }: { connId: string; item
                   <SelectTrigger className="h-8 w-[170px] text-xs"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value={ALL} className="text-xs">All {dimLabel(a, d)}</SelectItem>
-                    {options[i].map(([id, label]) => <SelectItem key={id} value={id} className="text-xs">{label}</SelectItem>)}
+                    {options[i]!.map(([id, label]) => <SelectItem key={id} value={id} className="text-xs">{label}</SelectItem>)}
                   </SelectContent>
                 </Select>
               ))}

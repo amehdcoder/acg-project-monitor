@@ -1,8 +1,8 @@
 /** Public, optional connection metadata: never attach an account's access token. */
 export async function lookupClientIp(): Promise<string | null> {
   if (!navigator.onLine) return null;
-  const base = String(import.meta.env.VITE_SUPABASE_URL || "").replace(/\/+$/, "");
-  const key = String(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || "");
+  const base = String(import.meta.env["VITE_SUPABASE_URL"] || "").replace(/\/+$/, "");
+  const key = String(import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] || "");
   if (!base || !key) return null;
   try {
     const response = await fetch(`${base}/functions/v1/get-client-ip`, {

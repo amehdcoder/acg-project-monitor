@@ -1,7 +1,7 @@
 import { entryPoint, geometryContains, normState, type HeatEntry } from './heatmaps';
 import { distanceKm, recordedNumber, type Boundary } from './osiris';
 
-export interface AreaEntry extends HeatEntry { id?: string; settlement_name?: string | null; population_source?: string | null; year_of_microplanning?: number | null; trachoma_1_9_male?: number | null; trachoma_1_9_female?: number | null }
+export interface AreaEntry extends HeatEntry { id?: string | undefined; settlement_name?: string | null | undefined; population_source?: string | null | undefined; year_of_microplanning?: number | null | undefined; trachoma_1_9_male?: number | null | undefined; trachoma_1_9_female?: number | null | undefined }
 export interface ReferenceSettlement { name: string; lga: string; ward: string; latitude: number | null; longitude: number | null }
 export interface AreaRow { name: string; ward: string; lat: number | null; lng: number | null; population: number | null; populationSource: string; locationSource: string; status: string; year: number | null; male: number | null; female: number | null }
 export interface LandEvidence { name: string; feature: string; lat: number; lng: number; population: number | null; source: string }
@@ -30,11 +30,11 @@ export function evidenceVerdict(rows: AreaRow[], evidence: LandEvidence[]) {
   if (evidence.length) return 'Mapped land features — habitation unverified';
   return 'Unknown — no returned settlement or land-feature evidence';
 }
-export function parseLandEvidence(data: { elements?: Array<{type: string; id: number; lat?: number; lon?: number; center?: {lat:number;lon:number}; tags?: Record<string,string>}> }): LandEvidence[] {
+export function parseLandEvidence(data: { elements?: Array<{type: string; id: number; lat?: number | undefined; lon?: number | undefined; center?: {lat:number;lon:number} | undefined; tags?: Record<string,string> | undefined}> | undefined }): LandEvidence[] {
   return (data.elements || []).flatMap(e => {
     const t=e.tags || {}, lat=e.lat ?? e.center?.lat, lng=e.lon ?? e.center?.lon;
     if (lat == null || lng == null) return [];
-    const feature = t.place ? `place:${t.place}` : t.building ? `building:${t.building}` : t.natural ? `natural:${t.natural}` : t.landuse ? `landuse:${t.landuse}` : `waterway:${t.waterway || 'unknown'}`;
-    return [{name:t.name || 'Unnamed mapped feature',feature,lat,lng,population:recordedNumber(t.population),source:`https://www.openstreetmap.org/${e.type}/${e.id}`}];
+    const feature = t["place"] ? `place:${t["place"]}` : t["building"] ? `building:${t["building"]}` : t["natural"] ? `natural:${t["natural"]}` : t["landuse"] ? `landuse:${t["landuse"]}` : `waterway:${t["waterway"] || 'unknown'}`;
+    return [{name:t["name"] || 'Unnamed mapped feature',feature,lat,lng,population:recordedNumber(t["population"]),source:`https://www.openstreetmap.org/${e.type}/${e.id}`}];
   });
 }

@@ -59,7 +59,7 @@ export default function AskModelPanel({
           <Label className="text-xs font-medium">Prediction horizon</Label>
           <span className="font-mono text-xs tabular-nums text-primary">{steps} events</span>
         </div>
-        <Slider value={[steps]} min={1} max={16} step={1} onValueChange={(v) => setSteps(v[0])} />
+        <Slider value={[steps]} min={1} max={16} step={1} onValueChange={(v) => setSteps(v[0]!)} />
       </div>
 
       <div className="mt-3 grid grid-cols-2 gap-2">

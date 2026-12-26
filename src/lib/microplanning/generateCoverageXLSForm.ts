@@ -27,8 +27,8 @@ const ch = (list: string, name: string, label: string): Row =>
   [list, name, label];
 
 export interface CoverageBuildOptions {
-  projectName?: string | null;
-  versionInt?: number | null;
+  projectName?: string | null | undefined;
+  versionInt?: number | null | undefined;
 }
 
 export function buildCoverageXlsForm(options: CoverageBuildOptions = {}): XLSX.WorkBook {

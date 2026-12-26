@@ -21,22 +21,22 @@ import type { AdvancedAnalyticsOptions } from "@/lib/advancedAnalytics";
 interface Props {
   submissions: NarrativeSubmission[];
   questions: NarrativeQuestion[];
-  config?: NarrativeConfig;
+  config?: NarrativeConfig | undefined;
   /** Optional accent colour (defaults to a professional teal). */
-  accent?: string;
+  accent?: string | undefined;
   /** Project name shown in the exported Excel header. */
-  projectName?: string;
-  className?: string;
+  projectName?: string | undefined;
+  className?: string | undefined;
   /** When set, an Advanced Analytics panel (Random Forest, Monte Carlo,
    *  Grounded Theory, Discourse Analysis, hypothesis tests) is rendered too. */
-  advanced?: boolean;
-  advancedOptions?: AdvancedAnalyticsOptions;
+  advanced?: boolean | undefined;
+  advancedOptions?: AdvancedAnalyticsOptions | undefined;
   /** When set, an after-hours submissions log is rendered; the array (when
    *  provided) restricts the log to those gated submission tables. */
-  afterHoursLog?: boolean;
-  afterHoursTables?: string[];
+  afterHoursLog?: boolean | undefined;
+  afterHoursTables?: string[] | undefined;
   /** When true, the "Issues detected" block renders collapsed by default. */
-  collapsibleIssues?: boolean;
+  collapsibleIssues?: boolean | undefined;
 }
 
 const toneStyles: Record<Tone, { icon: typeof AlertTriangle; color: string; bg: string }> = {

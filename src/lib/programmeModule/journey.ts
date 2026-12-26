@@ -93,27 +93,27 @@ export const useBeneficiaryJourneys = (projectId?: string, moduleId?: string) =>
 
       for (const s of own) {
         const d = (s.data || {}) as Record<string, unknown>;
-        if (str(d.perceived_change)) {
-          perceivedChange = str(d.perceived_change);
-          improvementAreas = list(d.improvement_areas);
+        if (str(d["perceived_change"])) {
+          perceivedChange = str(d["perceived_change"]);
+          improvementAreas = list(d["improvement_areas"]);
         }
-        if (str(d.beneficiary_satisfaction)) satisfaction = str(d.beneficiary_satisfaction);
-        if (str(d.feedback_given) === "Yes") {
-          feedbackTypes = Array.from(new Set([...feedbackTypes, ...list(d.feedback_types)]));
-          feedbackResolved = str(d.feedback_resolved) || feedbackResolved;
+        if (str(d["beneficiary_satisfaction"])) satisfaction = str(d["beneficiary_satisfaction"]);
+        if (str(d["feedback_given"]) === "Yes") {
+          feedbackTypes = Array.from(new Set([...feedbackTypes, ...list(d["feedback_types"])]));
+          feedbackResolved = str(d["feedback_resolved"]) || feedbackResolved;
         }
-        const concern = str(d.safeguarding_concern);
+        const concern = str(d["safeguarding_concern"]);
         if (concern === "Yes" || concern === "Suspected") {
           safeguardingFlags += 1;
-          const action = str(d.safeguarding_immediate_action);
+          const action = str(d["safeguarding_immediate_action"]);
           if (action === "Urgent" || action === "Yes" || action === "Referred") safeguardingUrgent = true;
         }
       }
 
       return {
         beneficiary: b,
-        facilityId: (b as unknown as { facility_id?: string | null }).facility_id || "",
-        programmeStatus: str(profile.programme_status) || b.status || "Active",
+        facilityId: (b as unknown as { facility_id?: string | null | undefined }).facility_id || "",
+        programmeStatus: str(profile["programme_status"]) || b.status || "Active",
         serviceCount: own.length,
         components: Array.from(new Set(own.map((s) => s.component_key))),
         firstServiceDate: own[0]?.service_date || null,

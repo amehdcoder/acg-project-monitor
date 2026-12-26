@@ -57,18 +57,18 @@ import {
 
 interface Props {
   projectId: string;
-  moduleId?: string;
+  moduleId?: string | undefined;
   beneficiaries: BeneficiaryRow[];
-  canManage?: boolean;
-  facilityScoped?: boolean;
-  onOpenBeneficiary?: (b: BeneficiaryRow) => void;
-  onChanged?: () => void;
+  canManage?: boolean | undefined;
+  facilityScoped?: boolean | undefined;
+  onOpenBeneficiary?: ((b: BeneficiaryRow) => void) | undefined;
+  onChanged?: (() => void) | undefined;
 }
 
 const householdOf = (b: BeneficiaryRow) =>
-  (b as unknown as { household_id?: string | null }).household_id || "";
+  (b as unknown as { household_id?: string | null | undefined }).household_id || "";
 const roleOf = (b: BeneficiaryRow) =>
-  (b as unknown as { household_role?: string | null }).household_role || "";
+  (b as unknown as { household_role?: string | null | undefined }).household_role || "";
 
 const blankWash: Record<string, string | boolean> = {
   id: "", name: "", source_type: "borehole", sanitation_type: "pit_slab", is_improved: true,
@@ -140,16 +140,16 @@ const HouseholdsPanel = ({
   const geoOptions = useMemo(() => {
     const uniq = (xs: (string | null | undefined)[]) =>
       Array.from(new Set(xs.map((x) => String(x || "").trim()).filter(Boolean))).sort();
-    const inState = beneficiaries.filter((b) => !washDraft.state || b.state === washDraft.state);
-    const inLga = inState.filter((b) => !washDraft.lga || b.lga === washDraft.lga);
-    const inWard = inLga.filter((b) => !washDraft.ward || b.ward === washDraft.ward);
+    const inState = beneficiaries.filter((b) => !washDraft["state"] || b.state === washDraft["state"]);
+    const inLga = inState.filter((b) => !washDraft["lga"] || b.lga === washDraft["lga"]);
+    const inWard = inLga.filter((b) => !washDraft["ward"] || b.ward === washDraft["ward"]);
     return {
       states: uniq(beneficiaries.map((b) => b.state)),
       lgas: uniq(inState.map((b) => b.lga)),
       wards: uniq(inLga.map((b) => b.ward)),
       villages: uniq(inWard.map((b) => b.village)),
     };
-  }, [beneficiaries, washDraft.state, washDraft.lga, washDraft.ward]);
+  }, [beneficiaries, washDraft["state"], washDraft["lga"], washDraft["ward"]]);
 
   /** Beneficiary communities with no working water point registered. */
   const uncoveredPlaces = useMemo(() => {
@@ -188,9 +188,9 @@ const HouseholdsPanel = ({
     const claimed = new Set<string>();
     const ageFrom = (b?: BeneficiaryRow) => {
       const p = (b?.profile || {}) as Record<string, unknown>;
-      const n = Number(p.age ?? p.age_years);
+      const n = Number(p["age"] ?? p["age_years"]);
       if (Number.isFinite(n) && n > 0) return n;
-      const dob = String(p.date_of_birth || "");
+      const dob = String(p["date_of_birth"] || "");
       if (dob) {
         const d = new Date(dob);
         if (!Number.isNaN(d.getTime())) return Math.floor((Date.now() - d.getTime()) / 31557600000);
@@ -199,7 +199,7 @@ const HouseholdsPanel = ({
     };
     const sexFrom = (b?: BeneficiaryRow) => {
       const p = (b?.profile || {}) as Record<string, unknown>;
-      const v = p.sex ?? p.gender;
+      const v = p["sex"] ?? p["gender"];
       return v ? String(v) : null;
     };
 
@@ -393,23 +393,23 @@ const HouseholdsPanel = ({
   };
 
   const submitWash = async () => {
-    if (!String(washDraft.name || "").trim()) return;
+    if (!String(washDraft["name"] || "").trim()) return;
     setBusy(true);
     try {
       await saveWashSource({
-        id: (washDraft.id as string) || undefined,
+        id: (washDraft["id"] as string) || undefined,
         project_id: projectId,
-        name: String(washDraft.name),
-        source_type: String(washDraft.source_type),
-        sanitation_type: String(washDraft.sanitation_type),
-        is_improved: Boolean(washDraft.is_improved),
-        functional_status: String(washDraft.functional_status || "functional"),
-        state: String(washDraft.state || "") || null,
-        lga: String(washDraft.lga || "") || null,
-        village: String(washDraft.village || "") || null,
-        ward: String(washDraft.ward || "") || null,
+        name: String(washDraft["name"]),
+        source_type: String(washDraft["source_type"]),
+        sanitation_type: String(washDraft["sanitation_type"]),
+        is_improved: Boolean(washDraft["is_improved"]),
+        functional_status: String(washDraft["functional_status"] || "functional"),
+        state: String(washDraft["state"] || "") || null,
+        lga: String(washDraft["lga"] || "") || null,
+        village: String(washDraft["village"] || "") || null,
+        ward: String(washDraft["ward"] || "") || null,
       } as never);
-      toast({ title: washDraft.id ? "Water point updated" : "Water point added" });
+      toast({ title: washDraft["id"] ? "Water point updated" : "Water point added" });
       setWashOpen(false);
       setWashDraft(blankWash);
       await reload();
@@ -1112,7 +1112,7 @@ const HouseholdsPanel = ({
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>
-              {washDraft.id ? "Edit community water point" : "Add a community water point"}
+              {washDraft["id"] ? "Edit community water point" : "Add a community water point"}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
@@ -1120,13 +1120,13 @@ const HouseholdsPanel = ({
               <Label className="text-sm">Name</Label>
               <Input
                 className="mt-1" placeholder="e.g. Kofar Gabas borehole"
-                value={String(washDraft.name)} onChange={(e) => setWashDraft({ ...washDraft, name: e.target.value })}
+                value={String(washDraft["name"])} onChange={(e) => setWashDraft({ ...washDraft, name: e.target.value })}
               />
             </div>
             <div>
               <Label className="text-sm">Water source type</Label>
               <Select
-                value={String(washDraft.source_type)}
+                value={String(washDraft["source_type"])}
                 onValueChange={(v) => {
                   const t = WASH_SOURCE_TYPES.find((x) => x.value === v);
                   setWashDraft({ ...washDraft, source_type: v, is_improved: !!t?.improved });
@@ -1141,7 +1141,7 @@ const HouseholdsPanel = ({
             <div>
               <Label className="text-sm">Sanitation at the households it serves</Label>
               <Select
-                value={String(washDraft.sanitation_type)}
+                value={String(washDraft["sanitation_type"])}
                 onValueChange={(v) => setWashDraft({ ...washDraft, sanitation_type: v })}
               >
                 <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
@@ -1153,7 +1153,7 @@ const HouseholdsPanel = ({
             <div>
               <Label className="text-sm">Working condition</Label>
               <Select
-                value={String(washDraft.functional_status || "functional")}
+                value={String(washDraft["functional_status"] || "functional")}
                 onValueChange={(v) => setWashDraft({ ...washDraft, functional_status: v })}
               >
                 <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
@@ -1208,7 +1208,7 @@ const HouseholdsPanel = ({
                 <p className="text-xs text-muted-foreground">Protected from outside contamination.</p>
               </div>
               <Switch
-                checked={Boolean(washDraft.is_improved)}
+                checked={Boolean(washDraft["is_improved"])}
                 onCheckedChange={(v) => setWashDraft({ ...washDraft, is_improved: v })}
               />
             </div>

@@ -85,7 +85,7 @@ const mk = (name: string, role: PersonnelRole): Acc => ({
   first: "", last: "",
 });
 
-const touchGeo = (a: Acc, t: { state?: string; lga?: string; ward?: string; date?: string }) => {
+const touchGeo = (a: Acc, t: { state?: string | undefined; lga?: string | undefined; ward?: string | undefined; date?: string | undefined }) => {
   if (t.state) a.states.add(String(t.state).trim());
   if (t.lga) a.lgas.add(String(t.lga).trim());
   if (t.ward) a.wards.add(String(t.ward).trim());

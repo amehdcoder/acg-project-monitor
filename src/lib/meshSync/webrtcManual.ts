@@ -54,9 +54,9 @@ export type ConnState = "new" | "connecting" | "connected" | "disconnected" | "f
 export class ManualPeer {
   private pc: RTCPeerConnection;
   private dc: RTCDataChannel | null = null;
-  private onDataCb?: (data: unknown) => void;
-  private onStateCb?: (state: ConnState) => void;
-  private onProgressCb?: (sent: number, total: number) => void;
+  private onDataCb?: ((data: unknown) => void) | undefined;
+  private onStateCb?: ((state: ConnState) => void) | undefined;
+  private onProgressCb?: ((sent: number, total: number) => void) | undefined;
 
   constructor() {
     this.pc = new RTCPeerConnection({ iceServers: ICE });

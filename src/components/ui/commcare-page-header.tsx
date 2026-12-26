@@ -4,12 +4,12 @@ import { cn } from "@/lib/utils";
 
 interface CommCarePageHeaderProps {
   title: string;
-  subtitle?: ReactNode;
-  icon?: LucideIcon;
-  accent?: "teal" | "indigo" | "amber";
-  leading?: ReactNode;
-  actions?: ReactNode;
-  className?: string;
+  subtitle?: ReactNode | undefined;
+  icon?: LucideIcon | undefined;
+  accent?: "teal" | "indigo" | "amber" | undefined;
+  leading?: ReactNode | undefined;
+  actions?: ReactNode | undefined;
+  className?: string | undefined;
 }
 
 /**
@@ -43,7 +43,7 @@ export function CommCarePageHeader({
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-lg border border-border bg-card shadow-sm",
+        "relative overflow-hidden rounded-lg border border-border bg-card shadow-xs",
         className
       )}
     >

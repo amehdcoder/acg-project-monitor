@@ -5,13 +5,13 @@ import { toast } from "@/hooks/use-toast";
 interface AudioVerificationOptions {
   formId: string;
   userId: string;
-  maxDurationSeconds?: number;
+  maxDurationSeconds?: number | undefined;
   /** User's display name for clip identification */
-  userName?: string;
+  userName?: string | undefined;
   /** Administrative unit (state/LGA/ward) for clip identification */
-  adminUnit?: string;
+  adminUnit?: string | undefined;
   /** Form name for identification */
-  formName?: string;
+  formName?: string | undefined;
 }
 
 export const useAudioVerification = ({

@@ -36,9 +36,9 @@ const PURPLE = "#9b72cf";
 interface Props { onClose: () => void; }
 const fmt = (n: number) => n.toLocaleString();
 
-const Kpi = ({ icon: Icon, label, value, tint, sub }: { icon: any; label: string; value: string; tint: string; sub?: string }) => (
+const Kpi = ({ icon: Icon, label, value, tint, sub }: { icon: any; label: string; value: string; tint: string; sub?: string | undefined }) => (
   <div
-    className="relative overflow-hidden rounded-xl border border-border bg-card p-4 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
+    className="relative overflow-hidden rounded-xl border border-border bg-card p-4 shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
     style={{ background: `linear-gradient(135deg, ${tint}0d, transparent 70%)` }}
   >
     <span className="absolute inset-y-0 left-0 w-1" style={{ background: tint }} />
@@ -180,7 +180,7 @@ export default function SeeClearDashboard({ onClose }: Props) {
       </div>
 
       <div ref={captureRef} className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3 shadow-xs">
           <div className="flex items-center gap-2">
             <img src={handsLogo} alt="" className="h-8 w-8 rounded" />
             <div><h2 className="text-sm font-bold text-foreground">Eye Health Facility Monitoring</h2><p className="text-xs text-muted-foreground">Monitoring, Evaluation & Learning Report</p></div>
@@ -209,7 +209,7 @@ export default function SeeClearDashboard({ onClose }: Props) {
 
         {/* Live Kobo schema drift */}
         {isAdmin && driftCount > 0 && (
-          <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 shadow-sm">
+          <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 shadow-xs">
             <div className="flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 text-amber-600" />
               <h3 className="text-sm font-semibold text-amber-900">
@@ -260,35 +260,35 @@ export default function SeeClearDashboard({ onClose }: Props) {
 
         {/* Donuts + readiness + map */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+          <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
             <h3 className="mb-3 text-sm font-semibold text-foreground">Facilities by Level</h3>
             <ResponsiveContainer width="100%" height={240}><PieChart><Pie data={byLevel} dataKey="value" nameKey="name" innerRadius={55} outerRadius={90} paddingAngle={2}>{byLevel.map((d, i) => <Cell key={i} fill={d.color} />)}</Pie><Tooltip formatter={(v: number) => fmt(v)} /><Legend /></PieChart></ResponsiveContainer>
           </div>
-          <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+          <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
             <h3 className="mb-3 text-sm font-semibold text-foreground">Facilities by Ownership</h3>
             <ResponsiveContainer width="100%" height={240}><PieChart><Pie data={byOwnership} dataKey="value" nameKey="name" innerRadius={55} outerRadius={90} paddingAngle={2}>{byOwnership.map((d, i) => <Cell key={i} fill={d.color} />)}</Pie><Tooltip formatter={(v: number) => fmt(v)} /><Legend /></PieChart></ResponsiveContainer>
           </div>
         </div>
 
-        <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
           <h3 className="mb-3 text-sm font-semibold text-foreground">Average Readiness Score by Facility Level</h3>
           <ResponsiveContainer width="100%" height={260}><BarChart data={readinessByLevel}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="name" tick={{ fontSize: 11 }} /><YAxis domain={[0, 100]} tick={{ fontSize: 12 }} /><Tooltip formatter={(v: number) => `${v}%`} /><ReferenceLine y={stats.avgReadiness} stroke="#2563eb" strokeDasharray="4 4" label={{ value: `Overall ${stats.avgReadiness.toFixed(1)}%`, fontSize: 10, fill: "#2563eb" }} /><Bar dataKey="value" radius={[6, 6, 0, 0]}>{readinessByLevel.map((_, i) => <Cell key={i} fill={[BLUE, TEAL, PURPLE][i]} />)}</Bar></BarChart></ResponsiveContainer>
         </div>
 
-        <div className="rounded-xl border border-border bg-card p-3 shadow-sm">
+        <div className="rounded-xl border border-border bg-card p-3 shadow-xs">
           <div className="mb-2 flex items-center gap-2"><MapPin className="h-4 w-4 text-[#2563eb]" /><h3 className="text-sm font-semibold text-foreground">Facilities on Map (by Readiness Score)</h3></div>
           <MapVisualization markers={markers} height="420px" showNigeriaBoundaries showLegend={false} />
         </div>
 
         {/* Equipment availability/functionality */}
-        <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
           <h3 className="mb-3 text-sm font-semibold text-foreground">Equipment & Supply Availability & Functionality</h3>
           <ResponsiveContainer width="100%" height={300}><BarChart data={equipment} margin={{ bottom: 40 }}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="name" tick={{ fontSize: 9 }} interval={0} angle={-30} textAnchor="end" height={60} /><YAxis domain={[0, 100]} tick={{ fontSize: 12 }} /><Tooltip formatter={(v: number) => `${v}%`} /><Legend /><Bar name="Availability (%)" dataKey="availability" fill={BLUE} radius={[4, 4, 0, 0]} /><Bar name="Functionality (%)" dataKey="functionality" fill={TEAL} radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer>
         </div>
 
         {/* Referral + data quality */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+          <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
             <h3 className="mb-3 text-sm font-semibold text-foreground">Referral & Follow-up Performance</h3>
             <div className="grid grid-cols-2 gap-3 text-center sm:grid-cols-4">
               <div><p className="text-xs text-muted-foreground">Referrals Made</p><p className="text-xl font-bold text-foreground">{fmt(referrals.made)}</p></div>
@@ -297,7 +297,7 @@ export default function SeeClearDashboard({ onClose }: Props) {
               <div><p className="text-xs text-muted-foreground">With Follow-up</p><p className="text-xl font-bold text-foreground">{fmt(referrals.followUp)}</p></div>
             </div>
           </div>
-          <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+          <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
             <h3 className="mb-3 text-sm font-semibold text-foreground">Data Quality Overview</h3>
             <div className="grid grid-cols-2 gap-3">
               {dataQuality.map((d) => { const b = d.value >= 80 ? "#16a34a" : d.value >= 60 ? "#f59e0b" : "#dc2626"; return (
@@ -308,7 +308,7 @@ export default function SeeClearDashboard({ onClose }: Props) {
         </div>
 
         {/* Top flagged facilities */}
-        <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
           <div className="mb-3 flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-amber-500" /><h3 className="text-sm font-semibold text-foreground">Top Flagged Facilities / Common Gaps</h3></div>
           {flagged.length === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">No flagged facilities yet.</p> : (
             <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b border-border text-left text-xs text-muted-foreground"><th className="py-2 pr-3">Facility</th><th className="py-2 px-3">LGA</th><th className="py-2 px-3">Level</th><th className="py-2 px-3">Ownership</th><th className="py-2 px-3 text-right">Readiness</th><th className="py-2 pl-3">Critical Gap</th></tr></thead><tbody>
@@ -320,7 +320,7 @@ export default function SeeClearDashboard({ onClose }: Props) {
         </div>
 
         {/* Common challenges */}
-        <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
           <h3 className="mb-3 text-sm font-semibold text-foreground">Common Challenges & Recommendations</h3>
           {challenges.length === 0 ? <p className="py-4 text-center text-sm text-muted-foreground">No challenges recorded yet.</p> : (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
@@ -337,7 +337,7 @@ export default function SeeClearDashboard({ onClose }: Props) {
 
 
         {/* Facility record register — click a row for the full checklist */}
-        <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
           <div className="mb-1 flex items-center gap-2">
             <ClipboardList className="h-4 w-4 text-[#2563eb]" />
             <h3 className="text-sm font-semibold text-foreground">Facility Records</h3>
@@ -386,7 +386,7 @@ export default function SeeClearDashboard({ onClose }: Props) {
 
         {/* Owner-only management register */}
         {canDelete && (
-          <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+          <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
             <div className="mb-1 flex items-center gap-2">
               <Trash2 className="h-4 w-4 text-red-600" />
               <h3 className="text-sm font-semibold text-foreground">Manage Monitoring Entries (Owner only)</h3>

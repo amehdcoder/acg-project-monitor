@@ -62,15 +62,15 @@ const STORY_CHAPTERS = [
 /** Shown only when the filtered submissions include a Trachoma MDA campaign. */
 const TRACHOMA_CHAPTER = { id: "trachoma", title: "Trachoma elimination", question: "How clean are children's faces, what drives transmission in each LGA, and where is TF/TT heading?" };
 
-function StoryChapter({ index, chapter: given, children }: { index: number; chapter?: { id: string; title: string; question: string }; children: React.ReactNode }) {
+function StoryChapter({ index, chapter: given, children }: { index: number; chapter?: { id: string; title: string; question: string } | undefined; children: React.ReactNode }) {
   const chapter = given ?? STORY_CHAPTERS[index];
   return (
-    <section id={`checklist-${chapter.id}`} aria-labelledby={`checklist-${chapter.id}-title`} data-story={chapter.id} className="checklist-story-section min-w-0 scroll-mt-4 space-y-4 border-t border-border pt-6">
+    <section id={`checklist-${chapter!.id}`} aria-labelledby={`checklist-${chapter!.id}-title`} data-story={chapter!.id} className="checklist-story-section min-w-0 scroll-mt-4 space-y-4 border-t border-border pt-6">
       <div className="checklist-story-heading flex items-start gap-3 rounded-xl border p-4">
         <span className="checklist-story-number flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border font-display text-sm font-bold">{String(index + 1).padStart(2, "0")}</span>
         <div className="min-w-0">
-          <h2 id={`checklist-${chapter.id}-title`} className="font-display text-lg font-semibold tracking-tight text-foreground">{chapter.title}</h2>
-          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{chapter.question}</p>
+          <h2 id={`checklist-${chapter!.id}-title`} className="font-display text-lg font-semibold tracking-tight text-foreground">{chapter!.title}</h2>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{chapter!.question}</p>
         </div>
       </div>
       {children}
@@ -123,7 +123,7 @@ function tallyMulti(values: unknown[], field: string) {
 
 const Kpi = ({
   icon: Icon, label, value, sub, tone, action,
-}: { icon: React.ElementType; label: string; value: string; sub?: string; tone: string; action?: React.ReactNode }) => (
+}: { icon: React.ElementType; label: string; value: string; sub?: string | undefined; tone: string; action?: React.ReactNode | undefined }) => (
   <div
     className="checklist-kpi-3d relative min-w-0 overflow-hidden rounded-xl border border-primary-foreground/15 p-4 text-primary-foreground"
     style={{ "--kpi-tone": `var(${tone})`, background: `linear-gradient(160deg, hsl(var(${tone}) / .78) 0%, hsl(var(${tone})) 55%, hsl(var(${tone}) / .92) 100%)` } as React.CSSProperties}
@@ -141,11 +141,11 @@ const Kpi = ({
 
 const Panel = ({
   title, icon: Icon, children, right,
-}: { title: string; icon: React.ElementType; children: React.ReactNode; right?: React.ReactNode }) => {
+}: { title: string; icon: React.ElementType; children: React.ReactNode; right?: React.ReactNode | undefined }) => {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Card className="flex min-w-0 flex-col overflow-hidden rounded-xl border-border/80 shadow-sm">
+      <Card className="flex min-w-0 flex-col overflow-hidden rounded-xl border-border/80 shadow-xs">
         <CardHeader className="min-h-14 flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b bg-muted/30 px-4 py-3">
           <CardTitle className="flex min-w-0 items-center gap-2">
             <Icon className="h-4 w-4 shrink-0 text-primary" />
@@ -186,7 +186,7 @@ const Empty = () => (
 /** Poster-style donut (big central share, counted legend, leader callouts). */
 function DonutChart({
   data, height = 300, onSelect,
-}: { data: { name: string; value: number }[]; height?: number; onSelect?: (name: string) => void }) {
+}: { data: { name: string; value: number }[]; height?: number | undefined; onSelect?: ((name: string) => void) | undefined }) {
   return <ChecklistDonut data={data} height={height} onSelect={onSelect} />;
 }
 
@@ -195,9 +195,9 @@ function HBarChart({
   data, color = PALETTE[0], axisLabel, onSelect,
 }: {
   data: { name: string; value: number }[];
-  color?: string;
-  axisLabel?: string;
-  onSelect?: (name: string) => void;
+  color?: string | undefined;
+  axisLabel?: string | undefined;
+  onSelect?: ((name: string) => void) | undefined;
 }) {
   return <ChecklistBarH data={data} color={color} axisLabel={axisLabel ?? "Number of responses"} onSelect={onSelect} />;
 }
@@ -205,7 +205,7 @@ function HBarChart({
 /** Vertical bar chart with semantic per-status colours and value labels. */
 function StatusBarChart({
   data, onSelect,
-}: { data: { name: string; value: number }[]; onSelect?: (name: string) => void }) {
+}: { data: { name: string; value: number }[]; onSelect?: ((name: string) => void) | undefined }) {
   return (
     <ChecklistBarV
       data={data}
@@ -225,7 +225,7 @@ export interface PerfRow {
   avgRespondents: number;
   days: number;
   /** Configured on the Kobo form but has never submitted a checklist. */
-  noSubmissions?: boolean;
+  noSubmissions?: boolean | undefined;
 }
 
 /** Submissions / respondents / average / days-worked table. */
@@ -234,10 +234,10 @@ function PerformanceTable({
 }: {
   rows: PerfRow[];
   headLabel: string;
-  onSelect?: (name: string) => void;
-  selected?: string | null;
+  onSelect?: ((name: string) => void) | undefined;
+  selected?: string | null | undefined;
   /** Show the "configured on the form but silent" caption + counter. */
-  rosterNote?: boolean;
+  rosterNote?: boolean | undefined;
 }) {
   const sort = useTableSort(rows, [{key:'name',label:headLabel,value:r=>r.name},{key:'submissions',label:'Checklists',value:r=>r.submissions},{key:'respondents',label:'Respondents',value:r=>r.respondents},{key:'avg',label:'Average / checklist',value:r=>r.avgRespondents},{key:'days',label:'Days worked',value:r=>r.days}], `performance-${headLabel.replace(/[^a-z]/gi,'').toLowerCase()}`);
   const { page, pageRows, setPage } = usePagedRows(sort.rows);
@@ -340,9 +340,9 @@ function makeNameResolver(
 
   const scopeKey = (p: Record<string, unknown>) =>
     [
-      resolveChecklistValue("Designation", p.Designation) || "",
-      resolveChecklistValue("LGA", p.LGA) || "",
-      resolveChecklistValue("Ward", p.Ward) || "",
+      resolveChecklistValue("Designation", p["Designation"]) || "",
+      resolveChecklistValue("LGA", p["LGA"]) || "",
+      resolveChecklistValue("Ward", p["Ward"]) || "",
     ].join("|").toLowerCase();
 
   const buckets = new Map<string, string[]>();
@@ -375,12 +375,12 @@ function makeNameResolver(
  * viewer's browser. Falls back to `_start`, then the server submission time.
  */
 function koboWorkDay(p: Record<string, unknown>): string {
-  const candidates = [p._end, p.end, p._start, p.start, p._submission_time];
+  const candidates = [p["_end"], p["end"], p["_start"], p["start"], p["_submission_time"]];
   for (const c of candidates) {
     const s = String(c ?? "").trim();
     if (!s) continue;
     const m = s.match(/^(\d{4}-\d{2}-\d{2})/);
-    if (m) return m[1];
+    if (m) return m[1]!;
     const d = new Date(s);
     if (!Number.isNaN(d.getTime())) return d.toISOString().slice(0, 10);
   }
@@ -402,7 +402,7 @@ function performanceBy(
     if (!name) continue;
     const rec = m.get(name) ?? { subs: 0, resp: 0, days: new Set<string>() };
     rec.subs += 1;
-    rec.resp += Number(p.respondent_count) || 0;
+    rec.resp += Number(p["respondent_count"]) || 0;
     const t = koboWorkDay(p);
     if (t) rec.days.add(t);
     m.set(name, rec);
@@ -512,7 +512,7 @@ function CoverageTargetDialog({
 
 export default function ChecklistDashboard({
   cache, onRefresh, syncing,
-}: { cache: KoboCache | null; onRefresh?: () => void; syncing?: boolean }) {
+}: { cache: KoboCache | null; onRefresh?: (() => void) | undefined; syncing?: boolean | undefined }) {
   const { dataset, loading, error, retry } = useChecklistDataset(cache?.results);
   if (error) return <Card role="alert" className="border-destructive/30"><CardContent className="space-y-3 p-5"><p className="font-semibold">Checklist data couldn’t be prepared</p><p className="text-sm text-muted-foreground">{error}</p><Button variant="outline" onClick={retry}>Retry checklist preparation</Button></CardContent></Card>;
   if (!dataset) {
@@ -541,8 +541,8 @@ function ChecklistDashboardContent({
   cache, onRefresh, syncing, dataset, preparing,
 }: {
   cache: KoboCache | null;
-  onRefresh?: () => void;
-  syncing?: boolean;
+  onRefresh?: (() => void) | undefined;
+  syncing?: boolean | undefined;
   dataset: ChecklistDataset;
   preparing: boolean;
 }) {
@@ -571,7 +571,7 @@ function ChecklistDashboardContent({
   const drill = useStatusDrilldown();
   const drillRows = useMemo(
     () => (drill.status
-      ? parents.filter((p) => (resolveChecklistValue("Status_of_MDA", p.Status_of_MDA) || String(p.Status_of_MDA ?? "") || "—") === drill.status)
+      ? parents.filter((p) => (resolveChecklistValue("Status_of_MDA", p["Status_of_MDA"]) || String(p["Status_of_MDA"] ?? "") || "—") === drill.status)
       : []),
     [parents, drill.status],
   );
@@ -582,7 +582,7 @@ function ChecklistDashboardContent({
     title: string,
     field: string,
     category: string,
-    opts: { source?: "parents" | "respondents"; multi?: boolean; color?: string } = {},
+    opts: { source?: "parents" | "respondents" | undefined; multi?: boolean | undefined; color?: string | undefined } = {},
   ) => {
     if (!category) return;
     const source = opts.source === "respondents" ? respondents : parents;
@@ -621,7 +621,7 @@ function ChecklistDashboardContent({
     } catch { /* storage unavailable */ }
   };
   const syncedStates = useMemo(
-    () => [...new Set(allParents.map((p) => String(p.State ?? "").trim()).filter(Boolean))].sort(),
+    () => [...new Set(allParents.map((p) => String(p["State"] ?? "").trim()).filter(Boolean))].sort(),
     [allParents],
   );
 
@@ -668,22 +668,22 @@ function ChecklistDashboardContent({
     const perState = new Map<string, Set<string>>();
     let started = 0, notStarted = 0, sae = 0;
     for (const p of parents) {
-      const stateName = String(p.State ?? "").trim();
+      const stateName = String(p["State"] ?? "").trim();
       if (stateName) states.add(stateName);
-      if (p.LGA) lgas.add(`${p.State}|${p.LGA}`);
-      if (p.Ward) wards.add(`${p.LGA}|${p.Ward}`);
-      if (p.COMMUNITIES) {
+      if (p["LGA"]) lgas.add(`${p["State"]}|${p["LGA"]}`);
+      if (p["Ward"]) wards.add(`${p["LGA"]}|${p["Ward"]}`);
+      if (p["COMMUNITIES"]) {
         // deduplicate community names within the same State|LGA|Ward
-        const key = `${stateName.toLowerCase()}|${String(p.LGA ?? "").trim().toLowerCase()}|${String(p.Ward ?? "").trim().toLowerCase()}|${String(p.COMMUNITIES).trim().toLowerCase()}`;
+        const key = `${stateName.toLowerCase()}|${String(p["LGA"] ?? "").trim().toLowerCase()}|${String(p["Ward"] ?? "").trim().toLowerCase()}|${String(p["COMMUNITIES"]).trim().toLowerCase()}`;
         communities.add(key);
         if (stateName) {
           if (!perState.has(stateName)) perState.set(stateName, new Set());
           perState.get(stateName)!.add(key);
         }
       }
-      if (String(p.has_treatment_commenced ?? "").toLowerCase() === "yes") started++;
-      else if (String(p.has_treatment_commenced ?? "").toLowerCase() === "no") notStarted++;
-      if (yes(p.Any_SAE_Complain)) sae++;
+      if (String(p["has_treatment_commenced"] ?? "").toLowerCase() === "yes") started++;
+      else if (String(p["has_treatment_commenced"] ?? "").toLowerCase() === "no") notStarted++;
+      if (yes(p["Any_SAE_Complain"])) sae++;
     }
     const communitiesByState: Record<string, number> = {};
     for (const [s, set] of perState) communitiesByState[s] = set.size;
@@ -709,9 +709,9 @@ function ChecklistDashboardContent({
   const uptake = useMemo(() => {
     let offeredAnswered = 0, offeredYes = 0, swallowAnswered = 0, swallowYes = 0;
     for (const r of respondents) {
-      const o = resolveChecklistValue("Were_you_OFFERED_the_medicine_s", r.Were_you_OFFERED_the_medicine_s).toLowerCase();
+      const o = resolveChecklistValue("Were_you_OFFERED_the_medicine_s", r["Were_you_OFFERED_the_medicine_s"]).toLowerCase();
       if (o) { offeredAnswered++; if (o.startsWith("offered")) offeredYes++; }
-      const s = resolveChecklistValue("swallow", r.swallow).toLowerCase();
+      const s = resolveChecklistValue("swallow", r["swallow"]).toLowerCase();
       if (s) { swallowAnswered++; if (s.startsWith("swallowed")) swallowYes++; }
     }
     return {
@@ -722,49 +722,49 @@ function ChecklistDashboardContent({
   }, [respondents]);
 
   const hasTrachoma = useMemo(
-    () => parents.some((p) => /trachoma/i.test(String(p.MDA_Campaign_Type ?? ""))),
+    () => parents.some((p) => /trachoma/i.test(String(p["MDA_Campaign_Type"] ?? ""))),
     [parents],
   );
-  const campaign = useMemo(() => tally(parents.map((p) => p.MDA_Campaign_Type), "MDA_Campaign_Type"), [parents]);
-  const inventory = useMemo(() => tally(parents.map((p) => p.Is_Medicine_Inventory_Availabl), "Is_Medicine_Inventory_Availabl"), [parents]);
-  const register = useMemo(() => tally(parents.map((p) => p.Is_Treatment_Register_Availabl), "Is_Treatment_Register_Availabl"), [parents]);
-  const registerCorrect = useMemo(() => tally(parents.map((p) => p.Are_entries_in_Register_CORRECT), "Are_entries_in_Register_CORRECT"), [parents]);
-  const sufficiency = useMemo(() => tally(parents.map((p) => p.Does_CDI_CDD_have_sufficient_d), "Does_CDI_CDD_have_sufficient_d"), [parents]);
-  const mdaStatus = useMemo(() => tally(parents.map((p) => p.Status_of_MDA), "Status_of_MDA"), [parents]);
+  const campaign = useMemo(() => tally(parents.map((p) => p["MDA_Campaign_Type"]), "MDA_Campaign_Type"), [parents]);
+  const inventory = useMemo(() => tally(parents.map((p) => p["Is_Medicine_Inventory_Availabl"]), "Is_Medicine_Inventory_Availabl"), [parents]);
+  const register = useMemo(() => tally(parents.map((p) => p["Is_Treatment_Register_Availabl"]), "Is_Treatment_Register_Availabl"), [parents]);
+  const registerCorrect = useMemo(() => tally(parents.map((p) => p["Are_entries_in_Register_CORRECT"]), "Are_entries_in_Register_CORRECT"), [parents]);
+  const sufficiency = useMemo(() => tally(parents.map((p) => p["Does_CDI_CDD_have_sufficient_d"]), "Does_CDI_CDD_have_sufficient_d"), [parents]);
+  const mdaStatus = useMemo(() => tally(parents.map((p) => p["Status_of_MDA"]), "Status_of_MDA"), [parents]);
 
   /* Supervisory insight bars: why respondents swallowed / did not swallow. */
   const swallowReasons = useMemo(
-    () => tally(respondents.map((r) => r.Reason_respondent_SWALLOWED_th), "Reason_respondent_SWALLOWED_th"),
+    () => tally(respondents.map((r) => r["Reason_respondent_SWALLOWED_th"]), "Reason_respondent_SWALLOWED_th"),
     [respondents],
   );
   const noSwallowReasons = useMemo(
-    () => tally(respondents.map((r) => r.Reason_respondent_DID_NOT_SWAL), "Reason_respondent_DID_NOT_SWAL"),
+    () => tally(respondents.map((r) => r["Reason_respondent_DID_NOT_SWAL"]), "Reason_respondent_DID_NOT_SWAL"),
     [respondents],
   );
 
 
-  const latrine = useMemo(() => tally(respondents.map((r) => r.What_type_of_Laterin_our_school_household), "What_type_of_Laterin_our_school_household"), [respondents]);
-  const waterHh = useMemo(() => tallyMulti(respondents.map((r) => r.What_water_source_i_your_class_household), "What_water_source_i_your_class_household"), [respondents]);
-  const waste = useMemo(() => tallyMulti(respondents.map((r) => r.How_do_you_Dispose_D_your_class_household), "How_do_you_Dispose_D_your_class_household"), [respondents]);
-  const waterWithin = useMemo(() => tally(parents.map((p) => p.Are_all_sources_of_water_used_), "Are_all_sources_of_water_used_"), [parents]);
+  const latrine = useMemo(() => tally(respondents.map((r) => r["What_type_of_Laterin_our_school_household"]), "What_type_of_Laterin_our_school_household"), [respondents]);
+  const waterHh = useMemo(() => tallyMulti(respondents.map((r) => r["What_water_source_i_your_class_household"]), "What_water_source_i_your_class_household"), [respondents]);
+  const waste = useMemo(() => tallyMulti(respondents.map((r) => r["How_do_you_Dispose_D_your_class_household"]), "How_do_you_Dispose_D_your_class_household"), [respondents]);
+  const waterWithin = useMemo(() => tally(parents.map((p) => p["Are_all_sources_of_water_used_"]), "Are_all_sources_of_water_used_"), [parents]);
 
-  const dosePole = useMemo(() => tally(parents.map((p) => p.Is_Dose_Pole_Available), "Is_Dose_Pole_Available"), [parents]);
-  const dosePoleKnow = useMemo(() => tally(parents.map((p) => p.Does_CDI_CDD_Know_how_to_use_Dose_Pole), "Does_CDI_CDD_Know_how_to_use_Dose_Pole"), [parents]);
-  const posters = useMemo(() => tally(parents.map((p) => p.Are_any_NTD_posters_the_School_Community), "Are_any_NTD_posters_the_School_Community"), [parents]);
-  const cddTrained = useMemo(() => tally(parents.map((p) => p.Has_CDI_CDD_been_trained), "Has_CDI_CDD_been_trained"), [parents]);
-  const stipends = useMemo(() => tally(parents.map((p) => p.Did_CDI_CDD_receive_stipends), "Did_CDI_CDD_receive_stipends"), [parents]);
+  const dosePole = useMemo(() => tally(parents.map((p) => p["Is_Dose_Pole_Available"]), "Is_Dose_Pole_Available"), [parents]);
+  const dosePoleKnow = useMemo(() => tally(parents.map((p) => p["Does_CDI_CDD_Know_how_to_use_Dose_Pole"]), "Does_CDI_CDD_Know_how_to_use_Dose_Pole"), [parents]);
+  const posters = useMemo(() => tally(parents.map((p) => p["Are_any_NTD_posters_the_School_Community"]), "Are_any_NTD_posters_the_School_Community"), [parents]);
+  const cddTrained = useMemo(() => tally(parents.map((p) => p["Has_CDI_CDD_been_trained"]), "Has_CDI_CDD_been_trained"), [parents]);
+  const stipends = useMemo(() => tally(parents.map((p) => p["Did_CDI_CDD_receive_stipends"]), "Did_CDI_CDD_receive_stipends"), [parents]);
   const cddTotal = useMemo(
-    () => parents.reduce((s, p) => s + (Number(p.how_many_teachers_cdds_school_) || 0), 0),
+    () => parents.reduce((s, p) => s + (Number(p["how_many_teachers_cdds_school_"]) || 0), 0),
     [parents],
   );
 
 
-  const saeTypes = useMemo(() => tallyMulti(parents.map((p) => p.If_YES_what_type_of_SAE), "If_YES_what_type_of_SAE"), [parents]);
+  const saeTypes = useMemo(() => tallyMulti(parents.map((p) => p["If_YES_what_type_of_SAE"]), "If_YES_what_type_of_SAE"), [parents]);
   const saeRows = useMemo(
-    () => parents.filter((p) => yes(p.Any_SAE_Complain)),
+    () => parents.filter((p) => yes(p["Any_SAE_Complain"])),
     [parents],
   );
-  const saeSort = useTableSort(saeRows, ['COMMUNITIES','LGA','If_YES_what_type_of_SAE','Specify_the_OTHER_type_of_SAE'].map(key=>({key,label:({COMMUNITIES:'Community',LGA:'LGA',If_YES_what_type_of_SAE:'Type(s)',Specify_the_OTHER_type_of_SAE:'Other'})[key],value:(r:typeof saeRows[number])=>String(resolveChecklistValue(key,r[key])||r[key]||'')})), 'sae-alerts');
+  const saeSort = useTableSort(saeRows, ['COMMUNITIES','LGA','If_YES_what_type_of_SAE','Specify_the_OTHER_type_of_SAE'].map(key=>({key,label:({COMMUNITIES:'Community',LGA:'LGA',If_YES_what_type_of_SAE:'Type(s)',Specify_the_OTHER_type_of_SAE:'Other'})[key]!,value:(r:typeof saeRows[number])=>String(resolveChecklistValue(key,r[key])||r[key]||'')}))!, 'sae-alerts');
   const saePager = usePagedRows(saeSort.rows);
 
   const trend = useMemo(() => {
@@ -782,7 +782,7 @@ function ChecklistDashboardContent({
   const topLgas = useMemo(() => {
     const m = new Map<string, number>();
     for (const p of parents) {
-      const k = String(p.LGA ?? "").trim();
+      const k = String(p["LGA"] ?? "").trim();
       if (k) m.set(k, (m.get(k) ?? 0) + 1);
     }
     return [...m.entries()].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value).slice(0, 10);
@@ -1046,10 +1046,10 @@ function ChecklistDashboardContent({
                 <tbody>
                   {saePager.pageRows.map((p, i) => (
                     <tr key={i} className="border-t">
-                      <td className="px-2 py-1.5 align-top whitespace-normal break-words">{String(p.COMMUNITIES ?? "—")}</td>
-                      <td className="px-2 py-1.5 align-top whitespace-normal break-words">{String(p.LGA ?? "—")}</td>
-                      <td className="px-2 py-1.5 align-top whitespace-normal break-words">{resolveChecklistValue("If_YES_what_type_of_SAE", p.If_YES_what_type_of_SAE) || "—"}</td>
-                      <td className="px-2 py-1.5 align-top whitespace-normal break-words">{String(p.Specify_the_OTHER_type_of_SAE ?? "—")}</td>
+                      <td className="px-2 py-1.5 align-top whitespace-normal break-words">{String(p["COMMUNITIES"] ?? "—")}</td>
+                      <td className="px-2 py-1.5 align-top whitespace-normal break-words">{String(p["LGA"] ?? "—")}</td>
+                      <td className="px-2 py-1.5 align-top whitespace-normal break-words">{resolveChecklistValue("If_YES_what_type_of_SAE", p["If_YES_what_type_of_SAE"]) || "—"}</td>
+                      <td className="px-2 py-1.5 align-top whitespace-normal break-words">{String(p["Specify_the_OTHER_type_of_SAE"] ?? "—")}</td>
                     </tr>
                   ))}
                 </tbody>

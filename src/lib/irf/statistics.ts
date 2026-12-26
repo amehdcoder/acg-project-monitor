@@ -54,7 +54,7 @@ function describe(values: number[]): Omit<IndicatorStat, "key" | "label" | "colo
   const sorted = [...values].sort((a, b) => a - b);
   const sum = values.reduce((a, b) => a + b, 0);
   const mean = sum / n;
-  const median = n % 2 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
+  const median = n % 2 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1]! + sorted[n / 2]!) / 2;
   const variance = n > 1 ? values.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1) : 0;
   const sd = Math.sqrt(variance);
   const se = n > 0 ? sd / Math.sqrt(n) : 0;
@@ -62,8 +62,8 @@ function describe(values: number[]): Omit<IndicatorStat, "key" | "label" | "colo
   return {
     n, sum,
     mean: Math.round(mean * 100) / 100,
-    median: Math.round(median * 100) / 100,
-    min: sorted[0], max: sorted[n - 1],
+    median: Math.round(median! * 100) / 100,
+    min: sorted[0]!, max: sorted[n - 1]!,
     sd: Math.round(sd * 100) / 100,
     ciLow: Math.max(0, Math.round((mean - margin) * 100) / 100),
     ciHigh: Math.round((mean + margin) * 100) / 100,
@@ -92,8 +92,8 @@ export function analyzeStatistics(rows: IrfReport[]): IrfStatistics {
   const months = [...byMonth.entries()].sort(([a], [b]) => a.localeCompare(b));
   let momGrowthPct: number | null = null;
   if (months.length >= 2) {
-    const prev = months[months.length - 2][1];
-    const last = months[months.length - 1][1];
+    const prev = months[months.length - 2]![1];
+    const last = months[months.length - 1]![1];
     momGrowthPct = prev > 0 ? Math.round(((last - prev) / prev) * 1000) / 10 : null;
   }
 

@@ -18,7 +18,7 @@ export interface PullRow { indicator_key: string; label: string; amehnities: num
 const Sel = (p: React.SelectHTMLAttributes<HTMLSelectElement>) => <select {...p} className={`h-9 w-full rounded-md border bg-background px-2 text-sm ${p.className ?? ""}`} />;
 
 /** Standalone DHIS2 Data Exchange for the Eye Health Daily Facility Report (own servers, own mappings). */
-export default function EyeDhis2Exchange({ projectId, rows, onPulled }: { projectId: string; rows: EyeReportRow[]; onPulled?: (evidence: { month: string; rows: PullRow[] } | null) => void }) {
+export default function EyeDhis2Exchange({ projectId, rows, onPulled }: { projectId: string; rows: EyeReportRow[]; onPulled?: ((evidence: { month: string; rows: PullRow[] } | null) => void) | undefined }) {
   const [conns, setConns] = useState<ExchangeConnection[]>([]);
   const [connId, setConnId] = useState("");
   const [maps, setMaps] = useState<ExchangeMapping[]>([]);
@@ -65,7 +65,7 @@ export default function EyeDhis2Exchange({ projectId, rows, onPulled }: { projec
   const availableMonths = useMemo(() => [...new Set(rows.map((r) => r.report_date.slice(0, 7)))].sort().reverse(), [rows]);
   const values = useMemo(() => {
     const v = computeEyeIndicators(periodRows);
-    return EYE_INDICATORS.map((d, i) => ({ ...d, value: v[i].value }));
+    return EYE_INDICATORS.map((d, i) => ({ ...d, value: v[i]!.value }));
   }, [periodRows]);
   const dataSet = catalog?.dataSets.find((d) => d.id === conn?.dataset_id);
   const elements = dataSet?.dataElements ?? catalog?.dataSets.flatMap((d) => d.dataElements) ?? [];
@@ -114,7 +114,7 @@ export default function EyeDhis2Exchange({ projectId, rows, onPulled }: { projec
   };
   const link = async (key: string, label: string, remote_id: string, coc?: string | null) => {
     const el = elements.find((e) => e.id === remote_id);
-    const c = coc !== undefined ? coc : el?.categoryOptionCombos.length === 1 ? el.categoryOptionCombos[0].id : null;
+    const c = coc !== undefined ? coc : el?.categoryOptionCombos.length === 1 ? el.categoryOptionCombos[0]!.id : null;
     try { await saveMapping({ connection_id: connId, indicator_key: key, indicator_label: label, remote_id, remote_name: el?.name ?? null, category_option_combo: c }); setMaps(await listMappings(connId)); }
     catch (e) { toast.error(e instanceof Error ? e.message : "Could not save link"); }
   };
@@ -140,7 +140,7 @@ export default function EyeDhis2Exchange({ projectId, rows, onPulled }: { projec
   const pullBy = new Map((pull ?? []).map((p) => [p.indicator_key, p]));
 
   return (
-    <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+    <section className="overflow-hidden rounded-2xl border bg-card shadow-xs">
       <div className="flex flex-wrap items-start justify-between gap-3 bg-gradient-to-r from-eye-deep via-eye-blue to-eye-teal p-4 text-primary-foreground">
         <div>
           <h3 className="flex items-center gap-2 text-base font-extrabold"><Network className="h-5 w-5" /> DHIS2 Data Exchange · Daily Facility Report</h3>

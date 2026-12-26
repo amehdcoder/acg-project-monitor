@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 interface Sub {
   id: string;
-  data?: Record<string, any>;
+  data?: Record<string, any> | undefined;
   [k: string]: any;
 }
 
@@ -70,8 +70,8 @@ function WordCloud({ words }: { words: { word: string; count: number }[] }) {
       </div>
     );
   }
-  const max = top[0].count;
-  const min = top[top.length - 1].count;
+  const max = top[0]!.count;
+  const min = top[top.length - 1]!.count;
   const scale = (c: number) => {
     if (max === min) return 1.6;
     return 0.9 + ((c - min) / (max - min)) * 2.1; // 0.9rem → 3.0rem
@@ -240,7 +240,7 @@ export default function MdaCorrectiveActionsAnalysis({ submissions }: Props) {
               <p className="mt-2 text-xs text-muted-foreground">
                 Next deadline:{" "}
                 <span className="font-medium text-foreground">
-                  {upcoming[0].toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}
+                  {upcoming[0]!.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}
                 </span>
               </p>
             )}

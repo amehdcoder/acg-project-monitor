@@ -60,7 +60,7 @@ export function LocationMessage({ location }: LocationMessageProps) {
   };
 
   return (
-    <div className="w-[260px] sm:w-[290px] overflow-hidden rounded-2xl border border-[#0a6b4f]/15 bg-white text-[#0f2e23] shadow-sm">
+    <div className="w-[260px] sm:w-[290px] overflow-hidden rounded-2xl border border-[#0a6b4f]/15 bg-white text-[#0f2e23] shadow-xs">
       {/* Header */}
       <div className="flex items-center justify-between bg-[#0a6b4f] px-3 py-2">
         <div className="flex items-center gap-1.5">

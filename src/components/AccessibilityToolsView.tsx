@@ -84,7 +84,7 @@ const AccessibilityToolsView = () => {
     noiseSuppression: boolean;
     aggressiveness: number; // 20..95
     minConfidence: number;  // 0..1
-    builtIn?: boolean;
+    builtIn?: boolean | undefined;
   };
   const BUILT_IN_PRESETS: A11yPreset[] = [
     { id: "preset-office", name: "Office", icon: "office", noiseSuppression: true, aggressiveness: 60, minConfidence: 0.6, builtIn: true },
@@ -270,7 +270,7 @@ const AccessibilityToolsView = () => {
     const headings = Array.from(document.querySelectorAll("h1, h2, h3, h4, h5, h6"));
     let lastLevel = 0;
     headings.forEach(h => {
-      const level = parseInt(h.tagName[1]);
+      const level = parseInt(h.tagName[1]!);
       if (level > lastLevel + 1 && lastLevel > 0) {
         issues.push({ severity: "info", element: h.tagName, message: `Heading level skipped (h${lastLevel} to h${level})`, fix: "Use sequential heading levels" });
       }
@@ -546,13 +546,13 @@ const AccessibilityToolsView = () => {
                   value={[noiseAggressiveness]}
                   onValueChange={(v) => {
                     const next = v[0];
-                    setNoiseAggressiveness(next);
-                    stt.setDefaultMinConfidence(next / 100);
+                    setNoiseAggressiveness(next!);
+                    stt.setDefaultMinConfidence(next! / 100);
                   }}
                   onValueCommit={(v) => {
                     toast({
                       title: "Mic gate updated",
-                      description: `Confidence threshold set to ${v[0]}%. Quieter inputs may now be ${v[0] >= 70 ? "rejected" : "accepted"}.`,
+                      description: `Confidence threshold set to ${v[0]}%. Quieter inputs may now be ${v[0]! >= 70 ? "rejected" : "accepted"}.`,
                     });
                   }}
                   aria-valuetext={`${noiseAggressiveness} percent confidence threshold`}
@@ -588,7 +588,7 @@ const AccessibilityToolsView = () => {
               <ToggleCard id="sonification" icon={Volume2} label="Data Sonification" description="Represent data as spatial audio for non-visual exploration" checked={prefs.sonification} onChange={(v: boolean) => updatePref("sonification", v)} />
               <div className="px-3">
                 <Label className="text-xs text-muted-foreground">Audio Cue Volume</Label>
-                <Slider value={[prefs.audioCueVolume]} onValueChange={([v]) => updatePref("audioCueVolume", v)} max={100} step={5} className="mt-2" />
+                <Slider value={[prefs.audioCueVolume]} onValueChange={([v]) => updatePref("audioCueVolume", v!)} max={100} step={5} className="mt-2" />
               </div>
             </CardContent>
           </Card>

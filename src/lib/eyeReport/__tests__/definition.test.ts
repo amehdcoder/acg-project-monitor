@@ -75,8 +75,8 @@ describe("eye daily report rules", () => {
   it("aggregates daily rows into months", () => {
     const row = (d: string, m: number) => ({ id: d, project_id: "p", facility_id: null, facility_name: "A", state: null, lga: null, report_date: d, summary: { consult: { a40: { m, f: 0 } } }, csom: null, notes: null, prepared_by: null, confirmed_by: null, created_by: null, device_id: null, collector_label: null });
     const months = byMonth([row("2026-01-02", 4), row("2026-01-03", 6), row("2026-02-01", 1)]);
-    expect(totals(months[0].summary).consulted.m).toBe(10);
-    expect(months[0].days).toBe(2);
+    expect(totals(months[0]!.summary).consulted.m).toBe(10);
+    expect(months[0]!.days).toBe(2);
     expect(aggregate([]).reports).toBe(0);
   });
   it("flags near-duplicate facility names but not exact or unrelated ones", async () => {

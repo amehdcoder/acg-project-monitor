@@ -8,8 +8,8 @@ export const HEAT_SUPPORT_RADIUS_KM = 5;
 export const HEAT_SUPPORT_AREA_KM2 = Math.PI * HEAT_SUPPORT_RADIUS_KM ** 2;
 
 export interface ContinuousHeatEntry extends HeatEntry {
-  settlement_name?: string | null;
-  flhf_name?: string | null;
+  settlement_name?: string | null | undefined;
+  flhf_name?: string | null | undefined;
 }
 
 export interface ContinuousHeatPoint<T extends ContinuousHeatEntry = ContinuousHeatEntry> {
@@ -45,10 +45,10 @@ export function nearestBoundary(shapes: readonly Geom[], lat: number, lng: numbe
       if (Array.isArray(value[0]) && typeof (value[0] as unknown[])[0] === "number") {
         const ring = value as Ring;
         for (let i = 1; i < ring.length; i++) {
-          const ax = (ring[i - 1][0] - lng) * kx;
-          const ay = ring[i - 1][1] - lat;
-          const bx = (ring[i][0] - lng) * kx;
-          const by = ring[i][1] - lat;
+          const ax = (ring[i - 1]![0]! - lng) * kx;
+          const ay = ring[i - 1]![1]! - lat;
+          const bx = (ring[i]![0]! - lng) * kx;
+          const by = ring[i]![1]! - lat;
           const dx = bx - ax;
           const dy = by - ay;
           const length = dx * dx + dy * dy;
@@ -112,8 +112,8 @@ export function buildContinuousHeatModel<T extends ContinuousHeatEntry>(
         lat: point.lat,
         lng: point.lng,
         state: group.state,
-        lgaName: boundary.properties.lga || String(point.entry.lga || "LGA not recorded"),
-        boundary,
+        lgaName: boundary!.properties.lga || String(point.entry.lga || "LGA not recorded"),
+        boundary: boundary!,
         areaKm2: HEAT_SUPPORT_AREA_KM2,
         density: population / HEAT_SUPPORT_AREA_KM2,
       });
@@ -130,9 +130,9 @@ export interface ContinuousHeatStyle {
 
 interface DrawOptions<T extends ContinuousHeatEntry> {
   getStyle: (point: ContinuousHeatPoint<T>) => ContinuousHeatStyle;
-  popup?: (point: ContinuousHeatPoint<T>, style: ContinuousHeatStyle) => string;
-  onPointClick?: (point: ContinuousHeatPoint<T>) => void;
-  radius?: number;
+  popup?: ((point: ContinuousHeatPoint<T>, style: ContinuousHeatStyle) => string) | undefined;
+  onPointClick?: ((point: ContinuousHeatPoint<T>) => void) | undefined;
+  radius?: number | undefined;
 }
 
 const esc = (value: unknown) => escapeHtmlText(String(value ?? ""));
@@ -152,8 +152,8 @@ export function heatColor(intensity: number): Rgb {
   if (upper <= 0) return heatRamp[0]?.rgb ?? [10, 34, 201];
   const a = heatRamp[upper - 1];
   const b = heatRamp[upper];
-  const t = (value - a.stop) / Math.max(0.0001, b.stop - a.stop);
-  return a.rgb.map((channel, index) => Math.round(channel + (b.rgb[index] - channel) * t)) as Rgb;
+  const t = (value - a!.stop) / Math.max(0.0001, b!.stop - a!.stop);
+  return a!.rgb.map((channel, index) => Math.round(channel + (b!.rgb[index]! - channel) * t)) as Rgb;
 }
 
 function createKernel(radius: number): HTMLCanvasElement {
@@ -186,7 +186,7 @@ function traceBoundary(
   for (const rings of polygons) {
     for (const ring of rings) {
       ring.forEach(([lng, lat], index) => {
-        const point = project(lng, lat);
+        const point = project(lng!, lat!);
         if (index === 0) context.moveTo(point.x, point.y);
         else context.lineTo(point.x, point.y);
       });
@@ -281,15 +281,15 @@ export function drawContinuousHeatmap<T extends ContinuousHeatEntry>(
       const image = scratchContext.getImageData(0, 0, width, height);
       for (let index = 3; index < image.data.length; index += 4) {
         const alpha = image.data[index];
-        if (alpha < 3) {
+        if (alpha! < 3) {
           image.data[index] = 0;
           continue;
         }
-        const [red, green, blue] = heatColor(Math.pow(alpha / 255, 0.85));
+        const [red, green, blue] = heatColor(Math.pow(alpha! / 255, 0.85));
         image.data[index - 3] = red;
         image.data[index - 2] = green;
         image.data[index - 1] = blue;
-        image.data[index] = Math.round(alpha * 0.88);
+        image.data[index] = Math.round(alpha! * 0.88);
       }
       scratchContext.putImageData(image, 0, 0);
       scratchContext.globalCompositeOperation = "destination-in";

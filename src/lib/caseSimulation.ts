@@ -13,16 +13,16 @@ export interface SimulatedCase {
   status: "open" | "closed";
   openedAt: string;
   lastModifiedAt: string;
-  closedAt?: string | null;
+  closedAt?: string | null | undefined;
   ownerId: string;
-  ownerName?: string;
-  projectName?: string;
+  ownerName?: string | undefined;
+  projectName?: string | undefined;
   projectId: string;
-  activitiesCount?: number;
-  followUpCount?: number;
-  nextFollowUpDate?: string | null;
+  activitiesCount?: number | undefined;
+  followUpCount?: number | undefined;
+  nextFollowUpDate?: string | null | undefined;
   followUpSchedule?: any;
-  __simulated?: true;
+  __simulated?: true | undefined;
 }
 
 // State capitals (and a couple of major cities) with real coordinates so the
@@ -125,9 +125,9 @@ export function generateSimulatedCaseData(): SimulatedDataset {
         id: `sim-${idx}`,
         name: `${code} · ${programme}`,
         caseTypeName: "field_case",
-        caseTypeLabel: programme,
+        caseTypeLabel: programme!,
         caseTypeId: "sim-case-type",
-        status,
+        status: status!,
         openedAt: daysAgo(60 - (idx % 50)),
         lastModifiedAt: daysAgo(idx % 20),
         closedAt: status === "closed" ? daysAgo(idx % 10) : null,
@@ -160,7 +160,7 @@ export function generateSimulatedCaseData(): SimulatedDataset {
         lng,
         title: c.name,
         state: place.state,
-        lga: c.properties.lga,
+        lga: c.properties["lga"],
         community: place.city,
         markerColor: overdue ? "#ef4444" : status === "closed" ? "#94a3b8"
           : priority === "high" ? "#f59e0b" : "#10b981",
@@ -182,12 +182,12 @@ export function generateSimulatedCaseData(): SimulatedDataset {
   const overdue = cases.filter(
     (c) => c.status === "open" && c.nextFollowUpDate && new Date(c.nextFollowUpDate) < new Date(),
   ).length;
-  const highPriority = cases.filter((c) => c.properties.priority === "high").length;
+  const highPriority = cases.filter((c) => c.properties["priority"] === "high").length;
 
   // Cases-by-state (Top 5) aggregated from the synthetic set, sorted desc.
   const stateCounts = new Map<string, number>();
   cases.forEach((c) => {
-    const s = c.properties.state === "FCT" ? "FCT (Abuja)" : c.properties.state;
+    const s = c.properties["state"] === "FCT" ? "FCT (Abuja)" : c.properties["state"];
     stateCounts.set(s, (stateCounts.get(s) || 0) + 1);
   });
   const casesByState = [...stateCounts.entries()]

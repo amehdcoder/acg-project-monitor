@@ -15,9 +15,9 @@ interface UnifiedEntry {
   action: string;
   actor_label: string;
   target_label: string;
-  description?: string;
-  reason?: string;
-  loginMode?: string;
+  description?: string | undefined;
+  reason?: string | undefined;
+  loginMode?: string | undefined;
   metadata: Record<string, any>;
   created_at: string;
 }

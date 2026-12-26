@@ -4,11 +4,11 @@ import { Video, Square, Trash2, SwitchCamera, AlertCircle } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 
 interface VideoCaptureProps {
-  value?: string;
+  value?: string | undefined;
   onChange: (value: string | null) => void;
-  maxDuration?: number;
-  maxSize?: number;
-  autoTrigger?: boolean;
+  maxDuration?: number | undefined;
+  maxSize?: number | undefined;
+  autoTrigger?: boolean | undefined;
 }
 
 const VideoCapture = ({ value, onChange, maxDuration = 120, maxSize = 50, autoTrigger }: VideoCaptureProps) => {

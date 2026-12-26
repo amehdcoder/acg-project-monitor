@@ -8,7 +8,7 @@ import { Loader2, Search, ClipboardList, BarChart3, FolderPlus } from "lucide-re
 import { toast } from "sonner";
 
 const db = supabase as any;
-interface Props { open: boolean; onOpenChange: (o: boolean) => void; projects: { id: string; name: string }[]; projectId: string | null; userId?: string; onChanged?: () => void }
+interface Props { open: boolean; onOpenChange: (o: boolean) => void; projects: { id: string; name: string }[]; projectId: string | null; userId?: string | undefined; onChanged?: (() => void) | undefined }
 
 /** Admins add the Eye Health report to projects and grant report / dashboard access per user. */
 export default function EyeReportAccessDialog({ open, onOpenChange, projects, projectId, userId, onChanged }: Props) {
@@ -41,13 +41,15 @@ export default function EyeReportAccessDialog({ open, onOpenChange, projects, pr
     const { error } = on ? await db.from("eye_report_projects").insert({ project_id: id, added_by: userId }) : await db.from("eye_report_projects").delete().eq("project_id", id);
     if (error) return toast.error(error.message);
     setEnabled((s) => { const n = new Set(s); on ? n.add(id) : n.delete(id); return n; }); onChanged?.();
-  };
+  return undefined;
+};
   const setGrant = async (uid: string, key: "can_report" | "can_view_dashboard", v: boolean) => {
     const next = { can_report: false, can_view_dashboard: false, ...grants[uid], [key]: v };
     const { error } = await db.from("eye_report_access").upsert({ project_id: pid, user_id: uid, can_report: next.can_report, can_view_dashboard: next.can_view_dashboard, granted_by: userId, updated_at: new Date().toISOString() }, { onConflict: "project_id,user_id" });
     if (error) return toast.error(error.message);
     setGrants((g) => ({ ...g, [uid]: next }));
-  };
+  return undefined;
+};
   const shown = useMemo(() => members.filter((m) => `${m.name} ${m.email}`.toLowerCase().includes(q.toLowerCase())), [members, q]);
   const eyeProjects = projects.filter((p) => enabled.has(p.id));
 

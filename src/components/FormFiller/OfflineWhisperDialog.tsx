@@ -38,7 +38,7 @@ export interface WhisperLanguageOption {
   label: string;
   /** Honest, qualitative accuracy band shown to users. */
   accuracy: "Strong" | "Good" | "Beta";
-  note?: string;
+  note?: string | undefined;
 }
 
 const LANGUAGES: WhisperLanguageOption[] = [
@@ -69,7 +69,7 @@ interface Props {
   isSupported: boolean;
   onLoadModel: () => Promise<void>;
   /** Pre-selected language (sticky from last session). */
-  initialLanguage?: WhisperLanguage;
+  initialLanguage?: WhisperLanguage | undefined;
 }
 
 export const OfflineWhisperDialog = ({
@@ -149,8 +149,8 @@ export const OfflineWhisperDialog = ({
                 ))}
               </SelectContent>
             </Select>
-            {selected.note && (
-              <p className="text-[11px] text-muted-foreground">{selected.note}</p>
+            {selected!.note && (
+              <p className="text-[11px] text-muted-foreground">{selected!.note}</p>
             )}
           </div>
 

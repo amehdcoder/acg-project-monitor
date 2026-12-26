@@ -136,7 +136,7 @@ const TargetCompletionReport = () => {
       (submissions || []).forEach((s: any) => {
         const dayKey = format(new Date(s.submitted_at), "yyyy-MM-dd");
         if (!userDayCounts[s.user_id]) userDayCounts[s.user_id] = {};
-        userDayCounts[s.user_id][dayKey] = (userDayCounts[s.user_id][dayKey] || 0) + 1;
+        userDayCounts[s.user_id]![dayKey] = (userDayCounts[s.user_id]![dayKey] || 0) + 1;
       });
 
       const results: UserTargetSummary[] = userIds.map((uid) => {
@@ -200,7 +200,7 @@ const TargetCompletionReport = () => {
     const dayCount = summaries[0]?.dailyBreakdown.length || 0;
     const result = [];
     for (let i = 0; i < dayCount; i++) {
-      const dayLabel = summaries[0].dailyBreakdown[i].date;
+      const dayLabel = summaries[0]!.dailyBreakdown[i]!.date;
       let totalTarget = 0;
       let totalSubmitted = 0;
       summaries.forEach((s) => {

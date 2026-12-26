@@ -45,14 +45,14 @@ import { buildMicroplanningXlsForm } from "../xlsformBuilder";
 interface ChoiceRow {
   list_name: string;
   name: string;
-  label?: string;
-  lga?: string;
-  ward?: string;
-  community?: string;
+  label?: string | undefined;
+  lga?: string | undefined;
+  ward?: string | undefined;
+  community?: string | undefined;
 }
 
 const readChoices = (wb: XLSX.WorkBook): ChoiceRow[] =>
-  XLSX.utils.sheet_to_json<ChoiceRow>(wb.Sheets["choices"], { defval: "" });
+  XLSX.utils.sheet_to_json<ChoiceRow>(wb.Sheets["choices"]!, { defval: "" });
 
 describe("cascade dedup + orphan-free choice filters", () => {
   it("emits no duplicate (list_name, name) rows even when raw data repeats", async () => {

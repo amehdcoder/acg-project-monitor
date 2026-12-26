@@ -58,7 +58,7 @@ export type SavedFormsMode = "edit" | "send" | "view" | "delete";
 interface SavedFormsManagerProps {
   mode: SavedFormsMode;
   userId: string;
-  projectId?: string | null;
+  projectId?: string | null | undefined;
   onClose: () => void;
 }
 
@@ -179,7 +179,7 @@ const SavedFormsManager = ({ mode, userId, projectId, onClose }: SavedFormsManag
   useEffect(() => {
     load();
     const handleBackgroundSync = (event: Event) => {
-      const detail = (event as CustomEvent<{ userId?: string }>).detail;
+      const detail = (event as CustomEvent<{ userId?: string | undefined }>).detail;
       if (detail?.userId === userId) void load();
     };
     window.addEventListener(SAVED_FORMS_SYNC_EVENT, handleBackgroundSync);
@@ -227,13 +227,13 @@ const SavedFormsManager = ({ mode, userId, projectId, onClose }: SavedFormsManag
       } else {
         for (const entry of targets) {
           try {
-            const ok = entry.settings.readyQueue === "legacy"
+            const ok = entry.settings["readyQueue"] === "legacy"
               ? (await syncPendingSubmissions([entry.id])).synced === 1
-              : entry.settings.readyQueue
+              : entry.settings["readyQueue"]
                 ? await sendQueuedForm(entry)
                 : (await syncFinalizedSavedForms([entry.id])).synced === 1;
             if (ok) {
-              if (entry.settings.readyQueue === "legacy") await saveSavedEntry({ ...entry, status: "sent", sentAt: new Date().toISOString(), offline: false });
+              if (entry.settings["readyQueue"] === "legacy") await saveSavedEntry({ ...entry, status: "sent", sentAt: new Date().toISOString(), offline: false });
               synced++;
             } else {
               failed++;
@@ -294,12 +294,12 @@ const SavedFormsManager = ({ mode, userId, projectId, onClose }: SavedFormsManag
     // See Clear visits captured on an account-free device have no generic
     // question list — reopen them in the checklist itself with every answer
     // restored, instead of an empty form.
-    if (editing.settings?.kind === "seeclear" && editing.deviceId) {
+    if (editing.settings?.["kind"] === "seeclear" && editing.deviceId) {
       return (
         <SeeClearFormFiller
           deviceMode={{
             deviceId: editing.deviceId,
-            collectorLabel: String(editing.settings?.collectorLabel || ""),
+            collectorLabel: String(editing.settings?.["collectorLabel"] || ""),
             projectId: editing.projectId || "",
           }}
           savedDraft={editing}
@@ -333,7 +333,7 @@ const SavedFormsManager = ({ mode, userId, projectId, onClose }: SavedFormsManag
         geofence={editing.geofence || undefined}
         userId={userId}
         projectId={editing.projectId}
-        requireLocation={editing.settings?.requireLocation}
+        requireLocation={editing.settings?.["requireLocation"]}
         settings={editing.settings}
         localWorkflow
         savedEntry={editing}
@@ -461,7 +461,7 @@ const SavedFormsManager = ({ mode, userId, projectId, onClose }: SavedFormsManag
                     else if (mode === "edit") setEditing(entry);
                     else if (mode === "view") setViewing(entry);
                   }}
-                  className={`group flex items-center gap-3 rounded-xl border bg-card p-3.5 shadow-sm transition-all ${
+                  className={`group flex items-center gap-3 rounded-xl border bg-card p-3.5 shadow-xs transition-all ${
                     selectable && isSel
                       ? "border-2 ring-1"
                       : "border-border/60 hover:shadow-md"

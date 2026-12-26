@@ -18,7 +18,7 @@ const STEPS = ["People", "Access", "Where", "Review"] as const;
 const LEVEL_ICON: Record<AccessLevel, typeof Eye> = { view: Eye, view_record: BookOpenCheck, record: PenLine };
 
 interface Props {
-  open: boolean; onOpenChange: (o: boolean) => void; projectId: string; moduleId?: string;
+  open: boolean; onOpenChange: (o: boolean) => void; projectId: string; moduleId?: string | undefined;
   components: { key: string; label: string }[]; members: TeamMemberRow[]; onSaved: () => void;
 }
 
@@ -72,7 +72,7 @@ export default function AddUsersWizard({ open, onOpenChange, projectId, moduleId
         const u = users.find((x) => x.user_id === uid)!;
         const existing = memberByUser.get(uid);
         await saveTeamMember({
-          ...(existing || {}), id: existing?.id, project_id: projectId, module_id: existing?.module_id || moduleId || null,
+          ...(existing || {}), id: existing?.id!, project_id: projectId, module_id: existing?.module_id || moduleId || null,
           user_id: uid, full_name: existing?.full_name || u.full_name, email: existing?.email || u.email, phone: existing?.phone || u.phone,
           team_type: existing?.team_type || "partner", is_active: true,
           permissions: { ...(existing?.permissions || {}), ...permissions, access_category: undefined,
@@ -96,7 +96,7 @@ export default function AddUsersWizard({ open, onOpenChange, projectId, moduleId
     <div className="inline-flex rounded-lg border bg-muted/50 p-0.5">
       {(["all", "some"] as const).map((m) => (
         <button key={m} type="button" onClick={() => setMode(m)}
-          className={cn("rounded-md px-3 py-1.5 text-xs font-medium transition-colors", mode === m ? "bg-background text-foreground shadow-sm" : "text-muted-foreground")}>
+          className={cn("rounded-md px-3 py-1.5 text-xs font-medium transition-colors", mode === m ? "bg-background text-foreground shadow-xs" : "text-muted-foreground")}>
           {m === "all" ? allLabel : someLabel}
         </button>
       ))}

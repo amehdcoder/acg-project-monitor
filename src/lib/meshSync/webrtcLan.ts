@@ -12,7 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 export interface LanPeer {
   peerId: string;
   pc: RTCPeerConnection;
-  dc?: RTCDataChannel;
+  dc?: RTCDataChannel | undefined;
 }
 
 const STUN: RTCIceServer[] = [{ urls: "stun:stun.l.google.com:19302" }];
@@ -26,7 +26,7 @@ export class WebRTCLan {
   readonly peerId: string;
   private peers = new Map<string, LanPeer>();
   private channel: ReturnType<typeof supabase.channel> | null = null;
-  private onData?: (peerId: string, data: unknown) => void;
+  private onData?: ((peerId: string, data: unknown) => void) | undefined;
 
   constructor(roomId: string, peerId = randomPeerId()) {
     this.roomId = roomId;

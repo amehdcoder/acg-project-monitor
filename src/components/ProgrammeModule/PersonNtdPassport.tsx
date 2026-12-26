@@ -51,11 +51,11 @@ interface Props {
   treatments: MdaTreatmentRow[];
   morbidity: MorbidityRow[];
   /** The community water point this person's household drinks from. */
-  washSource?: { name: string; is_improved: boolean; source_type: string } | null;
-  canManage?: boolean;
-  saving?: boolean;
+  washSource?: { name: string; is_improved: boolean; source_type: string } | null | undefined;
+  canManage?: boolean | undefined;
+  saving?: boolean | undefined;
   onSaveMorbidity: (draft: Partial<MorbidityRow>) => Promise<void> | void;
-  onOpenRecord?: () => void;
+  onOpenRecord?: (() => void) | undefined;
 }
 
 const fmt = (d?: string | null) =>

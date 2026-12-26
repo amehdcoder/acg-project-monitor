@@ -85,8 +85,8 @@ const uniq = (vals: unknown[]) =>
 
 const KpiCard = ({
   icon, iconBg, iconColor, label, value, sub, subColor,
-}: { icon: React.ReactNode; iconBg: string; iconColor: string; label: string; value: string; sub?: string; subColor?: string }) => (
-  <div className="bg-white rounded-lg px-4 py-3 flex items-center gap-3 shadow-sm">
+}: { icon: React.ReactNode; iconBg: string; iconColor: string; label: string; value: string; sub?: string | undefined; subColor?: string | undefined }) => (
+  <div className="bg-white rounded-lg px-4 py-3 flex items-center gap-3 shadow-xs">
     <div className={`h-11 w-11 rounded-lg flex items-center justify-center ${iconBg} ${iconColor}`}>{icon}</div>
     <div className="min-w-0">
       <div className="text-[11px] text-slate-500 font-medium leading-tight">{label}</div>
@@ -100,10 +100,10 @@ export default function RawKoboDataTable({
   cache, onRefresh, cfg = null, title = "Kobo Data Explorer", subtitle = "MDA Supervisory Data Overview",
 }: {
   cache: KoboCache | null;
-  onRefresh?: () => void;
-  cfg?: KoboConfig | null;
-  title?: string;
-  subtitle?: string;
+  onRefresh?: (() => void) | undefined;
+  cfg?: KoboConfig | null | undefined;
+  title?: string | undefined;
+  subtitle?: string | undefined;
 }) {
   const { canExport } = useChecklistPermissions();
   const [search, setSearch] = useState("");
@@ -293,7 +293,7 @@ export default function RawKoboDataTable({
         <KpiCard icon={<MapPin className="h-5 w-5" />} iconBg="bg-sky-100" iconColor="text-sky-600" label="With GPS" value={fmtInt(kpis.withGps)} sub={fmtPct(kpis.gpsPct)} subColor="text-sky-600" />
         <KpiCard icon={<Camera className="h-5 w-5" />} iconBg="bg-violet-100" iconColor="text-violet-600" label="With Photos" value={fmtInt(kpis.withPhotos)} sub={fmtPct(kpis.photoPct)} subColor="text-violet-600" />
         <KpiCard icon={<Star className="h-5 w-5" />} iconBg="bg-emerald-100" iconColor="text-emerald-600" label="Avg. Data Quality" value={`${kpis.avgQuality.toFixed(1)}%`} sub={kpis.avgQuality >= 90 ? "Excellent" : kpis.avgQuality >= 75 ? "Good" : kpis.avgQuality >= 50 ? "Fair" : "Poor"} subColor="text-emerald-600" />
-        <div className="bg-white rounded-lg px-4 py-3 shadow-sm">
+        <div className="bg-white rounded-lg px-4 py-3 shadow-xs">
           <div className="text-[11px] text-slate-500 font-medium">Last Sync</div>
           <div className="text-sm font-bold text-slate-800 leading-tight mt-0.5">{lastSyncStr}</div>
           <div className="flex items-center gap-1.5 mt-1"><span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" /><span className="text-[11px] font-semibold text-emerald-600">Live</span></div>
@@ -322,7 +322,7 @@ export default function RawKoboDataTable({
       {/* Filters */}
 
       <div className="px-4 pb-3">
-        <div className="bg-white rounded-lg p-3 shadow-sm flex flex-wrap items-end gap-3">
+        <div className="bg-white rounded-lg p-3 shadow-xs flex flex-wrap items-end gap-3">
           <FilterSelect label="State" value={fState} onChange={(v) => { setFState(v); setPage(0); }} options={stateOpts} placeholder="All States" />
           <FilterSelect label="LGA" value={fLga} onChange={(v) => { setFLga(v); setPage(0); }} options={lgaOpts} placeholder="All LGAs" />
           <FilterSelect label="Ward" value={fWard} onChange={(v) => { setFWard(v); setPage(0); }} options={wardOpts} placeholder="All Wards" />
@@ -377,7 +377,7 @@ export default function RawKoboDataTable({
 
       {/* Table */}
       <div className="px-4">
-        <div className="bg-white rounded-lg shadow-sm overflow-hidden">
+        <div className="bg-white rounded-lg shadow-xs overflow-hidden">
           <div className="overflow-x-auto max-h-[65vh]">
             <table className="w-full text-xs border-collapse">
               <thead className="sticky top-0 z-10 bg-gradient-to-r from-[#12315F] to-[#1E4485] text-white">
@@ -407,10 +407,10 @@ export default function RawKoboDataTable({
                   const q = rowQuality(r, columns);
                   const gps = hasGps(r);
                   const photo = hasPhotos(r);
-                  const time = r._submission_time ? new Date(r._submission_time as any) : null;
+                  const time = r["_submission_time"] ? new Date(r["_submission_time"] as any) : null;
                   const timeStr = time ? time.toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
                   return (
-                    <tr key={String(r._id ?? i)} className="border-b border-slate-100 hover:bg-slate-50 transition-colors">
+                    <tr key={String(r["_id"] ?? i)} className="border-b border-slate-100 hover:bg-slate-50 transition-colors">
                       <td className="px-2 py-2"><Checkbox /></td>
                       <td className="px-2 py-2">
                         <Button size="sm" variant="ghost" className="h-7 px-2 text-blue-600 hover:bg-blue-50" onClick={() => setDetail(r)}>
@@ -472,7 +472,7 @@ export default function RawKoboDataTable({
 
       {/* Legend footer */}
       <div className="px-4 py-4 grid grid-cols-1 md:grid-cols-4 gap-4 text-xs">
-        <div className="bg-white rounded-lg p-3 shadow-sm">
+        <div className="bg-white rounded-lg p-3 shadow-xs">
           <div className="font-semibold text-slate-700 mb-2">Status Legend</div>
           <div className="flex flex-wrap gap-3">
             <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Approved</span>
@@ -480,7 +480,7 @@ export default function RawKoboDataTable({
             <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-rose-500" /> Flagged</span>
           </div>
         </div>
-        <div className="bg-white rounded-lg p-3 shadow-sm">
+        <div className="bg-white rounded-lg p-3 shadow-xs">
           <div className="font-semibold text-slate-700 mb-2">Data Quality Guide</div>
           <div className="grid grid-cols-4 gap-1 text-[11px]">
             <div><div className="font-bold text-emerald-600">90-100%</div><div className="text-slate-400">Excellent</div></div>
@@ -489,11 +489,11 @@ export default function RawKoboDataTable({
             <div><div className="font-bold text-rose-600">0-49%</div><div className="text-slate-400">Poor</div></div>
           </div>
         </div>
-        <div className="bg-white rounded-lg p-3 shadow-sm">
+        <div className="bg-white rounded-lg p-3 shadow-xs">
           <div className="font-semibold text-slate-700 mb-2 flex items-center gap-1"><Lightbulb className="h-3.5 w-3.5 text-amber-500" /> Quick Tips</div>
           <div className="text-slate-500 leading-relaxed">Click on <Eye className="h-3 w-3 inline text-blue-500" /> to view full submission details. Use filters to refine your search and export data for reporting.</div>
         </div>
-        <div className="bg-white rounded-lg p-3 shadow-sm">
+        <div className="bg-white rounded-lg p-3 shadow-xs">
           <div className="font-semibold text-slate-700 mb-2">Data Source</div>
           <div className="flex items-center gap-1.5 text-slate-600 font-semibold"><Database className="h-3.5 w-3.5 text-blue-600" /> Kobo<span className="text-slate-400">Toolbox</span></div>
           <div className="flex items-center gap-1.5 mt-1 text-[11px] text-emerald-600"><CheckCircle2 className="h-3 w-3" /> Last synced: {lastSyncStr}</div>

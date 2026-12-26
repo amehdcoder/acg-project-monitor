@@ -22,7 +22,7 @@ const signed = (v: number | null, d = 1) => (v == null ? "—" : `${v > 0 ? "+" 
 const yy = (iv: HindcastInterval) => `${iv.from.survey_year}–${String(iv.to.survey_year).slice(2)}`;
 const treatment = (iv: HindcastInterval) => (iv.tier === "recorded" ? `${iv.recorded} round${iv.recorded === 1 ? "" : "s"} recorded` : iv.tier === "surveillance" ? "Not recorded; none expected before a surveillance survey" : "Unknown");
 
-function Panel({ tag, title, note, wide, children }: { tag: string; title: string; note?: string; wide?: boolean; children: ReactNode }) {
+function Panel({ tag, title, note, wide, children }: { tag: string; title: string; note?: string | undefined; wide?: boolean | undefined; children: ReactNode }) {
   return (
     <div className={`min-w-0 rounded-lg border bg-background p-3 ${wide ? "lg:col-span-2" : ""}`}>
       <p className="text-xs font-semibold"><span className="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded bg-foreground text-[11px] text-background">{tag}</span>{title}</p>
@@ -62,12 +62,12 @@ function Agreement({ label, max, ticks, threshold, unit, children }: { label: st
 function Replay({ lga, intervals, variant }: { lga: string; intervals: HindcastInterval[]; variant: VariantId }) {
   const runs = useMemo(() => intervals.map((iv) => ({ iv, r: replay(iv, variant) })), [intervals, variant]);
   const W = 860, H = 270, L = 46, R = 16, T = 12, B = 34;
-  const y0 = intervals[0].from.survey_year, y1 = intervals[intervals.length - 1].to.survey_year;
+  const y0 = intervals[0]!.from.survey_year, y1 = intervals[intervals.length - 1]!.to.survey_year;
   const top = Math.max(TF_THRESHOLD * 1.4, ...runs.flatMap(({ iv, r }) => [iv.obsHigh, iv.from.tf_prevalence! * 1.15, ...r.upper.map((p) => p.tf)])) * 1.06;
   const x = (yr: number) => L + ((yr - y0 + 0.25) / (y1 - y0 + 0.5)) * (W - L - R);
   const y = (v: number) => T + (1 - v / top) * (H - T - B);
   const line = (iv: HindcastInterval, pts: { week: number; tf: number }[]) => pts.map((p, k) => `${k ? "L" : "M"}${x(iv.from.survey_year + p.week / 52).toFixed(1)},${y(p.tf).toFixed(1)}`).join("");
-  const surveys = [intervals[0].from, ...intervals.map((iv) => iv.to)];
+  const surveys = [intervals[0]!.from, ...intervals.map((iv) => iv.to)];
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full min-w-[560px]" role="img" aria-label={`Replay of the model between TF surveys in ${lga}, compared with what each survey found`}>
       {Array.from({ length: 5 }, (_, k) => (top / 4) * k).map((v) => (
@@ -199,7 +199,7 @@ const riseText = (r: RiseRequirement): [string, string] => {
   return [`At least ${Math.ceil(r.minReturn * 100)}% of the way back`, r.maxRoundsAtFullReturn == null ? "No treatment in the interval" : r.maxRoundsAtFullReturn === 0 ? "No treatment round in the interval" : `No more than ${r.maxRoundsAtFullReturn} treatment round${r.maxRoundsAtFullReturn === 1 ? "" : "s"}, and then only with a full return`];
 };
 
-const Key = ({ color, shape = "dot", children }: { color: string; shape?: "dot" | "bar" | "line" | "ring"; children: ReactNode }) => (
+const Key = ({ color, shape = "dot", children }: { color: string; shape?: "dot" | "bar" | "line" | "ring" | undefined; children: ReactNode }) => (
   <span className="inline-flex items-center gap-1.5">
     <span className={shape === "bar" ? "inline-block h-1.5 w-5 rounded-full" : shape === "line" ? "inline-block h-3 w-0.5" : "inline-block h-2.5 w-2.5 rounded-full"} style={shape === "ring" ? { border: `1.5px solid ${color}` } : { background: color }} />{children}
   </span>
@@ -285,8 +285,8 @@ export default function TrachomaHindcast({ lgas, selected, onSelect }: { lgas: L
                   );
                   return (
                     <g key={iv.id}>
-                      <line x1={x(v.pi?.q025 ?? v.predicted)} x2={x(v.pi?.q975 ?? v.predicted)} y1={y(iv.observed)} y2={y(iv.observed)} stroke={C[iv.tier]} strokeWidth={1.25} />
-                      <circle cx={x(v.predicted)} cy={y(iv.observed)} r={4.5} fill={C[iv.tier]} stroke="hsl(var(--background))" strokeWidth={1.25}><title>{`${iv.lga} ${yy(iv)}: predicted ${pc(v.predicted)}, survey ${pc(iv.observed)}`}</title></circle>
+                      <line x1={x(v.pi?.q025 ?? v.predicted)} x2={x(v.pi?.q975 ?? v.predicted)} y1={y(iv.observed)} y2={y(iv.observed)} stroke={(C as Record<string, string>)[iv.tier]!} strokeWidth={1.25} />
+                      <circle cx={x(v.predicted)} cy={y(iv.observed)} r={4.5} fill={(C as Record<string, string>)[iv.tier]!} stroke="hsl(var(--background))" strokeWidth={1.25}><title>{`${iv.lga} ${yy(iv)}: predicted ${pc(v.predicted)}, survey ${pc(iv.observed)}`}</title></circle>
                     </g>
                   );
                 })}

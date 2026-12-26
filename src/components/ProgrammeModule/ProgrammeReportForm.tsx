@@ -75,8 +75,8 @@ interface ReportRow {
 interface OfficerRow {
   id: string;
   user_id: string;
-  is_reviewer?: boolean;
-  profiles?: { full_name: string | null; email: string | null } | null;
+  is_reviewer?: boolean | undefined;
+  profiles?: { full_name: string | null; email: string | null } | null | undefined;
 }
 
 const TONES = {
@@ -309,17 +309,17 @@ const ProgrammeReportForm = ({ projectId, canManage }: Props) => {
       return;
     }
     const yearIdx = Math.min(Math.max(Number(reportYear) - 1, 0), 3);
-    if (entries.some(({ ind, draft }) => ind.autoKey === "referral_completion" && draft.value.trim() !== "" && (!Number.isFinite(Number(draft.value)) || Number(draft.value) < 0 || Number(draft.value) > 100))) {
+    if (entries.some(({ ind, draft }) => ind.autoKey === "referral_completion" && draft!.value.trim() !== "" && (!Number.isFinite(Number(draft!.value)) || Number(draft!.value) < 0 || Number(draft!.value) > 100))) {
       toast({ title: "Invalid referral percentage", description: "Referral completion must be between 0 and 100%.", variant: "destructive" });
       return;
     }
     // 1. Disaggregation totals must equal the value entered for the period.
     const mismatched = entries.filter(({ ind, draft }) => {
       if (!ind.disaggregation || ind.disaggregation.length === 0) return false;
-      if (!hasDisaggValues(draft.disaggregation)) return false;
-      const value = Number(draft.value);
+      if (!hasDisaggValues(draft!.disaggregation)) return false;
+      const value = Number(draft!.value);
       if (!Number.isFinite(value)) return false;
-      return disaggSum(draft.disaggregation) !== value;
+      return disaggSum(draft!.disaggregation) !== value;
     });
     if (mismatched.length > 0) {
       toast({
@@ -331,12 +331,12 @@ const ProgrammeReportForm = ({ projectId, canManage }: Props) => {
     }
     // 2. Values above the target require a justification comment.
     const overTarget = entries.filter(({ ind, draft }) => {
-      const value = Number(draft.value);
-      if (!Number.isFinite(value) || draft.value.trim() === "") return false;
+      const value = Number(draft!.value);
+      if (!Number.isFinite(value) || draft!.value.trim() === "") return false;
       const target = numericTarget(ind.targets[yearIdx]) ?? numericTarget(ind.totalTarget);
       return target !== null && value > target;
     });
-    const missingComment = overTarget.filter(({ draft }) => draft.overTargetComment.trim() === "");
+    const missingComment = overTarget.filter(({ draft }) => draft!.overTargetComment.trim() === "");
     if (missingComment.length > 0) {
       toast({
         title: "Target exceeded — comment required",
@@ -351,10 +351,10 @@ const ProgrammeReportForm = ({ projectId, canManage }: Props) => {
       const rows = entries.map(({ ind, draft }) => ({
         report_id: report.id,
         indicator_code: ind.code,
-        value: draft.value.trim() === "" ? null : Number(draft.value),
-        disaggregation: draft.disaggregation,
-        risk: draft.risk.trim() || null,
-        over_target_comment: draft.overTargetComment.trim() || null,
+        value: draft!.value.trim() === "" ? null : Number(draft!.value),
+        disaggregation: draft!.disaggregation,
+        risk: draft!.risk.trim() || null,
+        over_target_comment: draft!.overTargetComment.trim() || null,
       }));
       const ent = await offlineMutate({ table: "programme_report_entries", action: "insert", values: rows, forceQueue: report.queued });
       toast(report.queued || ent.queued
@@ -476,7 +476,7 @@ const ProgrammeReportForm = ({ projectId, canManage }: Props) => {
             </div>
             <p className="mt-2 text-base font-semibold leading-relaxed text-foreground">{ind.title}</p>
             {ind.mov && <p className="mt-0.5 text-xs text-muted-foreground">MoV: {ind.mov}</p>}
-            {/change.*knowledge/i.test(ind.title) && <div className="mt-2 border-l-2 border-health-teal pl-3 text-sm text-health-teal">{knowledgeMetrics[ind.code] ? <><span className="font-semibold">{knowledgeMetrics[ind.code].improved} improved · {knowledgeMetrics[ind.code].paired} matched participants</span><p>Mean gain {Number(knowledgeMetrics[ind.code].mean_gain).toFixed(1)} pp · {knowledgeMetrics[ind.code].quiz_count} linked assessments · {period}</p><p>{ind.isPercent ? 'Value: mean knowledge gain (percentage points).' : 'Value: number of participants whose knowledge score improved.'}</p></> : <span>No matched results for this activity and reporting period. Link its assessment under Quizzes & assessments.</span>}</div>}
+            {/change.*knowledge/i.test(ind.title) && <div className="mt-2 border-l-2 border-health-teal pl-3 text-sm text-health-teal">{knowledgeMetrics[ind.code] ? <><span className="font-semibold">{knowledgeMetrics[ind.code]!.improved} improved · {knowledgeMetrics[ind.code]!.paired} matched participants</span><p>Mean gain {Number(knowledgeMetrics[ind.code]!.mean_gain).toFixed(1)} pp · {knowledgeMetrics[ind.code]!.quiz_count} linked assessments · {period}</p><p>{ind.isPercent ? 'Value: mean knowledge gain (percentage points).' : 'Value: number of participants whose knowledge score improved.'}</p></> : <span>No matched results for this activity and reporting period. Link its assessment under Quizzes & assessments.</span>}</div>}
           </div>
           <div className="flex w-full flex-col gap-2 border-t border-border/60 pt-3 xl:w-auto xl:items-end xl:border-0 xl:pt-0">
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
@@ -666,7 +666,7 @@ const ProgrammeReportForm = ({ projectId, canManage }: Props) => {
 
       {LOGFRAME.map((obj) => {
         const t = TONES[obj.tone];
-        const matches = (ind: { code: string; title: string; indicator?: string }) => `${ind.code} ${ind.title} ${ind.indicator || ""}`.toLowerCase().includes(search.trim().toLowerCase());
+        const matches = (ind: { code: string; title: string; indicator?: string | undefined }) => `${ind.code} ${ind.title} ${ind.indicator || ""}`.toLowerCase().includes(search.trim().toLowerCase());
         const results = obj.results.filter((res) => [...res.indicators, ...res.activities].some(matches));
         if (!results.length) return null;
         return (

@@ -52,7 +52,7 @@ interface DisplayRow {
   key: string;
   q: Question;
   value: any;
-  context?: string;
+  context?: string | undefined;
 }
 
 const SentFormViewer = ({ entry, onClose }: SentFormViewerProps) => {
@@ -89,7 +89,7 @@ const SentFormViewer = ({ entry, onClose }: SentFormViewerProps) => {
       groupQuestions.forEach((q) => {
         Object.keys(responses).forEach((k) => {
           const m = k.match(new RegExp(`^${q.id}__(\\d+)$`));
-          if (m) maxIter = Math.max(maxIter, parseInt(m[1], 10) + 1);
+          if (m) maxIter = Math.max(maxIter, parseInt(m[1]!, 10) + 1);
         });
       });
       for (let i = 0; i < maxIter; i++) {
@@ -215,7 +215,7 @@ const SentFormViewer = ({ entry, onClose }: SentFormViewerProps) => {
               return (
                 <div
                   key={row.key}
-                  className="rounded-xl border border-border/60 bg-card p-3.5 shadow-sm"
+                  className="rounded-xl border border-border/60 bg-card p-3.5 shadow-xs"
                 >
                   <div className="flex items-start gap-2">
                     <span className="mt-0.5 text-[11px] font-semibold text-muted-foreground tabular-nums">

@@ -26,9 +26,9 @@ export interface DuplicateCandidate {
 }
 
 export interface EvaluateOptions {
-  case_type?: CaseType;
-  threshold?: number;           // return only candidates >= this score
-  limit?: number;               // cap number of returned candidates
+  case_type?: CaseType | undefined;
+  threshold?: number | undefined;           // return only candidates >= this score
+  limit?: number | undefined;               // cap number of returned candidates
 }
 
 /** Normalise a string for comparison (case + whitespace + diacritics). */

@@ -57,16 +57,16 @@ import { livelihoodDisability } from "@/lib/programmeModule/livelihoodDisability
 
 interface Props {
   projectId: string;
-  moduleId?: string;
+  moduleId?: string | undefined;
   beneficiaries: BeneficiaryRow[];
-  canManage?: boolean;
+  canManage?: boolean | undefined;
   /** People allowed to complete the vulnerability assessment form. */
-  canAssess?: boolean;
+  canAssess?: boolean | undefined;
   /** People allowed to verify a shortlisted person on the ground. */
-  canVerify?: boolean;
-  onOpenBeneficiary?: (b: BeneficiaryRow) => void;
-  onChanged?: () => void;
-  onOverview?: () => void;
+  canVerify?: boolean | undefined;
+  onOpenBeneficiary?: ((b: BeneficiaryRow) => void) | undefined;
+  onChanged?: (() => void) | undefined;
+  onOverview?: (() => void) | undefined;
 }
 
 const STAGE_NUMBER = (stage?: string | null) => {
@@ -119,7 +119,7 @@ const LivelihoodPanel = ({
   const [verifying, setVerifying] = useState<AdjustedResult | null>(null);
 
   useEffect(() => {
-    if (!opportunityId && opportunities.length) setOpportunityId(opportunities[0].id);
+    if (!opportunityId && opportunities.length) setOpportunityId(opportunities[0]!.id);
   }, [opportunities, opportunityId]);
 
   const opportunity: LivelihoodOpportunityRow | undefined =
@@ -256,7 +256,7 @@ const LivelihoodPanel = ({
   };
 
   const submitOpportunity = async () => {
-    if (!String(form.title || "").trim()) {
+    if (!String(form["title"] || "").trim()) {
       toast({ title: "Give the opportunity a title", variant: "destructive" });
       return;
     }
@@ -266,11 +266,11 @@ const LivelihoodPanel = ({
         ...(form as Record<string, unknown>),
         project_id: projectId,
         module_id: moduleId || null,
-        title: String(form.title),
-        target_beneficiaries: Number(form.target_beneficiaries) || 1,
-        quota_women_pct: Number(form.quota_women_pct) || 0,
-        quota_disability_pct: Number(form.quota_disability_pct) || 0,
-        start_date: String(form.start_date || "") || null,
+        title: String(form["title"]),
+        target_beneficiaries: Number(form["target_beneficiaries"]) || 1,
+        quota_women_pct: Number(form["quota_women_pct"]) || 0,
+        quota_disability_pct: Number(form["quota_disability_pct"]) || 0,
+        start_date: String(form["start_date"] || "") || null,
       } as never);
       toast({ title: "Opportunity saved", description: "The Needs Assessment register is now open below." });
       setFormOpen(false);
@@ -697,19 +697,19 @@ const LivelihoodPanel = ({
             <div className="space-y-1 sm:col-span-2">
               <Label className="text-xs">Title</Label>
               <Input
-                value={String(form.title || "")}
+                value={String(form["title"] || "")}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
                 placeholder="e.g. 2026 petty trade start-up grant"
               />
             </div>
             <div className="space-y-1">
               <Label className="text-xs">Implementing partner</Label>
-              <Input value={String(form.partner || "")} onChange={(e) => setForm({ ...form, partner: e.target.value })} />
+              <Input value={String(form["partner"] || "")} onChange={(e) => setForm({ ...form, partner: e.target.value })} />
             </div>
             <div className="space-y-1">
               <Label className="text-xs">Type of support</Label>
               <Select
-                value={String(form.opportunity_type || "")}
+                value={String(form["opportunity_type"] || "")}
                 onValueChange={(v) => setForm({ ...form, opportunity_type: v })}
               >
                 <SelectTrigger><SelectValue /></SelectTrigger>
@@ -724,14 +724,14 @@ const LivelihoodPanel = ({
               <Label className="text-xs">Places available</Label>
               <Input
                 type="number" min={1}
-                value={String(form.target_beneficiaries ?? "")}
+                value={String(form["target_beneficiaries"] ?? "")}
                 onChange={(e) => setForm({ ...form, target_beneficiaries: e.target.value })}
               />
             </div>
             <div className="space-y-1">
               <Label className="text-xs">Start date</Label>
               <Input
-                type="date" value={String(form.start_date || "")}
+                type="date" value={String(form["start_date"] || "")}
                 onChange={(e) => setForm({ ...form, start_date: e.target.value })}
               />
             </div>
@@ -739,10 +739,10 @@ const LivelihoodPanel = ({
               <Label className="text-xs">Where the opportunity runs (optional filter)</Label>
               <GeoCascadeFields
                 value={{
-                  state: String(form.state || ""),
-                  lga: String(form.lga || ""),
-                  ward: String(form.ward || ""),
-                  community: String(form.community || ""),
+                  state: String(form["state"] || ""),
+                  lga: String(form["lga"] || ""),
+                  ward: String(form["ward"] || ""),
+                  community: String(form["community"] || ""),
                 }}
                 onChange={(patch) => setForm({
                   ...form,
@@ -762,7 +762,7 @@ const LivelihoodPanel = ({
               <Label className="text-xs">Minimum women (%)</Label>
               <Input
                 type="number" min={0} max={100}
-                value={String(form.quota_women_pct ?? "")}
+                value={String(form["quota_women_pct"] ?? "")}
                 onChange={(e) => setForm({ ...form, quota_women_pct: e.target.value })}
               />
             </div>
@@ -770,7 +770,7 @@ const LivelihoodPanel = ({
               <Label className="text-xs">Minimum persons with disabilities (%)</Label>
               <Input
                 type="number" min={0} max={100}
-                value={String(form.quota_disability_pct ?? "")}
+                value={String(form["quota_disability_pct"] ?? "")}
                 onChange={(e) => setForm({ ...form, quota_disability_pct: e.target.value })}
               />
             </div>
@@ -780,14 +780,14 @@ const LivelihoodPanel = ({
                 <p className="text-xs text-muted-foreground">Spreads the benefit across more families.</p>
               </div>
               <Switch
-                checked={Boolean(form.one_per_household)}
+                checked={Boolean(form["one_per_household"])}
                 onCheckedChange={(v) => setForm({ ...form, one_per_household: v })}
               />
             </div>
             <div className="space-y-1 sm:col-span-2">
               <Label className="text-xs">Notes</Label>
               <Textarea
-                rows={3} value={String(form.notes || "")}
+                rows={3} value={String(form["notes"] || "")}
                 onChange={(e) => setForm({ ...form, notes: e.target.value })}
               />
             </div>

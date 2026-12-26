@@ -83,13 +83,13 @@ function stdDev(arr: number[]) { return Math.sqrt(variance(arr)); }
 function median(arr: number[]) {
   const s = [...arr].sort((a, b) => a - b);
   const mid = Math.floor(s.length / 2);
-  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+  return s.length % 2 ? s[mid] : (s[mid - 1]! + s[mid]!) / 2;
 }
 
 function pairedTTest(pre: number[], post: number[]) {
   const n = pre.length;
   if (n < 2) return { t: 0, p: 1, df: 0, significant: false, method: "paired t-test" };
-  const diffs = pre.map((v, i) => post[i] - v);
+  const diffs = pre.map((v, i) => post[i]! - v);
   const dMean = mean(diffs);
   const dStd = stdDev(diffs);
   const se = dStd / Math.sqrt(n);
@@ -144,7 +144,7 @@ function lgamma(x: number): number {
   let y = x, tmp = x + 5.5;
   tmp -= (x + 0.5) * Math.log(tmp);
   let ser = 1.000000000190015;
-  for (let j = 0; j < 6; j++) ser += c[j] / ++y;
+  for (let j = 0; j < 6; j++) ser += c[j]! / ++y;
   return -tmp + Math.log(2.5066282746310005 * ser / x);
 }
 
@@ -387,8 +387,8 @@ const QuizAnalytics = ({ quiz, onBack }: QuizAnalyticsProps) => {
       pairedCount: n,
       preMean: allPreScores.length > 0 ? Math.round(mean(allPreScores) * 100) / 100 : 0,
       postMean: allPostScores.length > 0 ? Math.round(mean(allPostScores) * 100) / 100 : 0,
-      preMedian: allPreScores.length > 0 ? Math.round(median(allPreScores) * 100) / 100 : 0,
-      postMedian: allPostScores.length > 0 ? Math.round(median(allPostScores) * 100) / 100 : 0,
+      preMedian: allPreScores.length > 0 ? Math.round(median(allPreScores)! * 100) / 100 : 0,
+      postMedian: allPostScores.length > 0 ? Math.round(median(allPostScores)! * 100) / 100 : 0,
       preStd: allPreScores.length > 1 ? Math.round(stdDev(allPreScores) * 100) / 100 : 0,
       postStd: allPostScores.length > 1 ? Math.round(stdDev(allPostScores) * 100) / 100 : 0,
       prePassRate: allPreScores.length > 0 ? Math.round((allPreScores.filter(s => s >= quiz.passing_score).length / allPreScores.length) * 100) : 0,
@@ -432,7 +432,7 @@ const QuizAnalytics = ({ quiz, onBack }: QuizAnalyticsProps) => {
     const pre = [...analysis.preAttempts.map(a => a.percentage), ...koboPre];
     const post = [...analysis.postAttempts.map(a => a.percentage), ...koboPost];
     const inBin = (arr: number[], i: number) =>
-      arr.filter(v => v >= ranges[i][0] && (i === 4 ? v <= ranges[i][1] : v < ranges[i][1])).length;
+      arr.filter(v => v >= ranges[i]![0]! && (i === 4 ? v <= ranges[i]![1]! : v < ranges[i]![1]!)).length;
     return bins.map((label, i) => ({
       range: label,
       "Pre-test": inBin(pre, i),
@@ -487,7 +487,7 @@ const QuizAnalytics = ({ quiz, onBack }: QuizAnalyticsProps) => {
       arr.length ? `${Math.round(f(arr) * 10) / 10}${suffix}` : "—";
     return [
       { metric: "Mean", pre: fmt(preAll, mean), post: fmt(postAll, mean) },
-      { metric: "Median", pre: fmt(preAll, median), post: fmt(postAll, median) },
+      { metric: "Median", pre: fmt(preAll, (a) => median(a)!), post: fmt(postAll, (a) => median(a)!) },
       { metric: "Std Dev", pre: preAll.length > 1 ? `${Math.round(stdDev(preAll) * 10) / 10}` : "—", post: postAll.length > 1 ? `${Math.round(stdDev(postAll) * 10) / 10}` : "—" },
       { metric: "Pass Rate", pre: kpi.hasPre ? `${kpi.prePassRate}%` : "—", post: kpi.hasPost ? `${kpi.postPassRate}%` : "—" },
       { metric: "Sample Size", pre: `${kpi.preCount}`, post: `${kpi.postCount}` },
@@ -512,7 +512,7 @@ const QuizAnalytics = ({ quiz, onBack }: QuizAnalyticsProps) => {
         row,
         submittedAt: new Date(row.submitted_at),
         missed: items.filter((q) => !q.isCorrect),
-        unanswered: items.filter((q) => !String((q as { answer?: string }).answer ?? "").trim()),
+        unanswered: items.filter((q) => !String((q as { answer?: string | undefined }).answer ?? "").trim()),
         answered: items.length,
       };
     };
@@ -609,7 +609,7 @@ const QuizAnalytics = ({ quiz, onBack }: QuizAnalyticsProps) => {
       {loadError && <p role="alert" className="text-sm text-destructive">{loadError}</p>}
       <TrainingInsightsPanel rows={trainingRows} quizzes={[quiz]} loading={loading || koboLoading} />
       {/* Persistent Kobo ingestion / export header */}
-      <Card className="form-card border-0 shadow-sm">
+      <Card className="form-card border-0 shadow-xs">
         <CardContent className="py-3 flex flex-wrap items-center gap-x-4 gap-y-2">
           <span className="flex items-center gap-1.5 text-xs font-semibold">
             <Radio className={`h-3.5 w-3.5 ${koboLive ? "text-emerald-500 animate-pulse" : "text-muted-foreground"}`} />
@@ -718,7 +718,7 @@ const QuizAnalytics = ({ quiz, onBack }: QuizAnalyticsProps) => {
           { icon: Percent, label: "Pre Pass Rate", value: kpi.hasPre ? `${kpi.prePassRate}%` : "—", color: "text-violet-600", bg: "bg-violet-100 dark:bg-violet-900/30" },
           { icon: Award, label: "Post Pass Rate", value: kpi.hasPost ? `${kpi.postPassRate}%` : "—", color: "text-rose-600", bg: "bg-rose-100 dark:bg-rose-900/30" },
         ].map((card, i) => (
-          <Card key={i} className="form-card border-0 shadow-sm hover:shadow-md transition-shadow">
+          <Card key={i} className="form-card border-0 shadow-xs hover:shadow-md transition-shadow">
             <CardContent className="py-4 text-center">
               <div className={`mx-auto flex h-10 w-10 items-center justify-center rounded-xl ${card.bg} mb-2`}>
                 <card.icon className={`h-5 w-5 ${card.color}`} />
@@ -1337,7 +1337,7 @@ const QuizAnalytics = ({ quiz, onBack }: QuizAnalyticsProps) => {
                                   <div className="min-w-0">
                                     <p className="text-xs font-medium leading-snug">{q.label || q.name}</p>
                                     <p className="text-[10px] text-muted-foreground">
-                                      Answered: {String((q as { answer?: string }).answer ?? "") || "—"} · Correct: {String((q as { correct?: string }).correct ?? "") || "—"}
+                                      Answered: {String((q as { answer?: string | undefined }).answer ?? "") || "—"} · Correct: {String((q as { correct?: string | undefined }).correct ?? "") || "—"}
                                     </p>
                                   </div>
                                 </li>

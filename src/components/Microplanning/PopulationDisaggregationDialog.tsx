@@ -36,7 +36,7 @@ export default function PopulationDisaggregationDialog({ open, onOpenChange, pro
       toast({ title: "Settings not saved", description: error instanceof Error ? error.message : "Connect to the internet and try again.", variant: "destructive" });
     } finally { setSaving(false); }
   };
-  return <Dialog open={open} onOpenChange={saving ? undefined : onOpenChange}>
+  return <Dialog open={open} onOpenChange={(saving ? undefined : onOpenChange)!}>
     <DialogContent className="max-w-xl max-h-[90dvh] overflow-y-auto">
       <DialogHeader><DialogTitle className="flex items-center gap-2"><Target className="h-5 w-5 text-primary" /> Population disaggregation</DialogTitle></DialogHeader>
       <div className="flex items-center justify-between gap-3"><p className="font-medium break-words">{projectName}</p><Badge variant="secondary" className="shrink-0 gap-1"><ShieldCheck className="h-3 w-3" /> Super Admin</Badge></div>

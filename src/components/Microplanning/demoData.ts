@@ -42,7 +42,7 @@ export interface DemoMicroplanEntry {
   notes: string | null;
   status: string;
   created_at: string;
-  _isDemo?: boolean;
+  _isDemo?: boolean | undefined;
 }
 
 const d = (id: string, rest: Omit<DemoMicroplanEntry, "id" | "_isDemo" | "created_at" | "status">): DemoMicroplanEntry => ({

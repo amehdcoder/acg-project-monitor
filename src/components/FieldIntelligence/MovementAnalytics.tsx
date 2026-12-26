@@ -11,7 +11,7 @@ import { format, subDays, differenceInMinutes } from "date-fns";
 interface Props {
   projectId: string;
   formId: string;
-  realtimeKey?: number;
+  realtimeKey?: number | undefined;
 }
 
 const MovementAnalytics = ({ projectId, formId, realtimeKey }: Props) => {
@@ -86,7 +86,7 @@ const MovementAnalytics = ({ projectId, formId, realtimeKey }: Props) => {
       const userSubmissions: Record<string, any[]> = {};
       submissions?.forEach(s => {
         if (!userSubmissions[s.user_id]) userSubmissions[s.user_id] = [];
-        userSubmissions[s.user_id].push(s);
+        userSubmissions[s.user_id]!.push(s);
       });
 
       Object.entries(userSubmissions).forEach(([uid, subs]) => {

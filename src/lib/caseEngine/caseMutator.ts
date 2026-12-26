@@ -9,8 +9,8 @@ import { getCase, putCase, type CaseEntity } from "./caseStore";
 export interface UpdateCaseInput {
   case_id: string;
   delta: Record<string, unknown>;
-  search_keys_patch?: Partial<CaseEntity["search_keys"]>;
-  close?: boolean;
+  search_keys_patch?: Partial<CaseEntity["search_keys"]> | undefined;
+  close?: boolean | undefined;
 }
 
 export const updateCaseState = async (

@@ -85,7 +85,7 @@ export function useChecklistDataset(rawResults?: any[] | null) {
 
     try {
       worker = new Worker(new URL("./checklistDataset.worker.ts", import.meta.url), { type: "module" });
-      worker.onmessage = (event: MessageEvent<{ dataset?: ChecklistDataset; error?: string }>) => {
+      worker.onmessage = (event: MessageEvent<{ dataset?: ChecklistDataset | undefined; error?: string | undefined }>) => {
         if (Array.isArray(event.data?.dataset?.parents) && Array.isArray(event.data?.dataset?.respondents)) complete(event.data.dataset);
         else fallback();
       };

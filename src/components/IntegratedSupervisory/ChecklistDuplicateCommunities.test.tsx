@@ -63,7 +63,7 @@ describe("duplicate community panel", () => {
     await screen.findByRole("button", { name: "Visits & distances" }); const old = TestWorker.instances[0];
     rerender(<ChecklistDuplicateCommunities parents={[]} />);
     await screen.findByText("No repeated Independent Monitor checklist communities found within a complete ward and FLHF scope.");
-    act(() => old.onmessage?.({ data: { error: "Stale" } })); expect(screen.queryByText("Stale")).not.toBeInTheDocument();
-    expect(old.terminate).toHaveBeenCalled(); unmount(); expect(TestWorker.instances[1].terminate).toHaveBeenCalled();
+    act(() => old!.onmessage?.({ data: { error: "Stale" } })); expect(screen.queryByText("Stale")).not.toBeInTheDocument();
+    expect(old!.terminate).toHaveBeenCalled(); unmount(); expect(TestWorker.instances[1]!.terminate).toHaveBeenCalled();
   });
 });

@@ -12,20 +12,20 @@ export interface LocationPayload {
   kind: "location";
   lat: number;
   lng: number;
-  label?: string;
-  address?: string;
-  accuracy?: number; // horizontal accuracy in metres
+  label?: string | undefined;
+  address?: string | undefined;
+  accuracy?: number | undefined; // horizontal accuracy in metres
 }
 
 export interface EventPayload {
   kind: "event";
   name: string;
-  description?: string;
+  description?: string | undefined;
   startsAt: string; // ISO
-  endsAt?: string | null; // ISO
-  location?: string;
-  reminder?: string; // e.g. "1 hour before"
-  allowGuests?: boolean;
+  endsAt?: string | null | undefined; // ISO
+  location?: string | undefined;
+  reminder?: string | undefined; // e.g. "1 hour before"
+  allowGuests?: boolean | undefined;
 }
 
 export type SpecialPayload = PollPayload | LocationPayload | EventPayload;

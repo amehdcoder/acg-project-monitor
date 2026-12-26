@@ -52,7 +52,7 @@ export interface AcsmRow {
   submission_status: string | null;
   created_at: string;
   /** "irf" when this row was derived from an LGA ACSM Focal Person IRF submission. */
-  _source?: string;
+  _source?: string | undefined;
 }
 
 const COLUMNS =
@@ -130,7 +130,7 @@ function normalizeAcsmStatus(status: unknown, pct: number): AcsmStatus {
 export const useAcsmDashboard = (
   projectId?: string | null,
   categoryFilter: AcsmCategory | "all" = "all",
-  overrides?: { acsmMap?: OverrideMap | null; irfMap?: OverrideMap | null },
+  overrides?: { acsmMap?: OverrideMap | null | undefined; irfMap?: OverrideMap | null | undefined },
 ) => {
   const queryClient = useQueryClient();
   const [simulate, setSimulate] = useState(false);

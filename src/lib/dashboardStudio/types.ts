@@ -10,22 +10,22 @@ export interface SourceField {
 
 export interface DataSourceConfig {
   // form
-  formId?: string;
+  formId?: string | undefined;
   // table
-  tableName?: string;
+  tableName?: string | undefined;
   // google_sheet
-  url?: string;
-  gid?: string;
+  url?: string | undefined;
+  gid?: string | undefined;
   // csv_upload
-  storagePath?: string;
-  fileName?: string;
+  storagePath?: string | undefined;
+  fileName?: string | undefined;
   // rest_api
-  method?: string;
-  headers?: Record<string, string>;
-  jsonPath?: string;
+  method?: string | undefined;
+  headers?: Record<string, string> | undefined;
+  jsonPath?: string | undefined;
   // cached rows for external/upload sources
-  cachedRows?: Record<string, unknown>[];
-  refreshedAt?: string;
+  cachedRows?: Record<string, unknown>[] | undefined;
+  refreshedAt?: string | undefined;
 }
 
 export interface DashboardDataSource {

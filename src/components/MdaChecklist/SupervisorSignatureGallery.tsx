@@ -17,9 +17,9 @@ const isSignatureImage = (v: unknown): v is string =>
 
 interface MdaSubmission {
   id: string;
-  state?: string | null; lga?: string | null; ward?: string | null;
-  submitter?: string | null; submittedAt?: string | null;
-  data?: Record<string, any>;
+  state?: string | null | undefined; lga?: string | null | undefined; ward?: string | null | undefined;
+  submitter?: string | null | undefined; submittedAt?: string | null | undefined;
+  data?: Record<string, any> | undefined;
 }
 
 interface SignatureEntry {
@@ -55,9 +55,9 @@ function collectSignatures(data: Record<string, any> | undefined): string[] {
 
 function pickGeo(s: MdaSubmission, kind: "state" | "lga" | "community"): string {
   const d = s.data || {};
-  if (kind === "state") return stripTags(s.state || d.state || d.state_name) || "";
-  if (kind === "lga") return stripTags(s.lga || d.lga || d.LGA || d.local_government || d.local_government_area) || "";
-  return stripTags(d.community || d.community_name || d.settlement_name || d.settlement) || "";
+  if (kind === "state") return stripTags(s.state || d["state"] || d["state_name"]) || "";
+  if (kind === "lga") return stripTags(s.lga || d["lga"] || d["LGA"] || d["local_government"] || d["local_government_area"]) || "";
+  return stripTags(d["community"] || d["community_name"] || d["settlement_name"] || d["settlement"]) || "";
 }
 
 interface Props {
@@ -79,7 +79,7 @@ export default function SupervisorSignatureGallery({ submissions }: Props) {
     for (const s of submissions) {
       const sigs = collectSignatures(s.data);
       if (sigs.length === 0) continue;
-      const supervisor = stripTags(s.submitter || s.data?.supervisor_name || s.data?.supervisor) || "Unknown supervisor";
+      const supervisor = stripTags(s.submitter || s.data?.["supervisor_name"] || s.data?.["supervisor"]) || "Unknown supervisor";
       sigs.forEach((src, i) => {
         list.push({
           id: `${s.id}-${i}`,
@@ -165,7 +165,7 @@ export default function SupervisorSignatureGallery({ submissions }: Props) {
             {filtered.map((e) => (
               <div
                 key={e.id}
-                className="group flex flex-col overflow-hidden rounded-lg border border-border bg-card shadow-sm transition-shadow hover:shadow-card"
+                className="group flex flex-col overflow-hidden rounded-lg border border-border bg-card shadow-xs transition-shadow hover:shadow-card"
               >
                 <button
                   type="button"

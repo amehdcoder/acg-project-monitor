@@ -18,19 +18,19 @@ describe('updated Kobo Microplanning schema', () => {
   });
   it('saves individual CDD accounts, phones and typed banks without merging people', () => {
     const out = extractKoboMicroplanSchema({ 'group_pi0rq96/cdd_repeat': [cdd('Aisha', '0123456789'), cdd('Musa', '0987654321')] });
-    expect(out.cdd_details).toEqual([
+    expect(out["cdd_details"]).toEqual([
       { name: 'Aisha', phone: '08031234567', account_name: 'Aisha account', account_number: '0123456789', bank: 'Local Community Bank' },
       { name: 'Musa', phone: '08031234567', account_name: 'Musa account', account_number: '0987654321', bank: 'Local Community Bank' },
     ]);
-    expect(out.cdd_names).toBe('Aisha, Musa');
-    expect(out.cdd_account_number).toBe('0123456789');
+    expect(out["cdd_names"]).toBe('Aisha, Musa');
+    expect(out["cdd_account_number"]).toBe('0123456789');
   });
   it('saves parent FLHF account and resolves the actual workbook choice code', () => {
     expect(extractKoboMicroplanSchema({ group_kj94k59: { FLHF_Account_Name: 'Clinic', FLHF_Account_Number: '0123456789', FLHF_Bank: 'bank_0001' } })).toEqual({ flhf_account_name: 'Clinic', flhf_account_number: '0123456789', flhf_bank: '1Trust Microfinance Bank Limited' });
   });
   it('uses calculated bank labels and handles typed FLHF banks', () => {
-    expect(extractKoboMicroplanSchema({ FLHF_Bank: 'bank_0001', FLHF_Bank_Name: '1Trust Microfinance Bank Limited' }).flhf_bank).toBe('1Trust Microfinance Bank Limited');
-    expect(extractKoboMicroplanSchema({ FLHF_Bank: 'other', FLHF_Bank_Other: ' New Bank ' }).flhf_bank).toBe('New Bank');
+    expect(extractKoboMicroplanSchema({ FLHF_Bank: 'bank_0001', FLHF_Bank_Name: '1Trust Microfinance Bank Limited' })["flhf_bank"]).toBe('1Trust Microfinance Bank Limited');
+    expect(extractKoboMicroplanSchema({ FLHF_Bank: 'other', FLHF_Bank_Other: ' New Bank ' })["flhf_bank"]).toBe('New Bank');
   });
   it('saves independent 1–9 counts including zero without enforcing other age sums', () => {
     expect(extractKoboMicroplanSchema({ 'group_jq2fc22/Trachoma_1_9_Male': '70', 'group_jq2fc22/Trachoma_1_9_Female': 0, _7_14_Years: 2 })).toEqual({ trachoma_1_9_male: 70, trachoma_1_9_female: 0 });
@@ -55,8 +55,8 @@ describe('updated Kobo Microplanning schema', () => {
   });
   it('keeps CDD repeats scoped to their own community and never treats them as communities', () => {
     const communities = [{ cdd_repeat: [cdd('Aisha', '0123456789')] }, { cdd_repeat: [cdd('Musa', '0987654321')] }];
-    expect(extractKoboMicroplanSchema({ group_yf5bw16: communities }).cdd_details).toBeUndefined();
-    expect(communities.map(c => extractKoboMicroplanSchema(c).cdd_names)).toEqual(['Aisha', 'Musa']);
+    expect(extractKoboMicroplanSchema({ group_yf5bw16: communities })["cdd_details"]).toBeUndefined();
+    expect(communities.map(c => extractKoboMicroplanSchema(c)["cdd_names"])).toEqual(['Aisha', 'Musa']);
   });
   it('supports configured custom field mappings', () => {
     expect(extractKoboMicroplanSchema({ clinic_account: '0123456789', boys: '4' }, { flhf_account_number: 'clinic_account', trachoma_1_9_male: 'boys' })).toEqual({ flhf_account_number: '0123456789', trachoma_1_9_male: 4 });
@@ -72,6 +72,6 @@ describe('NTD MDA type', () => {
     expect(() => extractKoboMicroplanSchema({ ...trach, _15_Years: undefined, _7_14_Years: '' }, {}, 'trachoma')).toThrow();
   });
   it('standard MDA is recorded from the form choice', () => {
-    expect(extractKoboMicroplanSchema({ MDA_Type: 'standard_mda' }).mda_type).toBe('standard');
+    expect(extractKoboMicroplanSchema({ MDA_Type: 'standard_mda' })["mda_type"]).toBe('standard');
   });
 });

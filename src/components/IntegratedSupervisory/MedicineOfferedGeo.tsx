@@ -26,7 +26,7 @@ const SWALLOW = "hsl(var(--exhibit-blue))";
 interface GeoRow {
   key: string;
   name: string;
-  parent?: string;
+  parent?: string | undefined;
   offered: number;
   notOffered: number;
   total: number;
@@ -41,7 +41,7 @@ function aggregate(rows: RespondentRow[], level: "State" | "LGA"): GeoRow[] {
   for (const r of rows) {
     const name = String(r[level] ?? "").trim();
     if (!name) continue;
-    const parent = level === "LGA" ? String(r.State ?? "").trim() : undefined;
+    const parent = level === "LGA" ? String(r["State"] ?? "").trim() : undefined;
     const key = parent ? `${parent}|${name}` : name;
     if (!m.has(key)) {
       m.set(key, {
@@ -50,12 +50,12 @@ function aggregate(rows: RespondentRow[], level: "State" | "LGA"): GeoRow[] {
       });
     }
     const g = m.get(key)!;
-    const o = resolveChecklistValue("Were_you_OFFERED_the_medicine_s", r.Were_you_OFFERED_the_medicine_s).toLowerCase();
+    const o = resolveChecklistValue("Were_you_OFFERED_the_medicine_s", r["Were_you_OFFERED_the_medicine_s"]).toLowerCase();
     if (o) {
       g.total += 1;
       if (o.startsWith("offered")) g.offered += 1; else g.notOffered += 1;
     }
-    const s = resolveChecklistValue("swallow", r.swallow).toLowerCase();
+    const s = resolveChecklistValue("swallow", r["swallow"]).toLowerCase();
     if (s) {
       g.swallowAnswered += 1;
       if (s.startsWith("swallowed")) g.swallowed += 1;
@@ -218,7 +218,7 @@ export default function MedicineOfferedGeo({ respondents }: { respondents: Respo
             { label: "Confirmed swallowed", value: nf(totals.swallowed), sub: `${totals.swallowPct.toFixed(1)}% of those answering`, color: SWALLOW },
             { label: "Areas with data", value: `${byState.length} / ${byLga.length}`, sub: "States / LGAs reporting", color: "hsl(var(--chart-accent))" },
           ].map((k) => (
-            <div key={k.label} className="rounded-xl border bg-card p-3 shadow-sm">
+            <div key={k.label} className="rounded-xl border bg-card p-3 shadow-xs">
               <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{k.label}</p>
               <p className="font-display text-2xl font-bold leading-none tabular-nums" style={{ color: k.color }}>{k.value}</p>
               <p className="mt-1 text-[11px] text-muted-foreground">{k.sub}</p>

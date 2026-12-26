@@ -40,7 +40,7 @@ const SignLanguageAvatar = () => {
   const [loading, setLoading] = useState(false);
   const [autoListen, setAutoListen] = useState(false);
   const recognitionRef = useRef<any>(null);
-  const animationRef = useRef<number>();
+  const animationRef = useRef<number | undefined>(undefined);
   const avatarRef = useRef<HTMLDivElement>(null);
 
   const generateSignFrames = useCallback(async (text: string) => {
@@ -80,19 +80,19 @@ Do not include any extra text.`;
       } else {
         const words = text.split(/\s+/);
         setFrames(words.map((w: string, i: number) => ({
-          gesture: AVATAR_POSES[i % AVATAR_POSES.length],
+          gesture: AVATAR_POSES[i % AVATAR_POSES.length]!,
           description: `Sign: ${w}`,
           duration: 800,
-        })));
+        }))!);
         setCurrentFrame(0);
       }
     } catch {
       const words = text.split(/\s+/);
       setFrames(words.map((w, i) => ({
-        gesture: AVATAR_POSES[i % AVATAR_POSES.length],
+        gesture: AVATAR_POSES[i % AVATAR_POSES.length]!,
         description: `Sign: ${w}`,
         duration: 800,
-      })));
+      }))!);
       setCurrentFrame(0);
     }
     setLoading(false);

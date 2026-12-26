@@ -15,8 +15,8 @@ export interface TabSyncStatusProps {
   projectId: string | null | undefined;
   table: "microplan_entries" | "microplan_coverage" | "microplan_reconciliation";
   syncEventStatus: "microplan_sync" | "coverage_sync" | "reconciliation_sync";
-  label?: string;
-  onResync?: () => void | Promise<void>;
+  label?: string | undefined;
+  onResync?: (() => void | Promise<void>) | undefined;
 }
 
 function formatRelative(ts: number | null): string {
@@ -65,7 +65,7 @@ export function TabSyncStatus({ projectId, table, syncEventStatus, label, onResy
       const [{ data: evs }, { data: row }] = await Promise.all([evQuery, rowQuery]);
       if (cancelled) return;
       const matching = (evs ?? []).filter((e) => {
-        const s = (e as { status?: string }).status;
+        const s = (e as { status?: string | undefined }).status;
         return s === syncEventStatus || s === "success";
       });
       const times = [matching[0]?.created_at, row?.[0]?.created_at]
@@ -90,7 +90,7 @@ export function TabSyncStatus({ projectId, table, syncEventStatus, label, onResy
       .on(
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "kobo_sync_events", ...(tableFilter ? { filter: tableFilter } : {}) },
-        (payload: { new?: { status?: string } }) => {
+        (payload: { new?: { status?: string | undefined } | undefined }) => {
           const s = payload?.new?.status;
           if (s === syncEventStatus || s === "success") setLastSyncedAt(Date.now());
         },

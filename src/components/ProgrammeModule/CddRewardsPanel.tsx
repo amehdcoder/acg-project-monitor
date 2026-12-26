@@ -32,7 +32,7 @@ interface Props {
   cases: PotentialCaseRow[];
   facilityName: (id?: string | null) => string;
   /** Points the database credited automatically, case by case. */
-  ledger?: CddPointRow[];
+  ledger?: CddPointRow[] | undefined;
 }
 
 const rankIcon = (rank: number) => {

@@ -62,7 +62,7 @@ const AdminSurveillanceView = () => {
 
         if (error) throw error;
         url = data.signedUrl;
-        setAudioUrls((prev) => ({ ...prev, [clipId]: url }));
+        setAudioUrls((prev) => ({ ...prev, [clipId]: url! }));
       }
 
       if (audioRef.current) {
@@ -151,15 +151,15 @@ const AdminSurveillanceView = () => {
     const counts: Record<string, { views: number; totalSeconds: number }> = {};
     for (const u of usageData) {
       if (!counts[u.page_id]) counts[u.page_id] = { views: 0, totalSeconds: 0 };
-      counts[u.page_id].views++;
-      counts[u.page_id].totalSeconds += u.duration_seconds || 0;
+      counts[u.page_id]!.views++;
+      counts[u.page_id]!.totalSeconds += u.duration_seconds || 0;
     }
     return Object.entries(counts)
       .sort((a, b) => b[1].views - a[1].views)
       .slice(0, 20);
   }, [usageData]);
 
-  const maxViews = pageUsageCounts.length > 0 ? pageUsageCounts[0][1].views : 1;
+  const maxViews = pageUsageCounts.length > 0 ? pageUsageCounts[0]![1].views : 1;
 
   // GDPR compliance score
   const gdprScore = useMemo(() => {

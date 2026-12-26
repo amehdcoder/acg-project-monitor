@@ -12,7 +12,7 @@ vi.mock('@/integrations/supabase/client', () => ({
     from: () => ({
       insert: async (values: Record<string, unknown>) => {
         if (state.networkFails) throw new TypeError('Failed to fetch');
-        const id = String(values.id);
+        const id = String(values["id"]);
         if (state.rows.has(id)) return { error: { code: '23505', message: 'Duplicate id' } };
         state.rows.set(id, JSON.parse(JSON.stringify(values)));
         return { error: null };
@@ -68,9 +68,9 @@ describe('banking persistence through the actual offline write queue', () => {
     const saved = await offlineMutate({ table: 'microplan_entries', action: 'insert', values: details });
     const edit = { cdd_account_number: '0009876543', flhf_account_number: '0098765432', updated_by: state.user };
     await offlineMutate({ table: 'microplan_entries', action: 'update', id: saved.id, values: edit });
-    expect(listQueued()[0].payload.values).toMatchObject(details);
-    expect(listQueued()[0].user_id).toBe('banking-test-user');
-    expect(listQueued().at(-1)?.payload.values).toMatchObject(edit);
+    expect(listQueued()[0]!.payload["values"]).toMatchObject(details);
+    expect(listQueued()[0]!.user_id).toBe('banking-test-user');
+    expect(listQueued().at(-1)?.payload["values"]).toMatchObject(edit);
     online(true);
     expect(await flushQueue()).toEqual({ sent: 0, failed: 0 }); // never sent without the user's selection
     expect(await flushQueue(listQueued().map((q) => q.submission_uuid))).toEqual({ sent: 2, failed: 0 });
@@ -84,7 +84,7 @@ describe('banking persistence through the actual offline write queue', () => {
     state.networkFails = true;
     const saved = await offlineMutate({ table: 'microplan_entries', action: 'insert', values: details });
     expect(saved.queued).toBe(true);
-    expect(listQueued()[0].payload.values).toMatchObject(details);
+    expect(listQueued()[0]!.payload["values"]).toMatchObject(details);
     state.networkFails = false;
     expect(await flushQueue(listQueued().map((q) => q.submission_uuid))).toEqual({ sent: 1, failed: 0 });
     expect(state.rows.get(String(saved.id))).toMatchObject(details);

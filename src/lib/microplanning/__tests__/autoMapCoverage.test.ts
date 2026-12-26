@@ -49,7 +49,7 @@ const UNMAPPED_ALLOWLIST = new Set<string>([
 
 const readSurvey = (wb: XLSX.WorkBook): Record<string, string>[] => {
   const sheet = wb.Sheets["survey"];
-  return XLSX.utils.sheet_to_json<Record<string, string>>(sheet, { defval: "" });
+  return XLSX.utils.sheet_to_json<Record<string, string>>(sheet!, { defval: "" });
 };
 
 describe("XLSForm ↔ TARGET_FIELDS coverage guard", () => {
@@ -63,15 +63,15 @@ describe("XLSForm ↔ TARGET_FIELDS coverage guard", () => {
     // Reduce type strings like "select_one campaign_type" to their head token.
     const questions = rows
       .map((r) => ({
-        name: String(r.name ?? "").trim(),
-        type: String(r.type ?? "").trim().split(/\s+/)[0],
-        label: String(r.label ?? "").trim(),
+        name: String(r["name"] ?? "").trim(),
+        type: String(r["type"] ?? "").trim().split(/\s+/)[0],
+        label: String(r["label"] ?? "").trim(),
       }))
-      .filter((q) => q.name && !STRUCTURAL_TYPES.has(q.type));
+      .filter((q) => q.name && !STRUCTURAL_TYPES.has(q.type!));
 
     expect(questions.length).toBeGreaterThan(20); // sanity check builder produced fields
 
-    const fields: KoboField[] = questions.map((q) => ({ name: q.name, type: q.type, label: q.label }));
+    const fields: KoboField[] = questions.map((q) => ({ name: q.name, type: q.type!, label: q.label }))!;
     const mapping = computeAutoMap(fields);
     const mappedNames = new Set(Object.values(mapping));
 
@@ -106,10 +106,10 @@ describe("XLSForm ↔ TARGET_FIELDS coverage guard", () => {
       { name: "some_wild_name", type: "text", label: "Community" },
     ];
     const map = computeAutoMap(fields);
-    expect(map.flhf_name).toBe("flhf_name");
-    expect(map.estimated_total_population).toBe("estimated_total_population");
+    expect(map["flhf_name"]).toBe("flhf_name");
+    expect(map["estimated_total_population"]).toBe("estimated_total_population");
     // Label-matched fallback for the community column.
-    expect(map.community_name).toBe("some_wild_name");
+    expect(map["community_name"]).toBe("some_wild_name");
   });
 
   it("TARGET_FIELDS entries carry unique keys", () => {

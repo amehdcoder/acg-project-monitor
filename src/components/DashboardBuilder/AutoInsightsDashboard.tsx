@@ -71,7 +71,7 @@ const KpiCard = ({
   icon: any;
   label: string;
   value: string | number;
-  sub?: string;
+  sub?: string | undefined;
   accent: string;
 }) => (
   <Card className="relative overflow-hidden border-0 shadow-card">
@@ -147,16 +147,16 @@ const AutoInsightsDashboard = ({ formName, submissions, questions }: AutoInsight
 
       {/* KPIs */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-        <KpiCard icon={FileText} label="Submissions" value={insights.totalSubmissions} accent={accents[0]} />
-        <KpiCard icon={Users} label="Collectors" value={insights.uniqueCollectors} accent={accents[2]} />
-        <KpiCard icon={MapPin} label="Locations" value={insights.uniqueLocations} accent={accents[1]} />
-        <KpiCard icon={CalendarDays} label="Active Days" value={insights.activeDays} accent={accents[5]} />
-        <KpiCard icon={Activity} label="Avg / Collector" value={insights.avgPerCollector} accent={accents[6]} />
+        <KpiCard icon={FileText} label="Submissions" value={insights.totalSubmissions} accent={accents[0]!} />
+        <KpiCard icon={Users} label="Collectors" value={insights.uniqueCollectors} accent={accents[2]!} />
+        <KpiCard icon={MapPin} label="Locations" value={insights.uniqueLocations} accent={accents[1]!} />
+        <KpiCard icon={CalendarDays} label="Active Days" value={insights.activeDays} accent={accents[5]!} />
+        <KpiCard icon={Activity} label="Avg / Collector" value={insights.avgPerCollector} accent={accents[6]!} />
         <KpiCard
           icon={TrendingUp}
           label="Last Entry"
           value={insights.lastSubmissionAt ? new Date(insights.lastSubmissionAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short" }) : "—"}
-          accent={accents[3]}
+          accent={accents[3]!}
         />
       </div>
 

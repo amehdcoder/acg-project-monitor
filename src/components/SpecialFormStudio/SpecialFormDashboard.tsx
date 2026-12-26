@@ -56,7 +56,7 @@ export default function SpecialFormDashboard({ form, onClose }: Props) {
   useEffect(() => setLiveForm(form), [form]);
 
   const settings = (liveForm.settings || {}) as Record<string, unknown>;
-  const config = (settings.dashboardConfig || {}) as Partial<DashboardConfig>;
+  const config = (settings["dashboardConfig"] || {}) as Partial<DashboardConfig>;
   const accent = config.accent || "#6366f1";
 
   const sections = useMemo(() => sectionsFrom(liveForm.questions), [liveForm.questions]);
@@ -203,14 +203,14 @@ export default function SpecialFormDashboard({ form, onClose }: Props) {
         },
       });
       if (error) throw error;
-      const res = data as { sheetRows?: number; emailed?: boolean; message?: string };
+      const res = data as { sheetRows?: number | undefined; emailed?: boolean | undefined; message?: string | undefined };
       toast.success(
         res?.message ||
           `Export complete${res?.sheetRows != null ? ` — ${res.sheetRows} rows synced` : ""}${res?.emailed ? " — email sent" : ""}.`,
       );
     } catch (e) {
       toast.error(
-        (e as { message?: string })?.message ||
+        (e as { message?: string | undefined })?.message ||
           "Export failed. Ensure a Google Sheets & Gmail connection is linked.",
       );
     } finally {

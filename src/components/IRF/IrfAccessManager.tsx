@@ -45,13 +45,13 @@ interface Member {
 interface Props {
   open: boolean;
   onOpenChange: (v: boolean) => void;
-  projectId?: string | null;
+  projectId?: string | null | undefined;
   grants: IrfGrant[];
   onChanged: () => void | Promise<void>;
 }
 
 export default function IrfAccessManager({ open, onOpenChange, projectId, grants, onChanged }: Props) {
-  const [category, setCategory] = useState(IRF_CATEGORY_FORMS[0].id);
+  const [category, setCategory] = useState(IRF_CATEGORY_FORMS[0]!.id);
   const [members, setMembers] = useState<Member[]>([]);
   const [loadingMembers, setLoadingMembers] = useState(false);
   const [search, setSearch] = useState("");

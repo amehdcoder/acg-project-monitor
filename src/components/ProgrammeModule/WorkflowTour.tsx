@@ -16,9 +16,9 @@ interface TourStage {
   key: string;
   title: string;
   icon: LucideIcon;
-  view?: string;
+  view?: string | undefined;
   show: (c: { can: Can; canConfigure: boolean; isOfficer: boolean }) => boolean;
-  steps: { title: string; body: string; permission?: string; view?: string }[];
+  steps: { title: string; body: string; permission?: string | undefined; view?: string | undefined }[];
 }
 
 export const STAGES: TourStage[] = [
@@ -297,7 +297,7 @@ const WorkflowTour = ({ can, canConfigure, isOfficer, ready, visibleViews, compo
   const back = () => {
     if (!stage) return;
     if (stepIdx > 0) return setStepIdx(stepIdx - 1);
-    if (stageIdx > 0) { const p = stages[stageIdx - 1]; setStageIdx(stageIdx - 1); setStepIdx(p.steps.length - 1); if (p.view) onNavigate(p.view); }
+    if (stageIdx > 0) { const p = stages[stageIdx - 1]; setStageIdx(stageIdx - 1); setStepIdx(p!.steps.length - 1); if (p!.view) onNavigate(p!.view); }
     else setStageIdx(-1);
   };
   const skipStage = () => { if (stage) goStage(stageIdx + 1); };
@@ -316,7 +316,7 @@ const WorkflowTour = ({ can, canConfigure, isOfficer, ready, visibleViews, compo
         <div className="grid md:grid-cols-[16rem_1fr]">
           <aside className="hidden bg-gradient-to-b from-records-blue/10 via-records-teal/5 to-records-purple/10 max-h-[85dvh] overflow-y-auto p-4 md:block">
             <div className="mb-4 flex items-center gap-2">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-records-blue to-records-teal text-primary-foreground shadow-sm"><Compass className="h-4 w-4" /></span>
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-records-blue to-records-teal text-primary-foreground shadow-xs"><Compass className="h-4 w-4" /></span>
               <div><p className="text-xs font-bold text-foreground">Your workflow</p><p className="text-[10px] text-muted-foreground">{stages.length} stages · {totalSteps} steps</p></div>
             </div>
             <ol className="relative space-y-1 before:absolute before:bottom-3 before:left-[1.05rem] before:top-3 before:w-px before:bg-border">
@@ -325,8 +325,8 @@ const WorkflowTour = ({ can, canConfigure, isOfficer, ready, visibleViews, compo
                 return (
                   <li key={s.key} className="relative">
                     <Button variant="ghost" onClick={() => goStage(i)} aria-current={on ? "step" : undefined}
-                      className={`flex h-auto min-h-11 w-full justify-start whitespace-normal items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left text-xs transition-all ${on ? "bg-background font-semibold text-foreground shadow-sm ring-1 ring-border" : "text-muted-foreground hover:bg-background/60 hover:text-foreground"}`}>
-                      <span className={`relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${ok ? "bg-records-green text-primary-foreground" : on ? `${st.solid} text-primary-foreground shadow-md` : `${st.soft} ${st.text}`}`}>
+                      className={`flex h-auto min-h-11 w-full justify-start whitespace-normal items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left text-xs transition-all ${on ? "bg-background font-semibold text-foreground shadow-xs ring-1 ring-border" : "text-muted-foreground hover:bg-background/60 hover:text-foreground"}`}>
+                      <span className={`relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${ok ? "bg-records-green text-primary-foreground" : on ? `${st!.solid} text-primary-foreground shadow-md` : `${st!.soft} ${st!.text}`}`}>
                         {ok ? <Check className="h-3.5 w-3.5" /> : <Icon className="h-3.5 w-3.5" />}
                       </span>
                       <span className="leading-tight">{s.title}</span>
@@ -355,8 +355,8 @@ const WorkflowTour = ({ can, canConfigure, isOfficer, ready, visibleViews, compo
                   <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">What you'll learn</p>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                     {stages.map((s, i) => { const st = tone(s.key); const Icon = s.icon; return (
-                      <Button variant="ghost" key={s.key} onClick={() => goStage(i)} className={`flex h-auto min-h-[52px] justify-start whitespace-normal items-center gap-2 rounded-lg border p-2.5 text-left text-xs font-medium transition-all hover:-translate-y-0.5 hover:shadow-md ${st.border} ${st.soft}`}>
-                        <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${st.solid} text-primary-foreground`}><Icon className="h-3.5 w-3.5" /></span>
+                      <Button variant="ghost" key={s.key} onClick={() => goStage(i)} className={`flex h-auto min-h-[52px] justify-start whitespace-normal items-center gap-2 rounded-lg border p-2.5 text-left text-xs font-medium transition-all hover:-translate-y-0.5 hover:shadow-md ${st!.border} ${st!.soft}`}>
+                        <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${st!.solid} text-primary-foreground`}><Icon className="h-3.5 w-3.5" /></span>
                         <span className="leading-tight text-foreground">{s.title}</span>
                       </Button>
                     ); })}
@@ -366,25 +366,25 @@ const WorkflowTour = ({ can, canConfigure, isOfficer, ready, visibleViews, compo
               </>
             ) : (
               <>
-                <div className={`flex items-center gap-3 px-6 py-5 ${t.soft}`}>
-                  <span className={`flex h-12 w-12 items-center justify-center rounded-xl ${t.solid} text-primary-foreground shadow-lg`}><stage.icon className="h-6 w-6" /></span>
+                <div className={`flex items-center gap-3 px-6 py-5 ${t!.soft}`}>
+                  <span className={`flex h-12 w-12 items-center justify-center rounded-xl ${t!.solid} text-primary-foreground shadow-lg`}><stage.icon className="h-6 w-6" /></span>
                   <div className="min-w-0 flex-1">
-                    <p className={`text-[11px] font-bold uppercase tracking-wider ${t.text}`}>Stage {stageIdx + 1} of {stages.length}</p>
+                    <p className={`text-[11px] font-bold uppercase tracking-wider ${t!.text}`}>Stage {stageIdx + 1} of {stages.length}</p>
                     <p className="break-words text-base font-bold text-foreground">{stage.title}</p>
                   </div>
-                  <span className={`rounded-full bg-background px-2.5 py-1 text-xs font-bold ${t.text} shadow-sm`}>{pct}%</span>
+                  <span className={`rounded-full bg-background px-2.5 py-1 text-xs font-bold ${t!.text} shadow-xs`}>{pct}%</span>
                 </div>
                 <div className="flex-1 px-6 py-5">
                   <div className="mb-4 flex gap-1.5">
-                    {stage.steps.map((_, i) => <span key={i} className={`h-1.5 flex-1 rounded-full transition-colors ${i <= stepIdx ? t.solid : "bg-muted"}`} />)}
+                    {stage.steps.map((_, i) => <span key={i} className={`h-1.5 flex-1 rounded-full transition-colors ${i <= stepIdx ? t!.solid : "bg-muted"}`} />)}
                   </div>
                   <p className="mb-1 text-xs font-medium text-muted-foreground">Step {stepIdx + 1} of {stage.steps.length}</p>
                   <DialogHeader className="text-left">
                     <DialogTitle className="text-xl font-bold">{step?.title}</DialogTitle>
                     <DialogDescription className="text-sm leading-relaxed text-foreground/80">{step?.body}</DialogDescription>
                   </DialogHeader>
-                  <div className={`mt-5 flex items-start gap-2 rounded-xl border p-3 text-xs ${t.border} ${t.soft}`}>
-                    <Lightbulb className={`mt-0.5 h-4 w-4 shrink-0 ${t.text}`} />
+                  <div className={`mt-5 flex items-start gap-2 rounded-xl border p-3 text-xs ${t!.border} ${t!.soft}`}>
+                    <Lightbulb className={`mt-0.5 h-4 w-4 shrink-0 ${t!.text}`} />
                     <span className="text-foreground/80">{stage.view ? <>Workspace: <b>{stage.steps[stepIdx]?.view || stage.view}</b>. Record-level instructions start by opening the beneficiary; the tour never saves or changes a record.</> : <>Follow the stages in sequence, or choose any stage. Address urgent safety needs at any time.</>}</span>
                   </div>
                 </div>
@@ -399,7 +399,7 @@ const WorkflowTour = ({ can, canConfigure, isOfficer, ready, visibleViews, compo
               )}
               <div className="flex-1" />
               <Button variant="outline" size="sm" onClick={() => setOpen(false)} className="gap-1"><X className="h-4 w-4" /> {stage ? "Skip tour" : "Not now"}</Button>
-              <Button size="sm" onClick={isLast ? () => setOpen(false) : next} className={`gap-1 border-0 ${t.solid} text-primary-foreground shadow-md hover:opacity-90`}>
+              <Button size="sm" onClick={isLast ? () => setOpen(false) : next} className={`gap-1 border-0 ${t!.solid} text-primary-foreground shadow-md hover:opacity-90`}>
                 {!stage ? "Start tour" : isLast ? "Finish" : "Next"} {isLast ? <Check className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
               </Button>
             </div>

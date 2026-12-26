@@ -45,9 +45,9 @@ export function calibrateToSurveys(lgas: LgaFindings[]): CalibrationSummary {
     const fit = fitHistory(l.surveys);
     if (!fit.intervals.length) { if (fit.surveys.length) oneSurvey++; else noSurvey++; continue; }
     const last = fit.intervals[fit.intervals.length - 1];
-    out.push({ key: l.key, state: l.state, lga: l.lga, fit, carried: last.beta > calibrate(last.observed).beta * 1.001 });
+    out.push({ key: l.key, state: l.state, lga: l.lga, fit, carried: last!.beta > calibrate(last!.observed).beta * 1.001 });
     fit.intervals.forEach((iv) => rows.push({ ...iv, id: `${l.key}|${iv.from.survey_year}|${iv.to.survey_year}`, key: l.key, state: l.state, lga: l.lga, latest: iv === last }));
-    if (fit.constant) { constantLgas++; fit.constant.modelTf.forEach((v, k) => { sq += (v - fit.intervals[k].observed) ** 2; n++; }); }
+    if (fit.constant) { constantLgas++; fit.constant.modelTf.forEach((v, k) => { sq += (v - fit.intervals[k]!.observed) ** 2; n++; }); }
   }
   const count = (t: FittedInterval["treatment"]) => rows.filter((r) => r.treatment === t).length;
   const summary: CalibrationSummary = {
@@ -73,11 +73,11 @@ export function fittedCurve(fit: HistoryFit): FittedCurve {
   let constant: CurvePoint[] | null = null;
   if (fit.constant && fit.intervals.length) {
     constant = [];
-    let c = stateAt(calibrate(fit.surveys[0].tf_prevalence!).state, fit.surveys[0].tf_prevalence!);
+    let c = stateAt(calibrate(fit.surveys[0]!.tf_prevalence!).state, fit.surveys[0]!.tf_prevalence!);
     for (const iv of fit.intervals) {
       const pts = path(iv, c, fit.constant.beta), end = pts[pts.length - 1];
       constant.push(...pts.map((p) => ({ year: iv.from.survey_year + p.week / 52, tf: p.tf })));
-      c = { s: end.s, i: end.i, a: end.a, d: end.d };
+      c = { s: end!.s, i: end!.i, a: end!.a, d: end!.d };
     }
   }
   return { segments, constant };

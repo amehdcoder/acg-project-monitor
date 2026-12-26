@@ -10,17 +10,17 @@ export interface FacilityRow {
   id: string;
   name: string;
   /** Short facility code used in beneficiary case IDs, e.g. EEHK. */
-  code?: string | null;
+  code?: string | null | undefined;
   facility_type: "phc" | "secondary" | "tertiary";
   state: string | null;
   lga: string | null;
   ward: string | null;
   contact_person: string | null;
   contact_phone: string | null;
-  latitude?: number | null;
-  longitude?: number | null;
+  latitude?: number | null | undefined;
+  longitude?: number | null | undefined;
   /** Storage path (or URL) of the facility logo shown on beneficiary hand cards. */
-  logo_url?: string | null;
+  logo_url?: string | null | undefined;
 }
 
 export type FacilityAccessLevel = "view" | "record" | "manage";

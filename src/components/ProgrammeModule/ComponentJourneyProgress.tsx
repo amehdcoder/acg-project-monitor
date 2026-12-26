@@ -44,7 +44,7 @@ const StepNode = ({ step, color }: { step: ComponentJourneyStep; color: string }
     <li className="relative z-10 flex min-w-0 items-center gap-3 text-left sm:flex-col sm:gap-1 sm:text-center">
       <span
         className={cn(
-          "flex h-8 w-8 items-center justify-center rounded-full border-2 bg-card shadow-sm transition-all duration-500 motion-reduce:transition-none",
+          "flex h-8 w-8 items-center justify-center rounded-full border-2 bg-card shadow-xs transition-all duration-500 motion-reduce:transition-none",
           step.state === "done" && "text-primary-foreground",
           step.state === "current" && "scale-110 border-health-amber bg-health-amber/15 text-health-amber shadow-glow",
           step.state === "waiting" && "border-border text-muted-foreground/60",
@@ -124,7 +124,7 @@ export default function ComponentJourneyProgress({ beneficiary, components, serv
             return (
               <article
                 key={journey.component.key}
-                className="animate-fade-in overflow-hidden rounded-lg border border-border bg-background/70 shadow-sm motion-reduce:animate-none"
+                className="animate-fade-in overflow-hidden rounded-lg border border-border bg-background/70 shadow-xs motion-reduce:animate-none"
                 style={{ animationDelay: `${index * 90}ms`, animationFillMode: "both" }}
               >
                 <div
@@ -134,7 +134,7 @@ export default function ComponentJourneyProgress({ beneficiary, components, serv
                 <div className="p-3">
                   <div className="mb-3 flex items-start gap-2.5">
                     <span
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-primary-foreground shadow-sm"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-primary-foreground shadow-xs"
                       style={{ background: `hsl(${journey.component.color})` }}
                     >
                       <Icon className="h-4 w-4" />

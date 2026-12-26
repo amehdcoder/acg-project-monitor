@@ -52,7 +52,7 @@ const buildPlan = (d: DataPayload): PlanRow[] => {
 };
 
 self.onmessage = (ev: MessageEvent) => {
-  const msg = ev.data as { type: string; id?: number; payload?: DataPayload; opts?: ComputeOpts };
+  const msg = ev.data as { type: string; id?: number | undefined; payload?: DataPayload | undefined; opts?: ComputeOpts | undefined };
 
   if (msg.type === "data") {
     data = msg.payload ?? null;

@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/button";
 import { loadNigeriaGeo, lgaKey } from "@/components/Dashboard/ops/lgaGeo";
 import { Analytics, fmt, nameOf } from "./dhis2Pivot";
 
-type AdminUnit = { id: string; name: string; level?: number; path?: string; ancestors?: { id: string; name: string; level?: number }[] };
-type MapCell = { value: number; label: string; state?: string; lga?: string };
+type AdminUnit = { id: string; name: string; level?: number | undefined; path?: string | undefined; ancestors?: { id: string; name: string; level?: number | undefined }[] | undefined };
+type MapCell = { value: number; label: string; state?: string | undefined; lga?: string | undefined };
 type BoundaryData = { states: any; national: any };
 
 let boundaryPromise: Promise<BoundaryData> | null = null;
@@ -80,7 +80,7 @@ export default function Dhis2NigeriaMap({ analytics }: { analytics: Analytics })
     const optionMap = new Map<string, string>();
     analytics.rows.forEach((row) => {
       const key = otherDims.map((d) => row[hi(d)]).join("|");
-      optionMap.set(key, otherDims.map((d) => nameOf(analytics, row[hi(d)])).join(" · ") || "All values");
+      optionMap.set(key, otherDims.map((d) => nameOf(analytics, row[hi(d)]!)).join(" · ") || "All values");
     });
     const options = [...optionMap].map(([id, label]) => ({ id, label }));
     const states = new Set<string>(geo.features.map((f: any) => String(f.properties?.state ?? "")));
@@ -99,9 +99,9 @@ export default function Dhis2NigeriaMap({ analytics }: { analytics: Analytics })
       const value = Number(row[valueIndex]);
       if (!Number.isFinite(value)) return;
       const ouId = row[ouIndex];
-      const label = nameOf(analytics, ouId);
-      const location = unitLocation(units.get(ouId), label, states, lgas);
-      const isNational = [label, units.get(ouId)?.name, ...(units.get(ouId)?.ancestors ?? []).map((x) => x.name)].some((name) => clean(name) === "nigeria");
+      const label = nameOf(analytics, ouId!);
+      const location = unitLocation(units.get(ouId!), label, states, lgas);
+      const isNational = [label, units.get(ouId!)?.name, ...(units.get(ouId!)?.ancestors ?? []).map((x) => x.name)].some((name) => clean(name) === "nigeria");
       if (!location.state && !location.lga && !isNational) { missing.add(label); return; }
       const key = location.lga ? lgaKey(location.state, location.lga) : location.state ? `state:${clean(location.state)}` : "national:nigeria";
       const previous = cells.get(key);
@@ -164,23 +164,23 @@ export default function Dhis2NigeriaMap({ analytics }: { analytics: Analytics })
   return (
     <div className="relative h-full min-h-[220px] overflow-hidden rounded-md border border-border bg-muted/30">
       <div ref={containerRef} className="absolute inset-0" />
-      <div className="absolute left-2 top-2 z-[500] flex max-w-[calc(100%-4rem)] items-center gap-1.5 rounded-md border border-border bg-card/95 p-1.5 shadow-sm backdrop-blur">
+      <div className="absolute left-2 top-2 z-[500] flex max-w-[calc(100%-4rem)] items-center gap-1.5 rounded-md border border-border bg-card/95 p-1.5 shadow-xs backdrop-blur">
         <MapPinned className="h-3.5 w-3.5 text-primary" />
         {model.options.length > 1 && (
-          <select aria-label="Map data series" value={selectedSeries} onChange={(e) => setSelectedSeries(e.target.value)} className="h-7 max-w-52 rounded border border-input bg-background px-1.5 text-[11px] text-foreground outline-none focus:ring-1 focus:ring-ring">
+          <select aria-label="Map data series" value={selectedSeries} onChange={(e) => setSelectedSeries(e.target.value)} className="h-7 max-w-52 rounded border border-input bg-background px-1.5 text-[11px] text-foreground outline-hidden focus:ring-1 focus:ring-ring">
             <option value="all">All series combined</option>
             {model.options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
           </select>
         )}
       </div>
-      <Button type="button" variant="outline" size="icon" title="Reset to Nigeria" aria-label="Reset map to Nigeria" onClick={() => fullBoundsRef.current && mapRef.current?.fitBounds(fullBoundsRef.current, { padding: [7, 7] })} className="absolute right-2 top-2 z-[500] h-8 w-8 bg-card/95 shadow-sm">
+      <Button type="button" variant="outline" size="icon" title="Reset to Nigeria" aria-label="Reset map to Nigeria" onClick={() => fullBoundsRef.current && mapRef.current?.fitBounds(fullBoundsRef.current, { padding: [7, 7] })} className="absolute right-2 top-2 z-[500] h-8 w-8 bg-card/95 shadow-xs">
         <RotateCcw className="h-3.5 w-3.5" />
       </Button>
-      <div className="absolute bottom-2 left-2 z-[500] rounded-md border border-border bg-card/95 px-2.5 py-2 text-[10px] text-foreground shadow-sm backdrop-blur">
+      <div className="absolute bottom-2 left-2 z-[500] rounded-md border border-border bg-card/95 px-2.5 py-2 text-[10px] text-foreground shadow-xs backdrop-blur">
         <div className="mb-1 flex items-center gap-1 font-semibold"><Layers3 className="h-3 w-3 text-primary" />National · State · LGA</div>
         <div className="flex items-center gap-1.5"><span className="h-2.5 w-20 rounded-sm bg-gradient-to-r from-muted to-chart-secondary" /><span>{fmt(min)}</span><span>–</span><span>{fmt(max)}</span></div>
       </div>
-      {model.unmatched.length > 0 && <div className="absolute bottom-2 right-2 z-[500] max-w-[46%] rounded-md border border-status-warning/30 bg-card/95 px-2 py-1.5 text-[10px] text-muted-foreground shadow-sm" title={model.unmatched.join(", ")}>{model.unmatched.length} DHIS2 location{model.unmatched.length === 1 ? "" : "s"} unmatched</div>}
+      {model.unmatched.length > 0 && <div className="absolute bottom-2 right-2 z-[500] max-w-[46%] rounded-md border border-status-warning/30 bg-card/95 px-2 py-1.5 text-[10px] text-muted-foreground shadow-xs" title={model.unmatched.join(", ")}>{model.unmatched.length} DHIS2 location{model.unmatched.length === 1 ? "" : "s"} unmatched</div>}
     </div>
   );
 }

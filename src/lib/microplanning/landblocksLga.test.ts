@@ -20,6 +20,6 @@ describe("LGA-confined landblocks", () => {
     // Point sits in the sliver gap, nearer the first LGA.
     const blocks = buildLandblocks([{ lat: 0.5, lng: 1.0003, pop: 10 }], state, 5, lgas);
     expect(blocks).toHaveLength(1);
-    expect(Math.max(...blocks[0].rings.flat(2).map((p) => p[0]))).toBeLessThanOrEqual(1 + 1e-9);
+    expect(Math.max(...blocks[0]!.rings.flat(2).map((p) => p[0]))).toBeLessThanOrEqual(1 + 1e-9);
   });
 });

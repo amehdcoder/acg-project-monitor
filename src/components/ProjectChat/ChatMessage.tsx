@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 import { useEffect, useRef, useState } from "react";
 import { format } from "date-fns";
 import {
@@ -43,13 +44,13 @@ import { getChatAttachmentObjectUrl } from "@/lib/chatAttachmentUrl";
 interface ChatMessageProps {
   message: ChatMessageType;
   isOwn: boolean;
-  showAvatar?: boolean;
-  members?: Array<{ user_id: string; first_name: string; last_name: string }>;
-  currentUserId?: string;
-  isAdmin?: boolean;
-  onReply?: () => void;
-  onDelete?: () => void;
-  onTogglePin?: () => void;
+  showAvatar?: boolean | undefined;
+  members?: Array<{ user_id: string; first_name: string; last_name: string }> | undefined;
+  currentUserId?: string | undefined;
+  isAdmin?: boolean | undefined;
+  onReply?: (() => void) | undefined;
+  onDelete?: (() => void) | undefined;
+  onTogglePin?: (() => void) | undefined;
 }
 
 interface ReactionRow {
@@ -243,7 +244,7 @@ export function ChatMessage({
           <img
             src={attachmentSrc}
             alt={message.attachment_name || "Image"}
-            className="max-w-full max-h-60 rounded-lg object-cover shadow-sm"
+            className="max-w-full max-h-60 rounded-lg object-cover shadow-xs"
             loading="lazy"
           />
         </a>
@@ -285,7 +286,7 @@ export function ChatMessage({
   if (isSystemMessage) {
     return (
       <div className="flex justify-center px-4 py-2">
-        <div className="max-w-[85%] bg-muted/60 rounded-xl px-4 py-3 border border-border/50 shadow-sm">
+        <div className="max-w-[85%] bg-muted/60 rounded-xl px-4 py-3 border border-border/50 shadow-xs">
           <p className="text-xs text-muted-foreground whitespace-pre-wrap font-mono leading-relaxed">
             {message.content}
           </p>
@@ -306,7 +307,7 @@ export function ChatMessage({
           type="button"
           aria-label="Message options"
           onClick={() => setSelected(true)}
-          className="flex h-6 w-6 items-center justify-center rounded-full bg-background/90 shadow-sm border border-border/50 text-muted-foreground hover:text-foreground hover:bg-background transition-colors"
+          className="flex h-6 w-6 items-center justify-center rounded-full bg-background/90 shadow-xs border border-border/50 text-muted-foreground hover:text-foreground hover:bg-background transition-colors"
         >
           <MoreVertical className="h-3.5 w-3.5" />
         </button>
@@ -366,7 +367,7 @@ export function ChatMessage({
 
         <div className="relative max-w-[78%] sm:max-w-[65%]">
           <div
-            className={cn("rounded-lg px-2.5 py-1.5 shadow-sm relative", isOwn ? "rounded-tr-none" : "rounded-tl-none")}
+            className={cn("rounded-lg px-2.5 py-1.5 shadow-xs relative", isOwn ? "rounded-tr-none" : "rounded-tl-none")}
             style={{
               backgroundColor: isOwn ? "hsl(var(--wa-bubble-out))" : "hsl(var(--wa-bubble-in))",
               color: "hsl(var(--wa-bubble-foreground))",
@@ -441,7 +442,7 @@ export function ChatMessage({
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-6 w-6 rounded-full bg-background shadow-sm border border-border/50"
+                className="h-6 w-6 rounded-full bg-background shadow-xs border border-border/50"
                 onClick={onReply}
                 title="Reply"
               >

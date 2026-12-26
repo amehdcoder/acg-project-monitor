@@ -3,15 +3,15 @@ import L from "leaflet";
 
 /** Minimal entry shape shared by every Geo Microplanning map. */
 export interface CatchmentEntry {
-  flhf_name?: string | null;
-  flhf_latitude?: number | null;
-  flhf_longitude?: number | null;
-  community_name?: string | null;
-  settlement_name?: string | null;
-  community_latitude?: number | null;
-  community_longitude?: number | null;
-  settlement_latitude?: number | null;
-  settlement_longitude?: number | null;
+  flhf_name?: string | null | undefined;
+  flhf_latitude?: number | null | undefined;
+  flhf_longitude?: number | null | undefined;
+  community_name?: string | null | undefined;
+  settlement_name?: string | null | undefined;
+  community_latitude?: number | null | undefined;
+  community_longitude?: number | null | undefined;
+  settlement_latitude?: number | null | undefined;
+  settlement_longitude?: number | null | undefined;
 }
 
 export const CATCHMENT_PALETTE = [
@@ -42,16 +42,16 @@ export function buildCatchments(entries: readonly CatchmentEntry[]): Catchment[]
     if (ok(lat, lng)) c.communities.push({ lat: lat!, lng: lng!, name: String((s && e.settlement_name) || e.community_name || "") });
   }
   return [...map.values()].sort((a, b) => a.name.localeCompare(b.name))
-    .map((c, i) => ({ ...c, color: CATCHMENT_PALETTE[i % CATCHMENT_PALETTE.length] }));
+    .map((c, i) => ({ ...c, color: CATCHMENT_PALETTE[i % CATCHMENT_PALETTE.length]! }));
 }
 
 function hull(points: [number, number][]): [number, number][] {
   const p = [...points].sort((a, b) => a[1] - b[1] || a[0] - b[0]);
   if (p.length < 3) return p;
-  const cross = (o: number[], a: number[], b: number[]) => (a[1] - o[1]) * (b[0] - o[0]) - (a[0] - o[0]) * (b[1] - o[1]);
+  const cross = (o: number[], a: number[], b: number[]) => (a[1]! - o[1]!) * (b[0]! - o[0]!) - (a[0]! - o[0]!) * (b[1]! - o[1]!);
   const lo: [number, number][] = [], up: [number, number][] = [];
-  for (const q of p) { while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
-  for (const q of p.reverse()) { while (up.length >= 2 && cross(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+  for (const q of p) { while (lo.length >= 2 && cross(lo[lo.length - 2]!, lo[lo.length - 1]!, q) <= 0) lo.pop(); lo.push(q); }
+  for (const q of p.reverse()) { while (up.length >= 2 && cross(up[up.length - 2]!, up[up.length - 1]!, q) <= 0) up.pop(); up.push(q); }
   return lo.slice(0, -1).concat(up.slice(0, -1));
 }
 
@@ -70,7 +70,7 @@ export function catchmentOutline(c: Catchment, padKm = 1.2): [number, number][] 
 
 const esc = (s: string) => s.replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]!));
 
-export interface CatchmentLayerOptions { points?: boolean; legend?: boolean; fit?: boolean }
+export interface CatchmentLayerOptions { points?: boolean | undefined; legend?: boolean | undefined; fit?: boolean | undefined }
 
 /**
  * Draw FLHF catchment areas (distinct colours), community points and "H" facility

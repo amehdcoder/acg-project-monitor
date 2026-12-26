@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { RefreshCw, Sparkles, X, Loader2 } from "lucide-react";
 
 interface AppUpdateNotificationProps {
-  error?: string | null;
+  error?: string | null | undefined;
   isUpdating: boolean;
   onUpdate: () => void;
   onDismissBanner: () => void;

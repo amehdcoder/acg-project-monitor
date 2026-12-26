@@ -21,9 +21,9 @@ export interface DeviceSeeClearVisit {
   title: string;
   row: Record<string, any>;
   photos: Record<string, string>;
-  gps: { lat: number; lng: number; accuracy?: number } | null;
+  gps: { lat: number; lng: number; accuracy?: number | undefined } | null;
   /** Complete on-screen answers, so a saved draft reopens exactly as left. */
-  draftState?: Record<string, any>;
+  draftState?: Record<string, any> | undefined;
 }
 
 export async function saveDeviceSeeClearVisit(visit: DeviceSeeClearVisit): Promise<void> {

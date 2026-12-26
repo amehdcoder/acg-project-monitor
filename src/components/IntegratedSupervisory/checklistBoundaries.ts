@@ -39,7 +39,7 @@ export function loadChecklistWards(box: Box): Promise<Wards> {
   return wardCache.get(key)!;
 }
 
-export function attachChecklistBoundaries(map: L.Map, scope: { states?: string[]; lga?: string; ward?: string }, onStatus: (status: string) => void = () => {}) {
+export function attachChecklistBoundaries(map: L.Map, scope: { states?: string[] | undefined; lga?: string | undefined; ward?: string | undefined }, onStatus: (status: string) => void = () => {}) {
   const groups = L.layerGroup().addTo(map), wards = L.layerGroup().addTo(map), labels = L.layerGroup().addTo(map);
   const canvas = L.canvas({ padding: 0.2, pane: "checklist-admin" });
   const wardCanvas = L.canvas({ padding: 0.2, pane: "checklist-wards" });

@@ -44,16 +44,16 @@ describe("Checklist out-of-State location audit", () => {
       teamCaptureSpots: 2, teamOutsideCaptureSpots: 1,
     });
     expect(report.meta.inputCount).toBe(2);
-    expect(report.findings[0].distanceToReportedStateM).toBeGreaterThan(50000);
+    expect(report.findings[0]!.distanceToReportedStateM).toBeGreaterThan(50000);
   });
 
   it("accepts a mismatch within the reported accuracy radius plus boundary tolerance", () => {
     const [finding] = analyseChecklistLocations([
       { ...input("accuracy"), lng: 8.5004, accuracy: 100 },
     ], lgas, states).findings;
-    expect(finding.verdict).toBe("accuracy-plausible");
-    expect(finding.accuracyPlausible).toBe(true);
-    expect(finding.explanation).toContain("100 m screening tolerance");
+    expect(finding!.verdict).toBe("accuracy-plausible");
+    expect(finding!.accuracyPlausible).toBe(true);
+    expect(finding!.explanation).toContain("100 m screening tolerance");
   });
 
   it("marks three high-accuracy distant capture spots as statistically unusual, never as proven dishonesty", () => {
@@ -62,13 +62,13 @@ describe("Checklist out-of-State location audit", () => {
       ...Array.from({ length: 5 }, (_, index) => ({ ...input(`ok-${index}`), lat: 12.2, lng: 8.2 + index * 0.01 })),
     ], lgas, states);
     expect(report.findings).toHaveLength(3);
-    expect(report.findings[0].verdict).toBe("location-discrepancy-investigate");
-    expect(report.findings[0].teamPattern).toBe("unusual-repetition");
-    expect(report.findings[0].teamOutsideCaptureSpots).toBe(3);
-    expect(report.findings[0].teamCaptureSpots).toBe(8);
-    expect(report.findings[0].pValue).toBeLessThan(0.01);
-    expect(report.findings[0].teamPatternExplanation).toContain("does not change the individual GPS judgement");
-    expect(report.findings[0].recommendedAction).toContain("GPS alone does not establish intent or dishonesty");
+    expect(report.findings[0]!.verdict).toBe("location-discrepancy-investigate");
+    expect(report.findings[0]!.teamPattern).toBe("unusual-repetition");
+    expect(report.findings[0]!.teamOutsideCaptureSpots).toBe(3);
+    expect(report.findings[0]!.teamCaptureSpots).toBe(8);
+    expect(report.findings[0]!.pValue).toBeLessThan(0.01);
+    expect(report.findings[0]!.teamPatternExplanation).toContain("does not change the individual GPS judgement");
+    expect(report.findings[0]!.recommendedAction).toContain("GPS alone does not establish intent or dishonesty");
     expect(LOCATION_INTENT_VERDICT).toContain("not established by GPS evidence");
   });
 
@@ -82,7 +82,7 @@ describe("Checklist out-of-State location audit", () => {
       verdict: "location-discrepancy-investigate", teamChecked: 8, teamOutsideState: 3,
       teamCaptureSpots: 6, teamOutsideCaptureSpots: 1,
     });
-    expect(report.findings[0].pValue).toBeGreaterThan(0.01);
+    expect(report.findings[0]!.pValue).toBeGreaterThan(0.01);
   });
 
   it("does not turn an unresolved reported State name into a verified mismatch or statistical denominator", () => {
@@ -96,8 +96,8 @@ describe("Checklist out-of-State location audit", () => {
       actualState: "Jigawa", teamChecked: 1, teamOutsideState: 0,
       teamCaptureSpots: 1, teamOutsideCaptureSpots: 0, pValue: 1,
     });
-    expect(report.findings[0].recommendedAction).toContain("Do not treat this as a confirmed State mismatch");
-    expect(report.findings[0].teamPattern).toBe("not-applicable");
+    expect(report.findings[0]!.recommendedAction).toContain("Do not treat this as a confirmed State mismatch");
+    expect(report.findings[0]!.teamPattern).toBe("not-applicable");
   });
 
   it("withholds an out-of-State finding when neither reported nor GPS geography can be resolved", () => {
@@ -120,15 +120,15 @@ describe("Checklist out-of-State location audit", () => {
 
   it("recommends investigation when recorded GPS uncertainty cannot reach the reported State", () => {
     const finding = analyseChecklistLocations([input("far")], lgas, states).findings[0];
-    expect(finding.verdict).toBe("location-discrepancy-investigate");
-    expect(finding.recommendedAction).toContain("Corroborate independently");
-    expect(finding.evidenceCompleteness).toBe("complete");
-    expect(finding.uncertaintyClearanceM).toBeGreaterThan(80000);
+    expect(finding!.verdict).toBe("location-discrepancy-investigate");
+    expect(finding!.recommendedAction).toContain("Corroborate independently");
+    expect(finding!.evidenceCompleteness).toBe("complete");
+    expect(finding!.uncertaintyClearanceM).toBeGreaterThan(80000);
     const missingAccuracy = analyseChecklistLocations([input("unknown-accuracy", 12.25, 9.25, null)], lgas, states).findings[0];
-    expect(missingAccuracy.verdict).toBe("accuracy-unrecorded-review");
-    expect(missingAccuracy.decisionLevel).toBe("review");
-    expect(missingAccuracy.uncertaintyClearanceM).toBeNull();
-    expect(missingAccuracy.teamPattern).toBe("single-unexplained-spot");
+    expect(missingAccuracy!.verdict).toBe("accuracy-unrecorded-review");
+    expect(missingAccuracy!.decisionLevel).toBe("review");
+    expect(missingAccuracy!.uncertaintyClearanceM).toBeNull();
+    expect(missingAccuracy!.teamPattern).toBe("single-unexplained-spot");
   });
 
   it("separates likely reversed coordinates from unexplained out-of-State repetition", () => {
@@ -141,8 +141,8 @@ describe("Checklist out-of-State location audit", () => {
       decisionLevel: "review", teamOutsideCaptureSpots: 0,
       teamPattern: "no-unexplained-spot", actualAdminResolved: false,
     });
-    expect(finding.evidenceBasis).toContain("Reversing the recorded latitude and longitude");
-    expect(finding.recommendedAction).toContain("original KoboCollect GPS field");
+    expect(finding!.evidenceBasis).toContain("Reversing the recorded latitude and longitude");
+    expect(finding!.recommendedAction).toContain("original KoboCollect GPS field");
   });
 
   it("does not invent a destination State when GPS lies outside available polygons", () => {
@@ -154,14 +154,14 @@ describe("Checklist out-of-State location audit", () => {
       actualAdminResolved: false, decisionLevel: "priority",
       evidenceCompleteness: "partial",
     });
-    expect(finding.recommendedAction).toContain("Do not name a destination State");
+    expect(finding!.recommendedAction).toContain("Do not name a destination State");
   });
 
   it("groups identical capture spots as audit clusters without losing their source IDs", () => {
     const report = analyseChecklistLocations([input("a"), input("b")], lgas, states);
     expect(report.clusters).toHaveLength(1);
     expect(report.clusters[0]).toMatchObject({ count: 2, findingIds: ["a", "b"], actualState: "Jigawa" });
-    expect(report.clusters[0].verdict).toBe("location-discrepancy-investigate");
+    expect(report.clusters[0]!.verdict).toBe("location-discrepancy-investigate");
   });
 
   it("computes an exact upper-tail screening probability and handles an empty event set", () => {
@@ -179,7 +179,7 @@ describe("Checklist out-of-State location audit", () => {
     const first = await finalizeChecklistLocationAudit(analyseChecklistLocations(rows, lgas, states), rows);
     const reordered = [...rows].reverse();
     const second = await finalizeChecklistLocationAudit(analyseChecklistLocations(reordered, lgas, states), reordered);
-    const changed = await finalizeChecklistLocationAudit(analyseChecklistLocations(rows, lgas, states), [rows[0], { ...rows[1], lng: 9.27 }]);
+    const changed = await finalizeChecklistLocationAudit(analyseChecklistLocations(rows, lgas, states), [rows[0]!, { ...rows[1]!, lng: 9.27 }]);
     expect(first.meta.evidenceHash).toMatch(/^[a-f0-9]{64}$/);
     expect(second.meta.evidenceHash).toBe(first.meta.evidenceHash);
     expect(changed.meta.evidenceHash).not.toBe(first.meta.evidenceHash);

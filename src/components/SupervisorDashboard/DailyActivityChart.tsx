@@ -20,7 +20,7 @@ const DailyActivityChart = ({ summary }: Props) => {
       isCurrent: h.hour === currentHour,
     }));
 
-  const peakHour = chartData.reduce((max, h) => h.count > max.count ? h : max, chartData[0]);
+  const peakHour = chartData.reduce((max, h) => h.count > max!.count ? h : max, chartData[0]);
 
   return (
     <Card className="border-0 shadow-card">

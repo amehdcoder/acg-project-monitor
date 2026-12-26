@@ -187,7 +187,7 @@ const NUMERIC_FIELDS: { key: string; label: string }[] = [
   { key: ACSM_FIELD.aesReferred, label: "Adverse Events Referred" },
 ];
 
-const CATEGORICAL_FIELDS: { key: string; label: string; multi?: boolean }[] = [
+const CATEGORICAL_FIELDS: { key: string; label: string; multi?: boolean | undefined }[] = [
   { key: "announcers_present", label: "Town Announcers Present" },
   { key: "consent_sought", label: "Consent Sought" },
   { key: "house_marking_done", label: "House Marking Done" },
@@ -203,11 +203,11 @@ function describe(values: number[]): Omit<NumericStat, "key" | "label"> {
   const sorted = [...values].sort((a, b) => a - b);
   const sum = values.reduce((a, b) => a + b, 0);
   const mean = sum / n;
-  const median = n % 2 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
+  const median = n % 2 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1]! + sorted[n / 2]!) / 2;
   const variance = values.reduce((a, b) => a + (b - mean) ** 2, 0) / n;
   const sd = Math.sqrt(variance);
   const r2 = (x: number) => Math.round(x * 100) / 100;
-  return { n, mean: r2(mean), median: r2(median), sd: r2(sd), min: sorted[0], max: sorted[n - 1], sum: r2(sum) };
+  return { n, mean: r2(mean), median: r2(median!), sd: r2(sd), min: sorted[0]!, max: sorted[n - 1]!, sum: r2(sum) };
 }
 
 function pearson(xs: number[], ys: number[]): number {
@@ -217,7 +217,7 @@ function pearson(xs: number[], ys: number[]): number {
   const my = ys.reduce((a, b) => a + b, 0) / n;
   let num = 0, dx = 0, dy = 0;
   for (let i = 0; i < n; i++) {
-    const a = xs[i] - mx, b = ys[i] - my;
+    const a = xs[i]! - mx, b = ys[i]! - my;
     num += a * b; dx += a * a; dy += b * b;
   }
   const den = Math.sqrt(dx * dy);
@@ -294,7 +294,7 @@ export function computeAcsmStatistics(subs: AcsmSub[], maps: Record<string, Name
     }
     if (xs.length >= 3) {
       const r = pearson(xs, ys);
-      correlations.push({ a: label.split(" vs ")[0], b: label.split(" vs ")[1], r, strength: strengthOf(r), n: xs.length });
+      correlations.push({ a: label.split(" vs ")[0]!, b: label.split(" vs ")[1]!, r, strength: strengthOf(r), n: xs.length });
     }
   }
 

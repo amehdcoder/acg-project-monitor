@@ -34,7 +34,7 @@ export function useRealtimeCoverageEntries(
           table: "kobo_sync_events",
           filter: `project_id=eq.${projectId}`,
         },
-        (payload: { new?: { status?: string } }) => {
+        (payload: { new?: { status?: string | undefined } | undefined }) => {
           if (payload?.new?.status === "coverage_sync") onChange();
         },
       )

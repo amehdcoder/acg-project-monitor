@@ -42,7 +42,7 @@ import { useFacilities } from "@/lib/programmeModule/facilities";
 
 interface Props {
   projectId: string;
-  moduleId?: string;
+  moduleId?: string | undefined;
   beneficiaries: BeneficiaryRow[];
   isOfficer: boolean;
 }
@@ -249,7 +249,7 @@ const SafeguardingPanel = ({ projectId, moduleId, beneficiaries, isOfficer }: Pr
         module_id: moduleId || null,
         beneficiary_id: draft.beneficiary_id || null,
         beneficiary_label: b ? `${b.full_name} (${b.case_id})` : null,
-        facility_id: draft.facility_id || (b as unknown as { facility_id?: string })?.facility_id || null,
+        facility_id: draft.facility_id || (b as unknown as { facility_id?: string | undefined })?.facility_id || null,
         concern_date: draft.concern_date,
         categories: draft.categories,
         severity: draft.severity,

@@ -20,8 +20,8 @@ describe("checklist GPS presentation clusters", () => {
       (r) => r,
       1,
     );
-    expect(cluster.lat).toBeCloseTo(10.15);
-    expect(cluster.long).toBeCloseTo(8.15);
+    expect(cluster!.lat).toBeCloseTo(10.15);
+    expect(cluster!.long).toBeCloseTo(8.15);
     expect(() => clusterByGrid([], (r: { lat: number; long: number }) => r, 0)).toThrow();
   });
 });

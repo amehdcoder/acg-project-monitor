@@ -11,7 +11,7 @@ import { format } from "date-fns";
 
 interface Props {
   projectId: string;
-  realtimeKey?: number;
+  realtimeKey?: number | undefined;
 }
 
 interface ProximityPair {
@@ -88,8 +88,8 @@ const ProximityAlerts = ({ projectId, realtimeKey }: Props) => {
       const users = Array.from(latestPositions.entries());
       for (let i = 0; i < users.length; i++) {
         for (let j = i + 1; j < users.length; j++) {
-          const [id1, pos1] = users[i];
-          const [id2, pos2] = users[j];
+          const [id1, pos1] = users[i]!;
+          const [id2, pos2] = users[j]!;
           const dist = haversineDistance(pos1.lat, pos1.lng, pos2.lat, pos2.lng);
           if (dist <= thresholdMeters) {
             const p1 = profileMap.get(id1);
@@ -139,7 +139,7 @@ const ProximityAlerts = ({ projectId, realtimeKey }: Props) => {
             <p className="text-sm font-medium mb-2">Detection Radius: {thresholdMeters}m</p>
             <Slider
               value={[thresholdMeters]}
-              onValueChange={([v]) => setThresholdMeters(v)}
+              onValueChange={([v]) => setThresholdMeters(v!)}
               min={50}
               max={5000}
               step={50}

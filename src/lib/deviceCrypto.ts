@@ -86,7 +86,7 @@ export async function getDeviceKey(): Promise<CryptoKey> {
 const toB64 = (buf: ArrayBuffer): string => {
   const bytes = new Uint8Array(buf);
   let bin = "";
-  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]!);
   return btoa(bin);
 };
 
@@ -111,8 +111,8 @@ export async function encryptJSON(value: unknown, withKey?: CryptoKey): Promise<
 export async function decryptJSON<T = any>(payload: string, withKey?: CryptoKey): Promise<T> {
   const key = withKey ?? (await getDeviceKey());
   const [ivB64, ctB64] = payload.split(".");
-  const iv = fromB64(ivB64);
-  const ct = fromB64(ctB64);
+  const iv = fromB64(ivB64!);
+  const ct = fromB64(ctB64!);
   const plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv: iv as BufferSource }, key, ct);
   return JSON.parse(new TextDecoder().decode(plaintext)) as T;
 }

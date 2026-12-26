@@ -195,7 +195,7 @@ const numericFields = new Set([
 ]);
 
 // Paginated entry list for entry-only users
-const EntryOnlyList = ({ entries, loading, onEdit, onDelete, readOnly = false }: { entries: any[]; loading: boolean; onEdit: (entry: any) => void; onDelete: (id: string) => void; readOnly?: boolean }) => {
+const EntryOnlyList = ({ entries, loading, onEdit, onDelete, readOnly = false }: { entries: any[]; loading: boolean; onEdit: (entry: any) => void; onDelete: (id: string) => void; readOnly?: boolean | undefined }) => {
   const pagination = useTablePagination(entries, 10);
 
   return (
@@ -312,7 +312,7 @@ const missingHouseholds = (e: any): boolean => {
   return !Number.isFinite(v) || v <= 0;
 };
 
-const AdminListView = ({ entries, loading, onEdit, onDelete, onBulkDelete, readOnly = false, onGpsResolved }: { entries: any[]; loading: boolean; onEdit: (entry: any) => void; onDelete: (id: string) => void; onBulkDelete?: (ids: string[]) => void; readOnly?: boolean; onGpsResolved?: (id: string, patch: Record<string, unknown>) => void }) => {
+const AdminListView = ({ entries, loading, onEdit, onDelete, onBulkDelete, readOnly = false, onGpsResolved }: { entries: any[]; loading: boolean; onEdit: (entry: any) => void; onDelete: (id: string) => void; onBulkDelete?: ((ids: string[]) => void) | undefined; readOnly?: boolean | undefined; onGpsResolved?: ((id: string, patch: Record<string, unknown>) => void) | undefined }) => {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [showOnlyDuplicates, setShowOnlyDuplicates] = useState(false);
   const [exactOnly, setExactOnly] = useState(false);
@@ -405,10 +405,10 @@ const AdminListView = ({ entries, loading, onEdit, onDelete, onBulkDelete, readO
     const next = (idx + groupSequence.length) % groupSequence.length;
     setGroupCursor(next);
     const target = groupSequence[next];
-    pagination.goToPage(Math.floor(target.index / pagination.pageSize) + 1);
+    pagination.goToPage(Math.floor(target!.index / pagination.pageSize) + 1);
     window.setTimeout(() => {
       document
-        .querySelector(`[data-dup-group="${CSS.escape(target.key)}"]`)
+        .querySelector(`[data-dup-group="${CSS.escape(target!.key)}"]`)
         ?.scrollIntoView({ behavior: "smooth", block: "center" });
     }, 60);
   }, [groupSequence, pagination]);
@@ -885,8 +885,8 @@ const AdminListView = ({ entries, loading, onEdit, onDelete, onBulkDelete, readO
 };
 
 interface MicroplanningViewProps {
-  entryOnly?: boolean;
-  allowedProjectIds?: string[];
+  entryOnly?: boolean | undefined;
+  allowedProjectIds?: string[] | undefined;
 }
 
 // Session cache of loaded entries per project (instant re-open of a project).
@@ -939,7 +939,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Medicine Allocation state - multiple LGAs (in-edit buffer)
-  const [medAllocEntries, setMedAllocEntries] = useState<{ id?: string; lga: string; ward?: string; flhf?: string; amount: string; jrsm?: string; medicine_name?: string; year?: number }[]>([{ lga: "", ward: "", flhf: "", amount: "", jrsm: "" }]);
+  const [medAllocEntries, setMedAllocEntries] = useState<{ id?: string | undefined; lga: string; ward?: string | undefined; flhf?: string | undefined; amount: string; jrsm?: string | undefined; medicine_name?: string | undefined; year?: number | undefined }[]>([{ lga: "", ward: "", flhf: "", amount: "", jrsm: "" }]);
   // Debounced mirror of the allocation entries. Typing in the medicine / JRSM /
   // population inputs updates `medAllocEntries` instantly (snappy UI) but the
   // heavy per-community recomputation only runs ~400ms after the user pauses,
@@ -966,7 +966,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
 
   // User access management state
   const [showAccessManager, setShowAccessManager] = useState(false);
-  const [deleteRequestTarget, setDeleteRequestTarget] = useState<{ id: string; label?: string; projectId?: string | null } | null>(null);
+  const [deleteRequestTarget, setDeleteRequestTarget] = useState<{ id: string; label?: string | undefined; projectId?: string | null | undefined } | null>(null);
   const [deleteTargetIds, setDeleteTargetIds] = useState<string[]>([]);
   const [deleting, setDeleting] = useState(false);
 
@@ -1006,8 +1006,8 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
   // so scoped users land straight on their own real-time slice.
   useEffect(() => {
     if (!lens) return;
-    if (lens.states.length === 1) setFilterState((c) => (c === "all" ? lens.states[0] : c));
-    if (lens.lgas.length === 1) setFilterLga((c) => (c === "all" ? lens.lgas[0] : c));
+    if (lens.states.length === 1) setFilterState((c) => (c === "all" ? lens.states[0]! : c));
+    if (lens.lgas.length === 1) setFilterLga((c) => (c === "all" ? lens.lgas[0]! : c));
   }, [lens]);
 
   // Project-level geographic scope (State/LGA/Ward set on the project itself).
@@ -1031,7 +1031,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
     const visibleProjects = lens ? data.filter(project => projectInLensScope(lens, project.id)) : data;
     setProjects(visibleProjects);
     if (visibleProjects.length > 0 && (!selectedProjectId || !visibleProjects.some((project) => project.id === selectedProjectId))) {
-      setSelectedProjectId(visibleProjects[0].id);
+      setSelectedProjectId(visibleProjects[0]!.id);
     }
     if (visibleProjects.length === 0 && selectedProjectId) { setSelectedProjectId(""); setShowForm(false); setEntries([]); }
   }, [selectedProjectId, accessibleProjects, lens, allowedProjectIds]);
@@ -1055,9 +1055,9 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
     setEntriesSettled(false);
     const key = `${user?.id}|${selectedProjectId}|${entryOnly ? "own" : "all"}`;
     if (!microplanEntriesCache.has(key)) setLoading(true);
-    const pending = listQueued().filter(q => q.kind === "op" && q.payload.table === "microplan_entries" && q.user_id === user?.id).flatMap(q => {
-      const values = q.payload.values as any;
-      return values && (values.project_id === selectedProjectId || (!values.project_id && q.payload.id)) ? [{ ...values, id: q.payload.id || values.id }] : [];
+    const pending = listQueued().filter(q => q.kind === "op" && q.payload["table"] === "microplan_entries" && q.user_id === user?.id).flatMap(q => {
+      const values = q.payload["values"] as any;
+      return values && (values.project_id === selectedProjectId || (!values.project_id && q.payload["id"])) ? [{ ...values, id: q.payload["id"] || values.id }] : [];
     });
     if (!navigator.onLine) {
       const cached = await cacheGet<any[]>(`microplan-entries:${key}`) || [];
@@ -1144,7 +1144,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
       .order("created_at", { ascending: true }));
     if (request !== allocationRequest.current) return;
     const merged = new Map((cached || []).map(r => [r.id,r]));
-    listQueued().filter(q=>q.kind==="op"&&q.payload.table==="microplan_medicine_allocations"&&q.user_id===user?.id).forEach(q=>{const v=q.payload.values as any;if(v?.project_id===selectedProjectId)merged.set(v.id||q.payload.id,{...merged.get(v.id||q.payload.id),...v});});
+    listQueued().filter(q=>q.kind==="op"&&q.payload["table"]==="microplan_medicine_allocations"&&q.user_id===user?.id).forEach(q=>{const v=q.payload["values"] as any;if(v?.project_id===selectedProjectId)merged.set(v.id||q.payload["id"],{...merged.get(v.id||q.payload["id"]),...v});});
     const all = [...merged.values()];
     const data = all.filter(r=>r.lga!=="__geo_matrix__");
     setSavedAllocations(all);
@@ -1349,8 +1349,8 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
     try {
       const data = await file.arrayBuffer();
       const wb = XLSX.read(data);
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      const allRows: any[][] = XLSX.utils.sheet_to_json(ws, { header: 1 });
+      const ws = wb.Sheets[wb.SheetNames[0]!];
+      const allRows: any[][] = XLSX.utils.sheet_to_json(ws!, { header: 1 });
 
       // Find the header row (the one containing "Name of FLHF")
       let headerRowIdx = -1;
@@ -1367,7 +1367,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
         return;
       }
 
-      const headers: string[] = allRows[headerRowIdx].map((h: any) => String(h).trim().replace(/\s*\*+$/, ""));
+      const headers: string[] = allRows[headerRowIdx]!.map((h: any) => String(h).trim().replace(/\s*\*+$/, ""));
       const dataRows = allRows.slice(headerRowIdx + 1).filter(row => row && row.some((cell: any) => cell !== undefined && cell !== ""));
 
       if (dataRows.length === 0) {
@@ -1618,7 +1618,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
   }), [projects, selectedProjectId, filterState, filterLga, filterWard, filterAccessibility, filterSecurity, filterTerrain, filterKeyRatio, filterDisability, searchQuery]);
 
   const drillCrumbs = useMemo(() => {
-    const c: { label: string; value: string; onClear?: () => void }[] = [];
+    const c: { label: string; value: string; onClear?: (() => void) | undefined }[] = [];
     if (filterState !== "all") c.push({ label: "State", value: filterState, onClear: lensLockState ? undefined : () => { setFilterState("all"); setFilterLga("all"); setFilterWard("all"); } });
     if (filterLga !== "all") c.push({ label: "LGA", value: filterLga, onClear: lensLockLga ? undefined : () => { setFilterLga("all"); setFilterWard("all"); } });
     if (filterWard !== "all") c.push({ label: "Ward", value: filterWard, onClear: lensLockWard ? undefined : () => setFilterWard("all") });
@@ -1654,7 +1654,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
     for (const e of filtered) {
       for (const d of DISABILITY_TYPES) {
         const v = pwdValue(e as any, d.field);
-        if (v > 0) { disabilityStats[d.key].pop += v; disabilityStats[d.key].communities += 1; }
+        if (v > 0) { disabilityStats[d.key]!.pop += v; disabilityStats[d.key]!.communities += 1; }
       }
       totalPwd += pwdTotalFor(e as any);
       // Trachoma-target projects: Total Population = all Trachoma age groups;
@@ -1665,10 +1665,10 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
       totalChildren04 += e.estimated_children_0_4 || 0;
       totalChildren514 += e.estimated_children_5_14 || 0;
       totalAdults15 += e.estimated_adults_15_plus || 0;
-      trachomaBands[0] += Number(e.trachoma_0_5_months) || 0;
-      trachomaBands[1] += Number(e.trachoma_6m_6y) || 0;
-      trachomaBands[2] += Number(e.trachoma_7_14y) || 0;
-      trachomaBands[3] += Number(e.trachoma_15_plus) || 0;
+      trachomaBands[0]! += Number(e.trachoma_0_5_months) || 0;
+      trachomaBands[1]! += Number(e.trachoma_6m_6y) || 0;
+      trachomaBands[2]! += Number(e.trachoma_7_14y) || 0;
+      trachomaBands[3]! += Number(e.trachoma_15_plus) || 0;
       totalHouseholds += e.number_of_households || 0;
       targetPop += calcTargetPop(e as any);
       const acc = e.accessibility;
@@ -1795,7 +1795,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
   }, [medicineSourceEntries, medTargetPct, calcTargetPop, normGeo]);
 
   // Resolve the population rows covered by an allocation row at its chosen depth.
-  const allocScope = useCallback((me: { lga?: string; ward?: string; flhf?: string }) => {
+  const allocScope = useCallback((me: { lga?: string | undefined; ward?: string | undefined; flhf?: string | undefined }) => {
     const nLga = normGeo(me.lga);
     if (me.flhf && me.ward)
       return medicineIndex.byFlhf.get(`${nLga}|${normGeo(me.ward)}|${normGeo(me.flhf)}`) || [];
@@ -2355,16 +2355,16 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
     let y = 24;
     doc.setFont("helvetica", "bold");
     let x = 14;
-    headers.forEach((h, i) => { doc.text(h, x, y); x += colW[i]; });
+    headers.forEach((h, i) => { doc.text(h, x, y); x += colW[i]!; });
     y += 2; doc.line(14, y, pageWidth - 14, y); y += 4;
     doc.setFont("helvetica", "normal"); doc.setFontSize(7);
     medicineAllocationData.forEach(r => {
       if (y > doc.internal.pageSize.getHeight() - 12) { doc.addPage(); y = 15; }
       x = 14;
       [String(r.year), r.state, r.lga, r.ward, r.flhf, r.community, r.settlement, r.targetPop.toLocaleString(), r.medicineRequired.toLocaleString()].forEach((cell, i) => {
-        const maxW = colW[i] - 2;
+        const maxW = colW[i]! - 2;
         const truncated = doc.getTextWidth(cell) > maxW ? cell.substring(0, Math.floor(maxW / 2)) + "…" : cell;
-        doc.text(truncated, x, y); x += colW[i];
+        doc.text(truncated, x, y); x += colW[i]!;
       });
       y += 4.5;
     });
@@ -2380,7 +2380,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
       const exists = prev.some(p => normGeo(p.lga) === normGeo(lga) && normGeo(p.ward) === normGeo(ward));
       if (exists) return prev;
       // Drop the leading empty placeholder row if present.
-      const base = prev.length === 1 && !prev[0].lga && !prev[0].amount ? [] : prev;
+      const base = prev.length === 1 && !prev[0]!.lga && !prev[0]!.amount ? [] : prev;
       return [...base, { lga, ward, flhf: "", amount: "", jrsm: "", year: new Date().getFullYear() }];
     });
     toast({ title: "Ward added", description: `${ward} (${lga}) added — enter its medicine & JRSM target.` });
@@ -2388,7 +2388,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
   const addAllMissingWardRows = () => {
     if (missingAllocationWards.length === 0) return;
     setMedAllocEntries(prev => {
-      const base = prev.length === 1 && !prev[0].lga && !prev[0].amount ? [] : [...prev];
+      const base = prev.length === 1 && !prev[0]!.lga && !prev[0]!.amount ? [] : [...prev];
       const out = [...base];
       for (const m of missingAllocationWards) {
         const exists = out.some(p => normGeo(p.lga) === normGeo(m.lga) && normGeo(p.ward) === normGeo(m.ward));
@@ -2439,7 +2439,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
       const w = allocationWarnings[0];
       toast({
         title: "🚫 Allocation exceeds target population",
-        description: `${w.lga}${w.ward !== "—" ? ` · ${w.ward}` : ""}${w.flhf !== "—" ? ` · ${w.flhf}` : ""}: JRSM target ${w.jrsm.toLocaleString()} exceeds ${w.depth} target population ${w.targetPop.toLocaleString()} by ${w.over.toLocaleString()}.${allocationWarnings.length > 1 ? ` (+${allocationWarnings.length - 1} more)` : ""}`,
+        description: `${w!.lga}${w!.ward !== "—" ? ` · ${w!.ward}` : ""}${w!.flhf !== "—" ? ` · ${w!.flhf}` : ""}: JRSM target ${w!.jrsm.toLocaleString()} exceeds ${w!.depth} target population ${w!.targetPop.toLocaleString()} by ${w!.over.toLocaleString()}.${allocationWarnings.length > 1 ? ` (+${allocationWarnings.length - 1} more)` : ""}`,
         variant: "destructive",
       });
       return;
@@ -2639,10 +2639,10 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
               { label: "Wards", value: uniqueWardsCount },
               { label: "Settlements", value: uniqueSettlements },
               ...(trachomaMode ? [
-                { label: "Trachoma 0–5 months", value: trachomaBands[0].toLocaleString() },
-                { label: "Trachoma 6m–6 yrs", value: trachomaBands[1].toLocaleString() },
-                { label: "Trachoma 7–14 yrs", value: trachomaBands[2].toLocaleString() },
-                { label: "Trachoma 15+ yrs", value: trachomaBands[3].toLocaleString() },
+                { label: "Trachoma 0–5 months", value: trachomaBands[0]!.toLocaleString() },
+                { label: "Trachoma 6m–6 yrs", value: trachomaBands[1]!.toLocaleString() },
+                { label: "Trachoma 7–14 yrs", value: trachomaBands[2]!.toLocaleString() },
+                { label: "Trachoma 15+ yrs", value: trachomaBands[3]!.toLocaleString() },
               ] : [
                 { label: "Children 0-4", value: totalChildren04.toLocaleString() },
                 { label: "Children 5-14", value: totalChildren514.toLocaleString() },
@@ -2650,7 +2650,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
               ]),
               { label: "Avg Dist. FLHF", value: `${avgDistKm} km` },
             ].map(kpi => (
-              <Card key={kpi.label} className="border-border/40 shadow-sm">
+              <Card key={kpi.label} className="border-border/40 shadow-xs">
                 <CardContent className="px-2 py-1.5 text-center">
                   <p className="text-[9px] text-muted-foreground font-medium uppercase tracking-wide">{kpi.label}</p>
                   <p className="text-sm font-bold tabular-nums text-foreground leading-tight">{kpi.value}</p>
@@ -2674,7 +2674,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
           )}
           <div className="geo-breakdowns grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 items-stretch gap-3">
             {/* Accessibility */}
-            <Card className="border-border/40 shadow-sm h-full">
+            <Card className="border-border/40 shadow-xs h-full">
               <CardContent className="p-3">
                 <div className="flex items-center justify-between mb-2.5">
                   <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
@@ -2714,7 +2714,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
             </Card>
 
             {/* Security */}
-            <Card className="border-border/40 shadow-sm h-full">
+            <Card className="border-border/40 shadow-xs h-full">
               <CardContent className="p-3">
                 <div className="flex items-center justify-between mb-2.5">
                   <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
@@ -2753,7 +2753,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
             </Card>
 
             {/* Terrain */}
-            <Card className="border-border/40 shadow-sm h-full">
+            <Card className="border-border/40 shadow-xs h-full">
               <CardContent className="p-3">
                 <div className="flex items-center justify-between mb-2.5">
                   <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
@@ -2787,7 +2787,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
             </Card>
 
             {/* Disability Types — clickable population disaggregation */}
-            <Card className="border-border/40 shadow-sm h-full sm:col-span-2 lg:col-span-2">
+            <Card className="border-border/40 shadow-xs h-full sm:col-span-2 lg:col-span-2">
               <CardContent className="p-3">
                 <div className="flex items-center justify-between mb-2.5">
                   <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
@@ -2835,7 +2835,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
 
 
             {/* CDD & Key Ratios */}
-            <Card className="border-border/40 shadow-sm h-full">
+            <Card className="border-border/40 shadow-xs h-full">
               <CardContent className="p-3">
                 <div className="flex items-center justify-between mb-2.5">
                   <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">

@@ -13,9 +13,9 @@ import {
 
 interface Props {
   connection: ExchangeConnection;
-  canManage?: boolean;
+  canManage?: boolean | undefined;
   onCatalog: (catalog: Dhis2Catalog | null) => void;
-  onSaveTarget: (patch: { org_unit_id?: string; dataset_id?: string }) => Promise<void>;
+  onSaveTarget: (patch: { org_unit_id?: string | undefined; dataset_id?: string | undefined }) => Promise<void>;
 }
 
 /** Live view of the connected DHIS2 instance: pick where and what to report to. */
@@ -76,7 +76,7 @@ export default function Dhis2InstanceBrowser({ connection, canManage, onCatalog,
     return f ? list.filter((e) => e.name.toLowerCase().includes(f) || e.id.toLowerCase().includes(f)) : list;
   }, [selectedSet, deFilter]);
 
-  const pick = async (patch: { org_unit_id?: string; dataset_id?: string }, label: string) => {
+  const pick = async (patch: { org_unit_id?: string | undefined; dataset_id?: string | undefined }, label: string) => {
     try { await onSaveTarget(patch); toast({ title: label }); }
     catch (e: any) { toast({ title: "Could not save", description: e.message, variant: "destructive" }); }
   };

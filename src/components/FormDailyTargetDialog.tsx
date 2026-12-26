@@ -102,7 +102,7 @@ const FormDailyTargetDialog = ({ open, onOpenChange, formId, formName }: Props) 
   const updateTarget = (userId: string, field: keyof TargetRow, value: any) => {
     setTargets(prev => ({
       ...prev,
-      [userId]: { ...prev[userId], [field]: value },
+      [userId]: { ...prev[userId]!, [field]: value },
     }));
   };
 
@@ -110,7 +110,7 @@ const FormDailyTargetDialog = ({ open, onOpenChange, formId, formName }: Props) 
     setTargets(prev => {
       const updated = { ...prev };
       Object.keys(updated).forEach(uid => {
-        updated[uid] = { ...updated[uid], daily_target: bulkTarget };
+        updated[uid] = { ...updated[uid]!, daily_target: bulkTarget };
       });
       return updated;
     });

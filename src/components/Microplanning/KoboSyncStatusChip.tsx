@@ -22,7 +22,7 @@ type SyncEvent = {
 interface Props {
   projectId: string | null;
   /** Called when a new success event lands so the parent can refresh entries. */
-  onNewSuccess?: () => void;
+  onNewSuccess?: (() => void) | undefined;
 }
 
 /**
@@ -142,7 +142,7 @@ const KoboSyncStatusChip = ({ projectId, onNewSuccess }: Props) => {
       <SheetTrigger asChild>
         <button
           type="button"
-          className={`relative inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium shadow-sm transition hover:brightness-95 ${chip.cls}`}
+          className={`relative inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium shadow-xs transition hover:brightness-95 ${chip.cls}`}
           aria-label="Kobo sync status"
         >
           {isFreshSuccess && (

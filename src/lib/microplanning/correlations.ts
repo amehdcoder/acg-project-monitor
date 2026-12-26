@@ -20,8 +20,8 @@ export const CORRELATION_GROUPS: { id: string; label: string; metrics: Correlati
 export function tiedRanks(values: number[]): number[] {
   const order = values.map((v, i) => ({ v, i })).sort((a,b) => a.v - b.v), result = new Array<number>(values.length);
   for (let i = 0; i < order.length;) {
-    let j = i + 1; while (j < order.length && order[j].v === order[i].v) j++;
-    const rank = (i + 1 + j) / 2; for (let k = i; k < j; k++) result[order[k].i] = rank; i = j;
+    let j = i + 1; while (j < order.length && order[j]!.v === order[i]!.v) j++;
+    const rank = (i + 1 + j) / 2; for (let k = i; k < j; k++) result[order[k]!.i] = rank; i = j;
   }
   return result;
 }
@@ -37,6 +37,6 @@ export function correlatePairs(points: { x: number; y: number }[], method: Corre
 export function correlationMatrix(entries: AnalysisEntry[], metrics: CorrelationMetric[], method: CorrelationMethod) {
   const columns = metrics.map(m => entries.map(e => m.value(e)));
   return metrics.map((_,i) => metrics.map((__,j) => correlatePairs(entries.flatMap((___,k) => {
-    const x = columns[i][k], y = columns[j][k]; return x == null || y == null ? [] : [{ x, y }];
+    const x = columns[i]![k], y = columns[j]![k]; return x == null || y == null ? [] : [{ x, y }];
   }), method)));
 }

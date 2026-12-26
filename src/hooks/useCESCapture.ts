@@ -30,7 +30,7 @@ export interface CaptureSession {
   id: string;
   name: string;
   projectId: string;
-  formId?: string | null;
+  formId?: string | null | undefined;
   perimeter: Array<{ lat: number; lng: number }>;
   keyframes: KeyframeData[];
   startedAt: number;
@@ -58,15 +58,15 @@ function polygonAreaM2(points: Array<{ lat: number; lng: number }>): number {
   if (points.length < 3) return 0;
   // Equirectangular projection for small areas (village-scale, well under 10km).
   const R = 6378137;
-  const lat0 = (points[0].lat * Math.PI) / 180;
+  const lat0 = (points[0]!.lat * Math.PI) / 180;
   const xy = points.map((p) => ({
-    x: ((p.lng - points[0].lng) * Math.PI) / 180 * R * Math.cos(lat0),
-    y: ((p.lat - points[0].lat) * Math.PI) / 180 * R,
+    x: ((p.lng - points[0]!.lng) * Math.PI) / 180 * R * Math.cos(lat0),
+    y: ((p.lat - points[0]!.lat) * Math.PI) / 180 * R,
   }));
   let area = 0;
   for (let i = 0; i < xy.length; i++) {
     const j = (i + 1) % xy.length;
-    area += xy[i].x * xy[j].y - xy[j].x * xy[i].y;
+    area += xy[i]!.x * xy[j]!.y - xy[j]!.x * xy[i]!.y;
   }
   return Math.abs(area / 2);
 }
@@ -327,7 +327,7 @@ export function useCESCapture(projectId: string, formId?: string | null) {
     [projectId, formId, startCamera, captureKeyframe]
   );
 
-  const stopCapture = useCallback(async (opts?: { closeLoop?: boolean }) => {
+  const stopCapture = useCallback(async (opts?: { closeLoop?: boolean | undefined }) => {
     if (watchId.current !== null) {
       navigator.geolocation.clearWatch(watchId.current);
       watchId.current = null;
@@ -352,14 +352,14 @@ export function useCESCapture(projectId: string, formId?: string | null) {
     if (opts?.closeLoop) {
       setSession((prev) => {
         if (!prev || prev.perimeter.length < 3) return prev;
-        const start = prev.perimeter[0];
-        const last = prev.perimeter[prev.perimeter.length - 1];
-        if (start.lat === last.lat && start.lng === last.lng) return prev;
+        const start = prev.perimeter[0]!;
+        const last = prev.perimeter[prev.perimeter.length - 1]!;
+        if (start!.lat === last!.lat && start!.lng === last!.lng) return prev;
         const next = { ...prev, perimeter: [...prev.perimeter, start] };
         setDiagnostics((d) => ({
           ...d,
           vertexCount: next.perimeter.length,
-          polygonAreaM2: polygonAreaM2(next.perimeter),
+          polygonAreaM2: polygonAreaM2(next.perimeter!),
         }));
         return next;
       });
@@ -370,7 +370,7 @@ export function useCESCapture(projectId: string, formId?: string | null) {
 
   // Save session + keyframes to Cloud
   const saveSession = useCallback(
-    async (areaInfo: { areaName?: string; state?: string; lga?: string; ward?: string; campaignType?: string }) => {
+    async (areaInfo: { areaName?: string | undefined; state?: string | undefined; lga?: string | undefined; ward?: string | undefined; campaignType?: string | undefined }) => {
       if (!session || session.keyframes.length === 0) {
         toast({ title: "No data captured", description: "Walk the perimeter first.", variant: "destructive" });
         return null;

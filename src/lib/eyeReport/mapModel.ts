@@ -6,14 +6,14 @@ function inRing(lng: number, lat: number, ring: number[][]) {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const a = ring[i], b = ring[j];
-    if ((a[1] > lat) !== (b[1] > lat) && lng < (b[0] - a[0]) * (lat - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside;
+    if ((a![1]! > lat) !== (b![1]! > lat) && lng < (b![0]! - a![0]!) * (lat - a![1]!) / (b![1]! - a![1]!) + a![0]!) inside = !inside;
   }
   return inside;
 }
 export function boundaryAt(lat: number, lng: number, features: BoundaryFeature[]) {
   return features.find((feature) => {
     const polygons: number[][][][] = feature.geometry.type === "Polygon" ? [feature.geometry.coordinates] : feature.geometry.type === "MultiPolygon" ? feature.geometry.coordinates : [];
-    return polygons.some((rings) => rings.length > 0 && inRing(lng, lat, rings[0]) && !rings.slice(1).some((hole) => inRing(lng, lat, hole)));
+    return polygons.some((rings) => rings.length > 0 && inRing(lng, lat, rings[0]!) && !rings.slice(1).some((hole) => inRing(lng, lat, hole)));
   });
 }
 export type MapMetric = "consulted" | "surgeries" | "glasses" | "outcome";

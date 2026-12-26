@@ -107,7 +107,7 @@ export default function OwnerMessageOverlay() {
             id: string;
             sender_id: string;
             body: string;
-            message_type?: string;
+            message_type?: string | undefined;
             created_at: string;
           };
           if (msg.sender_id === user.id) return;
@@ -175,7 +175,7 @@ export default function OwnerMessageOverlay() {
 
   return (
     <div
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-background/70 p-4 backdrop-blur-sm animate-in fade-in duration-200"
+      className="fixed inset-0 z-[200] flex items-center justify-center bg-background/70 p-4 backdrop-blur-xs animate-in fade-in duration-200"
       role="dialog"
       aria-modal="true"
       aria-label={`New message from ${current.senderName}`}

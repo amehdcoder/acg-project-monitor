@@ -35,8 +35,8 @@ interface MicroplanLocation {
   state: string;
   lga: string;
   ward: string;
-  population?: number;
-  accessibility?: string;
+  population?: number | undefined;
+  accessibility?: string | undefined;
 }
 
 const SatelliteImageryView = () => {

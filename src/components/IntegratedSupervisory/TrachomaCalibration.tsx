@@ -21,7 +21,7 @@ const treatmentText = (iv: FittedInterval) => iv.treatment === "recorded" ? `${p
   : iv.treatment === "surveillance" ? "None; later survey is a surveillance survey" : "Unknown; none applied, level is net of any treatment";
 const resultText = (iv: FittedInterval) => iv.reproduced ? "Reproduced" : iv.bound === "floor" ? "Fell faster than the model allows" : iv.bound === "ceiling" ? "Rose faster than the model allows" : "Not reproduced";
 
-function Panel({ tag, title, note, wide, children }: { tag: string; title: string; note?: string; wide?: boolean; children: ReactNode }) {
+function Panel({ tag, title, note, wide, children }: { tag: string; title: string; note?: string | undefined; wide?: boolean | undefined; children: ReactNode }) {
   return (
     <div className={`min-w-0 rounded-lg border bg-background p-3 ${wide ? "lg:col-span-2" : ""}`}>
       <p className="text-xs font-semibold"><span className="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded bg-foreground text-[11px] text-background">{tag}</span>{title}</p>
@@ -35,7 +35,7 @@ function Panel({ tag, title, note, wide, children }: { tag: string; title: strin
 function History({ lga, fit }: { lga: string; fit: HistoryFit }) {
   const curve = useMemo(() => fittedCurve(fit), [fit]);
   const W = 860, L = 48, R = 18, T = 14, H1 = 250, GAP = 26, H2 = 86, B = 34, H = T + H1 + GAP + H2 + B;
-  const y0 = fit.surveys[0].survey_year, y1 = fit.surveys[fit.surveys.length - 1].survey_year;
+  const y0 = fit.surveys[0]!.survey_year, y1 = fit.surveys[fit.surveys.length - 1]!.survey_year;
   const top = Math.max(TF_THRESHOLD * 1.4, ...fit.surveys.map((s) => Math.max(s.tf_prevalence!, s.tf_ci_high ?? 0)), ...curve.segments.flatMap((s) => s.points.map((p) => p.tf)), ...(curve.constant ?? []).map((p) => p.tf)) * 1.1;
   const x = (yr: number) => L + ((yr - y0 + 0.2) / (y1 - y0 + 0.4)) * (W - L - R);
   const y = (v: number) => T + (1 - Math.min(top, v) / top) * H1;
@@ -116,7 +116,7 @@ function Agreement({ lgas, selectedKey }: { lgas: CalibratedLga[]; selectedKey: 
   );
 }
 
-const Key = ({ color, shape = "dot", children }: { color: string; shape?: "dot" | "bar" | "dash" | "ring" | "diamond"; children: ReactNode }) => (
+const Key = ({ color, shape = "dot", children }: { color: string; shape?: "dot" | "bar" | "dash" | "ring" | "diamond" | undefined; children: ReactNode }) => (
   <span className="inline-flex items-center gap-1.5">
     {shape === "dash" ? <span className="inline-block w-5 border-t-2 border-dashed" style={{ borderColor: color }} />
       : shape === "diamond" ? <span className="inline-block h-2 w-2 rotate-45" style={{ border: `1.5px solid ${color}` }} />

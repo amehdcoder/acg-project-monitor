@@ -25,7 +25,7 @@ interface CaseAgingCase {
   status: "open" | "closed";
   openedAt: string;
   lastModifiedAt: string;
-  closedAt?: string | null;
+  closedAt?: string | null | undefined;
   caseTypeLabel: string;
   caseTypeId: string;
 }
@@ -74,7 +74,7 @@ const CaseAgingAnalytics = ({ cases }: CaseAgingAnalyticsProps) => {
             const mid = Math.floor(sorted.length / 2);
             return sorted.length % 2 !== 0
               ? sorted[mid]
-              : (sorted[mid - 1] + sorted[mid]) / 2;
+              : (sorted[mid - 1]! + sorted[mid]!) / 2;
           })()
         : 0;
 
@@ -151,7 +151,7 @@ const CaseAgingAnalytics = ({ cases }: CaseAgingAnalyticsProps) => {
       openCount: openCases.length,
       closedCount: closedCases.length,
       avgTimeToClose: Math.round(avgTimeToClose * 10) / 10,
-      medianTimeToClose: Math.round(medianTimeToClose * 10) / 10,
+      medianTimeToClose: Math.round(medianTimeToClose! * 10) / 10,
       minTimeToClose,
       maxTimeToClose,
       avgOpenAge: Math.round(avgOpenAge * 10) / 10,

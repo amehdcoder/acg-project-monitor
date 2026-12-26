@@ -83,16 +83,16 @@ export const getStateFromGPS = (lat: number, lng: number): string | null => {
   );
 
   if (matches.length === 0) return null;
-  if (matches.length === 1) return matches[0].name;
+  if (matches.length === 1) return matches[0]!.name;
 
   // Multiple bbox matches → pick state with closest centroid
   let best = matches[0];
-  let bestDist = getDistance(lat, lng, best.cLat, best.cLng);
+  let bestDist = getDistance(lat, lng, best!.cLat, best!.cLng);
   for (let i = 1; i < matches.length; i++) {
-    const d = getDistance(lat, lng, matches[i].cLat, matches[i].cLng);
+    const d = getDistance(lat, lng, matches[i]!.cLat, matches[i]!.cLng);
     if (d < bestDist) { bestDist = d; best = matches[i]; }
   }
-  return best.name;
+  return best!.name;
 };
 
 // Administrative unit field patterns (case-insensitive matching)
@@ -180,14 +180,14 @@ export interface LocationInfo {
   community: string | null;
   flhf: string | null;
   school: string | null;
-  gpsCoords: { lat: number; lng: number; accuracy?: number; altitude?: number } | null;
+  gpsCoords: { lat: number; lng: number; accuracy?: number | undefined; altitude?: number | undefined } | null;
   source: "admin_unit" | "gps_geocoded" | "gps_coords" | "unknown";
 }
 
 // Extract comprehensive location information from a submission
 export const extractLocationInfo = (
   formData: Record<string, any> | null,
-  gpsLocation: { lat?: number; lng?: number; latitude?: number; longitude?: number; accuracy?: number; altitude?: number } | null
+  gpsLocation: { lat?: number | undefined; lng?: number | undefined; latitude?: number | undefined; longitude?: number | undefined; accuracy?: number | undefined; altitude?: number | undefined } | null
 ): LocationInfo => {
   // Extract all available administrative units
   const adminUnits = {
@@ -212,7 +212,7 @@ export const extractLocationInfo = (
   ].filter(Boolean);
 
   // Parse GPS coordinates
-  let gpsCoords: { lat: number; lng: number; accuracy?: number; altitude?: number } | null = null;
+  let gpsCoords: { lat: number; lng: number; accuracy?: number | undefined; altitude?: number | undefined } | null = null;
   if (gpsLocation) {
     const lat = gpsLocation.lat ?? gpsLocation.latitude;
     const lng = gpsLocation.lng ?? gpsLocation.longitude;
@@ -352,15 +352,15 @@ const ALTITUDE_FIELD_PATTERNS = [
 interface GeoPointData {
   lat: number;
   lng: number;
-  accuracy?: number;
-  altitude?: number;
+  accuracy?: number | undefined;
+  altitude?: number | undefined;
   source: "geopoint_object" | "separate_fields" | "gps_question";
 }
 
 // Extract geopoint data from form responses by checking for geo-related questions
 export const extractGeoPointFromFormData = (
   formData: Record<string, any> | null,
-  questions?: { id: string; type: string; label?: string }[]
+  questions?: { id: string; type: string; label?: string | undefined }[]
 ): GeoPointData | null => {
   if (!formData) return null;
   
@@ -445,7 +445,7 @@ export const extractGeoPointFromFormData = (
 };
 
 // Parse various geopoint value formats
-const parseGeoValue = (value: any): { lat: number; lng: number; accuracy?: number; altitude?: number } | null => {
+const parseGeoValue = (value: any): { lat: number; lng: number; accuracy?: number | undefined; altitude?: number | undefined } | null => {
   if (!value) return null;
   
   // Handle object format: { lat, lng } or { latitude, longitude }
@@ -485,14 +485,14 @@ const parseGeoValue = (value: any): { lat: number; lng: number; accuracy?: numbe
   // Handle string format: "lat,lng" or "lat lng" or "lat;lng"
   if (typeof value === "string") {
     const parts = value.split(/[,\s;]+/).map(p => parseFloat(p.trim()));
-    if (parts.length >= 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+    if (parts.length >= 2 && !isNaN(parts[0]!) && !isNaN(parts[1]!)) {
       const [first, second, third, fourth] = parts;
       
       // Check if it's lat,lng format
-      if (first >= -90 && first <= 90 && second >= -180 && second <= 180) {
+      if (first! >= -90 && first! <= 90 && second! >= -180 && second! <= 180) {
         return {
-          lat: first,
-          lng: second,
+          lat: first!,
+          lng: second!,
           altitude: third !== undefined && !isNaN(third) ? third : undefined,
           accuracy: fourth !== undefined && !isNaN(fourth) ? fourth : undefined,
         };

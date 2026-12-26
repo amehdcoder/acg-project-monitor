@@ -27,10 +27,10 @@ import { format, subDays, startOfDay, endOfDay, startOfWeek, endOfWeek } from "d
 import { buildLabelMap, getFieldLabel } from "@/lib/formLabelUtils";
 
 interface Props {
-  formId?: string;
-  formName?: string;
-  projectId?: string;
-  projectName?: string;
+  formId?: string | undefined;
+  formName?: string | undefined;
+  projectId?: string | undefined;
+  projectName?: string | undefined;
 }
 
 const ReportGenerator = ({ formId, formName, projectId, projectName }: Props) => {
@@ -282,16 +282,14 @@ const ReportGenerator = ({ formId, formName, projectId, projectName }: Props) =>
       const ws2 = XLSX.utils.aoa_to_sheet([subHeaders, ...subRows]);
       ws2['!cols'] = calcWidths(subHeaders, subRows);
       ws2['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: subRows.length, c: subHeaders.length - 1 } }) };
-      // @ts-ignore
-      ws2['!views'] = [{ state: 'frozen', ySplit: 1 }];
+      (ws2 as Record<string, unknown>)['!views'] = [{ state: 'frozen', ySplit: 1 }];
       XLSX.utils.book_append_sheet(wb, ws2, "Submissions");
 
       // Performance
       const ws3 = XLSX.utils.aoa_to_sheet([perfHeaders, ...perfRows]);
       ws3['!cols'] = calcWidths(perfHeaders, perfRows);
       ws3['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: perfRows.length, c: perfHeaders.length - 1 } }) };
-      // @ts-ignore
-      ws3['!views'] = [{ state: 'frozen', ySplit: 1 }];
+      (ws3 as Record<string, unknown>)['!views'] = [{ state: 'frozen', ySplit: 1 }];
       XLSX.utils.book_append_sheet(wb, ws3, "Enumerator Performance");
 
       XLSX.writeFile(wb, `ACG_Report_${format(new Date(), "yyyy-MM-dd")}.xlsx`);

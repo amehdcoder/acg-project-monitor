@@ -245,7 +245,7 @@ const SpatialAnalysisView = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="font-display text-xl sm:text-2xl font-bold text-foreground lg:text-3xl flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-gradient-to-br from-primary/20 to-accent/20 border border-primary/10 shadow-sm">
+            <div className="p-2.5 rounded-xl bg-gradient-to-br from-primary/20 to-accent/20 border border-primary/10 shadow-xs">
               <Globe2 className="h-6 w-6 text-primary" />
             </div>
             Spatial Data Analysis
@@ -266,7 +266,7 @@ const SpatialAnalysisView = () => {
       <Card className="border-0 shadow-md">
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-2">
-            <span className="flex items-center justify-center h-7 w-7 rounded-full bg-primary text-primary-foreground text-xs font-bold shadow-sm">1</span>
+            <span className="flex items-center justify-center h-7 w-7 rounded-full bg-primary text-primary-foreground text-xs font-bold shadow-xs">1</span>
             Select Data Source
           </CardTitle>
           <CardDescription>Choose the project and form containing geospatial data</CardDescription>
@@ -318,7 +318,7 @@ const SpatialAnalysisView = () => {
         <Card className="border-0 shadow-md">
           <CardHeader className="pb-4">
             <CardTitle className="flex items-center gap-2">
-              <span className="flex items-center justify-center h-7 w-7 rounded-full bg-primary text-primary-foreground text-xs font-bold shadow-sm">2</span>
+              <span className="flex items-center justify-center h-7 w-7 rounded-full bg-primary text-primary-foreground text-xs font-bold shadow-xs">2</span>
               Choose Geospatial Analysis
             </CardTitle>
             <CardDescription>Select the spatial method to apply to your location data</CardDescription>
@@ -331,8 +331,8 @@ const SpatialAnalysisView = () => {
                   onClick={() => { setSelectedAnalysis(a.id); setResults(null); }}
                   className={`text-left p-3.5 rounded-xl border-2 transition-all group ${
                     selectedAnalysis === a.id
-                      ? "border-primary bg-primary/5 ring-2 ring-primary/20 shadow-sm"
-                      : "border-border hover:border-primary/40 hover:bg-muted/30 hover:shadow-sm"
+                      ? "border-primary bg-primary/5 ring-2 ring-primary/20 shadow-xs"
+                      : "border-border hover:border-primary/40 hover:bg-muted/30 hover:shadow-xs"
                   }`}
                 >
                   <div className="flex items-start gap-2.5">

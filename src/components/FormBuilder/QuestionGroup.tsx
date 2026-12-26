@@ -40,21 +40,21 @@ interface QuestionGroupProps {
   group: FormGroup;
   onUpdate: (group: FormGroup) => void;
   onDelete: (groupId: string) => void;
-  onDuplicate?: (group: FormGroup) => void;
-  onUngroup?: (group: FormGroup) => void;
-  onSkipLogic?: (group: FormGroup) => void;
-  onValidation?: (group: FormGroup) => void;
-  onFollowUpLink?: (group: FormGroup) => void;
+  onDuplicate?: ((group: FormGroup) => void) | undefined;
+  onUngroup?: ((group: FormGroup) => void) | undefined;
+  onSkipLogic?: ((group: FormGroup) => void) | undefined;
+  onValidation?: ((group: FormGroup) => void) | undefined;
+  onFollowUpLink?: ((group: FormGroup) => void) | undefined;
   /** When true, show the MDA follow-up linking control for this group. */
-  isFollowUpGroup?: boolean;
+  isFollowUpGroup?: boolean | undefined;
   /** Explicit role gate: Systems Admin, Super Admin, Owner, and Co-owner only. */
-  canBuildMdaFollowUps?: boolean;
-  onMoveUp?: () => void;
-  onMoveDown?: () => void;
-  isFirst?: boolean;
-  isLast?: boolean;
+  canBuildMdaFollowUps?: boolean | undefined;
+  onMoveUp?: (() => void) | undefined;
+  onMoveDown?: (() => void) | undefined;
+  isFirst?: boolean | undefined;
+  isLast?: boolean | undefined;
   /** When true the group is treated as a beautiful follow-up module (case management) */
-  followUpMode?: boolean;
+  followUpMode?: boolean | undefined;
   children: React.ReactNode;
 }
 

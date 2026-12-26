@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "@/lib/router-compat";
 import {
   FileText, Send, CheckCircle, ChevronRight, Pencil, Trash2, Loader2, Search, BarChart3, RefreshCw,
   LayoutDashboard, Settings2, ClipboardList, Sparkles
@@ -50,22 +50,22 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 
 interface FormSettings {
-  requireLocation?: boolean;
-  allowAnonymous?: boolean;
-  offlineEnabled?: boolean;
-  autoSave?: boolean;
-  enforceGeofence?: boolean;
-  autoSaveInterval?: number;
+  requireLocation?: boolean | undefined;
+  allowAnonymous?: boolean | undefined;
+  offlineEnabled?: boolean | undefined;
+  autoSave?: boolean | undefined;
+  enforceGeofence?: boolean | undefined;
+  autoSaveInterval?: number | undefined;
   caseManagement?: {
     enabled: boolean;
     action: "none" | "register" | "update" | "close";
-    caseType?: string;
-    caseTypeId?: string;
-    caseNameQuestion?: string;
+    caseType?: string | undefined;
+    caseTypeId?: string | undefined;
+    caseNameQuestion?: string | undefined;
     saveToProperties: { questionId: string; propertyName: string }[];
-    closeCondition?: string;
+    closeCondition?: string | undefined;
     loadFromProperties: { propertyName: string; questionId: string }[];
-  };
+  } | undefined;
 }
 
 interface AvailableForm {
@@ -76,7 +76,7 @@ interface AvailableForm {
   questions: Question[];
   geofence: GeofenceArea | null;
   settings: FormSettings;
-  project_id?: string;
+  project_id?: string | undefined;
 }
 
 interface AdminTask {
@@ -102,15 +102,15 @@ interface FormSubmission {
   created_at: string;
   submitted_at: string | null;
   synced_at: string | null;
-  form_name?: string;
+  form_name?: string | undefined;
 }
 
 interface DashboardProps {
-  onOpenDashboardBuilder?: () => void;
-  onOpenDashboardStudio?: () => void;
-  onViewSubmissions?: () => void;
-  initialProjectId?: string | null;
-  onProjectSelect?: (projectId: string | null) => void;
+  onOpenDashboardBuilder?: (() => void) | undefined;
+  onOpenDashboardStudio?: (() => void) | undefined;
+  onViewSubmissions?: (() => void) | undefined;
+  initialProjectId?: string | null | undefined;
+  onProjectSelect?: ((projectId: string | null) => void) | undefined;
 }
 
 
@@ -255,7 +255,7 @@ const Dashboard = ({ onOpenDashboardBuilder, onOpenDashboardStudio, initialProje
         setLoadingForms(false);
         return;
       }
-      let formsData;
+      let formsData: any[] | null;
       if (isAdmin) {
         const { data } = await supabase.from("forms").select("*").eq("status", "active").order("name");
         formsData = data;
@@ -294,7 +294,7 @@ const Dashboard = ({ onOpenDashboardBuilder, onOpenDashboardStudio, initialProje
   const handleEditTask = (task: AdminTask) => {
     setEditingTask(task);
     setTaskForm({
-      title: task.title, description: task.description || "", due_date: task.due_date ? task.due_date.split('T')[0] : "",
+      title: task.title, description: task.description || "", due_date: (task.due_date ? task.due_date.split('T')[0] : "")!,
       status: task.status, assigned_to: task.assigned_to || "",
     });
     setShowTaskDialog(true);
@@ -305,13 +305,13 @@ const Dashboard = ({ onOpenDashboardBuilder, onOpenDashboardStudio, initialProje
     if (!taskForm.title.trim()) { toast({ title: "Title Required", variant: "destructive" }); return; }
     setSaving(true);
     try {
-      const taskData = { title: taskForm.title, description: taskForm.description || null, due_date: taskForm.due_date || null, status: taskForm.status, updated_by: user?.id, assigned_to: taskForm.assigned_to || null };
+      const taskData = { title: taskForm.title, description: taskForm.description || null, due_date: taskForm.due_date || null, status: taskForm.status, updated_by: user?.id!, assigned_to: taskForm.assigned_to || null };
       if (editingTask) {
         const { error } = await supabase.from("admin_tasks").update(taskData).eq("id", editingTask.id);
         if (error) throw error;
         toast({ title: "Task Updated" });
       } else {
-        const { error } = await supabase.from("admin_tasks").insert({ ...taskData, created_by: user?.id });
+        const { error } = await supabase.from("admin_tasks").insert({ ...taskData, created_by: user?.id! });
         if (error) throw error;
         toast({ title: "Task Created" });
       }
@@ -335,7 +335,7 @@ const Dashboard = ({ onOpenDashboardBuilder, onOpenDashboardStudio, initialProje
 
   const handleMarkComplete = async (taskId: string) => {
     try {
-      const { error } = await supabase.from("admin_tasks").update({ status: "done", updated_by: user?.id }).eq("id", taskId);
+      const { error } = await supabase.from("admin_tasks").update({ status: "done", updated_by: user?.id! }).eq("id", taskId);
       if (error) throw error;
       toast({ title: "Task Completed" });
       setShowTaskDetail(null);
@@ -371,7 +371,7 @@ const Dashboard = ({ onOpenDashboardBuilder, onOpenDashboardStudio, initialProje
   }
 
   // Power BI-style tile wrapper with section label
-  const Tile = ({ label, children, className = "" }: { label?: string; children: React.ReactNode; className?: string }) => (
+  const Tile = ({ label, children, className = "" }: { label?: string | undefined; children: React.ReactNode; className?: string | undefined }) => (
     <section
       className={`relative rounded-xl bg-[hsl(var(--pbi-tile-bg))] border border-[hsl(var(--pbi-tile-border))] shadow-[0_2px_10px_-2px_hsl(var(--pbi-tile-shadow))] overflow-hidden flex flex-col ${className}`}
     >
@@ -396,10 +396,10 @@ const Dashboard = ({ onOpenDashboardBuilder, onOpenDashboardStudio, initialProje
         {/* Power BI-style toolbar */}
         {/* Power BI-style toolbar — wraps on mobile so tabs and action
             buttons never overlap on narrow Android viewports. */}
-        <div className="flex-shrink-0 flex flex-wrap items-center justify-between gap-x-2 gap-y-2 px-2 sm:px-4 py-1.5 border-b border-[hsl(var(--pbi-divider))] bg-[hsl(var(--pbi-tile-bg))] shadow-sm">
+        <div className="flex-shrink-0 flex flex-wrap items-center justify-between gap-x-2 gap-y-2 px-2 sm:px-4 py-1.5 border-b border-[hsl(var(--pbi-divider))] bg-[hsl(var(--pbi-tile-bg))] shadow-xs">
           <div className="flex items-center gap-2 sm:gap-4 min-w-0 flex-1">
             <div className="hidden sm:flex items-center gap-2 mr-2 shrink-0">
-              <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-primary to-primary/70 flex items-center justify-center shadow-sm">
+              <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-primary to-primary/70 flex items-center justify-center shadow-xs">
                 <BarChart3 className="h-4 w-4 text-white" />
               </div>
               <h1 className="text-sm font-bold text-foreground truncate font-display">

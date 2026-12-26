@@ -21,12 +21,12 @@ import ReferralOutcomeDialog from "./ReferralOutcomeDialog";
 import FacilityVisitsPanel from "./FacilityVisitsPanel";
 
 interface Props {
-  projectId?: string;
+  projectId?: string | undefined;
   /** Administrators can look at any facility, focal persons only at their own. */
-  canSeeAllFacilities?: boolean;
-  onOpenBeneficiary?: (b: BeneficiaryRow) => void;
+  canSeeAllFacilities?: boolean | undefined;
+  onOpenBeneficiary?: ((b: BeneficiaryRow) => void) | undefined;
   /** Overrides the signed-in person's facility access (used by "View as"). */
-  levelsOverride?: Record<string, string>;
+  levelsOverride?: Record<string, string> | undefined;
 }
 
 const urgencyTone: Record<string, string> = {
@@ -59,7 +59,7 @@ const FacilityDashboard = ({ projectId, canSeeAllFacilities = false, onOpenBenef
   );
 
   useEffect(() => {
-    if (!facilityId && visible.length > 0) setFacilityId(visible[0].id);
+    if (!facilityId && visible.length > 0) setFacilityId(visible[0]!.id);
   }, [visible, facilityId]);
 
   const facility = visible.find((f) => f.id === facilityId);

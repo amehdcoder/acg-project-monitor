@@ -32,7 +32,7 @@ describe("WHO evidence workbook", () => {
       if (legacy) ws.getRow(1).values = ["indicator", "state", "lga", "date", "value", "baseline", "baseline_date", "source"];
       ws.getRow(2).values = ["ecsc", "Jigawa", "State", new Date("2026-10-01T00:00:00Z"), 45, 20, new Date("2020-01-01T00:00:00Z"), "Representative State survey"];
       const result = await readSurveyWorkbook(await wb.xlsx.writeBuffer() as ArrayBuffer);
-      expect(result[0].date).toBe("2026-10-01"); expect(result[0].baseline_date).toBe("2020-01-01");
+      expect(result[0]!.date).toBe("2026-10-01"); expect(result[0]!.baseline_date).toBe("2020-01-01");
     }
   });
   it("round-trips measured State evidence without inventing values in the template", async () => {
@@ -42,7 +42,7 @@ describe("WHO evidence workbook", () => {
     expect(ws.getCell("E2").value).toBeNull();
     ws.getRow(2).values = ["ecsc", "Jigawa", "State", "2026-10-01", 45, 20, "2020-01-01", "Representative State survey, denominator 1000"];
     const result = await readSurveyWorkbook(await wb.xlsx.writeBuffer() as ArrayBuffer);
-    expect(result).toHaveLength(1); expect(result[0].value).toBe(45); expect(result[0].lga).toBe("State");
+    expect(result).toHaveLength(1); expect(result[0]!.value).toBe(45); expect(result[0]!.lga).toBe("State");
   });
   it("rejects missing evidence and invalid coverage on spreadsheet import", async () => {
     const wb = buildSurveyWorkbook("Jigawa");

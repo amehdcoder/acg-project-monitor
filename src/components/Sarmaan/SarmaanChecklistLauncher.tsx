@@ -48,15 +48,15 @@ interface Props {
   formId: string;
   userId: string;
   projectId: string;
-  questions?: Question[];
-  groups?: FormGroup[];
-  requiresGps?: boolean;
-  stateScope?: string[];
+  questions?: Question[] | undefined;
+  groups?: FormGroup[] | undefined;
+  requiresGps?: boolean | undefined;
+  stateScope?: string[] | undefined;
   /** When provided, restricts the visible modules to these section ids (per-module access). Null/undefined = all modules. */
-  allowedSectionIds?: string[] | null;
-  onOpenDashboard?: () => void;
+  allowedSectionIds?: string[] | null | undefined;
+  onOpenDashboard?: (() => void) | undefined;
   onClose: () => void;
-  onSubmitted?: () => void;
+  onSubmitted?: (() => void) | undefined;
 }
 
 // SARMAAN supervision is locked to State → LGA → Ward only (Ward optional).
@@ -177,7 +177,7 @@ export default function SarmaanChecklistLauncher({
 
     // Per-module access: when an allow-list is supplied, only expose granted raw
     // modules. A chapter later becomes visible if any of its members are granted.
-    const singleAll = raw.length === 1 && raw[0].id === "all";
+    const singleAll = raw.length === 1 && raw[0]!.id === "all";
     let accessible = raw;
     if (allowedSectionIds && !singleAll) {
       const allow = new Set(allowedSectionIds);
@@ -369,19 +369,19 @@ export default function SarmaanChecklistLauncher({
       Object.entries(responses).forEach(([k, v]) => {
         if (sectionIds.has(k) || geoIds.has(k)) payload[k] = v;
       });
-      payload.__section_id = section.id;
-      payload.__section_label = section.label;
-      payload.__member_section_ids = section.memberIds;
-      payload.__section_index = idx + 1;
+      payload["__section_id"] = section.id;
+      payload["__section_label"] = section.label;
+      payload["__member_section_ids"] = section.memberIds;
+      payload["__section_index"] = idx + 1;
       // Shared supervision context — carried forward across every module so the
       // dashboard can stitch a complete picture of one supervision visit.
-      payload.__respondent_name = shared.respondentName || null;
-      payload.__respondent_role = shared.respondentRole || null;
-      payload.__reporting_month = shared.reportingMonth || null;
-      payload.__round = shared.round || null;
-      payload.__project_id = projectId || null;
-      payload.__captured_at = gpsCapturedAt || new Date().toISOString();
-      payload.__submitted_at = new Date().toISOString();
+      payload["__respondent_name"] = shared.respondentName || null;
+      payload["__respondent_role"] = shared.respondentRole || null;
+      payload["__reporting_month"] = shared.reportingMonth || null;
+      payload["__round"] = shared.round || null;
+      payload["__project_id"] = projectId || null;
+      payload["__captured_at"] = gpsCapturedAt || new Date().toISOString();
+      payload["__submitted_at"] = new Date().toISOString();
       const result = await saveSubmission(formId, userId, payload, location, null, "regular");
       if (result.success) {
         toast({
@@ -588,7 +588,7 @@ export default function SarmaanChecklistLauncher({
                 {answeredCount.done}/{answeredCount.total}
               </span>
             </div>
-            <ProgressRing pct={progress} color={hue} />
+            <ProgressRing pct={progress} color={hue!} />
           </div>
         </header>
 
@@ -635,7 +635,7 @@ export default function SarmaanChecklistLauncher({
             </div>
           ) : currentSection ? (
             <main className="relative min-w-0 flex-1 p-5 lg:p-6">
-              <RoseBackground hue={hue} />
+              <RoseBackground hue={hue!} />
               <div className="relative">
                 {journeyMode && (
                   <JourneyRail
@@ -676,13 +676,13 @@ export default function SarmaanChecklistLauncher({
 
 
                 {/* chapter narrative + guidance pulled from merged modules */}
-                <ModuleHint section={currentSection} hue={hue} />
+                <ModuleHint section={currentSection} hue={hue!} />
 
 
                 {/* GPS strip — every form is self-contained */}
                 {requiresGps && (
                   <GpsStrip
-                    hue={hue}
+                    hue={hue!}
                     position={geo.position}
                     loading={geo.isLoading}
                     onCapture={() => geo.getCurrentPosition()}
@@ -691,7 +691,7 @@ export default function SarmaanChecklistLauncher({
 
                 {/* Location cascade — captured on every independent form for context */}
                 {projectId && (
-                  <div className="mb-5 rounded-2xl border bg-white/70 p-5 backdrop-blur" style={{ borderColor: tint(hue, 0.35) }}>
+                  <div className="mb-5 rounded-2xl border bg-white/70 p-5 backdrop-blur" style={{ borderColor: tint(hue!, 0.35) }}>
                     <div className="mb-4 flex items-center gap-2 text-base font-bold sm:text-lg" style={{ color: hue }}>
                       <Compass className="h-5 w-5" /> Supervision location
                     </div>
@@ -718,13 +718,13 @@ export default function SarmaanChecklistLauncher({
                       <QuestionField
                         key={q.id}
                         q={q}
-                        hue={hue}
+                        hue={hue!}
                         value={responses[q.id]}
                         onChange={(v) => setValue(q.id, v)}
                       />
                     ))}
                   {visibleQuestions(currentIdx).filter((q) => !GEO_NAMES.has(q.name || "") && q.type !== "geopoint").length === 0 && (
-                    <div className="rounded-2xl border bg-white/70 p-6 text-center text-sm" style={{ borderColor: tint(hue, 0.3), color: NAVY.inkSoft }}>
+                    <div className="rounded-2xl border bg-white/70 p-6 text-center text-sm" style={{ borderColor: tint(hue!, 0.3), color: NAVY.inkSoft }}>
                       Fill the supervision location above, then submit this form.
                     </div>
                   )}
@@ -786,8 +786,8 @@ function FormMenu({
   visibleQuestions: (idx: number) => Question[];
   onOpenGuidance: () => void;
   onPick: (idx: number) => void;
-  onStartJourney?: () => void;
-  completedCount?: number;
+  onStartJourney?: (() => void) | undefined;
+  completedCount?: number | undefined;
 }) {
   return (
     <main className="min-w-0 flex-1 p-5 lg:p-7" style={{ background: NAVY.canvas }}>
@@ -812,7 +812,7 @@ function FormMenu({
       {onStartJourney && sections.length > 1 && (
         <button
           onClick={onStartJourney}
-          className="mt-4 flex w-full items-center gap-3 overflow-hidden rounded-2xl border p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg"
+          className="mt-4 flex w-full items-center gap-3 overflow-hidden rounded-2xl border p-4 text-left shadow-xs transition hover:-translate-y-0.5 hover:shadow-lg"
           style={{ borderColor: "rgba(129,140,248,0.5)", background: "linear-gradient(100deg, rgba(99,102,241,0.14), rgba(56,189,248,0.10))" }}
         >
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white shadow" style={{ background: "#6366F1" }}>
@@ -854,15 +854,15 @@ function FormMenu({
             <button
               key={s.id}
               onClick={() => onPick(i)}
-              className="group relative overflow-hidden rounded-2xl border p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg"
-              style={{ borderColor: tint(h, 0.5), background: NAVY.panel }}
+              className="group relative overflow-hidden rounded-2xl border p-5 text-left shadow-xs transition hover:-translate-y-0.5 hover:shadow-lg"
+              style={{ borderColor: tint(h!, 0.5), background: NAVY.panel }}
             >
               <div
                 className="absolute inset-x-0 top-0 h-1.5"
-                style={{ background: `linear-gradient(90deg, ${h}, ${shade(h, 0.25)})` }}
+                style={{ background: `linear-gradient(90deg, ${h}, ${shade(h!, 0.25)})` }}
               />
               <div className="pointer-events-none absolute right-0 top-0 opacity-90">
-                <MiniRose hue={h} />
+                <MiniRose hue={h!} />
               </div>
               <div className="relative">
                 <span
@@ -883,8 +883,8 @@ function FormMenu({
                   <span
                     className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold"
                     style={{
-                      background: started ? tint(h, 0.16) : NAVY.panel2,
-                      color: started ? shade(h, 0.2) : NAVY.inkSoft,
+                      background: started ? tint(h!, 0.16) : NAVY.panel2,
+                      color: started ? shade(h!, 0.2) : NAVY.inkSoft,
                     }}
                   >
                     {started ? <CheckCircle2 className="h-3.5 w-3.5" /> : <ClipboardList className="h-3.5 w-3.5" />}
@@ -951,8 +951,8 @@ function GuidancePanel({ onStart }: { onStart: () => void }) {
         {MODULE_GUIDANCE.map((m, i) => {
           const h = SECTION_HUES[i % SECTION_HUES.length];
           return (
-            <div key={m.code} className="relative overflow-hidden rounded-2xl border p-4" style={{ borderColor: tint(h, 0.4), background: NAVY.panel }}>
-              <div className="absolute right-0 top-0 h-20 w-20 -translate-y-6 translate-x-6 rounded-full" style={{ background: tint(h, 0.12) }} />
+            <div key={m.code} className="relative overflow-hidden rounded-2xl border p-4" style={{ borderColor: tint(h!, 0.4), background: NAVY.panel }}>
+              <div className="absolute right-0 top-0 h-20 w-20 -translate-y-6 translate-x-6 rounded-full" style={{ background: tint(h!, 0.12) }} />
               <div className="relative">
                 <div className="mb-1 flex items-center gap-2">
                   <span className="flex h-7 w-7 items-center justify-center rounded-lg text-[12px] font-extrabold text-white" style={{ background: h }}>
@@ -966,7 +966,7 @@ function GuidancePanel({ onStart }: { onStart: () => void }) {
                 <GuideRow icon={<ClipboardCheck className="h-3.5 w-3.5" style={{ color: h }} />} label="How to collect" text={m.howToCollect} />
                 {m.scoring && <GuideRow icon={<Sparkles className="h-3.5 w-3.5" style={{ color: h }} />} label="Scoring" text={m.scoring} />}
                 {m.tips.length > 0 && (
-                  <ul className="mt-2 space-y-1 rounded-lg p-2.5 text-[11.5px]" style={{ background: tint(h, 0.08), color: NAVY.ink }}>
+                  <ul className="mt-2 space-y-1 rounded-lg p-2.5 text-[11.5px]" style={{ background: tint(h!, 0.08), color: NAVY.ink }}>
                     {m.tips.map((t, k) => <li key={k}>💡 {t}</li>)}
                   </ul>
                 )}
@@ -1226,7 +1226,7 @@ function QuestionField({ q, hue, value, onChange }: { q: Question; hue: string; 
             inputMode="decimal"
             value={value ?? ""}
             onChange={(e) => onChange(e.target.value)}
-            className="w-full rounded-2xl border bg-white px-4 py-3.5 text-[16px] outline-none focus:ring-2 sm:py-2.5 sm:text-[14px]"
+            className="w-full rounded-2xl border bg-white px-4 py-3.5 text-[16px] outline-hidden focus:ring-2 sm:py-2.5 sm:text-[14px]"
             style={{ borderColor: NAVY.line }}
           />
         );
@@ -1236,7 +1236,7 @@ function QuestionField({ q, hue, value, onChange }: { q: Question; hue: string; 
             type="date"
             value={value ?? ""}
             onChange={(e) => onChange(e.target.value)}
-            className="w-full rounded-2xl border bg-white px-4 py-3.5 text-[16px] outline-none focus:ring-2 sm:py-2.5 sm:text-[14px]"
+            className="w-full rounded-2xl border bg-white px-4 py-3.5 text-[16px] outline-hidden focus:ring-2 sm:py-2.5 sm:text-[14px]"
             style={{ borderColor: NAVY.line }}
           />
         );
@@ -1246,7 +1246,7 @@ function QuestionField({ q, hue, value, onChange }: { q: Question; hue: string; 
             rows={4}
             value={value ?? ""}
             onChange={(e) => onChange(e.target.value)}
-            className="w-full rounded-2xl border bg-white px-4 py-3.5 text-[16px] leading-relaxed outline-none focus:ring-2 sm:py-2.5 sm:text-[14px]"
+            className="w-full rounded-2xl border bg-white px-4 py-3.5 text-[16px] leading-relaxed outline-hidden focus:ring-2 sm:py-2.5 sm:text-[14px]"
             style={{ borderColor: NAVY.line }}
           />
         ) : (
@@ -1254,7 +1254,7 @@ function QuestionField({ q, hue, value, onChange }: { q: Question; hue: string; 
             type="text"
             value={value ?? ""}
             onChange={(e) => onChange(e.target.value)}
-            className="w-full rounded-2xl border bg-white px-4 py-3.5 text-[16px] outline-none focus:ring-2 sm:py-2.5 sm:text-[14px]"
+            className="w-full rounded-2xl border bg-white px-4 py-3.5 text-[16px] outline-hidden focus:ring-2 sm:py-2.5 sm:text-[14px]"
             style={{ borderColor: NAVY.line }}
           />
         );
@@ -1458,7 +1458,7 @@ function HandoffCard({
     : `You've captured “${fromLabel}”, and every chapter in this visit is now complete. Nice work.`;
   return (
     <div className="p-4 lg:p-5">
-      <div className="relative overflow-hidden rounded-2xl border p-5 shadow-sm" style={{ borderColor: "rgba(129,140,248,0.5)", background: "linear-gradient(120deg, rgba(99,102,241,0.12), rgba(56,189,248,0.08))" }}>
+      <div className="relative overflow-hidden rounded-2xl border p-5 shadow-xs" style={{ borderColor: "rgba(129,140,248,0.5)", background: "linear-gradient(120deg, rgba(99,102,241,0.12), rgba(56,189,248,0.08))" }}>
         <div className="flex items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white shadow" style={{ background: hasNext ? "#6366F1" : NAVY.good }}>
             {hasNext ? <MessageCircle className="h-5 w-5" /> : <CheckCircle2 className="h-5 w-5" />}

@@ -22,7 +22,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 interface GuidedTourProps {
   /** Navigate the app shell to a tab (used by "Take me there" actions). */
-  onNavigate?: (tab: string) => void;
+  onNavigate?: ((tab: string) => void) | undefined;
 }
 
 interface Step {
@@ -32,18 +32,18 @@ interface Step {
   ring: string; // icon halo
   title: string;
   body: string;
-  bullets?: { icon: typeof Video; label: string }[];
-  cta?: { label: string; tab: string };
+  bullets?: { icon: typeof Video; label: string }[] | undefined;
+  cta?: { label: string; tab: string } | undefined;
   /** Page id whose access gates this feature's CTA. Omit for always-available steps. */
-  requiresPage?: string;
+  requiresPage?: string | undefined;
   /** Shown when the user lacks access to requiresPage. */
-  lockMessage?: string;
+  lockMessage?: string | undefined;
   /**
    * DOM marker (data-tour-section value) for this step's target UI section.
    * The numbered step dot only becomes clickable once this section is actually
    * rendered & visible on screen. Omit for intro/outro steps that are always reachable.
    */
-  targetSection?: string;
+  targetSection?: string | undefined;
 }
 
 const STEPS: Step[] = [
@@ -200,7 +200,7 @@ const GuidedTour = ({ onNavigate }: GuidedTourProps) => {
   // are always reachable.
   const isStepUnlocked = (i: number) => {
     if (i <= step) return true;
-    const target = STEPS[i].targetSection;
+    const target = STEPS[i]!.targetSection;
     if (!target) return true;
     return visibleSections.has(target);
   };
@@ -208,22 +208,22 @@ const GuidedTour = ({ onNavigate }: GuidedTourProps) => {
   if (!open) return null;
 
   const current = STEPS[step];
-  const Icon = current.icon;
+  const Icon = current!.icon;
   const isLast = step === STEPS.length - 1;
-  const isLocked = Boolean(current.requiresPage) && !canAccessPage(current.requiresPage!);
+  const isLocked = Boolean(current!.requiresPage) && !canAccessPage(current!.requiresPage!);
 
   return createPortal(
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
       {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-foreground/60 backdrop-blur-sm animate-in fade-in"
+        className="absolute inset-0 bg-foreground/60 backdrop-blur-xs animate-in fade-in"
         onClick={finish}
       />
 
       {/* Card */}
       <div className="relative z-10 w-full max-w-md overflow-hidden rounded-2xl bg-card shadow-2xl ring-1 ring-border animate-in fade-in zoom-in-95 duration-200">
         {/* Gradient header */}
-        <div className={`relative bg-gradient-to-br ${current.accent} px-6 pb-8 pt-7 text-white`}>
+        <div className={`relative bg-gradient-to-br ${current!.accent} px-6 pb-8 pt-7 text-white`}>
           <button
             onClick={finish}
             aria-label="Close tour"
@@ -236,7 +236,7 @@ const GuidedTour = ({ onNavigate }: GuidedTourProps) => {
             Step {step + 1} of {STEPS.length}
           </div>
           <div className="mt-4 flex justify-center">
-            <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl bg-white/20 backdrop-blur-sm ring-1 ring-white/30">
+            <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl bg-white/20 backdrop-blur-xs ring-1 ring-white/30">
               <Icon className="h-8 w-8" />
               {isLocked && (
                 <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-white text-foreground shadow ring-1 ring-black/10">
@@ -249,16 +249,16 @@ const GuidedTour = ({ onNavigate }: GuidedTourProps) => {
 
         {/* Body */}
         <div className="px-6 py-5">
-          <h2 className="text-center font-display text-xl font-bold text-foreground">{current.title}</h2>
-          <p className="mt-2 text-center text-sm leading-relaxed text-muted-foreground">{current.body}</p>
+          <h2 className="text-center font-display text-xl font-bold text-foreground">{current!.title}</h2>
+          <p className="mt-2 text-center text-sm leading-relaxed text-muted-foreground">{current!.body}</p>
 
-          {current.bullets && (
+          {current!.bullets && (
             <div className="mt-4 space-y-2">
-              {current.bullets.map((b) => {
+              {current!.bullets.map((b) => {
                 const BIcon = b.icon;
                 return (
                   <div key={b.label} className={`flex items-center gap-3 rounded-lg border border-border bg-muted/40 px-3 py-2 ${isLocked ? "opacity-60" : ""}`}>
-                    <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${current.ring}`}>
+                    <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${current!.ring}`}>
                       <BIcon className="h-4 w-4" />
                     </span>
                     <span className="text-sm font-medium text-foreground">{b.label}</span>
@@ -269,20 +269,20 @@ const GuidedTour = ({ onNavigate }: GuidedTourProps) => {
           )}
 
           {/* Locked explanation */}
-          {isLocked && current.lockMessage && (
+          {isLocked && current!.lockMessage && (
             <div className="mt-4 flex gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2.5">
               <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
               <div>
                 <p className="text-xs font-semibold text-amber-700">Locked for your account</p>
-                <p className="mt-0.5 text-xs leading-relaxed text-amber-700/90">{current.lockMessage}</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-amber-700/90">{current!.lockMessage}</p>
               </div>
             </div>
           )}
 
           {/* CTA — only when the feature is actually accessible */}
-          {current.cta && !isLocked && (
-            <Button variant="outline" className="mt-4 w-full" onClick={() => goTo(current.cta!.tab)}>
-              {current.cta.label}
+          {current!.cta && !isLocked && (
+            <Button variant="outline" className="mt-4 w-full" onClick={() => goTo(current!.cta!.tab)}>
+              {current!.cta.label}
               <ArrowRight className="ml-1 h-4 w-4" />
             </Button>
           )}

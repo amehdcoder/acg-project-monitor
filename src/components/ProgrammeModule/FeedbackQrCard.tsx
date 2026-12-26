@@ -50,7 +50,7 @@ const FeedbackQrCard = ({ projectId, projectName }: Props) => {
   };
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
       <div className="flex items-start gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50">
           <QrCode className="h-5 w-5 text-teal-600" />

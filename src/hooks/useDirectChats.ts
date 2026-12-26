@@ -221,7 +221,7 @@ export function useDirectThread(conversation: DirectChat | null) {
         }
       )
       .on("broadcast", { event: "typing" }, (payload) => {
-        if (payload.payload?.from && payload.payload.from !== user.id) {
+        if (payload["payload"]?.from && payload["payload"].from !== user.id) {
           setOtherTyping(true);
           if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
           typingTimeoutRef.current = setTimeout(() => setOtherTyping(false), 3500);

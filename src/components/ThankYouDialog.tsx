@@ -5,9 +5,9 @@ import { CheckCircle2, Heart } from "lucide-react";
 interface ThankYouDialogProps {
   open: boolean;
   onClose: () => void;
-  submitterName?: string;
-  formName?: string;
-  offline?: boolean;
+  submitterName?: string | undefined;
+  formName?: string | undefined;
+  offline?: boolean | undefined;
 }
 
 const ThankYouDialog = ({ open, onClose, submitterName, formName, offline }: ThankYouDialogProps) => {

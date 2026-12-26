@@ -30,13 +30,13 @@ interface DetailData {
 }
 
 interface Props {
-  onDataReady?: (data: KPIData) => void;
-  selectedProjectId?: string | null;
-  isSyncing?: boolean;
+  onDataReady?: ((data: KPIData) => void) | undefined;
+  selectedProjectId?: string | null | undefined;
+  isSyncing?: boolean | undefined;
 }
 
 
-const fetchAllSubmissions = async (selectColumns: string, filters?: { projectFormIds?: Set<string> }) => {
+const fetchAllSubmissions = async (selectColumns: string, filters?: { projectFormIds?: Set<string> | undefined }) => {
   const PAGE_SIZE = 1000;
   let allData: any[] = [];
   let from = 0;
@@ -223,17 +223,17 @@ const DashboardKPIStrip = ({ onDataReady, selectedProjectId, isSyncing }: Props)
 
         const fName = (s as any).__special_form_name || formNameMap.get(s.form_id) || "Unknown";
         if (!subsByForm[s.form_id]) subsByForm[s.form_id] = { formName: fName, count: 0, synced: 0, pending: 0 };
-        subsByForm[s.form_id].count++;
-        if (s.synced_at) subsByForm[s.form_id].synced++;
-        else subsByForm[s.form_id].pending++;
+        subsByForm[s.form_id]!.count++;
+        if (s.synced_at) subsByForm[s.form_id]!.synced++;
+        else subsByForm[s.form_id]!.pending++;
 
         if (geofencedFormIds.has(s.form_id) && s.within_geofence !== null) {
           geoTotal++;
           if (s.within_geofence === true) geoCompliant++;
           const gfName = geofenceFormNameMap.get(s.form_id) || fName;
           if (!geoByForm[s.form_id]) geoByForm[s.form_id] = { formName: gfName, total: 0, compliant: 0 };
-          geoByForm[s.form_id].total++;
-          if (s.within_geofence === true) geoByForm[s.form_id].compliant++;
+          geoByForm[s.form_id]!.total++;
+          if (s.within_geofence === true) geoByForm[s.form_id]!.compliant++;
         }
 
         const d = s.data as Record<string, any>;
@@ -272,8 +272,8 @@ const DashboardKPIStrip = ({ onDataReady, selectedProjectId, isSyncing }: Props)
           }
           if (!foundState && s.location) {
             const loc = s.location as Record<string, any>;
-            const lat = Number(loc.lat || loc.latitude);
-            const lng = Number(loc.lng || loc.longitude || loc.lon);
+            const lat = Number(loc["lat"] || loc["latitude"]);
+            const lng = Number(loc["lng"] || loc["longitude"] || loc["lon"]);
             if (!isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0) {
               const gpsState = getStateFromGPS(lat, lng);
               if (gpsState) {
@@ -282,7 +282,7 @@ const DashboardKPIStrip = ({ onDataReady, selectedProjectId, isSyncing }: Props)
                   const stateData = Object.entries(NIGERIA_ADMIN_DATA).find(([s]) => s.toLowerCase() === gpsState.toLowerCase());
                   if (stateData) {
                     const lgaNames = Object.keys(stateData[1]);
-                    if (lgaNames.length > 0) foundLga = lgaNames[0];
+                    if (lgaNames.length > 0) foundLga = lgaNames[0]!;
                   }
                 }
               }
@@ -318,25 +318,25 @@ const DashboardKPIStrip = ({ onDataReady, selectedProjectId, isSyncing }: Props)
       // the Coverage drill-down for that state shows "0 LGAs" even though
       // the global LGA counter (used by the KPI tile) inferred one.
       Object.keys(stateSubsMap).forEach((stateKey) => {
-        if (stateSubsMap[stateKey].lgaSet.size > 0) return;
+        if (stateSubsMap[stateKey]!.lgaSet.size > 0) return;
         // (1) Profile-based back-fill
         profileMap.forEach((profile) => {
           if (!profile.state || !profile.lga) return;
           const pCanonical = normalizeStateName(profile.state) || profile.state;
-          if (pCanonical === stateKey) stateSubsMap[stateKey].lgaSet.add(profile.lga.trim());
+          if (pCanonical === stateKey) stateSubsMap[stateKey]!.lgaSet.add(profile.lga.trim());
         });
         // (2) Registry fallback (first known LGA) — keeps drill-down non-empty
-        if (stateSubsMap[stateKey].lgaSet.size === 0) {
+        if (stateSubsMap[stateKey]!.lgaSet.size === 0) {
           const match = Object.keys(NIGERIA_ADMIN_DATA).find(
             (s) => (normalizeStateName(s) || s) === stateKey,
           );
           if (match) {
-            const lgaNames = Object.keys(NIGERIA_ADMIN_DATA[match]);
-            if (lgaNames.length > 0) stateSubsMap[stateKey].lgaSet.add(lgaNames[0]);
+            const lgaNames = Object.keys(NIGERIA_ADMIN_DATA[match]!);
+            if (lgaNames.length > 0) stateSubsMap[stateKey]!.lgaSet.add(lgaNames[0]!);
           }
         }
         // Mirror these into the global LGA counter so KPI tile and drilldown agree
-        stateSubsMap[stateKey].lgaSet.forEach((l) => lgas.add(l.toLowerCase()));
+        stateSubsMap[stateKey]!.lgaSet.forEach((l) => lgas.add(l.toLowerCase()));
       });
 
       const geofenceCompliance = !hasGeofencedForms ? null : geoTotal > 0 ? Math.round((geoCompliant / geoTotal) * 100) : null;
@@ -350,7 +350,7 @@ const DashboardKPIStrip = ({ onDataReady, selectedProjectId, isSyncing }: Props)
       (formsRes.data || []).forEach((f: any) => {
         if (f.project_id && (!selectedProjectId || f.project_id === selectedProjectId)) {
           if (!projectStats[f.project_id]) projectStats[f.project_id] = { name: projectNameMap.get(f.project_id) || "Unknown", forms: new Set(), subs: 0 };
-          projectStats[f.project_id].forms.add(f.id);
+          projectStats[f.project_id]!.forms.add(f.id);
         }
       });
       allSubs.forEach((s: any) => {
@@ -561,7 +561,7 @@ const DashboardKPIStrip = ({ onDataReady, selectedProjectId, isSyncing }: Props)
               onClick={() => setPrimaryRequest({ kind: kpi.key as KPIPrimaryKind, title: kpi.label, selectedProjectId })}
               onContextMenu={(e) => { e.preventDefault(); handleKPIClick(kpi.key); }}
               title="Click to view primary data · Right-click for aggregated breakdown"
-              className="group relative w-full rounded-2xl p-4 sm:p-5 text-left overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+              className="group relative w-full rounded-2xl p-4 sm:p-5 text-left overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/60"
               style={{
                 background: `linear-gradient(135deg, ${kpi.from} 0%, ${kpi.to} 100%)`,
                 boxShadow: `0 6px 20px -6px ${kpi.glow}, inset 0 1px 0 rgba(255,255,255,0.18)`,
@@ -583,11 +583,11 @@ const DashboardKPIStrip = ({ onDataReady, selectedProjectId, isSyncing }: Props)
                 <p className="text-[10px] font-bold text-white/85 uppercase tracking-[0.14em] leading-tight pr-2">
                   {kpi.label}
                 </p>
-                <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-white/15 backdrop-blur-sm border border-white/25 shrink-0 group-hover:bg-white/25 group-hover:scale-105 transition-all">
+                <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-white/15 backdrop-blur-xs border border-white/25 shrink-0 group-hover:bg-white/25 group-hover:scale-105 transition-all">
                   <Icon className="h-4 w-4 text-white" />
                 </div>
               </div>
-              <p className={`relative text-[28px] sm:text-[34px] font-black text-white leading-none tracking-tight font-display drop-shadow-sm transition-all duration-500 ${isSyncing ? 'opacity-60 animate-pulse scale-95' : 'opacity-100 scale-100'}`}>
+              <p className={`relative text-[28px] sm:text-[34px] font-black text-white leading-none tracking-tight font-display drop-shadow-xs transition-all duration-500 ${isSyncing ? 'opacity-60 animate-pulse scale-95' : 'opacity-100 scale-100'}`}>
                 {kpi.value}
               </p>
 

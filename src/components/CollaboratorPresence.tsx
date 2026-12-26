@@ -62,8 +62,8 @@ function CollaboratorAvatar({
   ring = true,
 }: {
   c: ActiveCollaborator;
-  size?: "sm" | "md";
-  ring?: boolean;
+  size?: "sm" | "md" | undefined;
+  ring?: boolean | undefined;
 }) {
   const animal = animalFor(c.user_id);
   const dim = size === "sm" ? "h-8 w-8" : "h-9 w-9";
@@ -71,14 +71,14 @@ function CollaboratorAvatar({
     <Avatar
       className={cn(
         dim,
-        ring && "ring-2 ring-card shadow-sm",
+        ring && "ring-2 ring-card shadow-xs",
       )}
     >
       {c.avatar_url ? (
         <AvatarImage src={c.avatar_url} alt={c.name} className="object-cover" />
       ) : null}
-      <AvatarFallback className={cn("text-base", animal.color)}>
-        {animal.emoji}
+      <AvatarFallback className={cn("text-base", animal!.color)}>
+        {animal!.emoji}
       </AvatarFallback>
     </Avatar>
   );
@@ -121,7 +121,7 @@ const CollaboratorPresence = () => {
             <button
               type="button"
               aria-label={`${total} active ${total === 1 ? "user" : "users"} online`}
-              className="group relative flex items-center gap-2 rounded-full border border-border bg-card/60 px-1.5 py-1 transition-colors hover:bg-accent/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="group relative flex items-center gap-2 rounded-full border border-border bg-card/60 px-1.5 py-1 transition-colors hover:bg-accent/40 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary"
             >
               {total === 0 ? (
                 <span className="flex items-center gap-1.5 px-1.5 text-xs font-medium text-muted-foreground">
@@ -193,7 +193,7 @@ const CollaboratorPresence = () => {
                           ? c.designation.replace(/[-_]/g, " ")
                           : c.avatar_url
                             ? "Online"
-                            : `Anonymous ${animal.name}`}
+                            : `Anonymous ${animal!.name}`}
                       </p>
                     </div>
                     <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
@@ -208,12 +208,12 @@ const CollaboratorPresence = () => {
                             ? `Chat with ${c.name}, ${unreadByUser[c.user_id]} unread`
                             : `Chat with ${c.name}`
                         }
-                        className="relative shrink-0 flex h-8 w-8 items-center justify-center rounded-full text-primary transition-colors hover:bg-primary/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                        className="relative shrink-0 flex h-8 w-8 items-center justify-center rounded-full text-primary transition-colors hover:bg-primary/10 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary"
                       >
                         <MessageCircle className="h-4 w-4" />
-                        {unreadByUser[c.user_id] > 0 && (
+                        {unreadByUser[c.user_id]! > 0 && (
                           <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[9px] font-bold text-destructive-foreground ring-2 ring-card">
-                            {unreadByUser[c.user_id] > 99 ? "99+" : unreadByUser[c.user_id]}
+                            {unreadByUser[c.user_id]! > 99 ? "99+" : unreadByUser[c.user_id]}
                           </span>
                         )}
                       </button>
@@ -251,7 +251,7 @@ function MessageAnyone({
 }: {
   onSelect: (m: DirectoryMember) => void;
   activeIds: Set<string>;
-  selfId?: string;
+  selfId?: string | undefined;
 }) {
   const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState("");
@@ -341,8 +341,8 @@ function MessageAnyone({
                             {m.avatar_url ? (
                               <AvatarImage src={m.avatar_url} alt={m.name} className="object-cover" />
                             ) : null}
-                            <AvatarFallback className={cn("text-sm", animalFor(m.user_id).color)}>
-                              {animalFor(m.user_id).emoji}
+                            <AvatarFallback className={cn("text-sm", animalFor(m.user_id)!.color)}>
+                              {animalFor(m.user_id)!.emoji}
                             </AvatarFallback>
                           </Avatar>
                           <span

@@ -21,10 +21,10 @@ function toLL(p: XY, refLat: number): LatLng {
 function polygonCentroidXY(ring: XY[]): XY {
   let a = 0, cx = 0, cy = 0;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const cross = ring[j].x * ring[i].y - ring[i].x * ring[j].y;
+    const cross = ring[j]!.x * ring[i]!.y - ring[i]!.x * ring[j]!.y;
     a += cross;
-    cx += (ring[j].x + ring[i].x) * cross;
-    cy += (ring[j].y + ring[i].y) * cross;
+    cx += (ring[j]!.x + ring[i]!.x) * cross;
+    cy += (ring[j]!.y + ring[i]!.y) * cross;
   }
   a *= 0.5;
   if (Math.abs(a) < 1e-12) {
@@ -46,16 +46,16 @@ function clipHalfPlane(poly: XY[], P: XY, n: XY): XY[] {
   for (let i = 0; i < poly.length; i++) {
     const A = poly[i];
     const B = poly[(i + 1) % poly.length];
-    const Ain = inside(A);
-    const Bin = inside(B);
-    if (Ain) out.push(A);
+    const Ain = inside(A!);
+    const Bin = inside(B!);
+    if (Ain) out.push(A!);
     if (Ain !== Bin) {
       // intersect AB with the line
-      const dx = B.x - A.x, dy = B.y - A.y;
+      const dx = B!.x - A!.x, dy = B!.y - A!.y;
       const denom = dx * n.x + dy * n.y;
       if (Math.abs(denom) > 1e-15) {
-        const t = ((P.x - A.x) * n.x + (P.y - A.y) * n.y) / denom;
-        out.push({ x: A.x + t * dx, y: A.y + t * dy });
+        const t = ((P.x - A!.x) * n.x + (P.y - A!.y) * n.y) / denom;
+        out.push({ x: A!.x + t * dx, y: A!.y + t * dy });
       }
     }
   }

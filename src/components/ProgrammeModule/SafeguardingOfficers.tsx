@@ -22,8 +22,8 @@ interface Props {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   projectId: string;
-  isOwner?: boolean;
-  onChanged?: () => void;
+  isOwner?: boolean | undefined;
+  onChanged?: (() => void) | undefined;
 }
 
 interface OfficerRow {

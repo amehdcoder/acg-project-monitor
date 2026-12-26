@@ -13,7 +13,7 @@ describe("Forms project memberships", () => {
     expect(memberProjectRows(rows, [{ project_id: "member" }])).toEqual([rows[0]]);
   });
   it("retains only the same user's verified memberships offline", () => {
-    writeFormsMemberProjects("alice", [rows[0]]);
+    writeFormsMemberProjects("alice", [rows[0]!]);
     expect(readFormsMemberProjects("alice")).toEqual([rows[0]]);
     expect(readFormsMemberProjects("bob")).toEqual([]);
     expect(readFormsMemberProjects(null)).toEqual([]);
@@ -25,7 +25,7 @@ describe("Forms project memberships", () => {
   });
   it("replaces the offline list when membership is removed, including the last membership", () => {
     writeFormsMemberProjects("alice", rows);
-    writeFormsMemberProjects("alice", [rows[0]]);
+    writeFormsMemberProjects("alice", [rows[0]!]);
     expect(readFormsMemberProjects("alice")).toEqual([rows[0]]);
     writeFormsMemberProjects("alice", []);
     expect(readFormsMemberProjects("alice")).toEqual([]);
@@ -76,7 +76,7 @@ describe("Forms project memberships", () => {
     { account: "all-member", admin: false, allowed: rows },
   ])("keeps $account's verified list during an offline outage without widening it", async ({ account, admin, allowed }) => {
     vi.mocked(supabase.rpc).mockResolvedValue({ data: admin, error: null } as any);
-    const assignments = allowed.map(p => ({ project_id: p.id }));
+    const assignments = allowed.map(p => ({ project_id: p!.id }));
     vi.mocked(supabase.from).mockImplementation(((table: string) => ({
       select: () => table === "user_project_assignments"
         ? { eq: async () => ({ data: assignments, error: null }) }

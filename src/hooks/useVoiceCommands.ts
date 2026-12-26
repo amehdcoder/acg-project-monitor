@@ -10,20 +10,20 @@ import {
 
 interface VoiceCommandsOptions {
   enabled: boolean;
-  onSelectOption?: (questionId: string, optionValue: string) => void;
-  onDeselectOption?: (questionId: string, optionValue: string) => void;
-  onTextInput?: (questionId: string, text: string) => void;
-  onNumberInput?: (questionId: string, value: string) => void;
-  onDateInput?: (questionId: string, value: string) => void;
-  onTimeInput?: (questionId: string, value: string) => void;
-  onBooleanInput?: (questionId: string, value: boolean) => void;
-  onTriggerAction?: (questionId: string, action: "capture_gps" | "take_photo" | "record_audio" | "record_video" | "scan_barcode" | "acknowledge") => void;
+  onSelectOption?: ((questionId: string, optionValue: string) => void) | undefined;
+  onDeselectOption?: ((questionId: string, optionValue: string) => void) | undefined;
+  onTextInput?: ((questionId: string, text: string) => void) | undefined;
+  onNumberInput?: ((questionId: string, value: string) => void) | undefined;
+  onDateInput?: ((questionId: string, value: string) => void) | undefined;
+  onTimeInput?: ((questionId: string, value: string) => void) | undefined;
+  onBooleanInput?: ((questionId: string, value: boolean) => void) | undefined;
+  onTriggerAction?: ((questionId: string, action: "capture_gps" | "take_photo" | "record_audio" | "record_video" | "scan_barcode" | "acknowledge") => void) | undefined;
 }
 
 interface QuestionContext {
   id: string;
   type: string;
-  options?: { label: string; value: string }[];
+  options?: { label: string; value: string }[] | undefined;
 }
 
 /**

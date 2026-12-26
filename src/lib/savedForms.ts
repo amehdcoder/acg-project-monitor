@@ -14,8 +14,8 @@ export interface SavedFormEntry {
   userId: string;
   formId: string;
   formName: string;
-  respondentName?: string | null;
-  displayName?: string | null;
+  respondentName?: string | null | undefined;
+  displayName?: string | null | undefined;
   formDescription: string;
   projectId: string;
   // Full form definition snapshot — needed to re-render in FormFiller.
@@ -25,36 +25,36 @@ export interface SavedFormEntry {
   settings: Record<string, any>;
   // Respondent data.
   responses: Record<string, any>;
-  gps: { lat: number; lng: number; accuracy?: number } | null;
+  gps: { lat: number; lng: number; accuracy?: number | undefined } | null;
   // Prepared submission payload (built at finalize time) so syncing matches
   // a normal submission.
-  submissionData?: Record<string, any> | null;
-  submissionLocation?: { lat: number; lng: number } | null;
-  withinGeofence?: boolean | null;
-  submissionType?: string;
+  submissionData?: Record<string, any> | null | undefined;
+  submissionLocation?: { lat: number; lng: number } | null | undefined;
+  withinGeofence?: boolean | null | undefined;
+  submissionType?: string | undefined;
   // Lifecycle.
   status: SavedFormStatus;
   createdAt: string;
   updatedAt: string;
-  finalizedAt?: string | null;
-  sentAt?: string | null;
-  submissionId?: string | null;
-  offline?: boolean;
+  finalizedAt?: string | null | undefined;
+  sentAt?: string | null | undefined;
+  submissionId?: string | null | undefined;
+  offline?: boolean | undefined;
   // Multi-device conflict tracking. `deviceId` identifies the device that last
   // wrote this copy; `rev` is a monotonic per-record revision counter used by
   // the deterministic merge engine to resolve divergent edits.
-  deviceId?: string | null;
-  rev?: number;
+  deviceId?: string | null | undefined;
+  rev?: number | undefined;
   // Outbound queue machine: queued -> syncing -> synced | error. `status`
   // remains the user-facing lifecycle (draft/finalized/sent); these fields
   // track the transport attempt so retries are bounded and observable.
-  syncState?: SyncState;
+  syncState?: SyncState | undefined;
   // When the current "syncing" lease started. Used to reclaim orphaned leases
   // left behind when the tab/app died mid-upload.
-  syncStartedAt?: string | null;
-  syncAttempts?: number;
-  lastSyncError?: string | null;
-  nextAttemptAt?: string | null;
+  syncStartedAt?: string | null | undefined;
+  syncAttempts?: number | undefined;
+  lastSyncError?: string | null | undefined;
+  nextAttemptAt?: string | null | undefined;
 }
 
 export type SyncState = "queued" | "syncing" | "synced" | "error";

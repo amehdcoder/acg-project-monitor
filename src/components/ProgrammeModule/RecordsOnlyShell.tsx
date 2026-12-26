@@ -11,11 +11,11 @@ import type { RecordsOnlyProject } from "@/lib/programmeModule/recordsOnly";
 
 interface Props {
   projects: RecordsOnlyProject[];
-  initialProjectId?: string | null;
+  initialProjectId?: string | null | undefined;
   /** Shown when the user still has other, unlocked projects to go back to. */
-  onExit?: () => void;
+  onExit?: (() => void) | undefined;
   /** Owner / Co-owner only: return to the full application. */
-  onSwitchToFullApp?: () => void;
+  onSwitchToFullApp?: (() => void) | undefined;
 }
 
 /**
@@ -34,7 +34,7 @@ const RecordsOnlyShell = ({ projects, initialProjectId, onExit, onSwitchToFullAp
 
   useEffect(() => {
     if (!projects.length) return;
-    if (!projects.some((p) => p.id === projectId)) setProjectId(projects[0].id);
+    if (!projects.some((p) => p.id === projectId)) setProjectId(projects[0]!.id);
   }, [projects, projectId]);
 
   const active = useMemo(

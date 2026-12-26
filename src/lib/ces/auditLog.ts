@@ -5,7 +5,7 @@ export async function logCESAction(
   surveyId: string,
   action: string,
   payload: Record<string, any> = {},
-  coords?: { lat?: number; lng?: number },
+  coords?: { lat?: number | undefined; lng?: number | undefined },
 ) {
   const ts = new Date().toISOString();
   const devId = getDeviceId();

@@ -87,7 +87,7 @@ const TextToSpeechPrompt = ({ formName, onConfirm }: TextToSpeechPromptProps) =>
         analyserRef.current.getFloatTimeDomainData(buf);
         // RMS
         let sum = 0;
-        for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+        for (let i = 0; i < buf.length; i++) sum += buf[i]! * buf[i]!;
         const rms = Math.sqrt(sum / buf.length); // 0..~1
 
         // Calibrate ambient during first 600ms

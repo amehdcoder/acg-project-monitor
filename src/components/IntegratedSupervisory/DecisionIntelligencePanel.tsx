@@ -66,7 +66,7 @@ export default function DecisionIntelligencePanel({ di }: Props) {
           {delayBrokers.length ? (
             <>
               <div className="mb-3 rounded-lg border border-sky-300 bg-sky-50 p-3 text-xs text-sky-900">
-                {delayBrokers[0].statement}
+                {delayBrokers[0]!.statement}
               </div>
               <Table>
                 <TableHeader><TableRow>

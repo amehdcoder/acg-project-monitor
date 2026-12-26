@@ -4,17 +4,17 @@ import { analyzeDuplicates, type DuplicateCandidate } from "./duplicates";
 import { countGeography } from "./geoCounts";
 
 export interface FilterContext {
-  project?: string;
-  state?: string;
-  lga?: string;
-  ward?: string;
-  accessibility?: string;
-  security?: string;
-  terrain?: string;
-  keyRatio?: string;
-  disability?: string;
-  search?: string;
-  campaign?: string;
+  project?: string | undefined;
+  state?: string | undefined;
+  lga?: string | undefined;
+  ward?: string | undefined;
+  accessibility?: string | undefined;
+  security?: string | undefined;
+  terrain?: string | undefined;
+  keyRatio?: string | undefined;
+  disability?: string | undefined;
+  search?: string | undefined;
+  campaign?: string | undefined;
 }
 
 const PRETTY: Record<keyof FilterContext, string> = {
@@ -58,7 +58,7 @@ export type DuplicateExportMode = "all" | "kept";
 export function exportFilteredMicroplan(
   inputRows: Record<string, unknown>[],
   ctx: FilterContext,
-  opts?: { hiddenKeys?: string[]; sheetName?: string; duplicateMode?: DuplicateExportMode },
+  opts?: { hiddenKeys?: string[] | undefined; sheetName?: string | undefined; duplicateMode?: DuplicateExportMode | undefined },
 ): { fileName: string; count: number; duplicatesFlagged: number; removed: number } {
   const mode: DuplicateExportMode = opts?.duplicateMode ?? "all";
 
@@ -97,7 +97,7 @@ export function exportFilteredMicroplan(
   ];
 
   const data = rows.map((r, i) => {
-    const o: Record<string, unknown> = { "Duplicates Flagged": dupFlag(sourceRows[i]) };
+    const o: Record<string, unknown> = { "Duplicates Flagged": dupFlag(sourceRows[i]!) };
     for (const k of ordered) {
       const v = (r as any)[k];
       o[label(k)] = v && typeof v === "object" ? JSON.stringify(v) : v ?? "";

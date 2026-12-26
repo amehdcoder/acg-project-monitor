@@ -37,7 +37,7 @@ export function useCustomBanks() {
       const exact = banks.find((b) => norm(b.label) === target);
       if (exact) return exact.value;
       const partial = banks.find((b) => {
-        const key = norm(b.label.split("(")[0]);
+        const key = norm(b.label.split("(")[0]!);
         return key.length > 3 && (target.includes(key) || key.includes(target));
       });
       return partial?.value ?? slugify(name);
@@ -50,7 +50,7 @@ export function useCustomBanks() {
     async (name: string, code?: string): Promise<string> => {
       const target = norm(name);
       const existing = banks.find(
-        (b) => norm(b.label) === target || norm(b.label.split("(")[0]) === norm(name.split("(")[0]),
+        (b) => norm(b.label) === target || norm(b.label.split("(")[0]!) === norm(name.split("(")[0]!),
       );
       if (existing) return existing.value;
 

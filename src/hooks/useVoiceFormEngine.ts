@@ -40,25 +40,25 @@ export interface VoiceQuestion {
   label: string;
   type: string;
   required: boolean;
-  options?: { label: string; value: string }[];
-  hint?: string;
-  groupId?: string;
-  iterationIndex?: number;
+  options?: { label: string; value: string }[] | undefined;
+  hint?: string | undefined;
+  groupId?: string | undefined;
+  iterationIndex?: number | undefined;
   /** Hard min/max from form-builder validation. Used for instant range warnings. */
-  min?: number;
-  max?: number;
+  min?: number | undefined;
+  max?: number | undefined;
   /** Historical baseline computed from past submissions (mean & stddev). */
-  baseline?: { mean: number; std: number; count: number };
+  baseline?: { mean: number; std: number; count: number } | undefined;
 }
 
 /** Outcome of a per-value validation check. */
 export interface VoiceValueCheck {
   /** A blocking error — value cannot be saved as-is. */
-  error?: string;
+  error?: string | undefined;
   /** A non-blocking warning — engine asks user to confirm before saving. */
-  warning?: string;
+  warning?: string | undefined;
   /** Suggested alternative value to offer ("Did you mean X?"). */
-  suggestion?: string | number;
+  suggestion?: string | number | undefined;
 }
 
 interface VoiceFormEngineOptions {
@@ -68,22 +68,22 @@ interface VoiceFormEngineOptions {
   setResponse: (questionId: string, value: any) => void;
   clearResponse: (questionId: string) => void;
   onSubmitRequest: () => void;
-  onQuestionFocused?: (questionId: string) => void;
-  language?: string;
+  onQuestionFocused?: ((questionId: string) => void) | undefined;
+  language?: string | undefined;
   /** Triggered when a media/GPS action should be invoked. */
-  onTriggerAction?: (questionId: string, action: "capture_gps" | "take_photo" | "record_audio" | "record_video" | "scan_barcode" | "signature") => void;
+  onTriggerAction?: ((questionId: string, action: "capture_gps" | "take_photo" | "record_audio" | "record_video" | "scan_barcode" | "signature") => void) | undefined;
   /** Live interim transcript (gray text). Empty string when reset. */
-  onInterimTranscript?: (text: string) => void;
+  onInterimTranscript?: ((text: string) => void) | undefined;
   /** Final recognised text (black). */
-  onFinalTranscript?: (text: string) => void;
+  onFinalTranscript?: ((text: string) => void) | undefined;
   /** Called after the last question of a repeat-group iteration completes.
    *  Return true if a new iteration was added (engine will refresh questions). */
-  onRepeatIterationComplete?: (groupId: string, currentIterationIndex: number) => Promise<boolean> | boolean;
+  onRepeatIterationComplete?: ((groupId: string, currentIterationIndex: number) => Promise<boolean> | boolean) | undefined;
   /** Pre-submit validation. Returns array of error messages (empty if valid). */
-  onValidate?: () => string[];
+  onValidate?: (() => string[]) | undefined;
   /** Per-value validation/outlier check. Called BEFORE saving a numeric value.
    *  Return error to block, warning to require user confirmation, suggestion to offer alternative. */
-  onPerValueValidate?: (questionId: string, value: any, q: VoiceQuestion) => VoiceValueCheck | null;
+  onPerValueValidate?: ((questionId: string, value: any, q: VoiceQuestion) => VoiceValueCheck | null) | undefined;
   /**
    * Optional drop-in replacement for the Web Speech API. When provided, the engine
    * records audio + transcribes via this function instead of `webkitSpeechRecognition`.
@@ -91,20 +91,20 @@ interface VoiceFormEngineOptions {
    * Hausa/Yoruba/Igbo/Nigerian English). Should reject with `Error("no_speech")`,
    * `Error("aborted")`, or `Error("not_allowed")` to match native semantics.
    */
-  externalTranscriber?: () => Promise<{ text: string; confidence: number }>;
+  externalTranscriber?: (() => Promise<{ text: string; confidence: number }>) | undefined;
   /**
    * Per-form domain terms (ward / LGA / drug / proper-noun lexicon) merged
    * into the per-question hot-word grammar and forwarded to cloud STT as
    * `biased_keywords`. See `src/lib/speech/lexiconBoost.ts`.
    */
-  lexicon?: string[];
+  lexicon?: string[] | undefined;
   /**
    * Fired after 2 consecutive low-confidence / no-speech attempts on the
    * same question. The form filler should focus the underlying input so
    * the user can type/tap an answer; the engine then advances to the next
    * question on its own.
    */
-  onNeedsManualRepair?: (questionId: string) => void;
+  onNeedsManualRepair?: ((questionId: string) => void) | undefined;
 }
 
 interface UndoEntry {
@@ -117,7 +117,7 @@ const getSynth = () => (typeof window !== "undefined" ? window.speechSynthesis :
 
 let cachedVoice: SpeechSynthesisVoice | null = null;
 const getPreferredVoice = (lang = "en-US"): SpeechSynthesisVoice | null => {
-  if (cachedVoice && cachedVoice.lang.startsWith(lang.split("-")[0])) return cachedVoice;
+  if (cachedVoice && cachedVoice.lang.startsWith(lang.split("-")[0]!)) return cachedVoice;
   const synth = getSynth();
   if (!synth) return null;
   const voices = synth.getVoices();
@@ -125,18 +125,18 @@ const getPreferredVoice = (lang = "en-US"): SpeechSynthesisVoice | null => {
   // Priority 1: offline (localService) high-quality voice in target language.
   // This is critical for field use without internet.
   const offlineHQ = voices.find(v =>
-    v.localService && v.lang.startsWith(langPrefix) &&
+    v.localService && v.lang.startsWith(langPrefix!) &&
     /samantha|karen|fiona|victoria|daniel|moira|tessa|alex|premium|enhanced/i.test(v.name)
   );
   if (offlineHQ) { cachedVoice = offlineHQ; return cachedVoice; }
   // Priority 2: any offline voice in target language
-  const offline = voices.find(v => v.localService && v.lang.startsWith(langPrefix));
+  const offline = voices.find(v => v.localService && v.lang.startsWith(langPrefix!));
   if (offline) { cachedVoice = offline; return cachedVoice; }
   // Priority 3: online but preferred name
   const preferred = voices.find(v =>
-    v.lang.startsWith(langPrefix) && /samantha|karen|fiona|victoria|google.*female|zira|natural/i.test(v.name)
+    v.lang.startsWith(langPrefix!) && /samantha|karen|fiona|victoria|google.*female|zira|natural/i.test(v.name)
   );
-  cachedVoice = preferred || voices.find(v => v.lang.startsWith(langPrefix)) || voices[0] || null;
+  cachedVoice = preferred || voices.find(v => v.lang.startsWith(langPrefix!)) || voices[0] || null;
   return cachedVoice;
 };
 
@@ -294,8 +294,8 @@ type CommandType =
 
 interface ParsedCommand {
   type: CommandType;
-  target?: string;
-  value?: string;
+  target?: string | undefined;
+  value?: string | undefined;
 }
 
 function parseCommand(text: string): ParsedCommand {
@@ -567,7 +567,8 @@ export const useVoiceFormEngine = (opts: VoiceFormEngineOptions) => {
       }, 500); 
       return () => clearTimeout(timer);
     }
-  }, [currentIndex, state, questions, opts.enabled, opts.getResponse]);
+  return undefined;
+}, [currentIndex, state, questions, opts.enabled, opts.getResponse]);
 
 
   // ─── Recognition Control ───────────────────────────────────────
@@ -857,16 +858,16 @@ export const useVoiceFormEngine = (opts: VoiceFormEngineOptions) => {
 
     const q = qs[index];
     setCurrentIndex(index);
-    optsRef.current.onQuestionFocused?.(q.id);
+    optsRef.current.onQuestionFocused?.(q!.id);
     audioCuesRef.current.playNavigate();
 
     // Bias the recogniser toward this question's option labels (hot-word grammar).
     // Merge per-form lexicon (proper nouns, ward/LGA names, drug names) so
     // Scribe + Web Speech both prefer domain terms over phonetic neighbours.
     const lex = (optsRef.current.lexicon || []).filter(Boolean);
-    const baseHot = (q.type === "select_one" || q.type === "select_multiple") && q.options?.length
-      ? q.options.map(o => o.label)
-      : (q.type === "boolean" || q.type === "yes_no" || q.type === "acknowledge")
+    const baseHot = (q!.type === "select_one" || q!.type === "select_multiple") && q!.options?.length
+      ? q!.options.map(o => o.label)
+      : (q!.type === "boolean" || q!.type === "yes_no" || q!.type === "acknowledge")
         ? ["yes", "no", "skip", "next", "repeat", "previous"]
         : ["next", "previous", "repeat", "skip", "help", "review", "options", "spell"];
     setVoiceHotWords([...baseHot, ...lex]);
@@ -874,7 +875,7 @@ export const useVoiceFormEngine = (opts: VoiceFormEngineOptions) => {
     // Tell the cloud STT layer to pass biased_keywords + (for numeric fields)
     // numeric_only=true. This is a no-op when externalTranscriber is the
     // browser's Web Speech API or offline Whisper.
-    const isNumericField = ["number", "integer", "decimal", "range"].includes(q.type);
+    const isNumericField = ["number", "integer", "decimal", "range"].includes(q!.type);
     setCloudSTTBias({
       keywords: [...baseHot, ...lex].slice(0, 64),
       numericOnly: isNumericField,
@@ -886,29 +887,29 @@ export const useVoiceFormEngine = (opts: VoiceFormEngineOptions) => {
     const questionNum = index + 1;
     const total = qs.length;
     let announcement = `Question ${questionNum} of ${total}. `;
-    announcement += q.label.replace(/<[^>]*>/g, "") + ". ";
-    announcement += q.required ? "This is mandatory." : "This is optional.";
+    announcement += q!.label.replace(/<[^>]*>/g, "") + ". ";
+    announcement += q!.required ? "This is mandatory." : "This is optional.";
 
-    if (q.options?.length) {
-      announcement += ` Your options are: ${q.options.map((o, i) => `${i + 1}, ${o.label}`).join(". ")}.`;
+    if (q!.options?.length) {
+      announcement += ` Your options are: ${q!.options.map((o, i) => `${i + 1}, ${o.label}`).join(". ")}.`;
     }
-    if (q.type === "text") announcement += " Say your answer, or say 'spell' for letter-by-letter mode.";
-    else if (["number", "integer", "decimal"].includes(q.type)) announcement += " Say the number.";
-    else if (q.type === "date") announcement += " Say the date, for example, March 12 2026.";
-    else if (q.type === "time") announcement += " Say the time, for example, 3:30 PM.";
-    else if (q.type === "range") announcement += " Say a number for the scale.";
-    else if (q.type === "note") { /* notes don't need an answer */ }
-    else if (q.type === "select_one") announcement += " Say the name or number of your choice.";
-    else if (q.type === "select_multiple") announcement += " Say each option to select it. Say 'done' when finished.";
-    else if (q.type === "geopoint") announcement += " Say 'capture location'.";
-    else if (q.type === "image") announcement += " Say 'take photo'.";
-    else if (q.type === "audio") announcement += " Say 'record audio'.";
-    else if (q.type === "video") announcement += " Say 'record video'.";
-    else if (q.type === "barcode") announcement += " Say 'scan barcode'.";
-    else if (q.type === "acknowledge") announcement += " Say 'acknowledge' or 'yes'.";
-    else if (q.type === "signature") announcement += " Please draw your signature below. Say 'done' when finished.";
+    if (q!.type === "text") announcement += " Say your answer, or say 'spell' for letter-by-letter mode.";
+    else if (["number", "integer", "decimal"].includes(q!.type)) announcement += " Say the number.";
+    else if (q!.type === "date") announcement += " Say the date, for example, March 12 2026.";
+    else if (q!.type === "time") announcement += " Say the time, for example, 3:30 PM.";
+    else if (q!.type === "range") announcement += " Say a number for the scale.";
+    else if (q!.type === "note") { /* notes don't need an answer */ }
+    else if (q!.type === "select_one") announcement += " Say the name or number of your choice.";
+    else if (q!.type === "select_multiple") announcement += " Say each option to select it. Say 'done' when finished.";
+    else if (q!.type === "geopoint") announcement += " Say 'capture location'.";
+    else if (q!.type === "image") announcement += " Say 'take photo'.";
+    else if (q!.type === "audio") announcement += " Say 'record audio'.";
+    else if (q!.type === "video") announcement += " Say 'record video'.";
+    else if (q!.type === "barcode") announcement += " Say 'scan barcode'.";
+    else if (q!.type === "acknowledge") announcement += " Say 'acknowledge' or 'yes'.";
+    else if (q!.type === "signature") announcement += " Please draw your signature below. Say 'done' when finished.";
 
-    const existing = optsRef.current.getResponse(q.id);
+    const existing = optsRef.current.getResponse(q!.id);
     if (existing !== undefined && existing !== null && existing !== "" && !(Array.isArray(existing) && existing.length === 0)) {
       if (Array.isArray(existing)) {
         announcement += ` Current answer: ${existing.join(", ")}.`;
@@ -941,7 +942,7 @@ export const useVoiceFormEngine = (opts: VoiceFormEngineOptions) => {
     if (abortRef.current) return;
 
     // 2. LISTEN
-    await listenForAnswerRef.current(q, index);
+    await listenForAnswerRef.current(q!, index);
   };
 
   // ─── listenForAnswer ──────────────────────────────────────────
@@ -1466,7 +1467,7 @@ export const useVoiceFormEngine = (opts: VoiceFormEngineOptions) => {
         }
         if (triggers.some(t => lower.includes(t)) || q.required) {
           // Trigger the host capture flow. Do NOT write magic strings to response.
-          optsRef.current.onTriggerAction?.(q.id, actionMap[q.type]);
+          optsRef.current.onTriggerAction?.(q.id, actionMap[q.type]!);
           cues.playClick();
           const actionLabels: Record<string, string> = {
             capture_gps: "Capturing GPS location now. Please hold still.",
@@ -1476,7 +1477,7 @@ export const useVoiceFormEngine = (opts: VoiceFormEngineOptions) => {
             scan_barcode: "Opening scanner. Point your camera at the barcode.",
             signature: "Please draw your signature on the screen.",
           };
-          await speakAsync(actionLabels[actionMap[q.type]] || "Action triggered.");
+          await speakAsync(actionLabels[actionMap[q.type]!] || "Action triggered.");
 
           // Poll up to 30s for the capture component to populate the response
           const pollMs = q.type === "geopoint" ? 15000 : 30000;
@@ -1849,7 +1850,7 @@ export const useVoiceFormEngine = (opts: VoiceFormEngineOptions) => {
       const list = missing.slice(0, 3).map((m, i) => `${i + 1}, ${m.label.replace(/<[^>]*>/g, "")}`).join(". ");
       const more = missing.length > 3 ? ` And ${missing.length - 3} more.` : "";
       await speakAsync(`Cannot submit yet. ${missing.length} mandatory question${missing.length > 1 ? "s are" : " is"} unanswered: ${list}.${more} Taking you to the first one now.`);
-      const idx = qs.findIndex(q => q.id === missing[0].id);
+      const idx = qs.findIndex(q => q.id === missing[0]!.id);
       goToIndexRef.current(idx >= 0 ? idx : 0);
       return;
     }

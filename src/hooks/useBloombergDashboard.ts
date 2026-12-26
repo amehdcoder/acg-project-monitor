@@ -10,13 +10,13 @@ import { meanConfidenceInterval, oneWayAnova } from "@/lib/statisticalInference"
 import { withTimeout } from "@/lib/withTimeout";
 
 export interface ValidationVerification {
-  school_exists?: "yes" | "no" | "";
-  not_found_reason?: string;
-  operational_status?: string;
-  head_teacher?: string;
-  head_phone?: string;
-  date_of_visit?: string;
-  register_available?: boolean;
+  school_exists?: "yes" | "no" | "" | undefined;
+  not_found_reason?: string | undefined;
+  operational_status?: string | undefined;
+  head_teacher?: string | undefined;
+  head_phone?: string | undefined;
+  date_of_visit?: string | undefined;
+  register_available?: boolean | undefined;
 }
 
 export interface ValidationRow {
@@ -98,12 +98,12 @@ export interface SchoolLite {
   school_code: string | null;
   state: string | null;
   lga: string | null;
-  state_label?: string | null;
-  lga_label?: string | null;
-  ward_label?: string | null;
-  location_label?: string | null;
-  ward?: string | null;
-  location?: string | null;
+  state_label?: string | null | undefined;
+  lga_label?: string | null | undefined;
+  ward_label?: string | null | undefined;
+  location_label?: string | null | undefined;
+  ward?: string | null | undefined;
+  location?: string | null | undefined;
 }
 
 interface BloombergDashboardData {
@@ -344,10 +344,10 @@ export const useBloombergDashboard = () => {
       });
       groups.push({
         schoolKey: key,
-        school: sorted[0].school_name || "Unknown",
-        code: sorted[0].school_code || key,
-        state: stateName(resolveGeo(sorted[0]).state),
-        lga: lgaName(resolveGeo(sorted[0]).state, resolveGeo(sorted[0]).lga),
+        school: sorted[0]!.school_name || "Unknown",
+        code: sorted[0]!.school_code || key,
+        state: stateName(resolveGeo(sorted[0]!).state),
+        lga: lgaName(resolveGeo(sorted[0]!).state, resolveGeo(sorted[0]!).lga),
         total: arr.length,
         extras: arr.length - 1,
         crossValidator,

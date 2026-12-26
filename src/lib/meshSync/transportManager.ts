@@ -14,7 +14,7 @@ export interface NetworkState {
   online: boolean;            // navigator.onLine
   lanPeers: number;           // peers visible via WebRTC/WiFi-Direct discovery
   blePeers: number;           // BLE peers in range
-  preferred?: Transport;      // user override
+  preferred?: Transport | undefined;      // user override
 }
 
 export const BLE_MAX_BYTES = 5 * 1024;          // 5 KB

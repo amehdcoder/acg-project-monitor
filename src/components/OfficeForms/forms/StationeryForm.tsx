@@ -30,7 +30,7 @@ export default function StationeryForm({ projectId, onBack }: BaseFormProps) {
   const updateItem = (id: string, patch: Partial<Item>) => setItems(prev => prev.map(i => i.id === id ? { ...i, ...patch } : i));
 
   async function submit() {
-    if (!f.requesting_officer.trim() || items.every(i => !i.item.trim())) {
+    if (!f["requesting_officer"].trim() || items.every(i => !i.item.trim())) {
       toast({ title: "Officer name and at least one item are required", variant: "destructive" }); return;
     }
     setSaving(true);
@@ -47,18 +47,18 @@ export default function StationeryForm({ projectId, onBack }: BaseFormProps) {
     <div className="space-y-4">
       <div className="rounded-lg bg-[#E3ECFB] border border-[#2F6FE6]/20 px-4 py-3 text-sm flex items-center justify-between">
         <span><span className="font-semibold text-[#1656BA]">Request Summary:</span> <span className="text-foreground/80 ml-1">{items.filter(i => i.item.trim()).length} item(s)</span></span>
-        <span className="text-xs font-semibold text-[#1656BA] bg-white px-2.5 py-1 rounded-full uppercase tracking-wider">{f.priority}</span>
+        <span className="text-xs font-semibold text-[#1656BA] bg-white px-2.5 py-1 rounded-full uppercase tracking-wider">{f["priority"]}</span>
       </div>
 
       <FormSection title="Request Details" accent={ACCENT}>
-        <Field label="Request Date" required><Input type="date" value={f.request_date} onChange={e => set("request_date", e.target.value)} /></Field>
-        <Field label="Requesting Officer" required><Input value={f.requesting_officer} onChange={e => set("requesting_officer", e.target.value)} /></Field>
-        <Field label="Department / Unit"><Input value={f.department} onChange={e => set("department", e.target.value)} /></Field>
-        <Field label="Programme / Project"><Input value={f.programme} onChange={e => set("programme", e.target.value)} /></Field>
-        <Field label="Office Location / State"><Input value={f.office_location} onChange={e => set("office_location", e.target.value)} /></Field>
-        <Field label="Needed By Date"><Input type="date" value={f.needed_by} onChange={e => set("needed_by", e.target.value)} /></Field>
+        <Field label="Request Date" required><Input type="date" value={f["request_date"]} onChange={e => set("request_date", e.target.value)} /></Field>
+        <Field label="Requesting Officer" required><Input value={f["requesting_officer"]} onChange={e => set("requesting_officer", e.target.value)} /></Field>
+        <Field label="Department / Unit"><Input value={f["department"]} onChange={e => set("department", e.target.value)} /></Field>
+        <Field label="Programme / Project"><Input value={f["programme"]} onChange={e => set("programme", e.target.value)} /></Field>
+        <Field label="Office Location / State"><Input value={f["office_location"]} onChange={e => set("office_location", e.target.value)} /></Field>
+        <Field label="Needed By Date"><Input type="date" value={f["needed_by"]} onChange={e => set("needed_by", e.target.value)} /></Field>
         <Field label="Priority Level">
-          <Select value={f.priority} onValueChange={v => set("priority", v)}>
+          <Select value={f["priority"]} onValueChange={v => set("priority", v)}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="low">Low</SelectItem>
@@ -68,11 +68,11 @@ export default function StationeryForm({ projectId, onBack }: BaseFormProps) {
             </SelectContent>
           </Select>
         </Field>
-        <Field label="Cost Centre / Budget Line"><Input value={f.cost_centre} onChange={e => set("cost_centre", e.target.value)} placeholder="e.g. CC-2205 / Admin Supplies" /></Field>
-        <Field label="Purpose of Request" colSpan={2}><Textarea rows={3} value={f.purpose} onChange={e => set("purpose", e.target.value)} placeholder="For daily office administration and trainings" /></Field>
+        <Field label="Cost Centre / Budget Line"><Input value={f["cost_centre"]} onChange={e => set("cost_centre", e.target.value)} placeholder="e.g. CC-2205 / Admin Supplies" /></Field>
+        <Field label="Purpose of Request" colSpan={2}><Textarea rows={3} value={f["purpose"]} onChange={e => set("purpose", e.target.value)} placeholder="For daily office administration and trainings" /></Field>
       </FormSection>
 
-      <div className="rounded-lg border border-border/60 bg-white shadow-sm overflow-hidden">
+      <div className="rounded-lg border border-border/60 bg-white shadow-xs overflow-hidden">
         <div className="px-5 py-3.5 border-b border-border/60 bg-muted/30 flex items-center justify-between">
           <h3 className="font-semibold text-sm flex items-center gap-2"><span className="h-2 w-2 rounded-full" style={{ background: ACCENT }} />Items Required</h3>
           <Button size="sm" variant="outline" onClick={() => setItems(prev => [...prev, newItem()])}>

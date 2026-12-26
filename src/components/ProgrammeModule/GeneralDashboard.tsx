@@ -24,13 +24,13 @@ type Destination = "records" | "journey" | "facility" | "followups" | "clusters"
 
 interface Props {
   projectId: string;
-  moduleId?: string;
-  config?: ProgrammeModuleConfig;
+  moduleId?: string | undefined;
+  config?: ProgrammeModuleConfig | undefined;
   beneficiaries: BeneficiaryRow[];
-  allowedFacilityIds?: string[];
-  isSafeguardingOfficer?: boolean;
-  canRegister?: boolean;
-  canExchange?: boolean;
+  allowedFacilityIds?: string[] | undefined;
+  isSafeguardingOfficer?: boolean | undefined;
+  canRegister?: boolean | undefined;
+  canExchange?: boolean | undefined;
   onNavigate: (destination: Destination) => void;
   onRegister: () => void;
   onOpenBeneficiary: (beneficiary: BeneficiaryRow) => void;
@@ -68,7 +68,7 @@ const wrapAxisLabel = (label: string, limit = 18) => {
   }, []);
 };
 
-const ComponentAxisTick = ({ x = 0, y = 0, payload }: { x?: number; y?: number; payload?: { value?: string } }) => {
+const ComponentAxisTick = ({ x = 0, y = 0, payload }: { x?: number | undefined; y?: number | undefined; payload?: { value?: string | undefined } | undefined }) => {
   const lines = wrapAxisLabel(String(payload?.value || ""));
   return (
     <g transform={`translate(${x},${y})`}>
@@ -82,8 +82,8 @@ const ComponentAxisTick = ({ x = 0, y = 0, payload }: { x?: number; y?: number; 
 };
 
 const Panel = ({ title, subtitle, className, children, action, icon: Icon, tone = "teal" }: {
-  title: string; subtitle?: string; className?: string; children: React.ReactNode; action?: React.ReactNode;
-  icon?: React.ElementType; tone?: string;
+  title: string; subtitle?: string | undefined; className?: string | undefined; children: React.ReactNode; action?: React.ReactNode | undefined;
+  icon?: React.ElementType | undefined; tone?: string | undefined;
 }) => (
   <section className={cn("rounded-md border border-health-blue/15 bg-card shadow-soft", className)}>
     <header className="flex min-h-12 items-center justify-between gap-3 border-b border-health-blue/10 px-3 py-2">
@@ -202,7 +202,7 @@ const GeneralDashboard = ({
       const scaleIndex = Math.min(MAP_SCALE.length - 1, Math.ceil((location.value / maximum) * MAP_SCALE.length) - 1);
       const tone = MAP_SCALE[Math.max(scaleIndex, 0)];
       cells.set(key, {
-        fill: tone.fill,
+        fill: tone!.fill,
         opacity: 0.84,
         popupHtml: `<div><strong>${escapeHtml(location.lga)}, ${escapeHtml(location.state)}</strong><br/>${location.value.toLocaleString()} beneficiar${location.value === 1 ? "y" : "ies"}<br/>${location.wards.size.toLocaleString()} ward${location.wards.size === 1 ? "" : "s"}<br/>${pct(location.value, mapped)}% of mapped records</div>`,
       });
@@ -246,7 +246,7 @@ const GeneralDashboard = ({
     ...scopedReferrals.map((referral) => referral.referral_date),
   ].filter(Boolean).sort();
   const journeyDateRange = activityDates.length
-    ? `${formatRangeDate(activityDates[0])} – ${formatRangeDate(activityDates[activityDates.length - 1])}`
+    ? `${formatRangeDate(activityDates[0]!)} – ${formatRangeDate(activityDates[activityDates.length - 1]!)}`
     : "No activity dates yet";
 
   const kpis = [
@@ -352,7 +352,7 @@ const GeneralDashboard = ({
               </div>
             )}
             {geography.mapped > 0 && (
-              <div className="pointer-events-none absolute bottom-3 left-3 z-[500] rounded-md border border-health-blue/10 bg-card/95 p-2 shadow-card backdrop-blur-sm">
+              <div className="pointer-events-none absolute bottom-3 left-3 z-[500] rounded-md border border-health-blue/10 bg-card/95 p-2 shadow-card backdrop-blur-xs">
                 <p className="mb-1.5 text-[9px] font-bold uppercase text-health-ink">Beneficiary concentration</p>
                 <div className="flex flex-wrap gap-x-3 gap-y-1">
                   <span className="flex items-center gap-1 text-[9px] text-muted-foreground"><span className="h-2.5 w-2.5 rounded-sm border border-border bg-muted" />No records</span>
@@ -380,7 +380,7 @@ const GeneralDashboard = ({
             <div className="mt-3">
               <p className="mb-2 text-[10px] font-bold uppercase text-health-ink">Leading locations</p>
               <div className="space-y-2">
-                {geography.ranked.slice(0, 5).map((location, index) => <button key={lgaKey(location.state, location.lga)} type="button" className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-2 text-left" onClick={() => selectGeography(location.state, location.lga)}><span className="flex h-6 w-6 items-center justify-center rounded-md text-[9px] font-bold text-primary-foreground" style={{ backgroundColor: MAP_SCALE[Math.min(index, MAP_SCALE.length - 1)].fill }}>{index + 1}</span><span className="min-w-0"><span className="block truncate text-[10px] font-bold text-health-ink">{location.lga}</span><span className="block truncate text-[9px] text-muted-foreground">{location.state} · {location.wards.size} ward{location.wards.size === 1 ? "" : "s"}</span></span><span className="font-report-display text-sm font-bold tabular-nums text-health-ink">{location.value}</span></button>)}
+                {geography.ranked.slice(0, 5).map((location, index) => <button key={lgaKey(location.state, location.lga)} type="button" className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-2 text-left" onClick={() => selectGeography(location.state, location.lga)}><span className="flex h-6 w-6 items-center justify-center rounded-md text-[9px] font-bold text-primary-foreground" style={{ backgroundColor: MAP_SCALE[Math.min(index, MAP_SCALE.length - 1)]!.fill }}>{index + 1}</span><span className="min-w-0"><span className="block truncate text-[10px] font-bold text-health-ink">{location.lga}</span><span className="block truncate text-[9px] text-muted-foreground">{location.state} · {location.wards.size} ward{location.wards.size === 1 ? "" : "s"}</span></span><span className="font-report-display text-sm font-bold tabular-nums text-health-ink">{location.value}</span></button>)}
                 {!geography.ranked.length && <Empty label="No geographic data recorded" />}
               </div>
             </div>

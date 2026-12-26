@@ -64,18 +64,18 @@ interface Props {
   onBack: () => void;
   onChanged: () => void;
   /** Administrators can change the beneficiary's status from the record. */
-  canManage?: boolean;
-  canRecord?: boolean;
+  canManage?: boolean | undefined;
+  canRecord?: boolean | undefined;
   /**
    * Programme components (MMDP/NTD, Eye Health, Mental Health & Psychosocial
    * Support ...) are only shown to facility focal persons for beneficiaries in
    * a facility they have been granted access to.
    */
-  componentsVisible?: boolean;
+  componentsVisible?: boolean | undefined;
   /** Limits which programme components this person may see (health workers). */
-  componentFilter?: (c: { key: string; label?: string }) => boolean;
+  componentFilter?: ((c: { key: string; label?: string | undefined }) => boolean) | undefined;
   /** Profile sections switched off in the Access studio. */
-  hiddenSections?: string[];
+  hiddenSections?: string[] | undefined;
 }
 
 const fmtDate = (d?: string | null) =>
@@ -157,7 +157,7 @@ const BeneficiaryRecord = ({
   const profile = beneficiary.profile || {};
   // Who found this person during community case search, and from where.
   const cddSource = useCddSource(
-    beneficiary.cdd_id || (profile.identified_by_cdd as string | undefined) || null,
+    beneficiary.cdd_id || (profile["identified_by_cdd"] as string | undefined) || null,
     beneficiary.referring_facility_id || null,
   );
 
@@ -218,11 +218,11 @@ const BeneficiaryRecord = ({
   const nextFollowUp = useMemo(() => {
     for (const s of services) {
       const d = (s.data || {}) as Record<string, unknown>;
-      if (d.follow_up_date) {
+      if (d["follow_up_date"]) {
         return {
-          date: String(d.follow_up_date),
-          time: String(d.follow_up_time || ""),
-          location: String(d.follow_up_location || ""),
+          date: String(d["follow_up_date"]),
+          time: String(d["follow_up_time"] || ""),
+          location: String(d["follow_up_location"] || ""),
         };
       }
     }
@@ -308,7 +308,7 @@ const BeneficiaryRecord = ({
                             {!wg && <span className="rounded-full border border-dashed border-border px-2.5 py-0.5 text-xs text-muted-foreground">Screening not completed</span>}
                             {wg && !wg.hasDisability && <span className="rounded-full bg-status-success/15 px-2.5 py-0.5 text-xs font-semibold text-status-success">No functional difficulty identified</span>}
                             {wg?.hasDisability && wg.disabilityDomains.map((d, i) => (
-                              <span key={d} className={`rounded-full bg-gradient-to-r ${palette[i % palette.length]} px-3 py-1 text-xs font-bold text-primary-foreground shadow-sm`}>{d}</span>
+                              <span key={d} className={`rounded-full bg-gradient-to-r ${palette[i % palette.length]} px-3 py-1 text-xs font-bold text-primary-foreground shadow-xs`}>{d}</span>
                             ))}
                           </dd>
                         </div>
@@ -903,7 +903,7 @@ const BeneficiaryRecord = ({
       <ReferralDialog
         open={canRecord && referralOpen} onOpenChange={setReferralOpen} config={config}
         beneficiaryId={beneficiary.id} projectId={projectId}
-        fromFacilityId={(beneficiary as unknown as { facility_id?: string | null }).facility_id || null}
+        fromFacilityId={(beneficiary as unknown as { facility_id?: string | null | undefined }).facility_id || null}
         onSaved={() => { void reload(); onChanged(); }}
       />
       <BeneficiaryFormDialog

@@ -8,7 +8,7 @@ interface Props {
   answers: AnswerMap;
   onChange: (name: string, value: unknown) => void;
   /** Sections to skip (e.g. a form that already asks the same thing). */
-  skip?: string[];
+  skip?: string[] | undefined;
 }
 
 /**

@@ -65,14 +65,14 @@ export function usePushNotifications() {
         if (cancelled || !sub) return;
 
         const json = sub.toJSON();
-        if (!json.keys?.p256dh || !json.keys?.auth || !json.endpoint) return;
+        if (!json.keys?.["p256dh"] || !json.keys?.["auth"] || !json.endpoint) return;
 
         await supabase.from("push_subscriptions").upsert(
           {
             user_id: user.id,
             endpoint: json.endpoint,
-            p256dh: json.keys.p256dh,
-            auth: json.keys.auth,
+            p256dh: json.keys["p256dh"],
+            auth: json.keys["auth"],
             user_agent: navigator.userAgent.slice(0, 255),
           },
           { onConflict: "endpoint" },

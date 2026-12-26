@@ -14,6 +14,6 @@ it('renders only the current page and prepares all export cells only after downl
  expect(mocks.exportCsv).not.toHaveBeenCalled();
  fireEvent.click(screen.getByRole('button',{name:/^CSV$/}));
  await waitFor(()=>expect(mocks.exportCsv).toHaveBeenCalledOnce());
- expect(mocks.exportCsv.mock.calls[0][0]).toHaveLength(200);
+ expect(mocks.exportCsv.mock.calls[0]![0]).toHaveLength(200);
  expect(mocks.display.mock.calls.length).toBeGreaterThan(cellsAtOpen);
 });

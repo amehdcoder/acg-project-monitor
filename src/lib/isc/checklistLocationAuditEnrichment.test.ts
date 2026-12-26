@@ -27,6 +27,6 @@ describe("Checklist location evidence enrichment", () => {
   });
   it("does not borrow a community name from another boundary-derived State or LGA", async () => {
     vi.mocked(nearestGrid3Settlement).mockResolvedValue({ state: "Kano", lga: "Dala", ward: "Other", settlement: "Wrong village", lat: 12.25, lng: 9.25, distanceM: 0 });
-    expect((await enrichChecklistLocationAudit(report())).findings[0].actualCommunity).toBeNull();
+    expect((await enrichChecklistLocationAudit(report())).findings[0]!.actualCommunity).toBeNull();
   });
 });

@@ -19,7 +19,7 @@ export interface GeoScope { state: string; lga: string; ward: string }
 
 export const EMPTY_GEO_SCOPE: GeoScope = { state: "", lga: "", ward: "" };
 
-export interface GeoRecord { state?: string; lga?: string; ward?: string }
+export interface GeoRecord { state?: string | undefined; lga?: string | undefined; ward?: string | undefined }
 
 const t = (v: unknown) => String(v ?? "").trim();
 const eq = (a: unknown, b: unknown) =>
@@ -58,7 +58,7 @@ function GeoCombo({
   label, value, options, onChange, disabled,
 }: {
   label: string; value: string; options: string[];
-  onChange: (v: string) => void; disabled?: boolean;
+  onChange: (v: string) => void; disabled?: boolean | undefined;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -109,8 +109,8 @@ export default function GeoFilterBar({
   onScopeChange: (s: GeoScope) => void;
   query: string;
   onQueryChange: (q: string) => void;
-  queryPlaceholder?: string;
-  children?: React.ReactNode;
+  queryPlaceholder?: string | undefined;
+  children?: React.ReactNode | undefined;
 }) {
   const { states, lgas, wards } = useMemo(() => geoOptions(records, scope), [records, scope]);
   const active = !!(scope.state || scope.lga || scope.ward || query);

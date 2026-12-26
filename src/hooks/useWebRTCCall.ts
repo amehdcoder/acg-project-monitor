@@ -19,7 +19,7 @@ export interface Participant {
   isSpeaking: boolean;
   isMuted: boolean;
   isVideoOff: boolean;
-  isScreenSharing?: boolean;
+  isScreenSharing?: boolean | undefined;
 }
 
 export interface InCallChatMessage {
@@ -34,18 +34,18 @@ interface SignalPayload {
   type: "offer" | "answer" | "ice-candidate" | "join" | "leave" | "media-state" | "screen-share-permission" | "hand-raise" | "chat-message";
   from: string;
   fromName: string;
-  to?: string;
-  sdp?: RTCSessionDescriptionInit;
-  candidate?: RTCIceCandidateInit;
-  callType?: "voice" | "video";
-  isMuted?: boolean;
-  isVideoOff?: boolean;
-  isScreenSharing?: boolean;
-  screenShareGranted?: boolean;
-  handRaised?: boolean;
-  chatContent?: string;
-  chatId?: string;
-  chatTimestamp?: number;
+  to?: string | undefined;
+  sdp?: RTCSessionDescriptionInit | undefined;
+  candidate?: RTCIceCandidateInit | undefined;
+  callType?: "voice" | "video" | undefined;
+  isMuted?: boolean | undefined;
+  isVideoOff?: boolean | undefined;
+  isScreenSharing?: boolean | undefined;
+  screenShareGranted?: boolean | undefined;
+  handRaised?: boolean | undefined;
+  chatContent?: string | undefined;
+  chatId?: string | undefined;
+  chatTimestamp?: number | undefined;
 }
 
 export function useWebRTCCall(
@@ -650,8 +650,8 @@ export function useWebRTCCall(
           audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
         });
         const newTrack = stream.getAudioTracks()[0];
-        localStreamRef.current.addTrack(newTrack);
-        addTrackToPeers(newTrack);
+        localStreamRef.current.addTrack(newTrack!);
+        addTrackToPeers(newTrack!);
         setLocalStream(new MediaStream(localStreamRef.current.getTracks()));
         setIsMuted(false);
         setMediaWarning(null);
@@ -677,8 +677,8 @@ export function useWebRTCCall(
           video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: "user" },
         });
         const newTrack = stream.getVideoTracks()[0];
-        localStreamRef.current.addTrack(newTrack);
-        addTrackToPeers(newTrack);
+        localStreamRef.current.addTrack(newTrack!);
+        addTrackToPeers(newTrack!);
         setLocalStream(new MediaStream(localStreamRef.current.getTracks()));
         setIsVideoOff(false);
         setMediaWarning(null);
@@ -728,11 +728,11 @@ export function useWebRTCCall(
           try {
             const camStream = await navigator.mediaDevices.getUserMedia({ video: true });
             const camTrack = camStream.getVideoTracks()[0];
-            localStreamRef.current.addTrack(camTrack);
+            localStreamRef.current.addTrack(camTrack!);
 
             peerConnections.current.forEach((pc) => {
               const sender = pc.getSenders().find((s) => s.track?.kind === "video");
-              if (sender) sender.replaceTrack(camTrack);
+              if (sender) sender.replaceTrack(camTrack!);
             });
           } catch (e) {
             console.warn("Could not restore camera:", e);
@@ -774,15 +774,15 @@ export function useWebRTCCall(
         if (localStreamRef.current) {
           const oldTrack = localStreamRef.current.getVideoTracks()[0];
           if (oldTrack) localStreamRef.current.removeTrack(oldTrack);
-          localStreamRef.current.addTrack(screenTrack);
+          localStreamRef.current.addTrack(screenTrack!);
 
           peerConnections.current.forEach((pc) => {
             const existingSender = pc.getSenders().find((s) => s.track?.kind === "video");
             if (existingSender) {
-              existingSender.replaceTrack(screenTrack);
+              existingSender.replaceTrack(screenTrack!);
             } else {
               // Voice call — add video track to peer connection
-              pc.addTrack(screenTrack, localStreamRef.current!);
+              pc.addTrack(screenTrack!, localStreamRef.current!);
             }
           });
 
@@ -790,7 +790,7 @@ export function useWebRTCCall(
         }
 
         // Handle user stopping screen share via browser UI
-        screenTrack.onended = () => {
+        screenTrack!.onended = () => {
           toggleScreenShare(); // recursively call to clean up properly
         };
       } catch (e: any) {

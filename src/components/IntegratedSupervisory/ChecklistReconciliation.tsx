@@ -50,7 +50,7 @@ function rawRepeatCount(raw: any): number {
   return best;
 }
 
-interface Props { cache: KoboCache | null; canExport?: boolean }
+interface Props { cache: KoboCache | null; canExport?: boolean | undefined }
 
 export default function ChecklistReconciliation({ cache, canExport = true }: Props) {
   const { issues, stats } = useMemo(() => {

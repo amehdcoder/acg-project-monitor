@@ -26,10 +26,10 @@ import type { BeneficiaryRow } from "@/lib/programmeModule/types";
 
 interface Props {
   projectId: string;
-  moduleId?: string;
+  moduleId?: string | undefined;
   beneficiaries: BeneficiaryRow[];
   /** Focal persons only see the facilities they are attached to. */
-  allowedFacilityIds?: string[] | null;
+  allowedFacilityIds?: string[] | null | undefined;
 }
 
 interface Cluster {
@@ -108,7 +108,7 @@ const ClusterDashboard = ({ projectId, moduleId, beneficiaries, allowedFacilityI
       const members = membersByHousehold.get(h.id) || [];
       g.registered += members.length;
       for (const m of members) {
-        const fid = (m as unknown as { facility_id?: string | null }).facility_id;
+        const fid = (m as unknown as { facility_id?: string | null | undefined }).facility_id;
         if (fid) g.facilityVotes.set(fid, (g.facilityVotes.get(fid) || 0) + 1);
       }
 

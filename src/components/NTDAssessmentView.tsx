@@ -305,7 +305,7 @@ const NTDAssessmentView = () => {
                       return (
                         <button key={p.id} onClick={() => setSelectedProtocolId(p.id)}
                           className={`text-left rounded-xl border-2 transition-all overflow-hidden ${
-                            selected ? "border-primary bg-primary/5 ring-2 ring-primary/20 shadow-sm" : "border-border hover:border-primary/40"
+                            selected ? "border-primary bg-primary/5 ring-2 ring-primary/20 shadow-xs" : "border-border hover:border-primary/40"
                           }`}>
                           {NTD_IMAGES[p.id] && (
                             <div className="w-full h-36 sm:h-44 overflow-hidden bg-muted/30">

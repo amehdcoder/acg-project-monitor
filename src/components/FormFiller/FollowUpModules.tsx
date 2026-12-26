@@ -7,7 +7,7 @@ import { sanitizeHtml } from "@/lib/sanitizeHtml";
 
 interface FollowUpModulesProps {
   groups: FormGroup[];
-  caseTypeLabel?: string;
+  caseTypeLabel?: string | undefined;
 }
 
 /**
@@ -49,7 +49,7 @@ const FollowUpModules = ({ groups, caseTypeLabel }: FollowUpModulesProps) => {
             return (
               <div
                 key={group.id}
-                className="group relative flex items-start gap-3 overflow-hidden rounded-xl border border-border/60 bg-card/70 p-4 backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-soft"
+                className="group relative flex items-start gap-3 overflow-hidden rounded-xl border border-border/60 bg-card/70 p-4 backdrop-blur-xs transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-soft"
               >
                 <span className="absolute left-0 top-0 h-full w-1 bg-gradient-to-b from-primary to-accent opacity-70" />
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-primary/20 to-accent/20 text-primary">

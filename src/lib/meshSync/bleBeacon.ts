@@ -12,8 +12,8 @@ export type BleStatus = "unsupported" | "idle" | "scanning" | "connected" | "err
 
 export interface BleBeaconState {
   status: BleStatus;
-  lastSeen?: { id: string; rssi?: number; at: number };
-  error?: string;
+  lastSeen?: { id: string; rssi?: number | undefined; at: number } | undefined;
+  error?: string | undefined;
 }
 
 export function bleSupported(): boolean {

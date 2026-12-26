@@ -9,18 +9,18 @@ export type CaseType = "patient" | "facility" | "household";
 export type CaseSyncStatus = "synced" | "pending_update" | "pending_creation";
 
 export interface CaseSearchKeys {
-  first_name?: string;
-  last_name?: string;
-  phone?: string;
-  dob?: string; // ISO yyyy-mm-dd
-  national_id?: string;
+  first_name?: string | undefined;
+  last_name?: string | undefined;
+  phone?: string | undefined;
+  dob?: string | undefined; // ISO yyyy-mm-dd
+  national_id?: string | undefined;
 }
 
 export interface CaseEntity {
   case_id: string;                 // UUID (client generated)
   case_type: CaseType;
-  external_id?: string | null;     // human-readable id
-  parent_case_id?: string | null;  // for hierarchical linking
+  external_id?: string | null | undefined;     // human-readable id
+  parent_case_id?: string | null | undefined;  // for hierarchical linking
   search_keys: CaseSearchKeys;
   properties: Record<string, unknown>;
   updated_at: string;              // ISO
@@ -29,9 +29,9 @@ export interface CaseEntity {
   sync_status: CaseSyncStatus;
   // Populated when the entity was created after a "confirmed as new" flow
   // over the top of duplicate warnings — kept for audit + server dedupe.
-  flagged_override?: boolean;
-  project_id?: string | null;
-  owner_user_id?: string | null;
+  flagged_override?: boolean | undefined;
+  project_id?: string | null | undefined;
+  owner_user_id?: string | null | undefined;
 }
 
 const DB_NAME = "amehnities_case_engine";
@@ -92,8 +92,8 @@ export const getCase = async (case_id: string): Promise<CaseEntity | null> => {
 };
 
 export const listCases = async (opts: {
-  case_type?: CaseType;
-  includeClosed?: boolean;
+  case_type?: CaseType | undefined;
+  includeClosed?: boolean | undefined;
 } = {}): Promise<CaseEntity[]> => {
   const store = await tx("readonly");
   return new Promise((resolve, reject) => {

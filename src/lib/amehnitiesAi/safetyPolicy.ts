@@ -128,9 +128,9 @@ const REFUSAL_RULES: RefusalRule[] = [
 
 export interface PolicyDecision {
   allowed: boolean;
-  category?: RefusalCategory;
+  category?: RefusalCategory | undefined;
   /** Ready-to-render refusal text when `allowed` is false. */
-  message?: string;
+  message?: string | undefined;
   /** Prompt with personal identifiers already masked. */
   sanitizedPrompt: string;
   redactions: Partial<Record<PiiKind, number>>;

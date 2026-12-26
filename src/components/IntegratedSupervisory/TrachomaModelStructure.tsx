@@ -43,10 +43,10 @@ export function ModelDiagram({ r }: { r: TransmissionResult }) {
         uptake <tspan style={MATH} fontStyle="italic">c</tspan> = {r.inputs.coverage.toFixed(0)}%{r.inputs.coverageBasis === "target" ? " (assumed)" : ""} · efficacy <tspan style={MATH} fontStyle="italic">e</tspan> = {MODEL.efficacy * 100}%
       </text>
       {[[1, 0], [2, 3]].map(([from, to]) => {
-        const m = (cx[from] + cx[to]) / 2;
+        const m = (cx[from!]! + cx[to!]!) / 2;
         return (
           <g key={from}>
-            <path d={`M${cx[from]},${y0} V110 H${cx[to]} V${y0 - 4}`} fill="none" stroke={TREAT} strokeWidth={1.5} strokeDasharray="5 4" markerEnd="url(#tms-treat)" />
+            <path d={`M${cx[from!]},${y0} V110 H${cx[to!]} V${y0 - 4}`} fill="none" stroke={TREAT} strokeWidth={1.5} strokeDasharray="5 4" markerEnd="url(#tms-treat)" />
             <line x1={m} x2={m} y1={64} y2={107} stroke={SOFT} strokeDasharray="1.5 3" />
             <circle cx={m} cy={110} r={3} fill={TREAT} />
             <text x={m + 8} y={102} fontSize={12} fill={TREAT} style={MATH} fontStyle="italic">c e</text>
@@ -55,7 +55,7 @@ export function ModelDiagram({ r }: { r: TransmissionResult }) {
       })}
 
       {/* States and flows */}
-      <line x1={16} x2={xs[0] - 4} y1={mid} y2={mid} stroke={INK} markerEnd="url(#tms-ink)" />
+      <line x1={16} x2={xs[0]! - 4} y1={mid} y2={mid} stroke={INK} markerEnd="url(#tms-ink)" />
       <text x={36} y={mid - 8} textAnchor="middle" fontSize={13} fill={INK} style={MATH} fontStyle="italic">μ</text>
       {STATES.map((s, k) => (
         <g key={s.id}>
@@ -64,14 +64,14 @@ export function ModelDiagram({ r }: { r: TransmissionResult }) {
           <text x={cx[k]} y={y0 + 39} textAnchor="middle" fontSize={10.5} fontWeight={600} fill={INK}>{s.name}</text>
           <text x={cx[k]} y={y0 + 53} textAnchor="middle" fontSize={8.5} fill={SOFT}>{s.tag}</text>
           {k < 3 && <>
-            <line x1={xs[k] + bw + 2} x2={xs[k + 1] - 4} y1={mid} y2={mid} stroke={INK} strokeWidth={1.25} markerEnd="url(#tms-ink)" />
-            <text x={(xs[k] + bw + xs[k + 1]) / 2} y={mid - 8} textAnchor="middle" fontSize={14} fill={INK} style={MATH} fontStyle="italic">{rate[k]}</text>
+            <line x1={xs[k]! + bw + 2} x2={xs[k + 1]! - 4} y1={mid} y2={mid} stroke={INK} strokeWidth={1.25} markerEnd="url(#tms-ink)" />
+            <text x={(xs[k]! + bw + xs[k + 1]!) / 2} y={mid - 8} textAnchor="middle" fontSize={14} fill={INK} style={MATH} fontStyle="italic">{rate[k]}</text>
           </>}
-          <line x1={cx[k] + 40} x2={cx[k] + 40} y1={y0 + bh} y2={y0 + bh + 24} stroke={INK} markerEnd="url(#tms-ink)" />
-          <text x={cx[k] + 48} y={y0 + bh + 20} fontSize={13} fill={INK} style={MATH} fontStyle="italic">μ</text>
+          <line x1={cx[k]! + 40} x2={cx[k]! + 40} y1={y0 + bh} y2={y0 + bh + 24} stroke={INK} markerEnd="url(#tms-ink)" />
+          <text x={cx[k]! + 48} y={y0 + bh + 20} fontSize={13} fill={INK} style={MATH} fontStyle="italic">μ</text>
         </g>
       ))}
-      <path d={`M${cx[3] - 25},${y0 + bh} V268 H${cx[0] - 25} V${y0 + bh + 4}`} fill="none" stroke={INK} strokeWidth={1.25} markerEnd="url(#tms-ink)" />
+      <path d={`M${cx[3]! - 25},${y0 + bh} V268 H${cx[0]! - 25} V${y0 + bh + 4}`} fill="none" stroke={INK} strokeWidth={1.25} markerEnd="url(#tms-ink)" />
       <text x={540} y={262} textAnchor="middle" fontSize={14} fill={INK} style={MATH} fontStyle="italic">ρ</text>
 
       {/* Transmission coefficient and the checklist quantities behind it */}
@@ -79,9 +79,9 @@ export function ModelDiagram({ r }: { r: TransmissionResult }) {
       <rect x={pill.x} y={pill.y} width={pill.w} height={pill.h} rx={pill.h / 2} fill="hsl(var(--muted))" stroke={SOFT} strokeOpacity={0.6} />
       <text x={pill.x + pill.w / 2} y={pill.y + 17} textAnchor="middle" fontSize={11} fontWeight={600} fill={INK}>Force of infection <tspan style={MATH} fontStyle="italic" fontWeight={400}>λ = β(I + A)</tspan></text>
       <text x={pill.x + pill.w / 2} y={pill.y + 31} textAnchor="middle" fontSize={9.5} fill={SOFT}><tspan style={MATH} fontStyle="italic">β</tspan> scaled by <tspan style={MATH} fontStyle="italic">m(p, f, w)</tspan> in the F&E scenario</text>
-      <path d={`M${inputs[0].x + iw / 2},${iy} V${pill.y + pill.h / 2} H${pill.x - 4}`} fill="none" stroke={SOFT} strokeDasharray="1.5 3" markerEnd="url(#tms-soft)" />
-      <line x1={inputs[1].x + iw / 2} x2={inputs[1].x + iw / 2} y1={iy} y2={pill.y + pill.h + 4} stroke={SOFT} strokeDasharray="1.5 3" markerEnd="url(#tms-soft)" />
-      <path d={`M${inputs[2].x + iw / 2},${iy} V${pill.y + pill.h / 2} H${pill.x + pill.w + 4}`} fill="none" stroke={SOFT} strokeDasharray="1.5 3" markerEnd="url(#tms-soft)" />
+      <path d={`M${inputs[0]!.x + iw / 2},${iy} V${pill.y + pill.h / 2} H${pill.x - 4}`} fill="none" stroke={SOFT} strokeDasharray="1.5 3" markerEnd="url(#tms-soft)" />
+      <line x1={inputs[1]!.x + iw / 2} x2={inputs[1]!.x + iw / 2} y1={iy} y2={pill.y + pill.h + 4} stroke={SOFT} strokeDasharray="1.5 3" markerEnd="url(#tms-soft)" />
+      <path d={`M${inputs[2]!.x + iw / 2},${iy} V${pill.y + pill.h / 2} H${pill.x + pill.w + 4}`} fill="none" stroke={SOFT} strokeDasharray="1.5 3" markerEnd="url(#tms-soft)" />
       {inputs.map((b) => (
         <g key={b.title}>
           <rect x={b.x} y={iy} width={iw} height={ih} rx={6} fill={FEED} fillOpacity={0.1} stroke={FEED} strokeOpacity={0.7} />
@@ -121,7 +121,7 @@ export function StartingState({ r }: { r: TransmissionResult }) {
             <tr key={s.id}>
               <td><span className="mr-1.5 inline-block h-2 w-2 rounded-full align-middle" style={{ background: s.color }} /><i style={MATH}>{s.id}</i></td>
               <td>{s.name}</td><td className="text-muted-foreground">{s.tag}</td>
-              <td className="text-right tabular-nums font-semibold">{share(v[k])}</td>
+              <td className="text-right tabular-nums font-semibold">{share(v[k]!)}</td>
             </tr>
           ))}
           <tr className="border-t"><td><i style={MATH}>A + D</i></td><td>TF prevalence</td><td className="text-muted-foreground">what a survey grader records</td><td className="text-right tabular-nums font-semibold">{share(c.a + c.d)}</td></tr>

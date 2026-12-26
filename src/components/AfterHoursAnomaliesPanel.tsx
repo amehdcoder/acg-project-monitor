@@ -127,7 +127,7 @@ const AfterHoursAnomaliesPanel = () => {
                 <AlertTriangle className="h-3.5 w-3.5" /> Awaiting follow-up ({pending.length})
               </p>
               {pending.map((a) => (
-                <div key={a.id} className="overflow-hidden rounded-xl border border-amber-300/60 bg-gradient-to-br from-amber-50 to-orange-50 shadow-sm">
+                <div key={a.id} className="overflow-hidden rounded-xl border border-amber-300/60 bg-gradient-to-br from-amber-50 to-orange-50 shadow-xs">
                   <div className="flex flex-wrap items-center gap-2 border-b border-amber-200/70 bg-amber-100/50 px-4 py-2.5">
                     <span className="inline-flex items-center gap-1 rounded-full bg-indigo-600 px-2.5 py-0.5 text-[11px] font-semibold text-white">
                       <Moon className="h-3 w-3" /> {ANOMALY_LABEL[a.anomaly_type] || a.anomaly_type}
@@ -169,7 +169,7 @@ const AfterHoursAnomaliesPanel = () => {
                 <CheckCircle2 className="h-3.5 w-3.5" /> Follow-up analysis ({resolved.length})
               </p>
               {resolved.map((a) => (
-                <div key={a.id} className="overflow-hidden rounded-xl border border-emerald-200 bg-gradient-to-br from-emerald-50/70 to-teal-50/60 shadow-sm">
+                <div key={a.id} className="overflow-hidden rounded-xl border border-emerald-200 bg-gradient-to-br from-emerald-50/70 to-teal-50/60 shadow-xs">
                   <div className="flex flex-wrap items-center gap-2 border-b border-emerald-200/70 bg-emerald-100/40 px-4 py-2.5">
                     <span className="inline-flex items-center gap-1 rounded-full bg-indigo-600 px-2.5 py-0.5 text-[11px] font-semibold text-white">
                       <Moon className="h-3 w-3" /> {ANOMALY_LABEL[a.anomaly_type] || a.anomaly_type}

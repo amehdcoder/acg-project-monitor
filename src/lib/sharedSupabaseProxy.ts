@@ -17,7 +17,7 @@ type OrderCall = { column: string; options?: unknown };
 
 interface ProxyContext {
   token: string;
-  sessionToken?: string;
+  sessionToken?: string | undefined;
 }
 
 let active: ProxyContext | null = null;
@@ -62,10 +62,10 @@ class SharedSelectBuilder implements PromiseLike<{ data: unknown; error: Error |
   private selectOptions: unknown;
   private filters: FilterCall[] = [];
   private orderCalls: OrderCall[] = [];
-  private _limit?: number;
-  private _rangeFrom?: number;
-  private _rangeTo?: number;
-  private _single?: "single" | "maybe";
+  private _limit?: number | undefined;
+  private _rangeFrom?: number | undefined;
+  private _rangeTo?: number | undefined;
+  private _single?: "single" | "maybe" | undefined;
 
   constructor(private table: string) {}
 

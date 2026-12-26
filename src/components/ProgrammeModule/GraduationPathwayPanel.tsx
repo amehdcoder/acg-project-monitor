@@ -20,10 +20,10 @@ import { cachedRead } from "@/lib/programmeModule/offlineReadCache";
 
 interface Props {
   projectId: string;
-  moduleId?: string;
+  moduleId?: string | undefined;
   beneficiary: BeneficiaryRow;
   componentKey: string;
-  services: { component_key?: string; service_name?: string | null; service_date?: string | null }[];
+  services: { component_key?: string | undefined; service_name?: string | null | undefined; service_date?: string | null | undefined }[];
   onRecord: (componentKey: string, serviceName: string) => void;
   onChanged: () => void;
 }

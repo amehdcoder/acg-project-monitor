@@ -40,7 +40,7 @@ const SYMPTOM_SETS: Record<string, SymptomItem[]> = {
 
 /** Symptom list for a condition, falling back to the limb-swelling list. */
 export const symptomsFor = (condition: ClinicalCondition): SymptomItem[] =>
-  SYMPTOM_SETS[condition] || SYMPTOM_SETS.lymphoedema;
+  (SYMPTOM_SETS[condition] || SYMPTOM_SETS["lymphoedema"])!;
 
 export const SYMPTOMS = SYMPTOM_SETS;
 

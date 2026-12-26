@@ -56,7 +56,7 @@ export const wgComplete = (answers: WgAnswers) =>
 
 /** Read a stored WG-SS result from a beneficiary profile. */
 export const readWgResult = (profile: Record<string, unknown> | undefined | null): WgResult | null => {
-  const raw = profile?.wg_ss as WgResult | undefined;
+  const raw = profile?.["wg_ss"] as WgResult | undefined;
   if (!raw || typeof raw !== "object" || !raw.answers) return null;
   return raw;
 };

@@ -9,7 +9,7 @@ import type { FormDownloadForm } from "./offlineFormDownload";
 
 export const specialFormId = (projectId: string, code: string) => `special:${projectId}:${code}`;
 export const isCollectionForm = (form: Record<string, any>) =>
-  !/dashboard/i.test(form.name || "") && form.settings?.dashboardOnly !== true;
+  !/dashboard/i.test(form["name"] || "") && form["settings"]?.dashboardOnly !== true;
 const onlineOnly = new Set(["uprp", "attendance", "action_tracker", "workplan", "srf", "incident", "leave", "stationery", "acsm_form", "sbc_form", "irf_form", "mental_health", ...Object.keys(STANDARD_ASSESSMENTS)]);
 const specific = new Set(["bloomberg_form", "bmz_form", "microplan_entry", "irf_form"]);
 
@@ -97,7 +97,7 @@ export async function fetchProjectFormCatalogue(userId: string): Promise<FormDow
     disabled: new Set((disabled.data || []).map((row: any) => row.form_code)),
     bmz: new Set((bmz.data || []).map((row: any) => row.project_id)),
     microplan: new Set((microplan.data || []).map((row: any) => row.project_id)),
-    eye: new Set(eye.filter(Boolean)), irf: irfProjects,
+    eye: new Set(eye.filter(Boolean) as string[]), irf: irfProjects,
   };
   const specials: FormDownloadForm[] = [];
   for (const project of projects) {
@@ -110,12 +110,12 @@ export async function fetchProjectFormCatalogue(userId: string): Promise<FormDow
         const response = await db.from("seeclear_kobo_schema").select("*").order("updated_at", { ascending: false }).limit(1);
         if (response.error) throw response.error;
         const snapshot = response.data?.[0];
-        specialContext.schema = snapshot ? { form_uid: snapshot.form_uid, form_title: snapshot.form_title, version_id: snapshot.version_id, fields: snapshot.fields, choices: snapshot.choices, drift: null, submission_count: null, last_synced_at: null, last_error: null } : null;
+        specialContext["schema"] = snapshot ? { form_uid: snapshot.form_uid, form_title: snapshot.form_title, version_id: snapshot.version_id, fields: snapshot.fields, choices: snapshot.choices, drift: null, submission_count: null, last_synced_at: null, last_error: null } : null;
       }
       if (code.startsWith("eye_")) {
         const response = await db.from("health_facilities").select("id,name,state,lga").eq("project_id", project.id).order("name");
         if (response.error) throw response.error;
-        specialContext.facilities = response.data || [];
+        specialContext["facilities"] = response.data || [];
       }
       specials.push({
         id: specialFormId(project.id, code), project_id: project.id,

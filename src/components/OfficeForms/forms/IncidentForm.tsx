@@ -23,10 +23,10 @@ export default function IncidentForm({ projectId, onBack }: BaseFormProps) {
     referral_pathway: "", need_for_escalation: "no", case_status: "new",
   });
   const set = (k: string, v: any) => setF(p => ({ ...p, [k]: v }));
-  const lgas = f.state ? getLGAsForState(f.state) : [];
+  const lgas = f["state"] ? getLGAsForState(f["state"]) : [];
 
   async function submit() {
-    if (!f.what_happened.trim()) {
+    if (!f["what_happened"].trim()) {
       toast({ title: "Description of what happened is required", variant: "destructive" }); return;
     }
     setSaving(true);
@@ -47,24 +47,24 @@ export default function IncidentForm({ projectId, onBack }: BaseFormProps) {
       </div>
 
       <FormSection title="Incident Information" accent={ACCENT}>
-        <Field label="Date & Time of Incident" required><Input type="datetime-local" value={f.datetime} onChange={e => set("datetime", e.target.value)} /></Field>
-        <Field label="Reported Date" required><Input type="date" value={f.reported_date} onChange={e => set("reported_date", e.target.value)} /></Field>
+        <Field label="Date & Time of Incident" required><Input type="datetime-local" value={f["datetime"]} onChange={e => set("datetime", e.target.value)} /></Field>
+        <Field label="Reported Date" required><Input type="date" value={f["reported_date"]} onChange={e => set("reported_date", e.target.value)} /></Field>
         <Field label="State">
-          <Select value={f.state} onValueChange={v => { set("state", v); set("lga", ""); }}>
+          <Select value={f["state"]} onValueChange={v => { set("state", v); set("lga", ""); }}>
             <SelectTrigger><SelectValue placeholder="Select state" /></SelectTrigger>
             <SelectContent>{STATES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
           </Select>
         </Field>
         <Field label="LGA">
-          <Select value={f.lga} onValueChange={v => set("lga", v)} disabled={!f.state}>
+          <Select value={f["lga"]} onValueChange={v => set("lga", v)} disabled={!f["state"]}>
             <SelectTrigger><SelectValue placeholder="Select LGA" /></SelectTrigger>
             <SelectContent>{lgas.map(l => <SelectItem key={l} value={l}>{l}</SelectItem>)}</SelectContent>
           </Select>
         </Field>
-        <Field label="Ward / Facility / Community"><Input value={f.ward} onChange={e => set("ward", e.target.value)} /></Field>
-        <Field label="Programme / Project"><Input value={f.programme} onChange={e => set("programme", e.target.value)} /></Field>
+        <Field label="Ward / Facility / Community"><Input value={f["ward"]} onChange={e => set("ward", e.target.value)} /></Field>
+        <Field label="Programme / Project"><Input value={f["programme"]} onChange={e => set("programme", e.target.value)} /></Field>
         <Field label="Incident Type">
-          <Select value={f.incident_type} onValueChange={v => set("incident_type", v)}>
+          <Select value={f["incident_type"]} onValueChange={v => set("incident_type", v)}>
             <SelectTrigger><SelectValue placeholder="Select incident type" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="sea">Sexual Exploitation / Abuse</SelectItem>
@@ -77,7 +77,7 @@ export default function IncidentForm({ projectId, onBack }: BaseFormProps) {
           </Select>
         </Field>
         <Field label="Severity Level">
-          <Select value={f.severity} onValueChange={v => set("severity", v)}>
+          <Select value={f["severity"]} onValueChange={v => set("severity", v)}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="low">Low</SelectItem>
@@ -87,24 +87,24 @@ export default function IncidentForm({ projectId, onBack }: BaseFormProps) {
             </SelectContent>
           </Select>
         </Field>
-        <Field label="Alleged Perpetrator Type"><Input value={f.alleged_perpetrator_type} onChange={e => set("alleged_perpetrator_type", e.target.value)} /></Field>
-        <Field label="Affected Person Category"><Input value={f.affected_category} onChange={e => set("affected_category", e.target.value)} /></Field>
-        <Field label="Incident Reported To"><Input value={f.reported_to} onChange={e => set("reported_to", e.target.value)} /></Field>
-        <Field label="Response Deadline"><Input type="date" value={f.response_deadline} onChange={e => set("response_deadline", e.target.value)} /></Field>
+        <Field label="Alleged Perpetrator Type"><Input value={f["alleged_perpetrator_type"]} onChange={e => set("alleged_perpetrator_type", e.target.value)} /></Field>
+        <Field label="Affected Person Category"><Input value={f["affected_category"]} onChange={e => set("affected_category", e.target.value)} /></Field>
+        <Field label="Incident Reported To"><Input value={f["reported_to"]} onChange={e => set("reported_to", e.target.value)} /></Field>
+        <Field label="Response Deadline"><Input type="date" value={f["response_deadline"]} onChange={e => set("response_deadline", e.target.value)} /></Field>
       </FormSection>
 
       <FormSection title="What Happened" accent={ACCENT}>
         <Field label="Narrative" required colSpan={2}>
-          <Textarea rows={5} value={f.what_happened} onChange={e => set("what_happened", e.target.value)} placeholder="Describe the incident factually…" />
+          <Textarea rows={5} value={f["what_happened"]} onChange={e => set("what_happened", e.target.value)} placeholder="Describe the incident factually…" />
         </Field>
-        <Field label="Involved Parties" colSpan={2}><Textarea rows={3} value={f.involved_parties} onChange={e => set("involved_parties", e.target.value)} /></Field>
+        <Field label="Involved Parties" colSpan={2}><Textarea rows={3} value={f["involved_parties"]} onChange={e => set("involved_parties", e.target.value)} /></Field>
       </FormSection>
 
       <FormSection title="Immediate Actions & Referral" accent={ACCENT}>
-        <Field label="Immediate Action Taken" colSpan={2}><Textarea rows={3} value={f.immediate_actions} onChange={e => set("immediate_actions", e.target.value)} /></Field>
-        <Field label="Referral Pathway"><Input value={f.referral_pathway} onChange={e => set("referral_pathway", e.target.value)} /></Field>
+        <Field label="Immediate Action Taken" colSpan={2}><Textarea rows={3} value={f["immediate_actions"]} onChange={e => set("immediate_actions", e.target.value)} /></Field>
+        <Field label="Referral Pathway"><Input value={f["referral_pathway"]} onChange={e => set("referral_pathway", e.target.value)} /></Field>
         <Field label="Need for Escalation?">
-          <Select value={f.need_for_escalation} onValueChange={v => set("need_for_escalation", v)}>
+          <Select value={f["need_for_escalation"]} onValueChange={v => set("need_for_escalation", v)}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="no">No</SelectItem>
@@ -113,7 +113,7 @@ export default function IncidentForm({ projectId, onBack }: BaseFormProps) {
           </Select>
         </Field>
         <Field label="Case Status" colSpan={2}>
-          <Select value={f.case_status} onValueChange={v => set("case_status", v)}>
+          <Select value={f["case_status"]} onValueChange={v => set("case_status", v)}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="new">New Report</SelectItem>

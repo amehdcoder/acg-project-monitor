@@ -225,7 +225,7 @@ export default function AiAccessManager({
   }, [admins, search]);
 
   const nameIndex = useMemo(() => {
-    const m = new Map<string, { name: string; isOwner?: boolean }>();
+    const m = new Map<string, { name: string; isOwner?: boolean | undefined }>();
     admins.forEach((a) => m.set(a.user_id, { name: displayName(a), isOwner: !!a.is_owner }));
     return m;
   }, [admins]);

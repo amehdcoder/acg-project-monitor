@@ -45,7 +45,7 @@ const StatusDot = ({ submissions }: { submissions: number }) => {
 };
 
 interface FieldTeamPerformanceProps {
-  selectedProjectId?: string | null;
+  selectedProjectId?: string | null | undefined;
 }
 
 const FieldTeamPerformance = ({ selectedProjectId }: FieldTeamPerformanceProps) => {
@@ -136,15 +136,15 @@ const FieldTeamPerformance = ({ selectedProjectId }: FieldTeamPerformanceProps) 
       const subsMap: Record<string, { total: number; compliant: number; geofenceTotal: number }> = {};
       filteredSubs.forEach((s: any) => {
         if (!subsMap[s.user_id]) subsMap[s.user_id] = { total: 0, compliant: 0, geofenceTotal: 0 };
-        subsMap[s.user_id].total++;
+        subsMap[s.user_id]!.total++;
         if (s.within_geofence !== null) {
-          subsMap[s.user_id].geofenceTotal++;
-          if (s.within_geofence === true) subsMap[s.user_id].compliant++;
+          subsMap[s.user_id]!.geofenceTotal++;
+          if (s.within_geofence === true) subsMap[s.user_id]!.compliant++;
         }
       });
 
       const teamMembers: TeamMember[] = profiles
-        .filter(p => subsMap[p.user_id]?.total > 0)
+        .filter(p => subsMap[p.user_id]?.total! > 0)
         .map(p => {
           const sub = subsMap[p.user_id] || { total: 0, compliant: 0, geofenceTotal: 0 };
           const hasGeofence = sub.geofenceTotal > 0;

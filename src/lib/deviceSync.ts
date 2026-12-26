@@ -45,17 +45,17 @@ const toRecord = (entry: SavedFormEntry): DeviceSyncRecord => ({
   clientSubmittedAt: entry.finalizedAt || entry.createdAt || entry.updatedAt,
   // See Clear visits and cases are routed to their own intake server-side.
   kind:
-    entry.settings?.kind === "eye_daily" ? "eye_daily" : entry.settings?.kind === "eye_wgss" ? "eye_wgss" : entry.settings?.kind === "microplan" ? "microplan" : entry.settings?.kind === "seeclear"
+    entry.settings?.["kind"] === "eye_daily" ? "eye_daily" : entry.settings?.["kind"] === "eye_wgss" ? "eye_wgss" : entry.settings?.["kind"] === "microplan" ? "microplan" : entry.settings?.["kind"] === "seeclear"
       ? "seeclear"
-      : entry.settings?.kind === "case"
+      : entry.settings?.["kind"] === "case"
         ? "case"
         : undefined,
-  caseTypeId: entry.settings?.kind === "case" ? (entry.settings?.caseTypeId as string) : undefined,
-  caseName: entry.settings?.kind === "case"
-    ? ((entry.settings?.caseName as string) || entry.displayName || "Case")
+  caseTypeId: entry.settings?.["kind"] === "case" ? (entry.settings?.["caseTypeId"] as string) : undefined,
+  caseName: entry.settings?.["kind"] === "case"
+    ? ((entry.settings?.["caseName"] as string) || entry.displayName || "Case")
     : undefined,
-  photos: entry.settings?.kind === "seeclear"
-    ? (entry.settings?.photos as Record<string, string> | undefined)
+  photos: entry.settings?.["kind"] === "seeclear"
+    ? (entry.settings?.["photos"] as Record<string, string> | undefined)
     : undefined,
   formId: entry.formId,
   data: (entry.submissionData || entry.responses || {}) as Record<string, unknown>,

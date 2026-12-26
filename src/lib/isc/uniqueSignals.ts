@@ -63,12 +63,12 @@ const s = (v: unknown) => String(v ?? "").trim();
 /* ------------------------------------------------------- isolation forest */
 
 interface INode {
-  f?: number;
-  t?: number;
-  l?: INode;
-  r?: INode;
-  size?: number;
-  depth?: number;
+  f?: number | undefined;
+  t?: number | undefined;
+  l?: INode | undefined;
+  r?: INode | undefined;
+  size?: number | undefined;
+  depth?: number | undefined;
 }
 
 const cFactor = (n: number) =>
@@ -76,17 +76,17 @@ const cFactor = (n: number) =>
 
 function buildTree(X: number[][], idx: number[], depth: number, maxDepth: number, rnd: () => number): INode {
   if (depth >= maxDepth || idx.length <= 1) return { size: idx.length, depth };
-  const f = Math.floor(rnd() * X[0].length);
+  const f = Math.floor(rnd() * X[0]!.length);
   let min = Infinity, max = -Infinity;
   for (const i of idx) {
-    const v = X[i][f];
-    if (v < min) min = v;
-    if (v > max) max = v;
+    const v = X[i]![f];
+    if (v! < min) min = v!;
+    if (v! > max) max = v!;
   }
   if (min === max) return { size: idx.length, depth };
   const t = min + rnd() * (max - min);
   const l: number[] = [], r: number[] = [];
-  for (const i of idx) (X[i][f] < t ? l : r).push(i);
+  for (const i of idx) (X[i]![f]! < t ? l : r).push(i);
   if (!l.length || !r.length) return { size: idx.length, depth };
   return {
     f, t,
@@ -97,7 +97,7 @@ function buildTree(X: number[][], idx: number[], depth: number, maxDepth: number
 
 function pathLength(node: INode, x: number[], depth = 0): number {
   if (node.f == null) return depth + cFactor(node.size ?? 1);
-  return pathLength(x[node.f] < (node.t as number) ? (node.l as INode) : (node.r as INode), x, depth + 1);
+  return pathLength(x[node.f]! < (node.t as number) ? (node.l as INode) : (node.r as INode), x, depth + 1);
 }
 
 /** Deterministic PRNG so the same data always yields the same model. */
@@ -134,7 +134,7 @@ function isolationScores(X: number[][], trees = 100): number[] {
 
 export function detectUniqueSignals(
   parents: Row[],
-  opts: { minUniqueness?: number; maxSignals?: number } = {},
+  opts: { minUniqueness?: number | undefined; maxSignals?: number | undefined } = {},
 ): UniqueSignalResult {
   const minUniqueness = opts.minUniqueness ?? 55;
   const maxSignals = opts.maxSignals ?? 60;
@@ -170,7 +170,7 @@ export function detectUniqueSignals(
   const iso = isolationScores(X);
 
   /* how common is every finding, per scope? */
-  const dayOf = (p: Row) => s(p._submission_time).slice(0, 10) || "undated";
+  const dayOf = (p: Row) => s(p["_submission_time"]).slice(0, 10) || "undated";
   const total = rows.length;
   const globalCount = new Map<string, number>();
   const lgaDayCount = new Map<string, number>();
@@ -179,9 +179,9 @@ export function detectUniqueSignals(
 
   rows.forEach((p, i) => {
     const day = dayOf(p);
-    const lga = s(p.LGA) || "—";
-    const state = s(p.State) || "—";
-    for (const f of flagsPerRow[i]) {
+    const lga = s(p["LGA"]) || "—";
+    const state = s(p["State"]) || "—";
+    for (const f of flagsPerRow[i]!) {
       globalCount.set(f, (globalCount.get(f) ?? 0) + 1);
       lgaDayCount.set(`${lga}|${day}|${f}`, (lgaDayCount.get(`${lga}|${day}|${f}`) ?? 0) + 1);
       stateDayCount.set(`${state}|${day}|${f}`, (stateDayCount.get(`${state}|${day}|${f}`) ?? 0) + 1);
@@ -198,13 +198,13 @@ export function detectUniqueSignals(
   const dedupe = new Map<string, UniqueSignal>();
 
   rows.forEach((p, i) => {
-    const flags = flagsPerRow[i].filter((f) => !suppressedSet.has(f));
+    const flags = flagsPerRow[i]!.filter((f) => !suppressedSet.has(f));
     if (!flags.length) return;
 
     const day = dayOf(p);
-    const lga = s(p.LGA) || "—";
-    const state = s(p.State) || "—";
-    const community = s(p.COMMUNITIES) || "Unnamed community";
+    const lga = s(p["LGA"]) || "—";
+    const state = s(p["State"]) || "—";
+    const community = s(p["COMMUNITIES"]) || "Unnamed community";
 
     // rarity = how alone this record is with these findings inside its peers
     let rarity = 0;
@@ -232,7 +232,7 @@ export function detectUniqueSignals(
 
     const firstEver = notable.every((f) => (firstDaySeen.get(f) ?? day) === day);
     const uniqueness = Math.round(
-      Math.min(100, 100 * (0.6 * rarity + 0.4 * iso[i]) + (firstEver ? 8 : 0)),
+      Math.min(100, 100 * (0.6 * rarity + 0.4 * iso[i]!) + (firstEver ? 8 : 0)),
     );
     if (uniqueness < minUniqueness) return;
 
@@ -244,17 +244,17 @@ export function detectUniqueSignals(
     }
 
     const sig: UniqueSignal = {
-      id: `${s(p._id) || i}`,
+      id: `${s(p["_id"]) || i}`,
       day,
       community,
-      ward: s(p.Ward) || "—",
+      ward: s(p["Ward"]) || "—",
       lga,
       state,
       monitor:
-        s(p.Independent_Monitor_s_Name) || s(p.Name_of_Supervisor) || s(p.Designation) || "Unspecified",
+        s(p["Independent_Monitor_s_Name"]) || s(p["Name_of_Supervisor"]) || s(p["Designation"]) || "Unspecified",
       findings: notable,
       interpretation:
-        `On ${day}, ${community} (${s(p.Ward) || "—"}, ${lga}) reported ` +
+        `On ${day}, ${community} (${s(p["Ward"]) || "—"}, ${lga}) reported ` +
         `${notable.length === 1 ? "a condition" : `${notable.length} conditions`} — ` +
         `${notable.slice(0, 3).join("; ")}${notable.length > 3 ? "…" : ""} — ` +
         (scope === "State"
@@ -264,7 +264,7 @@ export function detectUniqueSignals(
             : `rare across the campaign to date.`) +
         (firstEver ? " This is the first appearance of this evidence in the campaign." : ""),
       uniqueness,
-      isolation: Math.round(iso[i] * 1000) / 1000,
+      isolation: Math.round(iso[i]! * 1000) / 1000,
       rarity: Math.round(rarity * 1000) / 1000,
       scope,
       firstEver,

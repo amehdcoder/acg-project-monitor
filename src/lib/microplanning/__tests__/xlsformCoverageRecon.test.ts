@@ -6,7 +6,7 @@ import { buildReconciliationXlsForm } from "../generateReconciliationXLSForm";
 function sheetRows(wb: XLSX.WorkBook, name: string): string[][] {
   const s = wb.Sheets[name];
   expect(s, `sheet ${name} missing`).toBeTruthy();
-  return XLSX.utils.sheet_to_json<string[]>(s, { header: 1, blankrows: false, defval: "" }) as string[][];
+  return XLSX.utils.sheet_to_json<string[]>(s!, { header: 1, blankrows: false, defval: "" }) as string[][];
 }
 
 function findRowByName(rows: string[][], header: string[], name: string): string[] | undefined {
@@ -31,15 +31,15 @@ describe("Coverage XLSForm generator", () => {
 
   it("declares the admin cascade at the top with expected field names", () => {
     ["state", "lga", "ward", "flhf_name"].forEach((n) => {
-      const row = findRowByName(survey, header, n);
+      const row = findRowByName(survey, header!, n);
       expect(row, `admin field ${n} missing`).toBeDefined();
-      expect(String(row![header.indexOf("required")])).toBe("yes");
+      expect(String(row![header!.indexOf("required")])).toBe("yes");
     });
   });
 
   it("wraps community fields in a community_repeat with coverage numeric fields", () => {
-    const typeIdx = header.indexOf("type");
-    const nameIdx = header.indexOf("name");
+    const typeIdx = header!.indexOf("type");
+    const nameIdx = header!.indexOf("name");
     const beginIdx = survey.findIndex((r) => String(r[typeIdx]) === "begin_repeat" && String(r[nameIdx]) === "community_repeat");
     const endIdx = survey.findIndex((r) => String(r[typeIdx]) === "end_repeat" && String(r[nameIdx]) === "community_repeat_end");
     expect(beginIdx).toBeGreaterThan(0);
@@ -54,9 +54,9 @@ describe("Coverage XLSForm generator", () => {
   });
 
   it("uses a geopoint field for community GPS", () => {
-    const row = findRowByName(survey, header, "community_gps");
+    const row = findRowByName(survey, header!, "community_gps");
     expect(row).toBeDefined();
-    expect(String(row![header.indexOf("type")])).toBe("geopoint");
+    expect(String(row![header!.indexOf("type")])).toBe("geopoint");
   });
 });
 
@@ -72,13 +72,13 @@ describe("Reconciliation XLSForm generator", () => {
 
   it("declares admin cascade fields", () => {
     ["state", "lga", "ward", "flhf_name"].forEach((n) => {
-      expect(findRowByName(survey, header, n), `admin ${n} missing`).toBeDefined();
+      expect(findRowByName(survey, header!, n), `admin ${n} missing`).toBeDefined();
     });
   });
 
   it("wraps medicines in a medicine_repeat with reconciliation quantities", () => {
-    const typeIdx = header.indexOf("type");
-    const nameIdx = header.indexOf("name");
+    const typeIdx = header!.indexOf("type");
+    const nameIdx = header!.indexOf("name");
     const beginIdx = survey.findIndex((r) => String(r[typeIdx]) === "begin_repeat" && String(r[nameIdx]) === "medicine_repeat");
     const endIdx = survey.findIndex((r) => String(r[typeIdx]) === "end_repeat" && String(r[nameIdx]) === "medicine_repeat_end");
     expect(beginIdx).toBeGreaterThan(0);
@@ -90,8 +90,8 @@ describe("Reconciliation XLSForm generator", () => {
   });
 
   it("provides a medicine_type choice list with ivermectin/albendazole/mectizan", () => {
-    const listIdx = choices[0].indexOf("list_name");
-    const nameIdx = choices[0].indexOf("name");
+    const listIdx = choices[0]!.indexOf("list_name");
+    const nameIdx = choices[0]!.indexOf("name");
     const meds = choices.slice(1)
       .filter((r) => String(r[listIdx]) === "medicine_type")
       .map((r) => String(r[nameIdx]));

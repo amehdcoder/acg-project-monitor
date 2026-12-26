@@ -36,9 +36,9 @@ interface HistoryRow {
   action: "create" | "update" | "delete" | string;
   changed_by: string;
   changed_at: string;
-  reviewed?: boolean;
-  reviewed_by?: string | null;
-  reviewed_at?: string | null;
+  reviewed?: boolean | undefined;
+  reviewed_by?: string | null | undefined;
+  reviewed_at?: string | null | undefined;
 }
 
 const AllocationHistoryDialog = ({ open, onClose, projectId }: Props) => {
@@ -324,8 +324,8 @@ const AllocationHistoryDialog = ({ open, onClose, projectId }: Props) => {
             ) : (
               <div className="space-y-1.5">
                 {filtered.map(r => {
-                  const meta = actionMeta[r.action] || actionMeta.update;
-                  const Icon = meta.icon;
+                  const meta = actionMeta[r.action] || actionMeta["update"];
+                  const Icon = meta!.icon;
                   const delta =
                     r.old_amount != null && r.new_amount != null ? r.new_amount - r.old_amount : null;
                   return (
@@ -339,8 +339,8 @@ const AllocationHistoryDialog = ({ open, onClose, projectId }: Props) => {
                     >
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <Badge variant="outline" className={`text-[10px] gap-1 ${meta.cls}`}>
-                            <Icon className="h-3 w-3" /> {meta.label}
+                          <Badge variant="outline" className={`text-[10px] gap-1 ${meta!.cls}`}>
+                            <Icon className="h-3 w-3" /> {meta!.label}
                           </Badge>
                           <span className="font-semibold">{r.lga}</span>
                           {r.state && <span className="text-muted-foreground">· {r.state}</span>}

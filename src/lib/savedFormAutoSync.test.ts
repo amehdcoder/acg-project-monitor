@@ -101,7 +101,7 @@ describe("savedFormAutoSync exactly-once", () => {
     window.addEventListener("saved-forms-sync-completed", listener);
     await syncFinalizedSavedForms(["e1"]);
     expect(listener).toHaveBeenCalledTimes(1);
-    expect((listener.mock.calls[0][0] as CustomEvent).detail).toMatchObject({ userId: "u1", synced: 1, failed: 0 });
+    expect((listener.mock.calls[0]![0] as CustomEvent).detail).toMatchObject({ userId: "u1", synced: 1, failed: 0 });
     window.removeEventListener("saved-forms-sync-completed", listener);
   });
 

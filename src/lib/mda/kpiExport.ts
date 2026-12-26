@@ -37,9 +37,9 @@ const strip = (s?: any) => String(s ?? "").replace(/<[^>]*>/g, "").trim();
 const norm = (v: any) => strip(v).toLowerCase();
 
 interface ExpQuestion {
-  id: string; name?: string; label?: string; type?: string;
-  options?: { label?: string; value?: string }[];
-  questions?: ExpQuestion[];
+  id: string; name?: string | undefined; label?: string | undefined; type?: string | undefined;
+  options?: { label?: string | undefined; value?: string | undefined }[] | undefined;
+  questions?: ExpQuestion[] | undefined;
 }
 interface FlatQ { key: string; label: string; q: ExpQuestion }
 
@@ -141,31 +141,31 @@ function buildSpec(kpiId: KpiId, submissions: KSubmission[], questions: ExpQuest
     for (const c of allComs) for (const s of checklistOf(c)) rows.push({ s, kind: "Checklist", contributes: true, hitKeys: new Set() });
     numerator = denominator = rows.length;
   } else if (kpiId === "mdaCompleted") {
-    determinantKeys = [k(dq.status)].filter(Boolean);
+    determinantKeys = [k(dq["status"])].filter(Boolean);
     for (const c of allComs) {
       const completed = latestStatus(c) === "completed";
       for (const s of checklistOf(c)) {
         const hit = new Set<string>();
-        if (completed && dq.status) hit.add(dq.status.key);
+        if (completed && dq["status"]) hit.add(dq["status"].key);
         rows.push({ s, kind: "Checklist", contributes: completed, hitKeys: hit });
         denominator++;
         if (completed) numerator++;
       }
     }
   } else if (kpiId === "sufficientMedicine") {
-    determinantKeys = [k(dq.suffMed)].filter(Boolean);
+    determinantKeys = [k(dq["suffMed"])].filter(Boolean);
     for (const c of allComs) {
       for (const s of checklistOf(c)) {
-        const yes = !!dq.suffMed && isYes(dq.suffMed, s.data?.[dq.suffMed.key]);
+        const yes = !!dq["suffMed"] && isYes(dq["suffMed"], s.data?.[dq["suffMed"].key]);
         const hit = new Set<string>();
-        if (yes && dq.suffMed) hit.add(dq.suffMed.key);
+        if (yes && dq["suffMed"]) hit.add(dq["suffMed"].key);
         rows.push({ s, kind: "Checklist", contributes: yes, hitKeys: hit });
         denominator++;
         if (yes) numerator++;
       }
     }
   } else if (kpiId === "followUpCoverage") {
-    determinantKeys = [k(dq.status), k(dq.registers), k(dq.dose), k(dq.suffMed), k(dq.sae)].filter(Boolean) as string[];
+    determinantKeys = [k(dq["status"]), k(dq["registers"]), k(dq["dose"]), k(dq["suffMed"]), k(dq["sae"])].filter(Boolean) as string[];
     for (const c of allComs) {
       const needs = needsCompletion(c) || needsCommodities(c) || needsAdverse(c);
       if (!needs) continue;
@@ -176,42 +176,42 @@ function buildSpec(kpiId: KpiId, submissions: KSubmission[], questions: ExpQuest
         (needsAdverse(c) && hasFu(c, MDA_FOLLOWUP_ADVERSE));
       if (followed) numerator++;
       const hit = new Set<string>();
-      if (needsCompletion(c) && dq.status) hit.add(dq.status.key);
-      if (dq.registers && isNo(dq.registers, firstChecklistVal(c, dq.registers))) hit.add(dq.registers.key);
-      if (dq.dose && isNo(dq.dose, firstChecklistVal(c, dq.dose))) hit.add(dq.dose.key);
-      if (dq.suffMed && isNo(dq.suffMed, firstChecklistVal(c, dq.suffMed))) hit.add(dq.suffMed.key);
-      if (dq.sae && saeYes(c)) hit.add(dq.sae.key);
+      if (needsCompletion(c) && dq["status"]) hit.add(dq["status"].key);
+      if (dq["registers"] && isNo(dq["registers"], firstChecklistVal(c, dq["registers"]))) hit.add(dq["registers"].key);
+      if (dq["dose"] && isNo(dq["dose"], firstChecklistVal(c, dq["dose"]))) hit.add(dq["dose"].key);
+      if (dq["suffMed"] && isNo(dq["suffMed"], firstChecklistVal(c, dq["suffMed"]))) hit.add(dq["suffMed"].key);
+      if (dq["sae"] && saeYes(c)) hit.add(dq["sae"].key);
       for (const s of checklistOf(c)) rows.push({ s, kind: "Checklist", contributes: followed, hitKeys: new Set(hit) });
       for (const canonical of [MDA_FOLLOWUP_COMPLETION, MDA_FOLLOWUP_COMMODITIES, MDA_FOLLOWUP_ADVERSE])
         for (const s of c.fu[canonical] || []) rows.push({ s, kind: "Follow-up", contributes: followed, hitKeys: new Set() });
     }
   } else if (kpiId === "adverseManaged") {
-    determinantKeys = [k(dq.sae), k(dq.managed)].filter(Boolean) as string[];
+    determinantKeys = [k(dq["sae"]), k(dq["managed"])].filter(Boolean) as string[];
     for (const c of allComs) {
       if (!saeYes(c)) continue;
       denominator++;
       const fu = c.fu[MDA_FOLLOWUP_ADVERSE] || [];
-      const managed = fu.some((s) => dq.managed && isYes(dq.managed, s.data?.[dq.managed.key]));
+      const managed = fu.some((s) => dq["managed"] && isYes(dq["managed"], s.data?.[dq["managed"].key]));
       if (managed) numerator++;
       const hit = new Set<string>();
-      if (dq.sae) hit.add(dq.sae.key);
+      if (dq["sae"]) hit.add(dq["sae"].key);
       for (const s of checklistOf(c)) rows.push({ s, kind: "Checklist", contributes: managed, hitKeys: new Set(hit) });
       for (const s of fu) {
         const mh = new Set<string>();
-        if (managed && dq.managed && isYes(dq.managed, s.data?.[dq.managed.key])) mh.add(dq.managed.key);
+        if (managed && dq["managed"] && isYes(dq["managed"], s.data?.[dq["managed"].key])) mh.add(dq["managed"].key);
         rows.push({ s, kind: "Follow-up", contributes: managed, hitKeys: mh });
       }
     }
   } else if (kpiId === "redFlagSites") {
-    determinantKeys = [k(dq.cdd), k(dq.registers), k(dq.dose), k(dq.suffMed), k(dq.commenced), k(dq.sae)].filter(Boolean) as string[];
+    determinantKeys = [k(dq["cdd"]), k(dq["registers"]), k(dq["dose"]), k(dq["suffMed"]), k(dq["commenced"]), k(dq["sae"])].filter(Boolean) as string[];
     for (const c of allComs) {
       const hit = new Set<string>();
-      if (dq.cdd && isNo(dq.cdd, firstChecklistVal(c, dq.cdd))) hit.add(dq.cdd.key);
-      if (dq.registers && isNo(dq.registers, firstChecklistVal(c, dq.registers))) hit.add(dq.registers.key);
-      if (dq.dose && isNo(dq.dose, firstChecklistVal(c, dq.dose))) hit.add(dq.dose.key);
-      if (dq.suffMed && isNo(dq.suffMed, firstChecklistVal(c, dq.suffMed))) hit.add(dq.suffMed.key);
-      if (dq.commenced && isNo(dq.commenced, firstChecklistVal(c, dq.commenced))) hit.add(dq.commenced.key);
-      if (dq.sae && saeYes(c)) hit.add(dq.sae.key);
+      if (dq["cdd"] && isNo(dq["cdd"], firstChecklistVal(c, dq["cdd"]))) hit.add(dq["cdd"].key);
+      if (dq["registers"] && isNo(dq["registers"], firstChecklistVal(c, dq["registers"]))) hit.add(dq["registers"].key);
+      if (dq["dose"] && isNo(dq["dose"], firstChecklistVal(c, dq["dose"]))) hit.add(dq["dose"].key);
+      if (dq["suffMed"] && isNo(dq["suffMed"], firstChecklistVal(c, dq["suffMed"]))) hit.add(dq["suffMed"].key);
+      if (dq["commenced"] && isNo(dq["commenced"], firstChecklistVal(c, dq["commenced"]))) hit.add(dq["commenced"].key);
+      if (dq["sae"] && saeYes(c)) hit.add(dq["sae"].key);
       const flagged = hit.size > 0;
       if (!flagged) continue;
       numerator++; denominator++;
@@ -305,7 +305,7 @@ export async function exportKpiWorkbook(
     cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
     cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: isDet ? DET_HEADER : "FFEEF2FB" } };
     cell.border = { bottom: { style: "medium", color: { argb: isDet ? DET_HEADER_FG : NAVY } }, right: { style: "hair", color: { argb: "FFCBD5E1" } } };
-    ws.getColumn(i + 1).width = i < META.length ? (i === 0 ? 6 : 18) : Math.min(34, Math.max(14, headers[i].length + 2));
+    ws.getColumn(i + 1).width = i < META.length ? (i === 0 ? 6 : 18) : Math.min(34, Math.max(14, headers[i]!.length + 2));
   });
   headerRow.height = 32;
 
@@ -315,13 +315,13 @@ export async function exportKpiWorkbook(
     const meta = [
       idx + 1,
       er.kind,
-      s.status ? s.status[0].toUpperCase() + s.status.slice(1) : "—",
+      s.status ? s.status[0]!.toUpperCase() + s.status.slice(1) : "—",
       s.submitter || "—",
       s.submittedAt ? new Date(s.submittedAt).toLocaleString() : "—",
-      s.state || d.state || "—",
-      s.lga || d.lga || "—",
-      s.ward || d.ward || "—",
-      strip(d.community || d.community_name || d.settlement || d.settlement_name) || "—",
+      s.state || d["state"] || "—",
+      s.lga || d["lga"] || "—",
+      s.ward || d["ward"] || "—",
+      strip(d["community"] || d["community_name"] || d["settlement"] || d["settlement_name"]) || "—",
     ];
     const body = flat.map((f) => displayValue(f.q, d[f.key]));
     const r = ws.addRow([...meta, ...body]);

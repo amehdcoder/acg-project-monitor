@@ -53,7 +53,7 @@ export async function reconcileQueuedSpecialForms(): Promise<{ reconciled: numbe
       .filter((e) =>
         e.userId === currentUserId &&
         isBloombergSavedEntry(e) &&
-        (e.status === "finalized" || e.offline === true || !e.submissionId || !e.settings?.serverVerifiedAt),
+        (e.status === "finalized" || e.offline === true || !e.submissionId || !e.settings?.["serverVerifiedAt"]),
       )
       .forEach((e) => byId.set(e.id, e));
     const queued = Array.from(byId.values());

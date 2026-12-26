@@ -12,17 +12,17 @@ import { Camera, Upload, X, RotateCcw, Check, Image as ImageIcon } from "lucide-
 interface PhotoCaptureProps {
   value: string | null;
   onChange: (photo: string | null) => void;
-  disabled?: boolean;
-  allowGallery?: boolean;
-  autoTrigger?: boolean;
+  disabled?: boolean | undefined;
+  allowGallery?: boolean | undefined;
+  autoTrigger?: boolean | undefined;
   /** Force camera (rear by default), disabling the gallery upload button. */
-  cameraOnly?: boolean;
+  cameraOnly?: boolean | undefined;
   /** Use the front-facing camera (selfie / attestation). */
-  frontCamera?: boolean;
+  frontCamera?: boolean | undefined;
   /** Target longest-edge in pixels — image is downscaled before save. */
-  maxResolutionPx?: number;
+  maxResolutionPx?: number | undefined;
   /** JPEG quality 0–1. */
-  quality?: number;
+  quality?: number | undefined;
 }
 
 const PhotoCapture = ({

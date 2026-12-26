@@ -20,10 +20,10 @@ import { buildMicroplanningXlsForm } from "@/lib/microplanning/xlsformBuilder";
 
 declare global {
   interface Window {
-    __xlsformBuilt__?: boolean;
-    __xlsformSurveyRows__?: string[][];
-    __xlsformSheetNames__?: string[];
-    __xlsformError__?: string;
+    __xlsformBuilt__?: boolean | undefined;
+    __xlsformSurveyRows__?: string[][] | undefined;
+    __xlsformSheetNames__?: string[] | undefined;
+    __xlsformError__?: string | undefined;
   }
 }
 
@@ -41,7 +41,7 @@ export default function XlsFormCoverHarness() {
           projectStates: ["__none__"],
         });
         const sheet = wb.Sheets["survey"];
-        const rows = XLSX.utils.sheet_to_json<string[]>(sheet, { header: 1, defval: "" });
+        const rows = XLSX.utils.sheet_to_json<string[]>(sheet!, { header: 1, defval: "" });
         window.__xlsformSurveyRows__ = rows as string[][];
         window.__xlsformSheetNames__ = wb.SheetNames;
         window.__xlsformBuilt__ = true;

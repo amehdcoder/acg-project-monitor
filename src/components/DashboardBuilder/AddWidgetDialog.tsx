@@ -45,7 +45,7 @@ interface AddWidgetDialogProps {
     config: WidgetConfig
   ) => void;
   questions: FormQuestion[];
-  editingWidget?: DashboardWidget | null;
+  editingWidget?: DashboardWidget | null | undefined;
 }
 
 const WIDGET_TYPES = [

@@ -19,7 +19,7 @@
  *     return q.order("id", { ascending: true }).limit(limit);
  *   });
  */
-export async function fetchAllRowsKeyset<T extends { id?: string | number } = any>(
+export async function fetchAllRowsKeyset<T extends { id?: string | number | undefined } = any>(
   build: (limit: number, afterId: string | number | null) => any,
   pageSize = 1000,
   // Generous safety bound (pages, not rows) to avoid an accidental infinite loop.

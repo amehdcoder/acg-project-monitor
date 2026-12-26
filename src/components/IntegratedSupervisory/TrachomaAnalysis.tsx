@@ -29,7 +29,7 @@ const TrachomaRoundsEditor = lazy(() => import("./TrachomaRoundsEditor"));
 
 /** The mathematical model, its simulations and every forecast derived from them
  *  are for the Owner (and Co-owners) and Super Admins only. */
-export function canViewTrachomaModel(a: { isOwner?: boolean; isOwnerLevel?: boolean; isSuperAdmin?: boolean }): boolean {
+export function canViewTrachomaModel(a: { isOwner?: boolean | undefined; isOwnerLevel?: boolean | undefined; isSuperAdmin?: boolean | undefined }): boolean {
   return a.isOwner === true || a.isOwnerLevel === true || a.isSuperAdmin === true;
 }
 
@@ -57,7 +57,7 @@ function useIsAdmin() {
   });
 }
 
-function Meter({ value, target, label, invert = false, sub }: { value: number | null; target: number; label: string; invert?: boolean; sub?: string }) {
+function Meter({ value, target, label, invert = false, sub }: { value: number | null; target: number; label: string; invert?: boolean | undefined; sub?: string | undefined }) {
   const v = value ?? 0;
   const ok = value != null && (invert ? v <= target : v >= target);
   return (
@@ -75,7 +75,7 @@ function Meter({ value, target, label, invert = false, sub }: { value: number | 
   );
 }
 
-function Tile({ label, value, sub }: { label: string; value: string; sub?: string }) {
+function Tile({ label, value, sub }: { label: string; value: string; sub?: string | undefined }) {
   return (
     <div className="checklist-kpi-3d rounded-xl border bg-card p-3">
       <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
@@ -221,7 +221,7 @@ const TONE: Record<string, string> = {
   info: "border-l-sky-500 bg-sky-50/60 dark:bg-sky-950/20",
 };
 
-export default function TrachomaAnalysis({ respondents, parents = [] }: { respondents: RespondentRow[]; parents?: Record<string, unknown>[] }) {
+export default function TrachomaAnalysis({ respondents, parents = [] }: { respondents: RespondentRow[]; parents?: Record<string, unknown>[] | undefined }) {
   const surveysQ = useQuery({
     queryKey: ["trachoma-lga-surveys"],
     staleTime: 60_000,
@@ -265,9 +265,9 @@ export default function TrachomaAnalysis({ respondents, parents = [] }: { respon
     let visits = 0, latest: string | null = null;
     if (!showModel) return { visits, latest };
     for (const p of parents) {
-      if (!isTrachomaCampaign(resolveChecklistValue("MDA_Campaign_Type", p.MDA_Campaign_Type) || p.MDA_Campaign_Type)) continue;
+      if (!isTrachomaCampaign(resolveChecklistValue("MDA_Campaign_Type", p["MDA_Campaign_Type"]) || p["MDA_Campaign_Type"])) continue;
       visits++;
-      const t = String(p._submission_time ?? "");
+      const t = String(p["_submission_time"] ?? "");
       if (t && (!latest || t > latest)) latest = t;
     }
     return { visits, latest };

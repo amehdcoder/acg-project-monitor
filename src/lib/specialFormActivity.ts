@@ -22,7 +22,7 @@ export interface SpecialFormSubmission {
   created_at: string;
   data: Record<string, any>;
   location: { lat: number; lng: number } | null;
-  submission_type?: string;
+  submission_type?: string | undefined;
   form_name: string;
   project_name: string;
   within_geofence: boolean | null;
@@ -40,8 +40,8 @@ export const SEECLEAR_PROJECT_NAME = "SeeClear Monitoring";
 export const SPECIAL_FORM_TABLES = ["bloomberg_validations", "seeclear_monitoring"] as const;
 
 interface FetchOpts {
-  dateFrom?: Date | null;
-  dateTo?: Date | null;
+  dateFrom?: Date | null | undefined;
+  dateTo?: Date | null | undefined;
 }
 
 const PAGE = 1000;

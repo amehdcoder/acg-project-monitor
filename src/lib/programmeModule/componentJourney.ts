@@ -15,7 +15,7 @@ export interface JourneyBeneficiary {
   case_id: string;
   status: string;
   created_at: string;
-  profile?: Record<string, unknown> | null;
+  profile?: Record<string, unknown> | null | undefined;
 }
 
 export type JourneyStepKey = "case_search" | "registration" | "care" | "completion" | "outcome";
@@ -53,11 +53,11 @@ const COMPLETION_EVIDENCE =
 
 const text = (value: unknown) => String(value ?? "").trim();
 
-const latestByDate = <T extends { service_date?: string | null; referral_date?: string | null }>(rows: T[]) =>
+const latestByDate = <T extends { service_date?: string | null | undefined; referral_date?: string | null | undefined }>(rows: T[]) =>
   [...rows].sort((a, b) => text(a.service_date || a.referral_date).localeCompare(text(b.service_date || b.referral_date))).pop();
 
 const programmeStatus = (beneficiary: JourneyBeneficiary) =>
-  text(beneficiary.profile?.programme_status || beneficiary.status).toLowerCase();
+  text(beneficiary.profile?.["programme_status"] || beneficiary.status).toLowerCase();
 
 const programmeFinal = (beneficiary: JourneyBeneficiary) =>
   FINAL_PROGRAMME_STATUSES.has(programmeStatus(beneficiary));
@@ -70,8 +70,8 @@ const completionHit = (
 ) => {
   if (programmeFinal(beneficiary)) {
     return {
-      at: text(beneficiary.profile?.exit_date) || null,
-      detail: text(beneficiary.profile?.exit_reason) || "Planned care has been marked complete on the record.",
+      at: text(beneficiary.profile?.["exit_date"]) || null,
+      detail: text(beneficiary.profile?.["exit_reason"]) || "Planned care has been marked complete on the record.",
     };
   }
 
@@ -111,8 +111,8 @@ const outcomeHit = (
   const candidates = [
     referral ? { at: referral.referral_date, label: text(referral.outcome) } : null,
     service ? { at: service.service_date, label: text(service.result) } : null,
-    programmeFinal(beneficiary) && text(beneficiary.profile?.exit_reason)
-      ? { at: text(beneficiary.profile?.exit_date) || null, label: text(beneficiary.profile?.exit_reason) }
+    programmeFinal(beneficiary) && text(beneficiary.profile?.["exit_reason"])
+      ? { at: text(beneficiary.profile?.["exit_date"]) || null, label: text(beneficiary.profile?.["exit_reason"]) }
       : null,
   ].filter(Boolean) as { at: string | null; label: string }[];
   return candidates.sort((a, b) => text(a.at).localeCompare(text(b.at))).pop() || null;

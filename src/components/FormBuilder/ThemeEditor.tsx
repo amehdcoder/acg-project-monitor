@@ -93,7 +93,7 @@ function ThemePreview({ theme, isDark }: { theme: FormTheme; isDark: boolean }) 
   const style = useMemo(() => buildFormThemeStyle({ ...theme, enabled: true }, isDark), [theme, isDark]);
   return (
     <div
-      className="overflow-hidden rounded-xl border border-border shadow-sm"
+      className="overflow-hidden rounded-xl border border-border shadow-xs"
       style={style}
     >
       <div

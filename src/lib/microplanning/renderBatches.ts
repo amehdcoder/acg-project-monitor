@@ -7,7 +7,7 @@ export function renderBatches<T>(items: T[], draw: (item: T) => void, complete?:
     const started = performance.now();
     let count = 0;
     while (!cancelled && index < items.length && count < 5 && performance.now() - started < 8) {
-      draw(items[index]);
+      draw(items[index]!);
       index++;
       count++;
     }

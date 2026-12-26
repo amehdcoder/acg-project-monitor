@@ -25,7 +25,7 @@ export default function SettlementDuplicateKpi({ rows, projectId, readOnly, load
   const remove = async () => {
     if (!preview?.length || !ack || busy || readOnly) return;
     if (!navigator.onLine) { toast({ title: 'Connect before removing duplicates', description: 'The count is available offline; removal requires a fresh permission and record check.' }); return; }
-    const pending = new Set(listQueued().filter(q => q.kind === 'op' && q.payload.table === 'microplan_entries').map(q => q.payload.id));
+    const pending = new Set(listQueued().filter(q => q.kind === 'op' && q.payload["table"] === 'microplan_entries').map(q => q.payload["id"]));
     if (preview.some(pair => pending.has(pair.keepId) || pending.has(pair.removeId))) {
       toast({ title: 'Sync pending changes first', description: 'A selected settlement has unsent changes.', variant: 'destructive' }); return;
     }
@@ -38,7 +38,7 @@ export default function SettlementDuplicateKpi({ rows, projectId, readOnly, load
       setPreview(null); setAck(false);
       toast({ title: `${data.length} duplicate settlement ${data.length === 1 ? 'copy removed' : 'copies removed'}`, description: 'Original records retained; project figures refreshed.' });
     } catch (error) {
-      toast({ title: 'Cleanup could not be completed', description: error instanceof Error ? error.message : String((error as {message?: string})?.message ?? 'Refresh and review the records again.'), variant: 'destructive' });
+      toast({ title: 'Cleanup could not be completed', description: error instanceof Error ? error.message : String((error as {message?: string | undefined})?.message ?? 'Refresh and review the records again.'), variant: 'destructive' });
     } finally { setBusy(false); }
   };
   return <>

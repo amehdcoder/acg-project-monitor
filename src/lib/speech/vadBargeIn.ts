@@ -36,13 +36,13 @@ let lastSpeechStartAt = 0;
 
 type BargeInOpts = {
   /** Called when user starts speaking while TTS is mid-output. */
-  onBargeIn?: () => void;
+  onBargeIn?: (() => void) | undefined;
   /** Called when speech ends — useful to un-duck or restart STT. */
-  onSpeechEnd?: () => void;
+  onSpeechEnd?: (() => void) | undefined;
   /** ms — minimum interval between barge-in events (debounce). Default 1200. */
-  cooldownMs?: number;
+  cooldownMs?: number | undefined;
   /** Override CDN base for the .onnx + worklet (default JsDelivr). */
-  assetBaseURL?: string;
+  assetBaseURL?: string | undefined;
 };
 
 export function isBargeInEnabled(): boolean {

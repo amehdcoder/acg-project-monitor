@@ -1,12 +1,12 @@
 /** Centred, collision-aware percentage labels for Checklist donut segments. */
 
 export interface PieLabelGeometryInput {
-  cx?: number;
-  cy?: number;
-  midAngle?: number;
-  innerRadius?: number;
-  outerRadius?: number;
-  percent?: number;
+  cx?: number | undefined;
+  cy?: number | undefined;
+  midAngle?: number | undefined;
+  innerRadius?: number | undefined;
+  outerRadius?: number | undefined;
+  percent?: number | undefined;
 }
 
 export function centeredPieLabelLayout({
@@ -42,7 +42,7 @@ function labelInk(fill: unknown) {
   return "hsl(var(--primary-foreground))";
 }
 
-export default function CenteredPieLabel(props: PieLabelGeometryInput & { fill?: string }) {
+export default function CenteredPieLabel(props: PieLabelGeometryInput & { fill?: string | undefined }) {
   const layout = centeredPieLabelLayout(props);
   if (!layout) return null;
   return (

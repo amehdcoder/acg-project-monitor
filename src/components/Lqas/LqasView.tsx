@@ -42,7 +42,7 @@ export default function LqasView() {
     supabase.from("projects").select("id, name").order("name").then(({ data }) => {
       const list = (data ?? []) as { id: string; name: string }[];
       setProjects(list);
-      if (list.length && !projectId) setProjectId(list[0].id);
+      if (list.length && !projectId) setProjectId(list[0]!.id);
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -113,7 +113,7 @@ export default function LqasView() {
   const frameMissing = plans.reduce((s, p) => s + p.frameMissing, 0);
   const download = (make: () => Blob, name: string) => { try { downloadBlob(make(), name); } catch (e) { toast.error((e as Error).message); } };
 
-  const webhook = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/kobo-webhook?form_type=lqas&project_id=${projectId}${user ? `&submitted_by=${user.id}` : ""}`;
+  const webhook = `${import.meta.env["VITE_SUPABASE_URL"]}/functions/v1/kobo-webhook?form_type=lqas&project_id=${projectId}${user ? `&submitted_by=${user.id}` : ""}`;
 
   return (
     <div className="geo-workspace space-y-5 p-4 md:p-6">

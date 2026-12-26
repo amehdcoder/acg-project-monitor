@@ -6,7 +6,7 @@
  * repeat-group flattening, dynamic widgets, maps, reconciliation and exports.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "@/lib/router-compat";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -41,7 +41,7 @@ import IntegrationManagerDialog from "./IntegrationManagerDialog";
 
 const fmt = (n: number) => n.toLocaleString();
 
-export default function KoboHubPage({ manage = false }: { manage?: boolean }) {
+export default function KoboHubPage({ manage = false }: { manage?: boolean | undefined }) {
   const navigate = useNavigate();
   const perms = useChecklistPermissions();
   const boardRef = useRef<HTMLDivElement>(null);

@@ -30,7 +30,7 @@ async function fetchImageBase64(url: string): Promise<string | null> {
     const buf = await res.arrayBuffer();
     let binary = "";
     const bytes = new Uint8Array(buf);
-    for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+    for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]!);
     return btoa(binary);
   } catch {
     return null;

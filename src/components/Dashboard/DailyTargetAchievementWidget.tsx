@@ -23,7 +23,7 @@ interface ProjectGroup {
 }
 
 interface DailyTargetProps {
-  selectedProjectId?: string | null;
+  selectedProjectId?: string | null | undefined;
 }
 
 const DailyTargetAchievementWidget = ({ selectedProjectId }: DailyTargetProps) => {
@@ -120,10 +120,10 @@ const DailyTargetAchievementWidget = ({ selectedProjectId }: DailyTargetProps) =
         }
 
         const pg = projectGroups[formInfo.projectId];
-        let formGroup = pg.forms.find(f => f.formId === t.form_id);
+        let formGroup = pg!.forms.find(f => f.formId === t.form_id);
         if (!formGroup) {
           formGroup = { formId: t.form_id, formName: formInfo.name, users: [] };
-          pg.forms.push(formGroup);
+          pg!.forms.push(formGroup);
         }
         formGroup.users.push(entry);
       });

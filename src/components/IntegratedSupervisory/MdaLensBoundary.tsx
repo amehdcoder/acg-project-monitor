@@ -9,7 +9,7 @@ export function MdaLensBoundary({ canExport, lens, children }: { canExport: bool
 /** Keep the original control, but make every nested download honor the Lens. */
 export const MdaExportGate = forwardRef<HTMLElement, { children: ReactElement<any> } & Record<string, any>>(function MdaExportGate({ children, ...controlProps }, ref) {
   const { canExport } = useContext(MdaLensBoundaryContext);
-  const blocked = !canExport || !!children.props.disabled || !!controlProps.disabled;
+  const blocked = !canExport || !!children.props.disabled || !!controlProps["disabled"];
   const guard = (name: string) => (event: any) => {
     if (blocked) { event.preventDefault?.(); event.stopPropagation?.(); return; }
     children.props[name]?.(event);

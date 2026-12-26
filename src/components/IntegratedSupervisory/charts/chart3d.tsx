@@ -18,11 +18,11 @@ export function useChartContainerWidth() {
 }
 
 type CategoryTickProps = {
-  x?: number;
-  y?: number;
-  payload?: { value?: unknown };
-  maxChars?: number;
-  fill?: string;
+  x?: number | undefined;
+  y?: number | undefined;
+  payload?: { value?: unknown } | undefined;
+  maxChars?: number | undefined;
+  fill?: string | undefined;
 };
 
 /** Preserve every word, including unusually long unbroken source values. */
@@ -72,11 +72,11 @@ export function VerticalCategoryTick({ x = 0, y = 0, payload, maxChars = 16, fil
 }
 
 type BarShapeProps = {
-  x?: number;
-  y?: number;
-  width?: number;
-  height?: number;
-  fill?: string;
+  x?: number | undefined;
+  y?: number | undefined;
+  width?: number | undefined;
+  height?: number | undefined;
+  fill?: string | undefined;
 };
 
 /** A front, top and end face give horizontal bars depth without WebGL. */
@@ -118,7 +118,7 @@ export function VerticalBar3D({ x = 0, y = 0, width = 0, height = 0, fill = "hsl
   );
 }
 
-type DotProps = { cx?: number; cy?: number; fill?: string; stroke?: string; r?: number };
+type DotProps = { cx?: number | undefined; cy?: number | undefined; fill?: string | undefined; stroke?: string | undefined; r?: number | undefined };
 
 /** Small raised markers stay crisp and require no animation. */
 export function Chart3DDot({ cx = 0, cy = 0, fill, stroke, r = 3.5 }: DotProps) {

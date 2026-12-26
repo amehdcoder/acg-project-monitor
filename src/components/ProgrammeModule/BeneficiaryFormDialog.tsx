@@ -59,13 +59,13 @@ interface Props {
   moduleId: string;
   projectId: string;
   config: ProgrammeModuleConfig;
-  existing?: BeneficiaryRow | null;
+  existing?: BeneficiaryRow | null | undefined;
   /** Receives the saved row so the register updates without a refetch. */
   onSaved: (row?: BeneficiaryRow) => void;
   /** Overrides the dialog heading, e.g. when completing a case-search record. */
-  title?: string;
+  title?: string | undefined;
   /** Explanatory banner shown above the questions. */
-  notice?: string;
+  notice?: string | undefined;
 }
 
 const BeneficiaryFormDialog = ({
@@ -77,7 +77,7 @@ const BeneficiaryFormDialog = ({
   const [saving, setSaving] = useState(false);
   const { facilities } = useFacilities(projectId);
   const [facilityId, setFacilityId] = useState<string>(
-    ((existing as unknown as { facility_id?: string | null })?.facility_id) || "",
+    ((existing as unknown as { facility_id?: string | null | undefined })?.facility_id) || "",
   );
   const [photoUrl, setPhotoUrl] = useState<string | null>(existing?.photo_url || null);
   const { cdds } = useCdds(projectId);
@@ -125,20 +125,20 @@ const BeneficiaryFormDialog = ({
     }
     setSaving(true);
     try {
-      const gps = String(answers.gps || "");
+      const gps = String(answers["gps"] || "");
       const [lat, lng] = gps.split(",").map((n) => parseFloat(n.trim()));
       const base = {
         module_id: moduleId,
         project_id: projectId,
-        full_name: String(answers.full_name || "Unnamed beneficiary"),
+        full_name: String(answers["full_name"] || "Unnamed beneficiary"),
         profile: answers as Record<string, unknown>,
         status: existing?.status || (config.workflow.statuses[0]?.value ?? "active"),
         latitude: Number.isFinite(lat) ? lat : null,
         longitude: Number.isFinite(lng) ? lng : null,
-        state: (answers.state as string) || null,
-        lga: (answers.lga as string) || null,
-        ward: (answers.ward as string) || null,
-        village: (answers.village as string) || null,
+        state: (answers["state"] as string) || null,
+        lga: (answers["lga"] as string) || null,
+        ward: (answers["ward"] as string) || null,
+        village: (answers["village"] as string) || null,
         facility_id: facilityId || null,
         cdd_id: cddId || null,
         referring_facility_id: referringFacilityId || null,

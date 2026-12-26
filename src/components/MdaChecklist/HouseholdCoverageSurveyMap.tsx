@@ -192,8 +192,8 @@ interface VisitPoint {
 }
 
 interface Props {
-  projectId?: string | null;
-  formName?: string;
+  projectId?: string | null | undefined;
+  formName?: string | undefined;
   /**
    * Community-identity keys (state|lga|ward|community, alnum-normalized via
    * `linkedCommunityKey`) for the communities present in the dashboard's current
@@ -202,22 +202,22 @@ interface Props {
    * data never lingers on the map after MDA submissions are cleared, and the map
    * stays in exact sync with the dashboard data.
    */
-  linkedCommunityKeys?: string[];
+  linkedCommunityKeys?: string[] | undefined;
   /** Optional state filter coming from the dashboard filter bar. */
-  stateFilter?: string | null;
+  stateFilter?: string | null | undefined;
   /** State to show when the dashboard is not actively filtered but the project is state-specific. */
-  defaultState?: string | null;
+  defaultState?: string | null | undefined;
   /** Optional date-time range (ISO strings) synced from dashboard filters. */
-  dateFrom?: string | null;
-  dateTo?: string | null;
+  dateFrom?: string | null | undefined;
+  dateTo?: string | null | undefined;
   /** Fired when a household marker is clicked — filters the drilldown table to its community. */
-  onSelectCommunity?: (community: string, state?: string | null) => void;
+  onSelectCommunity?: ((community: string, state?: string | null) => void) | undefined;
   /** Fired when an LGA polygon is clicked — filters the drilldown table to that LGA. */
-  onSelectLga?: (lga: string, state?: string | null) => void;
+  onSelectLga?: ((lga: string, state?: string | null) => void) | undefined;
   /** Fired with the linkage/state/date-filtered visit points for downstream analysis. */
-  onPointsLoaded?: (points: VisitPoint[]) => void;
+  onPointsLoaded?: ((points: VisitPoint[]) => void) | undefined;
   /** Fired whenever the underlying data fetch state changes (loading / error). */
-  onLoadStateChange?: (state: { loading: boolean; error: string | null }) => void;
+  onLoadStateChange?: ((state: { loading: boolean; error: string | null }) => void) | undefined;
 }
 
 const SPEEDS = [0.5, 1, 2, 4];
@@ -284,7 +284,7 @@ export default function HouseholdCoverageSurveyMap({ projectId, formName, linked
   const [selectedVisit, setSelectedVisit] = useState<VisitPoint | null>(null);
   const [selectedLga, setSelectedLga] = useState(() => readUrl(URL_KEYS.lga));
   // Street-level imagery (Mapillary — community-contributed, no external API key)
-  const [streetView, setStreetView] = useState<{ lat: number; lng: number; accuracy?: number | null } | null>(null);
+  const [streetView, setStreetView] = useState<{ lat: number; lng: number; accuracy?: number | null | undefined } | null>(null);
 
   // ── Load household visits (project-scoped, joined to survey geography) ──
   useEffect(() => {
@@ -783,7 +783,7 @@ export default function HouseholdCoverageSurveyMap({ projectId, formName, linked
       else if (plain) {
         const batch = 400;
         const addBatch = (start: number) => {
-          for (let i = start; i < Math.min(start + batch, markers.length); i++) markers[i].addTo(plain);
+          for (let i = start; i < Math.min(start + batch, markers.length); i++) markers[i]!.addTo(plain);
           if (start + batch < markers.length) requestAnimationFrame(() => addBatch(start + batch));
         };
         addBatch(0);
@@ -1070,7 +1070,7 @@ export default function HouseholdCoverageSurveyMap({ projectId, formName, linked
                 aria-pressed={activeOutcomes.has(o.key)}
                 aria-label={`${o.label}: ${n} household${n === 1 ? "" : "s"}. ${o.desc} ${activeOutcomes.has(o.key) ? "Active filter, activate to remove." : "Activate to filter by this outcome."}`}
                 title={`${o.label} (${n}) — ${o.desc}${activeOutcomes.has(o.key) ? " · Click to remove filter." : " · Click to filter."}`}
-                className={`inline-flex items-center gap-1.5 rounded-full border-2 bg-card px-2.5 py-1 text-[11px] font-semibold text-foreground transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${active ? "" : "opacity-50"} ${activeOutcomes.has(o.key) ? "ring-2 ring-offset-1 ring-foreground" : ""}`}
+                className={`inline-flex items-center gap-1.5 rounded-full border-2 bg-card px-2.5 py-1 text-[11px] font-semibold text-foreground transition-all focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${active ? "" : "opacity-50"} ${activeOutcomes.has(o.key) ? "ring-2 ring-offset-1 ring-foreground" : ""}`}
                 style={{ borderColor: o.color }}
               >
                 <span className="inline-flex h-4 w-4 items-center justify-center rounded-full ring-1 ring-foreground/30" style={{ background: o.color }}>
@@ -1110,7 +1110,7 @@ export default function HouseholdCoverageSurveyMap({ projectId, formName, linked
                 type="button"
                 onClick={() => setSpeed(s)}
                 aria-pressed={speed === s}
-                className={`rounded-md px-2 py-0.5 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${speed === s ? "bg-primary text-primary-foreground" : "bg-card text-foreground hover:bg-muted"}`}
+                className={`rounded-md px-2 py-0.5 text-[11px] font-semibold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${speed === s ? "bg-primary text-primary-foreground" : "bg-card text-foreground hover:bg-muted"}`}
               >
                 {s}×
               </button>
@@ -1136,7 +1136,7 @@ export default function HouseholdCoverageSurveyMap({ projectId, formName, linked
                     type="button"
                     onClick={() => setHeatMetric(m)}
                     aria-pressed={heatMetric === m}
-                    className={`rounded-md px-2 py-0.5 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${heatMetric === m ? "bg-primary text-primary-foreground" : "bg-card text-foreground hover:bg-muted"}`}
+                    className={`rounded-md px-2 py-0.5 text-[11px] font-semibold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${heatMetric === m ? "bg-primary text-primary-foreground" : "bg-card text-foreground hover:bg-muted"}`}
                   >
                     {m === "all" ? "Density" : m === "treated" ? "Treated" : "Not Treated"}
                   </button>
@@ -1150,9 +1150,9 @@ export default function HouseholdCoverageSurveyMap({ projectId, formName, linked
         {sequence.length > 1 && timeWindow && (
           <div className="space-y-1 px-1">
             <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-              <span>{sequence[timeWindow[0]]?.at ? new Date(sequence[timeWindow[0]].at!).toLocaleDateString() : "Start"}</span>
+              <span>{sequence[timeWindow[0]]?.at ? new Date(sequence[timeWindow[0]]!.at!).toLocaleDateString() : "Start"}</span>
               <span>Visit time window</span>
-              <span>{sequence[timeWindow[1]]?.at ? new Date(sequence[timeWindow[1]].at!).toLocaleDateString() : "End"}</span>
+              <span>{sequence[timeWindow[1]]?.at ? new Date(sequence[timeWindow[1]]!.at!).toLocaleDateString() : "End"}</span>
             </div>
             <Slider
               min={0}
@@ -1169,7 +1169,7 @@ export default function HouseholdCoverageSurveyMap({ projectId, formName, linked
         <div ref={captureRef} className="relative rounded-xl overflow-hidden border border-border">
           <div ref={containerRef} style={{ height: 520, width: "100%" }} />
           {/* On-map legend overlay (always captured in export) */}
-          <div className="absolute bottom-3 left-3 z-[500] max-w-[220px] rounded-lg border border-border bg-card/95 p-2 shadow-card backdrop-blur-sm">
+          <div className="absolute bottom-3 left-3 z-[500] max-w-[220px] rounded-lg border border-border bg-card/95 p-2 shadow-card backdrop-blur-xs">
             <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Visit outcomes</p>
             <ul className="space-y-1">
               {legendItems.map((o) => (
@@ -1193,7 +1193,7 @@ export default function HouseholdCoverageSurveyMap({ projectId, formName, linked
           {selectedVisit && (() => {
             const o = outcomeFor(selectedVisit.status);
             return (
-              <div className="absolute right-3 top-3 z-[600] w-64 rounded-lg border border-border bg-card/97 p-3 shadow-card backdrop-blur-sm">
+              <div className="absolute right-3 top-3 z-[600] w-64 rounded-lg border border-border bg-card/97 p-3 shadow-card backdrop-blur-xs">
                 <div className="mb-2 flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span className="inline-flex h-5 w-5 items-center justify-center rounded-full" style={{ background: o.color }}>

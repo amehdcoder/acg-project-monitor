@@ -1,5 +1,5 @@
 /** Extract enrollment details without navigating to an untrusted QR URL. */
-export function parseProjectQr(text: string): { code: string; pin?: string } | null {
+export function parseProjectQr(text: string): { code: string; pin?: string | undefined } | null {
   const value = text.trim();
   try {
     const url = new URL(value);

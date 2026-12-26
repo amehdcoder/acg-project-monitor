@@ -24,7 +24,7 @@ interface Props {
   onToggleSelect: (id: string) => void;
   onSelectGroupExtras: (ids: string[]) => void;
   onRemoveSelected: () => void;
-  readOnly?: boolean;
+  readOnly?: boolean | undefined;
 }
 
 const FIELD_LABELS: Record<string, string> = {

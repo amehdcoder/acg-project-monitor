@@ -54,7 +54,7 @@ const GUIDE: Guide[] = [
     check: "Use search first; flag suspected duplicates rather than deleting them." },
 ];
 
-export default function FieldGuidePanel({ moduleId }: { moduleId?: string }) {
+export default function FieldGuidePanel({ moduleId }: { moduleId?: string | undefined }) {
   const [rows, setRows] = useState<{ cells: any[]; status: string; reason_code: string | null }[]>([]);
   const [q, setQ] = useState("");
   useEffect(() => {
@@ -64,7 +64,7 @@ export default function FieldGuidePanel({ moduleId }: { moduleId?: string }) {
   }, [moduleId]);
 
   const live = useMemo(() => {
-    const m = new Map<string, { flagged: number; real: number; reviewed: number; example?: string }>();
+    const m = new Map<string, { flagged: number; real: number; reviewed: number; example?: string | undefined }>();
     for (const r of rows) {
       const real = RESOLVE_REASONS.find((x) => x.code === r.reason_code)?.realError;
       for (const c of new Set((r.cells || []).map((c: any) => String(c.col)))) {

@@ -14,7 +14,7 @@ export default function PromisReadiness() {
   const [open, setOpen] = useState(false);
   return <section aria-label="ProMIS setup readiness" className="mb-6 space-y-4">
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      {readiness.map(({ title, status, icon: Icon, detail }, i) => <div key={title} className="rounded-xl border border-border bg-card p-4 shadow-sm">
+      {readiness.map(({ title, status, icon: Icon, detail }, i) => <div key={title} className="rounded-xl border border-border bg-card p-4 shadow-xs">
         <div className="mb-3 flex items-center justify-between gap-2"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary"><Icon className="h-4 w-4" aria-hidden="true" /></span><span className="text-xs font-medium text-muted-foreground">0{i + 1}</span></div>
         <div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-semibold text-foreground">{title}</h3><Badge variant="outline" className="text-xs">{status}</Badge></div>
         <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{detail}</p>

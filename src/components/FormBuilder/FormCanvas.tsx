@@ -67,7 +67,7 @@ import { Plus } from "lucide-react";
 import { useState } from "react";
 import { isMdaFollowUpGroup } from "@/lib/mdaFollowUp";
 
-const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
+const iconMap: Record<string, React.ComponentType<{ className?: string | undefined }>> = {
   text: Type,
   number: Hash,
   note: StickyNote,
@@ -97,10 +97,10 @@ interface SortableQuestionProps {
   onUpdate: (question: Question) => void;
   onDelete: (id: string) => void;
   onDuplicate: (question: Question) => void;
-  onSkipLogic?: (question: Question) => void;
-  onValidation?: (question: Question) => void;
+  onSkipLogic?: ((question: Question) => void) | undefined;
+  onValidation?: ((question: Question) => void) | undefined;
   /** All questions in the form (flat list across all groups) — used for cascade parent picker */
-  allQuestions?: Question[];
+  allQuestions?: Question[] | undefined;
 }
 
 const SortableQuestion = ({
@@ -626,19 +626,19 @@ const GroupDropZone = ({ groupId, children }: { groupId: string; children: React
 interface FormCanvasProps {
   questions: Question[];
   onQuestionsChange: (questions: Question[]) => void;
-  onOpenSkipLogic?: (question: Question) => void;
-  onOpenValidation?: (question: Question) => void;
-  groups?: import("./types").FormGroup[];
-  onGroupsChange?: (groups: import("./types").FormGroup[]) => void;
-  onOpenGroupSkipLogic?: (group: import("./types").FormGroup) => void;
-  onOpenGroupValidation?: (group: import("./types").FormGroup) => void;
-  onOpenFollowUpLink?: (group: import("./types").FormGroup) => void;
+  onOpenSkipLogic?: ((question: Question) => void) | undefined;
+  onOpenValidation?: ((question: Question) => void) | undefined;
+  groups?: import("./types").FormGroup[] | undefined;
+  onGroupsChange?: ((groups: import("./types").FormGroup[]) => void) | undefined;
+  onOpenGroupSkipLogic?: ((group: import("./types").FormGroup) => void) | undefined;
+  onOpenGroupValidation?: ((group: import("./types").FormGroup) => void) | undefined;
+  onOpenFollowUpLink?: ((group: import("./types").FormGroup) => void) | undefined;
   /** When case management is enabled, groups represent beautiful follow-up modules */
-  caseManagementEnabled?: boolean;
+  caseManagementEnabled?: boolean | undefined;
   /** When true (MDA checklist), show the follow-up linking control on follow-up groups. */
-  isMdaChecklist?: boolean;
+  isMdaChecklist?: boolean | undefined;
   /** Explicit role gate for MDA follow-up builder buttons. */
-  canBuildMdaFollowUps?: boolean;
+  canBuildMdaFollowUps?: boolean | undefined;
 }
 
 const FormCanvas = ({ questions, onQuestionsChange, onOpenSkipLogic, onOpenValidation, groups = [], onGroupsChange, onOpenGroupSkipLogic, onOpenGroupValidation, onOpenFollowUpLink, caseManagementEnabled = false, isMdaChecklist = false, canBuildMdaFollowUps = false }: FormCanvasProps) => {
@@ -692,8 +692,8 @@ const FormCanvas = ({ questions, onQuestionsChange, onOpenSkipLogic, onOpenValid
     const groupIdx = groups.findIndex(g => g.questions.some(q => q.id === question.id));
     if (groupIdx >= 0 && onGroupsChange) {
       const g = groups[groupIdx];
-      const qIdx = g.questions.findIndex(q => q.id === question.id);
-      const newQs = [...g.questions];
+      const qIdx = g!.questions.findIndex(q => q.id === question.id);
+      const newQs = [...g!.questions];
       newQs.splice(qIdx + 1, 0, newQuestion);
       const updatedGroups = groups.map((gr, i) => i === groupIdx ? { ...gr, questions: newQs } : gr);
       onGroupsChange(updatedGroups);
@@ -856,14 +856,14 @@ const FormCanvas = ({ questions, onQuestionsChange, onOpenSkipLogic, onOpenValid
                 onMoveUp={() => {
                   if (onGroupsChange && groupIndex > 0) {
                     const newGroups = [...groups];
-                    [newGroups[groupIndex - 1], newGroups[groupIndex]] = [newGroups[groupIndex], newGroups[groupIndex - 1]];
+                    [newGroups[groupIndex - 1], newGroups[groupIndex]] = [newGroups[groupIndex]!, newGroups[groupIndex - 1]!];
                     onGroupsChange(newGroups);
                   }
                 }}
                 onMoveDown={() => {
                   if (onGroupsChange && groupIndex < groups.length - 1) {
                     const newGroups = [...groups];
-                    [newGroups[groupIndex], newGroups[groupIndex + 1]] = [newGroups[groupIndex + 1], newGroups[groupIndex]];
+                    [newGroups[groupIndex], newGroups[groupIndex + 1]] = [newGroups[groupIndex + 1]!, newGroups[groupIndex]!];
                     onGroupsChange(newGroups);
                   }
                 }}
@@ -896,7 +896,7 @@ const FormCanvas = ({ questions, onQuestionsChange, onOpenSkipLogic, onOpenValid
                             />
                             <button
                               onClick={() => handleRemoveFromGroup(question.id, group.id)}
-                              className="absolute -right-2 -top-2 z-10 h-6 w-6 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center text-xs hover:bg-destructive/90 shadow-sm"
+                              className="absolute -right-2 -top-2 z-10 h-6 w-6 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center text-xs hover:bg-destructive/90 shadow-xs"
                               title="Remove from group"
                             >
                               ✕

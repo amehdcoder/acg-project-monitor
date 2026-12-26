@@ -28,18 +28,18 @@ export const TF_PRIOR = 9;
 export const UNCLEAN_FACE_OR = 2.3;
 
 export interface TrachomaSurvey {
-  id?: string;
+  id?: string | undefined;
   state: string;
   lga: string;
   survey_year: number;
   survey_type: string;
   tf_prevalence: number | null;
-  tf_ci_low?: number | null;
-  tf_ci_high?: number | null;
+  tf_ci_low?: number | null | undefined;
+  tf_ci_high?: number | null | undefined;
   tt_prevalence: number | null;
-  mda_rounds_since?: number | null;
-  source?: string | null;
-  notes?: string | null;
+  mda_rounds_since?: number | null | undefined;
+  source?: string | null | undefined;
+  notes?: string | null | undefined;
 }
 
 export type Row = Record<string, unknown>;
@@ -53,10 +53,10 @@ export function editDistance(a: string, b: string): number {
   let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i++) {
     const cur = [i];
-    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j]! + 1, cur[j - 1]! + 1, prev[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1));
     prev = cur;
   }
-  return prev[b.length];
+  return prev[b.length]!;
 }
 
 export function isTrachomaCampaign(v: unknown): boolean {
@@ -140,9 +140,9 @@ type Resolve = (field: string, raw: unknown) => string;
 interface Bucket { rows: Row[]; state: string; lga: string }
 
 function householdFlags(r: Row, resolve: Resolve) {
-  const latrine = label(r.What_type_of_Laterin_our_school_household, resolve, "What_type_of_Laterin_our_school_household");
-  const water = label(r.What_water_source_i_your_class_household, resolve, "What_water_source_i_your_class_household");
-  const waste = label(r.How_do_you_Dispose_D_your_class_household, resolve, "How_do_you_Dispose_D_your_class_household");
+  const latrine = label(r["What_type_of_Laterin_our_school_household"], resolve, "What_type_of_Laterin_our_school_household");
+  const water = label(r["What_water_source_i_your_class_household"], resolve, "What_water_source_i_your_class_household");
+  const waste = label(r["How_do_you_Dispose_D_your_class_household"], resolve, "How_do_you_Dispose_D_your_class_household");
   return {
     od: latrine ? /bush|no facilit|open/.test(latrine) : null,
     water: water ? /unprotected|surface/.test(water) : null,
@@ -151,8 +151,8 @@ function householdFlags(r: Row, resolve: Resolve) {
 }
 
 function swallowState(r: Row, resolve: Resolve): [number, number] {
-  const sw = label(r.swallow, resolve, "swallow");
-  const of = label(r.Were_you_OFFERED_the_medicine_s, resolve, "Were_you_OFFERED_the_medicine_s");
+  const sw = label(r["swallow"], resolve, "swallow");
+  const of = label(r["Were_you_OFFERED_the_medicine_s"], resolve, "Were_you_OFFERED_the_medicine_s");
   // Only a full dose counts: "Swallowed (but not all offered)" is an incomplete treatment.
   if (sw) return [sw.startsWith("swallowed") && !/not all/.test(sw) ? 1 : 0, 1];
   if (of.startsWith("not offered")) return [0, 1];
@@ -176,11 +176,11 @@ export function surveyIntervals(surveys: TrachomaSurvey[]): SurveyInterval[] {
   for (const [key, list] of by) {
     list.sort((a, b) => a.survey_year - b.survey_year);
     for (let i = 1; i < list.length; i++) {
-      const from = list[i - 1], to = list[i], years = to.survey_year - from.survey_year;
+      const from = list[i - 1], to = list[i], years = to!.survey_year - from!.survey_year;
       if (years <= 0) continue;
       // Reference only: the WHO recommendation is never substituted for the actual count.
-      const whoReference = Math.max(0, Math.min(whoRounds(from.tf_prevalence!), Math.floor(years)));
-      out.push({ key, state: to.state, lga: to.lga, from, to, years, recorded: to.mda_rounds_since ?? null, whoReference });
+      const whoReference = Math.max(0, Math.min(whoRounds(from!.tf_prevalence!), Math.floor(years)));
+      out.push({ key, state: to!.state, lga: to!.lga, from: from!, to: to!, years, recorded: to!.mda_rounds_since ?? null, whoReference });
     }
   }
   return out.sort((a, b) => a.state.localeCompare(b.state) || a.lga.localeCompare(b.lga) || a.to.survey_year - b.to.survey_year);
@@ -213,10 +213,10 @@ function trendOf(surveys: TrachomaSurvey[]): { annualChange: number; basis: stri
   const tf = surveys.filter((x) => x.tf_prevalence != null && x.tf_prevalence > 0).sort((a, b) => a.survey_year - b.survey_year);
   if (tf.length < 2) return null;
   const a = tf[0], b = tf[tf.length - 1];
-  const years = b.survey_year - a.survey_year;
+  const years = b!.survey_year - a!.survey_year;
   if (years <= 0) return null;
-  const annual = Math.pow(b.tf_prevalence! / a.tf_prevalence!, 1 / years) - 1;
-  return { annualChange: annual * 100, basis: `${a.survey_year} ${a.tf_prevalence}% → ${b.survey_year} ${b.tf_prevalence}% (${tf.length} surveys)` };
+  const annual = Math.pow(b!.tf_prevalence! / a!.tf_prevalence!, 1 / years) - 1;
+  return { annualChange: annual * 100, basis: `${a!.survey_year} ${a!.tf_prevalence}% → ${b!.survey_year} ${b!.tf_prevalence}% (${tf.length} surveys)` };
 }
 
 /** Hygiene modifier: better face washing amplifies the effect of each MDA round. */
@@ -275,19 +275,19 @@ export function ttForecastFor(surveys: TrachomaSurvey[], year: number): LgaFindi
   const tt = surveys.filter((x) => x.tt_prevalence != null).sort((a, b) => a.survey_year - b.survey_year);
   if (!tt.length) return null;
   const last = tt[tt.length - 1];
-  if (tt.length >= 2 && tt[0].tt_prevalence! > 0 && last.tt_prevalence! > 0 && last.survey_year > tt[0].survey_year) {
-    const r = Math.pow(last.tt_prevalence! / tt[0].tt_prevalence!, 1 / (last.survey_year - tt[0].survey_year));
-    const yrs = Math.max(0, year - last.survey_year);
-    return { year, value: last.tt_prevalence! * Math.pow(r, yrs), basis: `Log-linear trend across ${tt.length} TT surveys (${((r - 1) * 100).toFixed(1)}% per year).` };
+  if (tt.length >= 2 && tt[0]!.tt_prevalence! > 0 && last!.tt_prevalence! > 0 && last!.survey_year > tt[0]!.survey_year) {
+    const r = Math.pow(last!.tt_prevalence! / tt[0]!.tt_prevalence!, 1 / (last!.survey_year - tt[0]!.survey_year));
+    const yrs = Math.max(0, year - last!.survey_year);
+    return { year, value: last!.tt_prevalence! * Math.pow(r, yrs), basis: `Log-linear trend across ${tt.length} TT surveys (${((r - 1) * 100).toFixed(1)}% per year).` };
   }
-  return { year, value: last.tt_prevalence!, basis: "Single TT survey carried forward: TT declines only with surgery and case management, not azithromycin." };
+  return { year, value: last!.tt_prevalence!, basis: "Single TT survey carried forward: TT declines only with surgery and case management, not azithromycin." };
 }
 
 export function analyseTrachoma(respondents: Row[], surveys: TrachomaSurvey[], resolve: Resolve, currentYear = new Date().getFullYear()): TrachomaAnalysis {
   const buckets = new Map<string, Bucket>();
   for (const r of respondents) {
-    if (!isTrachomaCampaign(resolve("MDA_Campaign_Type", r.MDA_Campaign_Type) || r.MDA_Campaign_Type)) continue;
-    const state = resolve("State", r.State) || s(r.State), lga = resolve("LGA", r.LGA) || s(r.LGA);
+    if (!isTrachomaCampaign(resolve("MDA_Campaign_Type", r["MDA_Campaign_Type"]) || r["MDA_Campaign_Type"])) continue;
+    const state = resolve("State", r["State"]) || s(r["State"]), lga = resolve("LGA", r["LGA"]) || s(r["LGA"]);
     if (!lga) continue;
     const k = areaKey(state, lga);
     let b = buckets.get(k);
@@ -304,11 +304,11 @@ export function analyseTrachoma(respondents: Row[], surveys: TrachomaSurvey[], r
   for (const k of surveyKeys) {
     if (buckets.has(k)) continue;
     const [st, lg] = k.split("|");
-    if (lg.length < 4) continue;
-    const near = [...buckets.keys()].filter((bk) => { const [bs, bl] = bk.split("|"); return bs === st && !surveyKeys.has(bk) && editDistance(lg, bl) === 1; });
+    if (lg!.length < 4) continue;
+    const near = [...buckets.keys()].filter((bk) => { const [bs, bl] = bk.split("|"); return bs === st && !surveyKeys.has(bk) && editDistance(lg!, bl!) === 1; });
     if (near.length !== 1) continue;
-    linked.set(k, near[0]);
-    claims.set(near[0], (claims.get(near[0]) ?? 0) + 1);
+    linked.set(k, near[0]!);
+    claims.set(near[0]!, (claims.get(near[0]!) ?? 0) + 1);
   }
   const resolveKey = (k: string) => { const to = linked.get(k); return to && claims.get(to) === 1 ? to : k; };
   const surveyByArea = new Map<string, TrachomaSurvey[]>();
@@ -331,10 +331,10 @@ export function analyseTrachoma(respondents: Row[], surveys: TrachomaSurvey[], r
     const base = {
       key, state: b.state, lga: b.lga,
       households: b.rows.length,
-      householdsWithChildren: b.rows.filter((r) => s(r.Do_you_have_Children_1_9_Years).toLowerCase() === "yes").length,
-      childrenReported: b.rows.reduce((t, r) => t + n(r.How_many_Children_1_re_in_this_household), 0),
-      childrenObserved: b.rows.reduce((t, r) => t + n(r.fc_n), 0),
-      cleanFace: clusterRatio(b.rows.map((r) => [n(r.fc_clean_face), n(r.fc_face_known)])),
+      householdsWithChildren: b.rows.filter((r) => s(r["Do_you_have_Children_1_9_Years"]).toLowerCase() === "yes").length,
+      childrenReported: b.rows.reduce((t, r) => t + n(r["How_many_Children_1_re_in_this_household"]), 0),
+      childrenObserved: b.rows.reduce((t, r) => t + n(r["fc_n"]), 0),
+      cleanFace: clusterRatio(b.rows.map((r) => [n(r["fc_clean_face"]), n(r["fc_face_known"])])),
       eye: clusterRatio(pairs("fc_eye_yes", "fc_eye_no")),
       nasal: clusterRatio(pairs("fc_nasal_yes", "fc_nasal_no")),
       noFlies: clusterRatio(pairs("fc_flies_yes", "fc_flies_no")),
@@ -343,7 +343,7 @@ export function analyseTrachoma(respondents: Row[], surveys: TrachomaSurvey[], r
       clothes: clusterRatio(pairs("fc_clothes_yes", "fc_clothes_no")),
       coverage: clusterRatio(b.rows.map((r) => swallowState(r, resolve))),
       offered: clusterRatio(b.rows.map((r) => {
-        const o = label(r.Were_you_OFFERED_the_medicine_s, resolve, "Were_you_OFFERED_the_medicine_s");
+        const o = label(r["Were_you_OFFERED_the_medicine_s"], resolve, "Were_you_OFFERED_the_medicine_s");
         return o ? [o.startsWith("offered") ? 1 : 0, 1] : [0, 0];
       })),
       openDefecation: flagEst("od"), unimprovedWater: flagEst("water"), poorWaste: flagEst("waste"),
@@ -368,18 +368,18 @@ export function analyseTrachoma(respondents: Row[], surveys: TrachomaSurvey[], r
   // Pooled household-level associations: prevalence ratio of unclean faces by exposure.
   // Evaluate each exposure once; the same aggregated patterns drive joint PR/PAF scenarios.
   const assoc: Association[] = [];
-  const withKids = all.filter((r) => n(r.fc_face_known) > 0);
+  const withKids = all.filter((r) => n(r["fc_face_known"]) > 0);
   const exposures: { id: string; factor: string; test: (r: Row) => boolean | null }[] = [
     { id: "open-defecation", factor: "Open defecation / no latrine", test: (r) => householdFlags(r, resolve).od },
     { id: "unimproved-water", factor: "Unimproved water source", test: (r) => householdFlags(r, resolve).water },
     { id: "waste-water", factor: "Dirty water disposed around dwelling", test: (r) => householdFlags(r, resolve).waste },
-    { id: "flies", factor: "Flies seen on a child's face", test: (r) => (n(r.fc_flies_yes) + n(r.fc_flies_no) ? n(r.fc_flies_no) > 0 : null) },
+    { id: "flies", factor: "Flies seen on a child's face", test: (r) => (n(r["fc_flies_yes"]) + n(r["fc_flies_no"]) ? n(r["fc_flies_no"]) > 0 : null) },
     { id: "mda-not-swallowed", factor: "Household did not swallow MDA", test: (r) => { const [y, d] = swallowState(r, resolve); return d ? y === 0 : null; } },
   ];
   const evaluated = withKids.map((r) => ({
     flags: exposures.map((e) => e.test(r)),
-    children: n(r.fc_face_known),
-    unclean: n(r.fc_face_known) - n(r.fc_clean_face),
+    children: n(r["fc_face_known"]),
+    unclean: n(r["fc_face_known"]) - n(r["fc_clean_face"]),
   }));
   const riskHouseholds: RiskHousehold[] = evaluated.map((r) => {
     let mask = 0, knownMask = 0;
@@ -413,11 +413,11 @@ export function analyseTrachoma(respondents: Row[], surveys: TrachomaSurvey[], r
     riskHouseholds,
     totals: {
       households: all.length,
-      childrenObserved: all.reduce((t, r) => t + n(r.fc_n), 0),
+      childrenObserved: all.reduce((t, r) => t + n(r["fc_n"]), 0),
       lgas: lgas.length,
       measuredLgas: lgas.filter((l) => l.evidence === "measured").length,
-      cleanFace: clusterRatio(all.map((r) => [n(r.fc_clean_face), n(r.fc_face_known)])),
-      noFlies: clusterRatio(all.map((r) => [n(r.fc_flies_yes), n(r.fc_flies_yes) + n(r.fc_flies_no)])),
+      cleanFace: clusterRatio(all.map((r) => [n(r["fc_clean_face"]), n(r["fc_face_known"])])),
+      noFlies: clusterRatio(all.map((r) => [n(r["fc_flies_yes"]), n(r["fc_flies_yes"]) + n(r["fc_flies_no"])])),
       coverage: clusterRatio(all.map((r) => swallowState(r, resolve))),
     },
   };
@@ -452,12 +452,12 @@ export function supervisionByLga(parents: Row[], resolve: Resolve): Map<string, 
   const acc = new Map<string, { visits: number; sae: number; f: Record<string, [number, number]> }>();
   const fields = { cddTrained: "Has_CDI_CDD_been_trained", inventory: "Is_Medicine_Inventory_Availabl", register: "Is_Treatment_Register_Availabl", dosePole: "Is_Dose_Pole_Available", sufficient: "Does_CDI_CDD_have_sufficient_d" } as const;
   for (const p of parents) {
-    if (!isTrachomaCampaign(resolve("MDA_Campaign_Type", p.MDA_Campaign_Type) || p.MDA_Campaign_Type)) continue;
-    const k = areaKey(resolve("State", p.State) || p.State, resolve("LGA", p.LGA) || p.LGA);
+    if (!isTrachomaCampaign(resolve("MDA_Campaign_Type", p["MDA_Campaign_Type"]) || p["MDA_Campaign_Type"])) continue;
+    const k = areaKey(resolve("State", p["State"]) || p["State"], resolve("LGA", p["LGA"]) || p["LGA"]);
     let a = acc.get(k);
     if (!a) { a = { visits: 0, sae: 0, f: {} }; acc.set(k, a); }
     a.visits++;
-    if (/^yes/i.test(resolve("Any_SAE_Complain", p.Any_SAE_Complain))) a.sae++;
+    if (/^yes/i.test(resolve("Any_SAE_Complain", p["Any_SAE_Complain"]))) a.sae++;
     for (const [key, field] of Object.entries(fields)) {
       const v = resolve(field, p[field]).toLowerCase();
       if (!v) continue;
@@ -484,7 +484,7 @@ export function trachomaInsights(a: TrachomaAnalysis, readiness: Map<string, Sup
   const active = by("tf-above"), both = by("both-met"), ttBack = by("tf-met-tt-above"), ttUnknown = by("tf-met-tt-unknown"), modHigh = by("unmeasured-high");
 
   if (active.length) {
-    const stalled = active.filter((l) => l.forecast.length && l.forecast[Math.min(whoRounds(l.lastTf!.tf_prevalence!), l.forecast.length) - 1]?.tf >= TF_THRESHOLD);
+    const stalled = active.filter((l) => l.forecast.length && l.forecast[Math.min(whoRounds(l.lastTf!.tf_prevalence!), l.forecast.length) - 1]?.tf! >= TF_THRESHOLD);
     out.push({ id: "active", tone: "critical", title: `${active.length} LGA(s) above the TF 5% threshold`, lgas: names(active),
       finding: `Measured TF ≥ 5% in ${list(active)}. ${stalled.length ? `${stalled.length} of them (${list(stalled, 4)}) are not projected to fall below 5% within the WHO-recommended number of rounds at current coverage and face cleanliness.` : "All are projected to fall below 5% within the WHO-recommended rounds if current coverage and face cleanliness hold."}`,
       implication: "Continue annual azithromycin MDA at ≥ 80% coverage with F&E; LGAs not projected to reach 5% need coverage-quality investigation (missed groups, dosing) before the next impact survey." });

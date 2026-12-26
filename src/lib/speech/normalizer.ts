@@ -142,7 +142,7 @@ function expandAcronyms(text: string, dict: Record<string, string>): string {
     // Escape regex meta chars (none expected, but safe)
     const safe = k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const re = new RegExp(`\\b${safe}\\b`, "g");
-    text = text.replace(re, dict[k]);
+    text = text.replace(re, dict[k]!);
   }
   return text;
 }

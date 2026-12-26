@@ -66,14 +66,14 @@ describe("savedFormMerge — deterministic merge", () => {
     const a = base({ deviceId: "devA", updatedAt: "2026-07-06T12:00:00.000Z", responses: { q1: "newer" } });
     const b = base({ deviceId: "devB", updatedAt: "2026-07-06T10:00:00.000Z", responses: { q1: "older" } });
     const { merged, report } = mergeSavedEntries(a, b);
-    expect(merged.responses.q1).toBe("newer");
+    expect(merged.responses["q1"]).toBe("newer");
     expect(report.hadConflict).toBe(true);
   });
 
   it("prefers a real answer over an empty one regardless of recency", () => {
     const a = base({ deviceId: "devA", updatedAt: "2026-07-06T12:00:00.000Z", responses: { q1: "" } });
     const b = base({ deviceId: "devB", updatedAt: "2026-07-06T10:00:00.000Z", responses: { q1: "real" } });
-    expect(mergeSavedEntries(a, b).merged.responses.q1).toBe("real");
+    expect(mergeSavedEntries(a, b).merged.responses["q1"]).toBe("real");
   });
 
   it("never demotes a finalized/sent record back to draft", () => {

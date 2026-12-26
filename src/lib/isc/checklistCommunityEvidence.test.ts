@@ -6,9 +6,9 @@ describe("OSM community corroboration", () => {
   it("establishes mapped-area evidence with original source links, not certainty of attendance", () => {
     const result = resolveCommunityEvidence({ elements: [area(17, "Dankaraye"), node], osm3s: { timestamp_osm_base: "2026-12-14T00:00:00Z", timestamp_areas_base: "2026-12-13T00:00:00Z" } }, 12.25, 9.25, "Dankaraye");
     expect(result).toMatchObject({ status: "mapped-area", suggestedCommunity: "Dankaraye", grid3Agreement: "name-agrees", osmDataAt: "2026-12-14T00:00:00Z" });
-    expect(result.candidates[0].sourceUrl).toBe("https://www.openstreetmap.org/relation/17");
+    expect(result.candidates[0]!.sourceUrl).toBe("https://www.openstreetmap.org/relation/17");
     expect(result.osmAreaDataAt).toBe("2026-12-13T00:00:00Z");
-    expect(result.candidates[1].distanceM).toBeGreaterThan(0);
+    expect(result.candidates[1]!.distanceM).toBeGreaterThan(0);
   });
   it("never promotes nearest labels to a capture community", () => {
     expect(resolveCommunityEvidence({ elements: [node] }, 12.25, 9.25, "Nearby village")).toMatchObject({ status: "nearby-only", suggestedCommunity: null, grid3Agreement: "not-comparable" });
@@ -33,7 +33,7 @@ describe("OSM community corroboration", () => {
     vi.stubGlobal("fetch", fetch);
     try {
       await fetchCommunityEvidence(12.25, 9.25, "Private registry name", new AbortController().signal);
-      const body = fetch.mock.calls[0][1].body.toString();
+      const body = fetch.mock.calls[0]![1].body.toString();
       expect(body).not.toContain("Private");
       expect(decodeURIComponent(body)).toContain("around:3000");
       expect(decodeURIComponent(body)).toContain("is_in(12.250000,9.250000)");

@@ -48,11 +48,11 @@ interface DraftQuestion {
   label: string;
   name: string;
   type: QuestionType;
-  required?: boolean;
-  relevant?: string;
-  linkedSourceField?: string;
-  linkedSourceValue?: string;
-  options?: QuestionOption[];
+  required?: boolean | undefined;
+  relevant?: string | undefined;
+  linkedSourceField?: string | undefined;
+  linkedSourceValue?: string | undefined;
+  options?: QuestionOption[] | undefined;
 }
 
 interface FollowUpLinkEditorProps {
@@ -97,7 +97,7 @@ function parseFilter(expr?: string): { rows: ConditionRow[]; joiner: "and" | "or
   const rows: ConditionRow[] = [];
   for (const p of parts) {
     const m = p.match(/selected\s*\(\s*\$\{(.+?)\}\s*,\s*['"](.+?)['"]\s*\)/);
-    if (m) rows.push({ field: m[1], value: m[2] });
+    if (m) rows.push({ field: m[1]!, value: m[2]! });
   }
   return { rows, joiner };
 }
@@ -168,7 +168,7 @@ export function FollowUpLinkEditor({
         linkedSourceField: q.linkedSourceField,
         linkedSourceValue: q.linkedSourceValue,
         options: q.options,
-      })),
+      }))!,
     );
   }, [open, group]);
 
@@ -485,7 +485,7 @@ export function FollowUpLinkEditor({
                               <div className="flex min-w-[10rem] flex-1 items-center gap-1.5">
                                 <span className="shrink-0 text-[11px] font-medium text-muted-foreground">option</span>
                                 <Select
-                                  value={q.linkedSourceValue || undefined}
+                                  value={(q.linkedSourceValue || undefined)!}
                                   onValueChange={(v) => updateQuestion(q.id, { linkedSourceValue: v })}
                                 >
                                   <SelectTrigger className="h-8 flex-1 text-xs">
@@ -720,7 +720,7 @@ export function FollowUpLinkEditor({
                       className="flex flex-wrap items-center gap-2 rounded-lg border bg-card p-2"
                     >
                       <Select
-                        value={row.field || undefined}
+                        value={(row.field || undefined)!}
                         onValueChange={(v) => updateRow(i, { field: v, value: "" })}
                       >
                         <SelectTrigger className="h-9 min-w-[10rem] flex-1">
@@ -736,7 +736,7 @@ export function FollowUpLinkEditor({
                       </Select>
                       <span className="text-xs font-medium text-muted-foreground">is</span>
                       <Select
-                        value={row.value || undefined}
+                        value={(row.value || undefined)!}
                         onValueChange={(v) => updateRow(i, { value: v })}
                         disabled={!q}
                       >

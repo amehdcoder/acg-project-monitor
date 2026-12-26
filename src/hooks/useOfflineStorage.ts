@@ -13,8 +13,8 @@ export interface PendingSubmission {
   id: string;
   form_id: string;
   user_id: string;
-  form_name?: string | null;
-  respondent_name?: string | null;
+  form_name?: string | null | undefined;
+  respondent_name?: string | null | undefined;
   data: Record<string, any>;
   location: { lat: number; lng: number } | null;
   within_geofence: boolean | null;
@@ -26,19 +26,19 @@ export interface PendingSubmission {
    * not a brand-new capture. Edits are synced with a conflict-safe rule
    * (see doSync) instead of a blind insert.
    */
-  is_edit?: boolean;
+  is_edit?: boolean | undefined;
   /**
    * On-device moment the change was made. Used as the last-write-wins clock
    * so an offline edit never overwrites a NEWER server record.
    */
-  client_updated_at?: string;
+  client_updated_at?: string | undefined;
   /**
    * Idempotency contract (see src/lib/syncContract.ts). submission_uuid is the
    * durable identity across every retransmit; client_submitted_at is the
    * on-device capture clock. Both are stamped at capture and never change.
    */
-  submission_uuid?: string;
-  client_submitted_at?: string;
+  submission_uuid?: string | undefined;
+  client_submitted_at?: string | undefined;
 }
 
 /** Recorded when an offline edit is rejected because the server was newer. */
@@ -285,11 +285,11 @@ export const useOfflineStorage = () => {
       // Use a tiny HEAD request to confirm real internet access
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 5000);
-      const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/rest/v1/`, {
+      const response = await fetch(`${import.meta.env["VITE_SUPABASE_URL"]}/rest/v1/`, {
         method: "HEAD",
         signal: controller.signal,
         headers: {
-          apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+          apikey: import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"],
         },
       });
       clearTimeout(timeout);
@@ -583,8 +583,8 @@ export const useOfflineStorage = () => {
         id: submissionId,
         form_id: formId,
         user_id: userId,
-        form_name: (data?.form_metadata as any)?.form_name || null,
-        respondent_name: (data?.form_metadata as any)?.respondent_name || null,
+        form_name: (data?.["form_metadata"] as any)?.form_name || null,
+        respondent_name: (data?.["form_metadata"] as any)?.respondent_name || null,
         data,
         location,
         within_geofence: withinGeofence,
@@ -797,7 +797,7 @@ export const useOfflineStorage = () => {
       request.onsuccess = () => resolve(request.result);
     });
     if (!row) return null;
-    const unsealed = await unsealRecord<{ data?: Record<string, any> }>(row);
+    const unsealed = await unsealRecord<{ data?: Record<string, any> | undefined }>(row);
     return unsealed?.data || null;
   }, []);
 

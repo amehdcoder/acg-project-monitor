@@ -89,8 +89,8 @@ function equipMaxExpr(): string {
 
 export interface SeeClearXlsFormOptions {
   /** Overrides the generated form_id (useful when re-deploying a Kobo asset). */
-  formId?: string;
-  versionInt?: number | null;
+  formId?: string | undefined;
+  versionInt?: number | null | undefined;
 }
 
 export function buildSeeClearXlsForm(options: SeeClearXlsFormOptions = {}): XLSX.WorkBook {

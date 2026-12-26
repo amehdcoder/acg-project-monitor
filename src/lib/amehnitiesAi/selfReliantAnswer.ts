@@ -46,7 +46,7 @@ export interface EvidenceBundle {
   rules: LearnedRule[];
   exemplars: { question: string | null; answer: string | null }[];
   policyIds: string[];
-  modelStats?: Record<string, unknown> | null;
+  modelStats?: Record<string, unknown> | null | undefined;
 }
 
 export interface ComposedAnswer {
@@ -192,7 +192,7 @@ export function composeAnswer(
   } else if (totalSampled) {
     const lead = ranked[0];
     parts.push(
-      `**Reading of the live evidence.** Across ${ranked.length} application stream${ranked.length === 1 ? "" : "s"} I sampled **${totalSampled.toLocaleString()}** records, of which **${week.toLocaleString()}** landed in the last 7 days and **${recent.toLocaleString()}** in the last 24 hours (${pct(recent, totalSampled)} of the sample). The dominant stream for this question is **${lead.label}** with ${lead.total.toLocaleString()} records, newest ${fmtDate(lead.newest)} ${lead.refs.slice(0, 2).map((r) => `[${r}]`).join("")}.`,
+      `**Reading of the live evidence.** Across ${ranked.length} application stream${ranked.length === 1 ? "" : "s"} I sampled **${totalSampled.toLocaleString()}** records, of which **${week.toLocaleString()}** landed in the last 7 days and **${recent.toLocaleString()}** in the last 24 hours (${pct(recent, totalSampled)} of the sample). The dominant stream for this question is **${lead!.label}** with ${lead!.total.toLocaleString()} records, newest ${fmtDate(lead!.newest)} ${lead!.refs.slice(0, 2).map((r) => `[${r}]`).join("")}.`,
     );
   } else {
     parts.push("No application records are in scope, so the answer below rests on published evidence only.");

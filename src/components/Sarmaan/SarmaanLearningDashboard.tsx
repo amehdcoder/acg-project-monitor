@@ -124,7 +124,7 @@ export default function SarmaanLearningDashboard({ form, onClose }: Props) {
   // The full set of form ids whose submissions belong on this dashboard.
   const formIdsRef = useRef<Set<string>>(new Set([form.id]));
 
-  const load = useCallback(async (opts?: { live?: boolean }) => {
+  const load = useCallback(async (opts?: { live?: boolean | undefined }) => {
     if (!opts?.live) setLoading(true);
 
     // 1) Resolve the primary form's project, then gather EVERY sibling
@@ -212,7 +212,7 @@ export default function SarmaanLearningDashboard({ form, onClose }: Props) {
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "form_submissions" },
-        (payload: { new?: { form_id?: string }; old?: { form_id?: string } }) => {
+        (payload: { new?: { form_id?: string | undefined } | undefined; old?: { form_id?: string | undefined } | undefined }) => {
           const fid = payload.new?.form_id ?? payload.old?.form_id;
           if (!fid || formIdsRef.current.has(fid)) load({ live: true });
         },
@@ -294,7 +294,7 @@ export default function SarmaanLearningDashboard({ form, onClose }: Props) {
     let sum = 0, n = 0;
     for (const r of filtered) {
       const key = str(r, name).toLowerCase();
-      if (key && key in table) { sum += table[key]; n++; }
+      if (key && key in table) { sum += table[key]!; n++; }
     }
     return n ? Math.round(sum / n) : 0;
   };
@@ -406,12 +406,12 @@ export default function SarmaanLearningDashboard({ form, onClose }: Props) {
     const t: Record<string, number> = { Good: 0, Fair: 0, Poor: 0 };
     for (const r of filtered) {
       const v = str(r, "mov_quality").toLowerCase();
-      if (v === "good") t.Good++;
-      else if (v === "fair") t.Fair++;
-      else if (v === "poor") t.Poor++;
+      if (v === "good") t["Good"]!++;
+      else if (v === "fair") t["Fair"]!++;
+      else if (v === "poor") t["Poor"]!++;
     }
-    const total = t.Good + t.Fair + t.Poor;
-    return { total, data: [{ name: "Good", value: t.Good }, { name: "Fair", value: t.Fair }, { name: "Poor", value: t.Poor }] };
+    const total = t["Good"]! + t["Fair"]! + t["Poor"]!;
+    return { total, data: [{ name: "Good", value: t["Good"] }, { name: "Fair", value: t["Fair"] }, { name: "Poor", value: t["Poor"] }] };
   }, [filtered]);
 
   const lowQualityLgas = lgaAgg.filter((l) => l.scoreN !== 0 && l.quality < 50).length;
@@ -475,7 +475,7 @@ export default function SarmaanLearningDashboard({ form, onClose }: Props) {
       const sorted = [...values].sort((a, b) => a - b);
       const sum = values.reduce((a, b) => a + b, 0);
       const mean = sum / n;
-      const median = n % 2 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
+      const median = n % 2 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1]! + sorted[n / 2]!) / 2;
       const variance = n > 1 ? values.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1) : 0;
       const sd = Math.sqrt(variance);
       const se = sd / Math.sqrt(n);
@@ -483,8 +483,8 @@ export default function SarmaanLearningDashboard({ form, onClose }: Props) {
       const r2 = (x: number) => Math.round(x * 100) / 100;
       return {
         n, sum,
-        mean: r2(mean), median: r2(median),
-        min: sorted[0], max: sorted[n - 1], sd: r2(sd),
+        mean: r2(mean), median: r2(median!),
+        min: sorted[0]!, max: sorted[n - 1]!, sd: r2(sd),
         ciLow: Math.max(0, r2(mean - margin)), ciHigh: r2(mean + margin),
         cv: mean ? Math.round((sd / mean) * 1000) / 10 : 0,
       };
@@ -497,7 +497,7 @@ export default function SarmaanLearningDashboard({ form, onClose }: Props) {
           .filter((v) => Number.isFinite(v));
         const d = describe(values);
         if (!d || d.sum <= 0) return null;
-        return { key: q.id, label: q.label || q.name!, color: palette[i % palette.length], ...d };
+        return { key: q.id, label: q.label || q.name!, color: palette[i % palette.length]!, ...d };
       })
       .filter((x): x is NonNullable<typeof x> => !!x);
 
@@ -519,8 +519,8 @@ export default function SarmaanLearningDashboard({ form, onClose }: Props) {
     }));
     let momGrowthPct: number | null = null;
     if (months.length >= 2) {
-      const prev = months[months.length - 2][1].reach;
-      const last = months[months.length - 1][1].reach;
+      const prev = months[months.length - 2]![1].reach;
+      const last = months[months.length - 1]![1].reach;
       momGrowthPct = prev > 0 ? Math.round(((last - prev) / prev) * 1000) / 10 : null;
     }
 
@@ -539,7 +539,7 @@ export default function SarmaanLearningDashboard({ form, onClose }: Props) {
         fullChapter: chapter,
         count: v.count,
         reach: v.reach,
-        color: palette[i % palette.length],
+        color: palette[i % palette.length]!,
       }))
       .sort((a, b) => b.count - a.count);
 
@@ -754,7 +754,7 @@ export default function SarmaanLearningDashboard({ form, onClose }: Props) {
           {/* KPI row */}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-8">
             {kpis.map((k) => (
-              <div key={k.label} className="rounded-2xl border p-3.5 shadow-sm" style={{ borderColor: NAVY.line, background: NAVY.panel }}>
+              <div key={k.label} className="rounded-2xl border p-3.5 shadow-xs" style={{ borderColor: NAVY.line, background: NAVY.panel }}>
                 <div className="flex items-start gap-2">
                   <span className="flex h-8 w-8 items-center justify-center rounded-lg text-white" style={{ background: k.color }}>{k.icon}</span>
                   <span className="text-[11px] font-semibold leading-tight" style={{ color: NAVY.inkSoft }}>{k.label}</span>
@@ -950,9 +950,9 @@ export default function SarmaanLearningDashboard({ form, onClose }: Props) {
                     </PieChart>
                   </ResponsiveContainer>
                   <div className="mt-1 flex flex-wrap justify-center gap-3 text-[11px]" style={{ color: NAVY.inkSoft }}>
-                    <Legend color={NAVY.good} label={`Good (${Math.round((movDist.data[0].value / movDist.total) * 100)}%)`} />
-                    <Legend color={NAVY.gold} label={`Fair (${Math.round((movDist.data[1].value / movDist.total) * 100)}%)`} />
-                    <Legend color={NAVY.bad} label={`Poor (${Math.round((movDist.data[2].value / movDist.total) * 100)}%)`} />
+                    <Legend color={NAVY.good} label={`Good (${Math.round((movDist.data[0]!.value! / movDist.total) * 100)}%)`} />
+                    <Legend color={NAVY.gold} label={`Fair (${Math.round((movDist.data[1]!.value! / movDist.total) * 100)}%)`} />
+                    <Legend color={NAVY.bad} label={`Poor (${Math.round((movDist.data[2]!.value! / movDist.total) * 100)}%)`} />
                   </div>
                 </>
               ) : (
@@ -1039,7 +1039,7 @@ function LiveIndicator({ live, lastUpdated, flash }: { live: boolean; lastUpdate
   );
 }
 
-function SkeletonBlock({ className, style }: { className?: string; style?: React.CSSProperties }) {
+function SkeletonBlock({ className, style }: { className?: string | undefined; style?: React.CSSProperties | undefined }) {
   return <div className={`animate-pulse rounded-lg ${className ?? ""}`} style={{ background: "rgba(15,23,42,0.06)", ...style }} />;
 }
 
@@ -1048,7 +1048,7 @@ function DashboardSkeleton() {
     <div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-8">
         {Array.from({ length: 8 }).map((_, i) => (
-          <div key={i} className="rounded-2xl border p-3.5 shadow-sm" style={{ borderColor: NAVY.line, background: NAVY.panel }}>
+          <div key={i} className="rounded-2xl border p-3.5 shadow-xs" style={{ borderColor: NAVY.line, background: NAVY.panel }}>
             <div className="flex items-center gap-2">
               <SkeletonBlock className="h-8 w-8" />
               <SkeletonBlock className="h-3 flex-1" />
@@ -1079,9 +1079,9 @@ function Empty({ loading, label }: { loading: boolean; label: string }) {
   return <p className="flex h-[180px] items-center justify-center text-center text-xs" style={{ color: NAVY.inkSoft }}>{loading ? "Loading…" : label}</p>;
 }
 
-function Panel({ title, badge, className, children }: { title: string; badge?: string; className?: string; children: React.ReactNode }) {
+function Panel({ title, badge, className, children }: { title: string; badge?: string | undefined; className?: string | undefined; children: React.ReactNode }) {
   return (
-    <div className={`rounded-2xl border p-4 shadow-sm ${className ?? ""}`} style={{ borderColor: NAVY.line, background: NAVY.panel }}>
+    <div className={`rounded-2xl border p-4 shadow-xs ${className ?? ""}`} style={{ borderColor: NAVY.line, background: NAVY.panel }}>
       <div className="mb-3 flex items-center gap-2">
         <h3 className="text-[13px] font-bold" style={{ fontFamily: NAVY.headingFont, color: NAVY.ink }}>{title}</h3>
         <Info className="h-3.5 w-3.5" style={{ color: NAVY.inkSoft, opacity: 0.6 }} />
@@ -1126,7 +1126,7 @@ function Funnel({ steps, colorFrom, colorTo, footer }: { steps: { label: string;
           const w = 40 + (s.value / max) * 60;
           const t = i / Math.max(1, steps.length - 1);
           const color = mix(colorFrom, colorTo, t);
-          const pct = i === 0 ? 100 : Math.round((s.value / (steps[0].value || 1)) * 100) || 0;
+          const pct = i === 0 ? 100 : Math.round((s.value / (steps[0]!.value || 1)) * 100) || 0;
           return (
             <div key={s.label} className="flex items-center gap-2">
               <div className="mx-auto flex h-9 items-center justify-between rounded-md px-3 text-[12px] font-semibold text-white" style={{ width: `${w}%`, background: color }}>
@@ -1143,7 +1143,7 @@ function Funnel({ steps, colorFrom, colorTo, footer }: { steps: { label: string;
   );
 }
 
-function HBar({ data, color, suffix }: { data: { name: string; value: number }[]; color: string; suffix?: string }) {
+function HBar({ data, color, suffix }: { data: { name: string; value: number }[]; color: string; suffix?: string | undefined }) {
   if (!data.length) return <p className="py-8 text-center text-xs" style={{ color: NAVY.inkSoft }}>No data yet.</p>;
   return (
     <ResponsiveContainer width="100%" height={Math.max(160, data.length * 34)}>
@@ -1182,14 +1182,14 @@ function StatsPanel({ stats }: { stats: Stats }) {
     stats.timeSeries.length > 0 || stats.chapterBreakdown.length > 0 || stats.attendanceVsReach.length > 0;
   if (!stats.indicators.length && !hasCharts) {
     return (
-      <div className="rounded-2xl border p-6 text-center text-sm shadow-sm" style={{ borderColor: NAVY.line, background: NAVY.panel, color: NAVY.inkSoft }}>
+      <div className="rounded-2xl border p-6 text-center text-sm shadow-xs" style={{ borderColor: NAVY.line, background: NAVY.panel, color: NAVY.inkSoft }}>
         <Sigma className="mx-auto mb-2 h-7 w-7 opacity-40" />
         No numeric indicators captured yet for statistical analysis.
       </div>
     );
   }
   return (
-    <div className="overflow-hidden rounded-2xl border shadow-sm" style={{ borderColor: NAVY.line, background: NAVY.panel }}>
+    <div className="overflow-hidden rounded-2xl border shadow-xs" style={{ borderColor: NAVY.line, background: NAVY.panel }}>
       <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3" style={{ borderColor: NAVY.line, background: "linear-gradient(90deg, rgba(8,145,178,0.10), rgba(20,184,166,0.10))" }}>
         <Sigma className="h-4 w-4" style={{ color: NAVY.teal }} />
         <h3 className="text-[13px] font-bold" style={{ fontFamily: NAVY.headingFont, color: NAVY.ink }}>Statistical Analysis of Indicators</h3>
@@ -1321,6 +1321,6 @@ function StatsPanel({ stats }: { stats: Stats }) {
 function mix(a: string, b: string, t: number): string {
   const pa = [parseInt(a.slice(1, 3), 16), parseInt(a.slice(3, 5), 16), parseInt(a.slice(5, 7), 16)];
   const pb = [parseInt(b.slice(1, 3), 16), parseInt(b.slice(3, 5), 16), parseInt(b.slice(5, 7), 16)];
-  const c = pa.map((v, i) => Math.round(v + (pb[i] - v) * t));
+  const c = pa.map((v, i) => Math.round(v + (pb[i]! - v) * t));
   return `rgb(${c[0]},${c[1]},${c[2]})`;
 }

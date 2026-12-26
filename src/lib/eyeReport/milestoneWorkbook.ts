@@ -5,7 +5,7 @@ const palette = { blue: "FF0A5C8E", teal: "FF0F766E", sky: "FFE6F2FA", mint: "FF
 export const fields = ["indicator", "state", "lga", "date", "value", "baseline", "baseline_date", "source"];
 
 const headings = ["Indicator", "State", "LGA", "Survey Date", "Value", "Baseline", "Baseline Date", "Source"];
-export type SurveyGeography = { state: string; lga?: string | null };
+export type SurveyGeography = { state: string; lga?: string | null | undefined };
 export function surveyGeography(rows: SurveyGeography[]) {
   const states = [...new Set(rows.map(r => r.state?.trim()).filter((s): s is string => !!s))].sort();
   return states.map(state => ({ state, lgas: [...new Set(rows.filter(r => r.state?.trim() === state).map(r => r.lga?.trim()).filter((l): l is string => !!l && l !== "State"))].sort() }));
@@ -28,7 +28,7 @@ export function buildSurveyWorkbook(state: string, geography: SurveyGeography[] 
   band(1, 3, "WHO 2030 ROADMAP\nSTATE SURVEY EVIDENCE", palette.blue, 24);
   band(4, 5, `${state.toUpperCase()} · EYE HEALTH & TRACHOMA`, palette.teal, 16);
   const accents = [palette.teal, palette.violet, palette.rose, palette.blue, palette.teal];
-  MILESTONES.forEach((m, i) => band(7 + i * 2, 8 + i * 2, `${m.key.toUpperCase()}  |  ${m.title}\n${m.detail}`, accents[i], 12));
+  MILESTONES.forEach((m, i) => band(7 + i * 2, 8 + i * 2, `${m.key.toUpperCase()}  |  ${m.title}\n${m.detail}`, accents[i]!, 12));
   band(18, 19, "01  Read first     →     02  Complete Survey evidence     →     03  Import into the scorecard", palette.blue, 12);
   cover.mergeCells("A21:H23"); cover.getCell("A21").value = "AMEHNITIES · STATE EVIDENCE WORKBOOK\nWHO-aligned design, not an official WHO survey instrument. Blank measurement cells are intentional. Use verified representative survey evidence; never substitute routine service counts.";
   cover.getCell("A21").font = { name: "Arial", size: 11, color: { argb: palette.ink } }; cover.getCell("A21").alignment = { wrapText: true, vertical: "middle" };
@@ -70,7 +70,7 @@ export function buildSurveyWorkbook(state: string, geography: SurveyGeography[] 
   [18, 24, 24, 18, 16, 16, 18, 80].forEach((width, i) => { sheet.getColumn(i + 1).width = width; });
   sheet.autoFilter = "A1:H101";
   for (let i = 0; i < 100; i++) {
-    sheet.addRow(observations[i] ? fields.map(f => observations[i][f] ?? null) : i < 5 ? [MILESTONES[i].key, preparedState, preparedState ? "State" : ""] : []);
+    sheet.addRow(observations[i] ? fields.map(f => observations[i]![f] ?? null) : i < 5 ? [MILESTONES[i]!.key, preparedState, preparedState ? "State" : ""] : []);
     const r = i + 2;
     sheet.getCell(r, 1).dataValidation = { type: "list", allowBlank: true, formulae: ['"ecsc,erec,tt,tf,backlog"'], showErrorMessage: true, error: "Choose a listed indicator." };
     sheet.getCell(r, 2).dataValidation = { type: "list", allowBlank: true, formulae: [places.length ? "SurveyStates" : "SurveyEmpty"], showErrorMessage: true, errorTitle: "State from received submissions", error: "Choose a State from the dropdown." };
@@ -138,7 +138,7 @@ export async function readSurveyWorkbook(bytes: ArrayBuffer) {
       }
     }
     // Pre-labelled blank entries are not evidence.
-    if ([r.date, r.value, r.baseline, r.baseline_date, r.source].every(v => v === null || v === undefined || v === "")) return;
+    if ([r["date"], r["value"], r["baseline"], r["baseline_date"], r["source"]].every(v => v === null || v === undefined || v === "")) return;
     rows.push(r);
   });
   return parseMilestones(rows);

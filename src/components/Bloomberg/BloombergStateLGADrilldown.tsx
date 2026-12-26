@@ -91,7 +91,7 @@ export default function BloombergStateLGADrilldown({ data }: Props) {
   );
 
   return (
-    <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+    <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
       <div className="mb-1 flex items-center gap-2">
         <Layers className="h-4 w-4 text-[#2563eb]" />
         <h3 className="text-sm font-semibold text-foreground">Validation by State &amp; LGA</h3>

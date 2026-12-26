@@ -57,9 +57,9 @@ const geoVal = (s: NarrativeSubmission, re: RegExp): string => {
 };
 
 export interface InsightsExcelMeta {
-  formName?: string;
-  projectName?: string;
-  accentHex?: string; // e.g. "#0EA5A5"
+  formName?: string | undefined;
+  projectName?: string | undefined;
+  accentHex?: string | undefined; // e.g. "#0EA5A5"
 }
 
 /**
@@ -145,7 +145,7 @@ export async function exportActionListExcel(
   const rowsSource: (string | number)[][] = subs.length
     ? subs.map((s, idx) => [
         idx + 1,
-        geoVal(s, GEO.state) || stripTags(s.data?.state) || "—",
+        geoVal(s, GEO.state) || stripTags(s.data?.["state"]) || "—",
         stripTags(s.lga) || geoVal(s, GEO.lga) || "—",
         stripTags(s.ward) || geoVal(s, GEO.ward) || "—",
         geoVal(s, GEO.community) || "—",
@@ -155,10 +155,10 @@ export async function exportActionListExcel(
       ])
     : (list.rows || []).map((r, idx) => [
         idx + 1,
-        String(r.state ?? "—"), String(r.lga ?? "—"), String(r.ward ?? "—"),
-        String(r.community ?? "—"),
+        String(r["state"] ?? "—"), String(r["lga"] ?? "—"), String(r["ward"] ?? "—"),
+        String(r["community"] ?? "—"),
         ...orderedQ.map(() => "—"),
-        String(r.submitter ?? "—"), String(r.date ?? "—"),
+        String(r["submitter"] ?? "—"), String(r["date"] ?? "—"),
       ]);
 
   rowsSource.forEach((r, i) => {

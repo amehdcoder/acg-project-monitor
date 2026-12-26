@@ -81,12 +81,13 @@ export default function EmailServicesView() {
     } finally {
       setSending(false);
     }
-  };
+  return undefined;
+};
 
   return (
     <div className="p-4 md:p-6 space-y-4 max-w-6xl mx-auto">
       {/* Branded header */}
-      <div className="rounded-2xl bg-gradient-to-r from-primary/90 to-primary/60 p-5 text-primary-foreground flex items-center gap-4 shadow-sm">
+      <div className="rounded-2xl bg-gradient-to-r from-primary/90 to-primary/60 p-5 text-primary-foreground flex items-center gap-4 shadow-xs">
         <img src={brandLogo} alt="Amehnities" className="h-12 w-12 rounded-lg bg-white/90 p-1 object-contain" />
         <div>
           <h1 className="text-xl font-display font-semibold">Email Services Hub</h1>

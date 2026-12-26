@@ -16,10 +16,10 @@ import { getBestWarmFix, getFreshWarmFix } from "@/lib/gps/gpsWarmer";
 interface GPSCaptureProps {
   value: GeolocationPosition | null;
   onChange: (position: GeolocationPosition | null) => void;
-  geofenceValidation?: GeofenceValidationResult | null;
-  disabled?: boolean;
-  required?: boolean;
-  autoTrigger?: boolean;
+  geofenceValidation?: GeofenceValidationResult | null | undefined;
+  disabled?: boolean | undefined;
+  required?: boolean | undefined;
+  autoTrigger?: boolean | undefined;
 }
 
 const GPSCapture = ({

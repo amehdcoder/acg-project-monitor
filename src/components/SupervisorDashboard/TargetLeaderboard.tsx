@@ -196,7 +196,7 @@ const TargetLeaderboard = () => {
       (submissions || []).forEach((s: any) => {
         const dayKey = format(new Date(s.submitted_at), "yyyy-MM-dd");
         if (!userDayCounts[s.user_id]) userDayCounts[s.user_id] = {};
-        userDayCounts[s.user_id][dayKey] = (userDayCounts[s.user_id][dayKey] || 0) + 1;
+        userDayCounts[s.user_id]![dayKey] = (userDayCounts[s.user_id]![dayKey] || 0) + 1;
       });
 
       const days = eachDayOfInterval({ start: fromDate, end: toDate > new Date() ? new Date() : toDate });
@@ -214,7 +214,7 @@ const TargetLeaderboard = () => {
 
         // Walk days in order
         for (let i = 0; i < days.length; i++) {
-          const dayKey = format(days[i], "yyyy-MM-dd");
+          const dayKey = format(days[i]!, "yyyy-MM-dd");
           const count = dayCounts[dayKey] || 0;
           totalSubmitted += count;
 
@@ -416,7 +416,7 @@ const TargetLeaderboard = () => {
                                 <Tooltip key={b.id}>
                                   <TooltipTrigger asChild>
                                     <div
-                                      className={`inline-flex items-center justify-center h-5 w-5 rounded-full bg-gradient-to-br ${b.color} text-white shadow-sm cursor-help`}
+                                      className={`inline-flex items-center justify-center h-5 w-5 rounded-full bg-gradient-to-br ${b.color} text-white shadow-xs cursor-help`}
                                     >
                                       {b.icon}
                                     </div>

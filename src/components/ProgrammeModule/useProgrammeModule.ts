@@ -59,18 +59,18 @@ export const useBeneficiaries = (moduleId?: string) => {
       .limit(500));
     const server = (data as unknown as BeneficiaryRow[]) || [];
     const serverUuids = new Set(listQueued().map((q) => q.submission_uuid));
-    const queued = pendingFor("beneficiary", (p) => p.module_id === moduleId)
-      .filter((p) => serverUuids.has(p.submission_uuid as string))
+    const queued = pendingFor("beneficiary", (p) => p["module_id"] === moduleId)
+      .filter((p) => serverUuids.has(p["submission_uuid"] as string))
       .map((p) => ({
         ...(p as unknown as BeneficiaryRow),
-        id: p.submission_uuid as string,
+        id: p["submission_uuid"] as string,
         __pending: true,
       }));
     if (!data && rowsFor.current === moduleId) { setLoading(false); return; }
     // Edits still waiting to send stay on screen even when a fresh server copy arrives.
     const pendingEdits = new Map<string, Record<string, unknown>>();
-    for (const op of pendingFor("op", (p) => p.table === "beneficiaries" && p.action === "update" && !!p.id)) {
-      pendingEdits.set(op.id as string, { ...(pendingEdits.get(op.id as string) || {}), ...((op.values as Record<string, unknown>) || {}) });
+    for (const op of pendingFor("op", (p) => p["table"] === "beneficiaries" && p["action"] === "update" && !!p["id"])) {
+      pendingEdits.set(op["id"] as string, { ...(pendingEdits.get(op["id"] as string) || {}), ...((op["values"] as Record<string, unknown>) || {}) });
     }
     const serverWithEdits = server.map((r) => {
       const edit = pendingEdits.get(r.id) || recentLocalEdit(r.id);
@@ -120,7 +120,7 @@ export const useBeneficiaries = (moduleId?: string) => {
         (payload) => {
           const row = payload.new as unknown as BeneficiaryRow;
           if (payload.eventType === "DELETE") {
-            const gone = payload.old as unknown as { id?: string };
+            const gone = payload.old as unknown as { id?: string | undefined };
             setRows((prev) => prev.filter((r) => r.id !== gone?.id));
             return;
           }
@@ -152,14 +152,14 @@ export const useBeneficiaryRecord = (beneficiaryId?: string) => {
       cachedRead(`audit:${beneficiaryId}`, () => supabase.from("beneficiary_audit").select("*").eq("beneficiary_id", beneficiaryId)
         .order("created_at", { ascending: false }).limit(100)),
     ]);
-    const queuedServices = pendingFor("service", (p) => p.beneficiary_id === beneficiaryId)
-      .map((p) => ({ ...(p as unknown as BeneficiaryServiceRow), id: p.submission_uuid as string, __pending: true }));
-    const queuedReferrals = pendingFor("referral", (p) => p.beneficiary_id === beneficiaryId)
-      .map((p) => ({ ...(p as unknown as BeneficiaryReferralRow), id: p.submission_uuid as string, __pending: true }));
+    const queuedServices = pendingFor("service", (p) => p["beneficiary_id"] === beneficiaryId)
+      .map((p) => ({ ...(p as unknown as BeneficiaryServiceRow), id: p["submission_uuid"] as string, __pending: true }));
+    const queuedReferrals = pendingFor("referral", (p) => p["beneficiary_id"] === beneficiaryId)
+      .map((p) => ({ ...(p as unknown as BeneficiaryReferralRow), id: p["submission_uuid"] as string, __pending: true }));
     // Services/referrals saved through the general offline queue stay visible until they are sent.
-    const queuedOps = <T,>(table: string) => pendingFor("op", (p) => p.table === table && p.action === "insert")
-      .flatMap((p) => (Array.isArray(p.values) ? p.values : [p.values]) as Record<string, unknown>[])
-      .filter((v) => v && v.beneficiary_id === beneficiaryId)
+    const queuedOps = <T,>(table: string) => pendingFor("op", (p) => p["table"] === table && p["action"] === "insert")
+      .flatMap((p) => (Array.isArray(p["values"]) ? p["values"] : [p["values"]]) as Record<string, unknown>[])
+      .filter((v) => v && v["beneficiary_id"] === beneficiaryId)
       .map((v) => ({ ...(v as unknown as T), __pending: true }));
     const withPending = <T extends { id: string }>(pending: T[], server: T[]) => {
       const seen = new Set(server.map((x) => x.id));
@@ -184,7 +184,7 @@ export const useBeneficiaryRecord = (beneficiaryId?: string) => {
 
 export const saveModuleConfig = async (moduleId: string, config: ProgrammeModuleConfig, name?: string) => {
   const patch: Record<string, unknown> = { config: config as unknown as Record<string, unknown> };
-  if (name) patch.name = name;
+  if (name) patch["name"] = name;
   const { error } = await supabase.from("programme_modules").update(patch as never).eq("id", moduleId);
   if (error) throw error;
 };
@@ -193,9 +193,9 @@ export const recordAudit = async (entry: {
   beneficiary_id: string;
   project_id: string;
   action: string;
-  field_name?: string;
-  old_value?: string;
-  new_value?: string;
+  field_name?: string | undefined;
+  old_value?: string | undefined;
+  new_value?: string | undefined;
 }) => {
   // getSession works offline; the queued write keeps offline edits in the record history.
   const { data } = await supabase.auth.getSession();

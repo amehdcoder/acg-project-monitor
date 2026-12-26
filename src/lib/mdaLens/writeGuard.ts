@@ -14,10 +14,10 @@
 import type { MdaLensGrant } from "./config";
 
 export interface LensWriteContext {
-  lens?: MdaLensGrant | null;
-  lensEnabled?: boolean;
-  isAdmin?: boolean;
-  isOwner?: boolean;
+  lens?: MdaLensGrant | null | undefined;
+  lensEnabled?: boolean | undefined;
+  isAdmin?: boolean | undefined;
+  isOwner?: boolean | undefined;
 }
 
 /** Every mutating operation a microplanning screen can offer. */
@@ -44,7 +44,7 @@ export function isLensReadOnly(ctx: LensWriteContext): boolean {
 export interface LensWriteDecision {
   allowed: boolean;
   op: LensWriteOp;
-  reason?: string;
+  reason?: string | undefined;
 }
 
 /** Decide whether a mutating operation may proceed. */

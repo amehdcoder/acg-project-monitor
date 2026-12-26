@@ -29,7 +29,7 @@ interface StateSubmission {
 const FionetKPIBlock = ({
   label, value, color, subLabel,
 }: {
-  label: string; value: string | number; color: string; subLabel?: string;
+  label: string; value: string | number; color: string; subLabel?: string | undefined;
 }) => (
   <div className={`rounded-lg p-3 text-white text-center ${color} shadow-md`}>
     <p className="text-[9px] sm:text-[10px] font-semibold leading-tight uppercase tracking-wider opacity-90">{label}</p>
@@ -90,7 +90,7 @@ const DashboardCharts = () => {
         projectFormCounts[pid][sub.form_id] = (projectFormCounts[pid][sub.form_id] || 0) + 1;
       }
       const d = sub.data as Record<string, any>;
-      const state = d?.state || d?.State || d?.location_state || d?.admin_state;
+      const state = d?.["state"] || d?.["State"] || d?.["location_state"] || d?.["admin_state"];
       if (state && typeof state === "string") {
         stateCounts[state] = (stateCounts[state] || 0) + 1;
       }
@@ -357,7 +357,7 @@ const DailyReportingCard = () => {
       const dailyCounts: Record<string, number> = {};
       submissions.forEach(sub => {
         const day = sub.created_at.split("T")[0];
-        dailyCounts[day] = (dailyCounts[day] || 0) + 1;
+        dailyCounts[day!] = (dailyCounts[day!] || 0) + 1;
       });
       setDailyData(
         Object.entries(dailyCounts)

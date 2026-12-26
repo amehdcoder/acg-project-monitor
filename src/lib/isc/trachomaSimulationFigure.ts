@@ -56,7 +56,7 @@ function triangular(u: number, low: number, mode: number, high: number): number 
 }
 const quantile = (sorted: Float64Array, q: number) => {
   const pos = (sorted.length - 1) * q, lo = Math.floor(pos), hi = Math.ceil(pos);
-  return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
+  return sorted[lo]! + (sorted[hi]! - sorted[lo]!) * (pos - lo);
 };
 
 /** Plausible range of the starting TF, and what it rests on. */
@@ -101,14 +101,14 @@ export function buildSimulationFigure(l: LgaFindings, r: TransmissionResult, dra
   const column = new Float64Array(draws);
   for (let j = 0; j < n; j++) {
     let below = 0;
-    for (let k = 0; k < draws; k++) { column[k] = runs[k][j]; if (column[k] < TF_THRESHOLD) below++; }
+    for (let k = 0; k < draws; k++) { column[k] = runs[k]![j]!; if (column[k]! < TF_THRESHOLD) below++; }
     column.sort();
     median[j] = quantile(column, 0.5);
     pBelow[j] = (below / draws) * 100;
     for (const b of bands) { const tail = (1 - b.level / 100) / 2; b.low[j] = quantile(column, tail); b.high[j] = quantile(column, 1 - tail); }
   }
   const at = weeks.indexOf(r.impactWeek) >= 0 ? weeks.indexOf(r.impactWeek) : n - 1;
-  const impact = { median: median[at], low: bands[0].low[at], high: bands[0].high[at], pBelow: pBelow[at] };
+  const impact = { median: median[at]!, low: bands[0]!.low[at]!, high: bands[0]!.high[at]!, pBelow: pBelow[at]! };
 
   const { state, beta } = r.calibration;
   const tf = SURFACE.reduction.map((cut) => SURFACE.uptake.map((cov) => tfAtWeek(state, beta * (1 - cut / 100), r.roundWeeks, cov / 100, MODEL.efficacy, r.impactWeek)));
@@ -117,7 +117,7 @@ export function buildSimulationFigure(l: LgaFindings, r: TransmissionResult, dra
   const targetCut = (1 - r.betaRatioTarget) * 100;
   const markers = {
     current: { uptake: r.inputs.coverage, reduction: 0 },
-    target: r.inputs.hasHygieneData && (targetCut > 0.5 || r.scenarios[2].coverage > r.inputs.coverage + 0.5) ? { uptake: r.scenarios[2].coverage, reduction: targetCut } : null,
+    target: r.inputs.hasHygieneData && (targetCut > 0.5 || r.scenarios[2]!.coverage > r.inputs.coverage + 0.5) ? { uptake: r.scenarios[2]!.coverage, reduction: targetCut } : null,
   };
 
   const figure: SimulationFigure = { result: r, draws, weeks, median, bands, pBelow, impact, tfRange, surface, markers };

@@ -62,14 +62,14 @@ const fmtDate = (v: unknown) => {
 };
 
 export interface StatusRecord extends Record<string, unknown> {
-  respondent_count?: number;
+  respondent_count?: number | undefined;
 }
 
 /** Professional table of checklist records for one MDA status. */
 export function StatusRecordsTable({
   rows, dense,
-}: { rows: StatusRecord[]; dense?: boolean }) {
-  const sort = useTableSort(rows, ['State','LGA','Ward','FLHF','COMMUNITIES','Independent_Monitor_s_Name','Designation','respondent_count','_submission_time'].map(key=>({key,label:({COMMUNITIES:'Community',Independent_Monitor_s_Name:'Independent Monitor',respondent_count:'Respondents',_submission_time:'Date'})[key]||key,value:(r:StatusRecord)=>key==='respondent_count'?Number(r[key]??0):String(resolveChecklistValue(key,r[key])||r[key]||'')})), `status-${dense?'register':'details'}-${statusKey(rows[0]?.Status_of_MDA)}`);
+}: { rows: StatusRecord[]; dense?: boolean | undefined }) {
+  const sort = useTableSort(rows, ['State','LGA','Ward','FLHF','COMMUNITIES','Independent_Monitor_s_Name','Designation','respondent_count','_submission_time'].map(key=>({key,label:({COMMUNITIES:'Community',Independent_Monitor_s_Name:'Independent Monitor',respondent_count:'Respondents',_submission_time:'Date'})[key]||key,value:(r:StatusRecord)=>key==='respondent_count'?Number(r[key]??0):String(resolveChecklistValue(key,r[key])||r[key]||'')})), `status-${dense?'register':'details'}-${statusKey(rows[0]?.["Status_of_MDA"])}`);
   const pager = usePagedRows(sort.rows);
   if (rows.length === 0) {
     return (
@@ -98,17 +98,17 @@ export function StatusRecordsTable({
         </thead>
         <tbody>
           {pager.pageRows.map((r, i) => (
-            <tr key={`${r._uuid ?? i}`} className="border-t hover:bg-muted/30">
+            <tr key={`${r["_uuid"] ?? i}`} className="border-t hover:bg-muted/30">
               <td className="px-2 py-1.5 tabular-nums text-muted-foreground align-top">{(pager.page - 1) * pager.pageSize + i + 1}</td>
-              <td className="px-2 py-1.5 align-top whitespace-normal break-words">{txt(resolveChecklistValue("State", r.State))}</td>
-              <td className="px-2 py-1.5 align-top whitespace-normal break-words">{txt(resolveChecklistValue("LGA", r.LGA))}</td>
-              <td className="px-2 py-1.5 align-top whitespace-normal break-words">{txt(resolveChecklistValue("Ward", r.Ward))}</td>
-              <td className="px-2 py-1.5 align-top whitespace-normal break-words">{txt(r.FLHF)}</td>
-              <td className="px-2 py-1.5 font-medium align-top whitespace-normal break-words">{txt(r.COMMUNITIES)}</td>
-              <td className="px-2 py-1.5 align-top whitespace-normal break-words">{txt(r.Independent_Monitor_s_Name)}</td>
-              <td className="px-2 py-1.5 align-top whitespace-normal break-words">{txt(resolveChecklistValue("Designation", r.Designation))}</td>
+              <td className="px-2 py-1.5 align-top whitespace-normal break-words">{txt(resolveChecklistValue("State", r["State"]))}</td>
+              <td className="px-2 py-1.5 align-top whitespace-normal break-words">{txt(resolveChecklistValue("LGA", r["LGA"]))}</td>
+              <td className="px-2 py-1.5 align-top whitespace-normal break-words">{txt(resolveChecklistValue("Ward", r["Ward"]))}</td>
+              <td className="px-2 py-1.5 align-top whitespace-normal break-words">{txt(r["FLHF"])}</td>
+              <td className="px-2 py-1.5 font-medium align-top whitespace-normal break-words">{txt(r["COMMUNITIES"])}</td>
+              <td className="px-2 py-1.5 align-top whitespace-normal break-words">{txt(r["Independent_Monitor_s_Name"])}</td>
+              <td className="px-2 py-1.5 align-top whitespace-normal break-words">{txt(resolveChecklistValue("Designation", r["Designation"]))}</td>
               <td className="px-2 py-1.5 text-right tabular-nums">{Number(r.respondent_count ?? 0)}</td>
-              <td className="px-2 py-1.5 whitespace-nowrap">{fmtDate(r._submission_time)}</td>
+              <td className="px-2 py-1.5 whitespace-nowrap">{fmtDate(r["_submission_time"])}</td>
             </tr>
           ))}
         </tbody>
@@ -125,7 +125,7 @@ export function StatusCommunityTables({ parents }: { parents: StatusRecord[] }) 
     const m: Record<StatusKey, StatusRecord[]> = {
       not_started: [], halted: [], ongoing: [], completed: [], unknown: [],
     };
-    for (const p of parents) m[statusKey(p.Status_of_MDA)].push(p);
+    for (const p of parents) m[statusKey(p["Status_of_MDA"])].push(p);
     return m;
   }, [parents]);
 
@@ -139,7 +139,7 @@ export function StatusCommunityTables({ parents }: { parents: StatusRecord[] }) 
         const Icon = meta.icon;
         const rows = groups[k];
         const communities = new Set(
-          rows.map((r) => `${String(r.Ward ?? "").toLowerCase()}|${String(r.COMMUNITIES ?? "").toLowerCase()}`),
+          rows.map((r) => `${String(r["Ward"] ?? "").toLowerCase()}|${String(r["COMMUNITIES"] ?? "").toLowerCase()}`),
         );
         return (
           <Card key={k} className="overflow-hidden">
@@ -174,7 +174,7 @@ export function StatusDrilldownDialog({
   const meta = STATUS_META[key];
   const Icon = meta.icon;
   const communities = new Set(
-    rows.map((r) => `${String(r.Ward ?? "").toLowerCase()}|${String(r.COMMUNITIES ?? "").toLowerCase()}`),
+    rows.map((r) => `${String(r["Ward"] ?? "").toLowerCase()}|${String(r["COMMUNITIES"] ?? "").toLowerCase()}`),
   );
   const respondents = rows.reduce((s, r) => s + (Number(r.respondent_count) || 0), 0);
   return (

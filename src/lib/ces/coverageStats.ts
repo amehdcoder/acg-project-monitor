@@ -1,7 +1,7 @@
 // Design-based coverage estimation + CIs and two-proportion z-test vs Microplanning.
 
 export interface SegmentTally {
-  label?: string;
+  label?: string | undefined;
   est_hh: number;            // GIS estimated households
   reported_total_hh: number; // User reported total households in segment
   sampled: number;           // HHs interviewed (in 3D mapping)
@@ -359,11 +359,11 @@ function normalCdf(z: number): number {
 // n = DEFF * Z²(α/2) * p(1-p) / [δ² * (1-r)]
 // ----------------------------------------------------------------------------
 export interface SampleSizeParams {
-  expectedCoverage?: number; // p, 0-1 (default 0.5)
-  precision?: number;        // δ half-width of 95% CI, 0-1 (default 0.05)
-  designEffect?: number;     // DEFF (default 4)
-  alpha?: number;            // significance (default 0.05 -> Z=1.96)
-  nonResponseRate?: number;  // r, 0-1 (default 0.10)
+  expectedCoverage?: number | undefined; // p, 0-1 (default 0.5)
+  precision?: number | undefined;        // δ half-width of 95% CI, 0-1 (default 0.05)
+  designEffect?: number | undefined;     // DEFF (default 4)
+  alpha?: number | undefined;            // significance (default 0.05 -> Z=1.96)
+  nonResponseRate?: number | undefined;  // r, 0-1 (default 0.10)
 }
 
 export function calculateSampleSize(params: SampleSizeParams = {}): number {
@@ -399,7 +399,7 @@ export function interpretCoverage(args: {
   surveyedPct: number;        // surveyed/inferred coverage %
   lower95Pct: number;         // lower bound of 95% CI %
   targetThresholdPct: number; // target coverage threshold % (e.g. 65, 75, 80)
-  reportedPct?: number | null;// programme-reported coverage %
+  reportedPct?: number | null | undefined;// programme-reported coverage %
 }): CoverageInterpretation {
   const { surveyedPct, lower95Pct, targetThresholdPct, reportedPct } = args;
   const findings: string[] = [];

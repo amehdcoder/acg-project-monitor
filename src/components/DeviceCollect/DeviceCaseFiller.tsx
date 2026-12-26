@@ -7,7 +7,7 @@ import { ArrowLeft, Loader2, Save } from "lucide-react";
 import { toast } from "sonner";
 import { saveDeviceCase } from "@/lib/deviceCases";
 
-interface CaseProperty { id: string; name: string; label: string; defaultValue?: string }
+interface CaseProperty { id: string; name: string; label: string; defaultValue?: string | undefined }
 
 interface Props {
   caseType: any;

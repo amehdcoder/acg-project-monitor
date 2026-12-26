@@ -59,7 +59,7 @@ const ModuleConfigurator = ({ open, onOpenChange, moduleId, moduleName, config, 
     const next = [...draft.components];
     const target = index + dir;
     if (target < 0 || target >= next.length) return;
-    [next[index], next[target]] = [next[target], next[index]];
+    [next[index], next[target]] = [next[target]!, next[index]!];
     setComponents(next);
   };
 
@@ -70,7 +70,7 @@ const ModuleConfigurator = ({ open, onOpenChange, moduleId, moduleName, config, 
         key: `component_${uid()}`,
         label: "New component",
         icon: "HeartPulse",
-        color: COMPONENT_COLOR_CHOICES[draft.components.length % COMPONENT_COLOR_CHOICES.length],
+        color: COMPONENT_COLOR_CHOICES[draft.components.length % COMPONENT_COLOR_CHOICES.length]!,
         order: draft.components.length + 1,
         services: [],
         questions: [],
@@ -113,7 +113,7 @@ const ModuleConfigurator = ({ open, onOpenChange, moduleId, moduleName, config, 
     const qs = [...(section.questions || [])];
     const t = index + dir;
     if (t < 0 || t >= qs.length) return;
-    [qs[index], qs[t]] = [qs[t], qs[index]];
+    [qs[index], qs[t]] = [qs[t]!, qs[index]!];
     updateSection(sectionId, { questions: qs });
   };
 
@@ -353,8 +353,8 @@ const ModuleConfigurator = ({ open, onOpenChange, moduleId, moduleName, config, 
                         ...draft.workflow,
                         [key]: e.target.value.split("\n").map((l) => l.split("|")).filter((p) => p[0]?.trim())
                           .map((p) => ({
-                            value: p[0].trim(),
-                            label: (p[1] || p[0]).trim(),
+                            value: p[0]!.trim(),
+                            label: (p[1] || p[0])!.trim(),
                             tone: ((p[2] || "neutral").trim() as "success" | "warning" | "danger" | "neutral" | "info"),
                           })),
                       },
@@ -425,7 +425,7 @@ const ModuleConfigurator = ({ open, onOpenChange, moduleId, moduleName, config, 
                   onChange={(e) => patch({
                     dataQuality: e.target.value.split("\n").map((l) => l.split("|")).filter((p) => p[0]?.trim())
                       .map((p) => ({
-                        id: uid(), field: p[0].trim(), label: (p[1] || `${p[0]} missing`).trim(),
+                        id: uid(), field: p[0]!.trim(), label: (p[1] || `${p[0]} missing`).trim(),
                         severity: (p[2]?.trim() === "critical" ? "critical" : "warning") as "critical" | "warning",
                       })),
                   })}

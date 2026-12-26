@@ -58,15 +58,15 @@ export async function exportCoverageWorkbook(entries: ExchangeEntry[], allocatio
 }
 export async function parseCoverageWorkbook(file: File): Promise<ExchangeRow[]> {
   if(file.size>20*1024*1024)throw new Error("Workbook must be smaller than 20 MB.");
-  const wb=XLSX.read(await file.arrayBuffer(),{type:"array"});const sheet=wb.Sheets.Coverage;
+  const wb=XLSX.read(await file.arrayBuffer(),{type:"array"});const sheet=wb.Sheets["Coverage"];
   if(!sheet)throw new Error('The workbook must contain a "Coverage" sheet. Download the template first.');
   const cells=XLSX.utils.sheet_to_json<unknown[]>(sheet,{header:1,defval:""});
   const headerIndex=cells.findIndex(r=>r.includes("Community")&&r.includes("Total Treated"));
   if(headerIndex<0)throw new Error("Coverage column headings were not found.");
-  const head=cells[headerIndex].map(v=>String(v).trim());
+  const head=cells[headerIndex]!.map(v=>String(v).trim());
   if(new Set(head).size!==head.length)throw new Error("Duplicate column headings were found.");const out: ExchangeRow[]=[];
   for(let i=headerIndex+1;i<cells.length;i++){
-    const values=cells[i];const get=(key:string)=>values[head.indexOf(key)]??"";const text=(key:string)=>String(get(key)).trim();
+    const values=cells[i];const get=(key:string)=>values![head.indexOf(key)]??"";const text=(key:string)=>String(get(key)).trim();
     const manuallyEntered = !text("Entry ID") && ["LGA","Ward","FLHF","Community","Settlement","Target Population","Target Pop"].some(k=>get(k)!=="");
     if(!manuallyEntered&&!["Total Treated","Total HHs","Treated HHs","Medicine Used (units)","Used 1","Returned 1","Damaged 1","Used 2","Returned 2","Damaged 2","Used 3","Returned 3","Damaged 3","Quantity Received","Quantity Used","Quantity Lost","Quantity Expired","Quantity Returned to FLHF"].some(k=>get(k)!==""))continue;
     const errors:string[]=[];const num=(key:string):number|undefined=>{const v=get(key);if(v==="")return undefined;const n=typeof v==="number"?v:Number(String(v).replace(/,/g,""));if(!Number.isFinite(n)){errors.push(`${key} is not a number.`);return undefined;}return n;};
@@ -74,7 +74,7 @@ export async function parseCoverageWorkbook(file: File): Promise<ExchangeRow[]> 
     for(let slot=1;slot<=3;slot++){const name=text(`Medicine ${slot}`),unit=text(`Unit ${slot}`),used=num(`Used ${slot}`),returned=num(`Returned ${slot}`),damaged=num(`Damaged ${slot}`);if(name||unit||used!==undefined||returned!==undefined||damaged!==undefined){if(used===undefined)errors.push(`Used ${slot} is required for a reported medicine.`);medicines.push({name,unit,used:used??0,returned:returned??0,damaged:damaged??0});}}
     const stockKeys=["Quantity Received","Quantity Used","Quantity Lost","Quantity Expired","Quantity Returned to FLHF"];
     const hasStock=stockKeys.some(k=>get(k)!=="");
-    const stock=hasStock?{received:num(stockKeys[0]),used:num(stockKeys[1]),lost:num(stockKeys[2]),expired:num(stockKeys[3]),returned:num(stockKeys[4])}:undefined;
+    const stock=hasStock?{received:num(stockKeys[0]!),used:num(stockKeys[1]!),lost:num(stockKeys[2]!),expired:num(stockKeys[3]!),returned:num(stockKeys[4]!)}:undefined;
     out.push({stock,row:i+1,entryId:text("Entry ID"),state:text("State"),lga:text("LGA"),ward:text("Ward"),flhf:text("FLHF"),community:text("Community"),settlement:text("Settlement"),targetPopulation:num(head.includes("Target Population")?"Target Population":"Target Pop"),treated:num("Total Treated"),households:num("Total HHs"),treatedHouseholds:num("Treated HHs"),medicineUsed:num("Medicine Used (units)"),population:num("Total Population (new records only)"),year:num("Year of Microplanning"),medicines,errors});
     if(out.length>20000)throw new Error("Import at most 20,000 community rows per workbook.");
   }

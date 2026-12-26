@@ -22,20 +22,20 @@ export function sanitizeMdaQuestions<T = any>(items: T[] | null | undefined): an
     .map((item, idx) => {
       if (!isRecord(item)) return null;
       const row = item as Record<string, any>;
-      const id = String(row.id ?? row.name ?? `question_${idx}`);
-      const name = strOrUndefined(row.name);
-      const label = strOrUndefined(row.label ?? row.name ?? id);
-      const type = strOrUndefined(row.type);
+      const id = String(row["id"] ?? row["name"] ?? `question_${idx}`);
+      const name = strOrUndefined(row["name"]);
+      const label = strOrUndefined(row["label"] ?? row["name"] ?? id);
+      const type = strOrUndefined(row["type"]);
 
-      const options = Array.isArray(row.options)
-        ? row.options
+      const options = Array.isArray(row["options"])
+        ? row["options"]
             .map((opt: unknown, optIdx: number) => {
               if (!isRecord(opt)) return null;
-              const label = String(opt.label ?? opt.value ?? `Option ${optIdx + 1}`);
-              const value = String(opt.value ?? opt.label ?? label);
+              const label = String(opt["label"] ?? opt["value"] ?? `Option ${optIdx + 1}`);
+              const value = String(opt["value"] ?? opt["label"] ?? label);
               return {
                 ...opt,
-                id: opt.id == null ? undefined : String(opt.id),
+                id: opt["id"] == null ? undefined : String(opt["id"]),
                 label,
                 value,
               };
@@ -43,8 +43,8 @@ export function sanitizeMdaQuestions<T = any>(items: T[] | null | undefined): an
             .filter(Boolean)
         : undefined;
 
-      const questions = Array.isArray(row.questions)
-        ? sanitizeMdaQuestions(row.questions)
+      const questions = Array.isArray(row["questions"])
+        ? sanitizeMdaQuestions(row["questions"])
         : undefined;
 
       return {
@@ -66,17 +66,17 @@ export function sanitizeMdaSubmissions<T extends Record<string, any> = any>(item
   return items
     .map((item, idx) => {
       if (!isRecord(item)) return null;
-      const data = isRecord(item.data) ? item.data : {};
+      const data = isRecord(item["data"]) ? item["data"] : {};
       return {
         ...item,
-        id: String(item.id ?? `submission_${idx}`),
+        id: String(item["id"] ?? `submission_${idx}`),
         data,
-        state: item.state == null ? null : String(item.state),
-        lga: item.lga == null ? null : String(item.lga),
-        ward: item.ward == null ? null : String(item.ward),
-        submitter: item.submitter == null ? null : String(item.submitter),
-        submittedAt: item.submittedAt == null ? null : String(item.submittedAt),
-        status: item.status == null ? null : String(item.status),
+        state: item["state"] == null ? null : String(item["state"]),
+        lga: item["lga"] == null ? null : String(item["lga"]),
+        ward: item["ward"] == null ? null : String(item["ward"]),
+        submitter: item["submitter"] == null ? null : String(item["submitter"]),
+        submittedAt: item["submittedAt"] == null ? null : String(item["submittedAt"]),
+        status: item["status"] == null ? null : String(item["status"]),
       } as T;
     })
     .filter(Boolean) as T[];

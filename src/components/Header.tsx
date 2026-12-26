@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/useAuth";
 import { useImpersonation } from "@/hooks/useImpersonation";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "@/lib/router-compat";
 import { useTheme } from "next-themes";
 import { toast } from "@/hooks/use-toast";
 import acgLogo from "@/assets/acg-logo.png";
@@ -39,7 +39,7 @@ interface Profile {
 
 interface HeaderProps {
   onMenuClick: () => void;
-  profile?: Profile | null;
+  profile?: Profile | null | undefined;
 }
 
 const Header = ({ onMenuClick, profile }: HeaderProps) => {

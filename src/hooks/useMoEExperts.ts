@@ -40,7 +40,7 @@ export interface ExpertVerdict {
   /** Short human-readable issue if !ok, else null. */
   issue: string | null;
   /** Optional suggestion the user can one-tap accept. */
-  suggestion?: string | null;
+  suggestion?: string | null | undefined;
   /** 0–1 confidence score. */
   confidence: number;
 }
@@ -51,21 +51,21 @@ export interface FieldContext {
   label: string;
   value: any;
   /** Optional numeric guard rails. */
-  min?: number;
-  max?: number;
-  required?: boolean;
+  min?: number | undefined;
+  max?: number | undefined;
+  required?: boolean | undefined;
   /** Optional regex constraint. */
-  pattern?: string;
+  pattern?: string | undefined;
   /** Optional choice values for select_one / select_multiple. */
-  options?: { value: string; label: string }[];
+  options?: { value: string; label: string }[] | undefined;
   /** Optional sibling field context (e.g. household size when validating "people in 1 house"). */
-  siblings?: { label: string; value: any }[];
+  siblings?: { label: string; value: any }[] | undefined;
 }
 
 interface UseMoEOptions {
   /** Override the base model id. Defaults to the smallest Qwen instruct preset. */
-  modelId?: string;
-  onProgress?: (p: MoEProgress) => void;
+  modelId?: string | undefined;
+  onProgress?: ((p: MoEProgress) => void) | undefined;
 }
 
 /**

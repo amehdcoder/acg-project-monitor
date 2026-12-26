@@ -23,7 +23,7 @@ describe("Checklist verified ward evidence", () => {
     const mock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ type: "FeatureCollection", features: [ward()] }) });
     vi.stubGlobal("fetch", mock);
     await fetchAuditWardCell(12.234567, 9.234567, new AbortController().signal);
-    const url = new URL(mock.mock.calls[0][0]);
+    const url = new URL(mock.mock.calls[0]![0]);
     expect(url.searchParams.get("outFields")).toBe("OBJECTID,state,lga,ward,source,date");
     expect(url.searchParams.has("maxAllowableOffset")).toBe(false);
     expect(url.searchParams.has("geometryPrecision")).toBe(false);

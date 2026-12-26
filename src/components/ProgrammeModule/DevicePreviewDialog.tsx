@@ -18,7 +18,7 @@ type Device = (typeof DEVICES)[number];
  * loaded in the background as soon as the workspace opens and stays mounted,
  * so opening the preview or switching devices is instant (only its size changes).
  */
-export default function DevicePreviewDialog({ open, onOpenChange, projectId }: { open: boolean; onOpenChange: (o: boolean) => void; projectId?: string }) {
+export default function DevicePreviewDialog({ open, onOpenChange, projectId }: { open: boolean; onOpenChange: (o: boolean) => void; projectId?: string | undefined }) {
   const [device, setDevice] = useState<Device>(DEVICES[2]);
   const [fit, setFit] = useState(fitEnabled());
   const [scale, setScale] = useState(1);
@@ -41,8 +41,8 @@ export default function DevicePreviewDialog({ open, onOpenChange, projectId }: {
   const sync = useCallback(() => {
     const root = frame.current?.contentDocument?.documentElement;
     if (!root) return;
-    root.dataset.lbrDevice = device.key;
-    root.dataset.lbrFit = fit ? "on" : "off";
+    root.dataset["lbrDevice"] = device.key;
+    root.dataset["lbrFit"] = fit ? "on" : "off";
   }, [device, fit]);
   useEffect(sync, [sync, ready]);
 

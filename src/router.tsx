@@ -65,8 +65,6 @@ export const getRouter = () => {
     routeTree,
     context: { queryClient },
     scrollRestoration: true,
-    // The app is a sign-in-only, offline-first workspace: pages render in the browser.
-    defaultSsr: false,
     // Lets Query own freshness; set caching defaults on the QueryClient, not the router.
     defaultPreloadStaleTime: 0,
   });

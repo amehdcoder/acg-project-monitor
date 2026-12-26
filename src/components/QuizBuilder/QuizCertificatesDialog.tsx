@@ -45,7 +45,7 @@ export default function QuizCertificatesDialog({ quizId, quizTitle, open, onClos
   const visible = recipients.filter((r) => `${r.participant_name} ${r.source}`.toLowerCase().includes(search.toLowerCase()));
   const eligible = recipients.filter((r) => r.passed);
   const previewName = recipients.find((r) => selected.has(r.result_id))?.participant_name ?? "Amina Yusuf";
-  const run = async (action: () => Promise<void>) => { setBusy("Working…"); setError(""); setNotice(""); try { await action(); } catch (e) { setError(e instanceof Error ? e.message : String((e as { message?: string })?.message ?? e)); } finally { setBusy(""); } };
+  const run = async (action: () => Promise<void>) => { setBusy("Working…"); setError(""); setNotice(""); try { await action(); } catch (e) { setError(e instanceof Error ? e.message : String((e as { message?: string | undefined })?.message ?? e)); } finally { setBusy(""); } };
   const refreshRecipients = async (type: string) => {
     const { data: quiz, error: quizError } = await supabase.from("quizzes").select("passing_score").eq("id", quizId).single();
     if (quizError) throw quizError;
@@ -109,7 +109,7 @@ export default function QuizCertificatesDialog({ quizId, quizTitle, open, onClos
       id = crypto.randomUUID(); const ext = file.type === "application/pdf" ? "pdf" : file.type === "image/png" ? "png" : "jpg";
       const path = `${auth.user.id}/${id}.${ext}`;
       const { error: uploadError } = await supabase.storage.from(bucket).upload(path, file, { contentType: file.type, upsert: false }); if (uploadError) throw uploadError;
-      const { data: saved, error: saveError } = await supabase.from("quiz_certificate_templates").insert({ id, name: templateName.trim(), storage_path: path, mime_type: file.type, layout: layout as unknown as Json, created_by: auth.user.id }).select("id,name,storage_path,mime_type,layout").single();
+      const { data: saved, error: saveError } = await supabase.from("quiz_certificate_templates").insert({ id, name: templateName.trim(), storage_path: path, mime_type: file.type, layout: layout as unknown as NonNullable<Json>, created_by: auth.user.id }).select("id,name,storage_path,mime_type,layout").single();
       if (saveError || !saved) { await supabase.storage.from(bucket).remove([path]); throw saveError ?? new Error("Template not saved."); }
       setTemplates((previous) => [saved, ...previous]); setTemplateId(id); setFile(null);
     }

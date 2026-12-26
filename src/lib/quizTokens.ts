@@ -23,7 +23,7 @@ const TOKEN_RE = /\{([a-z0-9_]+)\}/gi;
 export const extractTokens = (template: string): string[] => {
   const found = new Set<string>();
   for (const match of (template || "").matchAll(TOKEN_RE)) {
-    found.add(match[1].toLowerCase());
+    found.add(match[1]!.toLowerCase());
   }
   return Array.from(found);
 };

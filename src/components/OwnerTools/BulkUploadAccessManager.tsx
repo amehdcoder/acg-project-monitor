@@ -27,7 +27,7 @@ const getAdminDisplayName = (admin: Partial<AdminRow>) =>
   [admin.first_name, admin.last_name].map((part) => safeText(part, "")).filter(Boolean).join(" ").trim() ||
   safeText(admin.email, "Unknown admin");
 
-export default function BulkUploadAccessManager({ open: openProp, onOpenChange, hideTrigger }: { open?: boolean; onOpenChange?: (v: boolean) => void; hideTrigger?: boolean } = {}) {
+export default function BulkUploadAccessManager({ open: openProp, onOpenChange, hideTrigger }: { open?: boolean | undefined; onOpenChange?: ((v: boolean) => void) | undefined; hideTrigger?: boolean | undefined } = {}) {
   const { user, isOwner } = useAuth();
   const [openInternal, setOpenInternal] = useState(false);
   const open = openProp ?? openInternal;

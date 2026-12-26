@@ -51,10 +51,10 @@ export interface LivelihoodOpportunityRow {
   state: string | null;
   lga: string | null;
   ward: string | null;
-  community?: string | null;
+  community?: string | null | undefined;
   /** Where the training / market / venue actually sits, for travel analysis. */
-  venue_latitude?: number | null;
-  venue_longitude?: number | null;
+  venue_latitude?: number | null | undefined;
+  venue_longitude?: number | null | undefined;
   start_date: string | null;
   quota_women_pct: number;
   quota_disability_pct: number;
@@ -109,12 +109,12 @@ export const DECISIONS = [
 export interface AssessmentField {
   name: string;
   label: string;
-  hint?: string;
+  hint?: string | undefined;
   type: "select" | "number" | "text";
-  options?: { value: string; label: string; /** 0 = not vulnerable, 1 = most vulnerable */ weight: number }[];
+  options?: { value: string; label: string; /** 0 = not vulnerable, 1 = most vulnerable */ weight: number }[] | undefined;
   /** For numbers: value that counts as fully vulnerable. */
-  max?: number;
-  invert?: boolean;
+  max?: number | undefined;
+  invert?: boolean | undefined;
 }
 
 export interface AssessmentSection {
@@ -463,25 +463,25 @@ export const DOMAIN_LABELS: Record<DomainKey, string> = {
 
 export interface TargetingInput {
   beneficiary: BeneficiaryRow;
-  answers?: Record<string, unknown>;
+  answers?: Record<string, unknown> | undefined;
   /** Highest morbidity stage number recorded (1–7), if any. */
-  morbidityStage?: number | null;
-  acuteAttacks?: number | null;
-  surgeryPending?: boolean;
+  morbidityStage?: number | null | undefined;
+  acuteAttacks?: number | null | undefined;
+  surgeryPending?: boolean | undefined;
   /** Follow-up behaviour. */
-  missedVisits?: number;
-  lastVisitDaysAgo?: number | null;
-  homeVisitOutcomes?: string[];
+  missedVisits?: number | undefined;
+  lastVisitDaysAgo?: number | null | undefined;
+  homeVisitOutcomes?: string[] | undefined;
   /** Loss-to-follow-up score, 0–100, when already computed. */
-  ltfuScore?: number | null;
+  ltfuScore?: number | null | undefined;
   /** Straight-line km from the person's home to the facility holding the case. */
-  distanceToFacilityKm?: number | null;
+  distanceToFacilityKm?: number | null | undefined;
   /** Straight-line km from the person's home to where the opportunity runs. */
-  distanceToOpportunityKm?: number | null;
+  distanceToOpportunityKm?: number | null | undefined;
   /** Type of support on offer, so the person's own preference can be matched. */
-  opportunityType?: string | null;
+  opportunityType?: string | null | undefined;
   /** How well the person's location matches the opportunity's location filters. */
-  locationTier?: "ward" | "lga" | "state" | "outside" | null;
+  locationTier?: "ward" | "lga" | "state" | "outside" | null | undefined;
 }
 
 export interface TargetingResult {
@@ -551,7 +551,7 @@ const recordSignals = (input: TargetingInput) => {
   const add: Partial<Record<DomainKey, number[]>> = {};
   const push = (d: DomainKey, v: number) => { (add[d] ||= []).push(clamp01(v)); };
 
-  const vuln = text([p.vulnerability_status, p.vulnerability, ...(Array.isArray(p.vulnerability_factors) ? p.vulnerability_factors : [p.vulnerability_factors])].filter(Boolean).join("; "));
+  const vuln = text([p["vulnerability_status"], p["vulnerability"], ...(Array.isArray(p["vulnerability_factors"]) ? p["vulnerability_factors"] : [p["vulnerability_factors"]])].filter(Boolean).join("; "));
   if (vuln.includes("extreme")) { push("economic", 1); reasons.push("Registered as extremely vulnerable."); }
   if (vuln.includes("displaced") || vuln.includes("idp")) { push("shocks", 0.9); reasons.push("Internally displaced."); }
   if (vuln.includes("female-headed")) { push("dependency", 0.8); reasons.push("Female-headed household."); }
@@ -563,39 +563,39 @@ const recordSignals = (input: TargetingInput) => {
   if (vuln.includes("affected by ntd")) { push("disease", 0.45); reasons.push("Registered NTD-related vulnerability."); }
   if (/(^|; )child(;|$)/.test(vuln)) { push("dependency", 0.7); reasons.push("Child — household-level support required."); }
 
-  const occ = text(p.occupation);
+  const occ = text(p["occupation"]);
   if (occ.includes("unemployed")) { push("economic", 1); reasons.push("Unemployed at registration."); }
   else if (occ.includes("daily wage") || occ.includes("informal")) { push("economic", 0.75); reasons.push("Casual, day-to-day work only."); }
   else if (occ.includes("homemaker")) push("economic", 0.6);
 
-  const inc = text(p.income_source);
+  const inc = text(p["income_source"]);
   if (inc.includes("no regular income")) { push("economic", 1); reasons.push("No regular income source recorded."); }
   else if (inc.includes("casual") || inc.includes("remittance") || inc.includes("humanitarian")) push("economic", 0.7);
 
   const disability = livelihoodDisability(p);
   if (disability.burden > 0) { push("disease", disability.burden); reasons.push(disability.source); }
 
-  const chronic = p.chronic_conditions;
+  const chronic = p["chronic_conditions"];
   if ((Array.isArray(chronic) ? chronic : [chronic]).some(v => v && !/^(none|no\b)/i.test(String(v)))) {
     push("disease", 0.55); reasons.push("Registered chronic conditions add to care and earning burden.");
   }
-  const age = num(p.age);
+  const age = num(p["age"]);
   if (age != null && age >= 65) { push("dependency", 0.65); reasons.push("Older beneficiary — check household support needs."); }
 
-  const living = text(p.living_arrangement);
+  const living = text(p["living_arrangement"]);
   if (living.includes("alone")) { push("exclusion", 0.7); reasons.push("Lives alone."); }
   if (living.includes("no fixed")) { push("economic", 1); reasons.push("No fixed shelter."); }
 
-  const care = text(p.caregiver_availability);
+  const care = text(p["caregiver_availability"]);
   if (care.includes("no caregiver")) { push("dependency", 0.8); reasons.push("No caregiver available."); }
 
-  const marital = text(p.marital_status);
+  const marital = text(p["marital_status"]);
   if (marital.includes("widow")) { push("dependency", 0.7); reasons.push("Widowed."); }
 
-  const size = num(p.household_size);
+  const size = num(p["household_size"]);
   if (size != null && size >= 6) { push("dependency", Math.min(1, size / 12)); reasons.push(`Large household (${size} people).`); }
 
-  const cond = text(p.primary_condition ?? p.primary_health_condition);
+  const cond = text(p["primary_condition"] ?? p["primary_health_condition"]);
   if (cond && !cond.includes("none")) push("disease", 0.45);
 
   // Clinical burden
@@ -693,12 +693,12 @@ export const scoreLivelihood = (input: TargetingInput): TargetingResult => {
     : 0;
 
   /* --- The person's own choice -------------------------------------- */
-  const choice = String(answers.preferred_opportunity ?? "") || null;
-  const second = String(answers.preferred_second ?? "") || null;
+  const choice = String(answers["preferred_opportunity"] ?? "") || null;
+  const second = String(answers["preferred_second"] ?? "") || null;
   const offer = input.opportunityType || null;
-  const strength = String(answers.preference_strength ?? "");
-  const experience = String(answers.prior_experience ?? "");
-  const accepts = String(answers.accepts_alternative ?? "");
+  const strength = String(answers["preference_strength"] ?? "");
+  const experience = String(answers["prior_experience"] ?? "");
+  const accepts = String(answers["accepts_alternative"] ?? "");
   const preferenceNotes: string[] = [];
 
   let fit = 50; // nothing asked yet — neutral, never a penalty
@@ -726,12 +726,12 @@ export const scoreLivelihood = (input: TargetingInput): TargetingResult => {
   else if (strength === "unsure") fit -= 8;
   if (experience === "ran_it") { fit += 8; preferenceNotes.push("Has run this kind of trade before."); }
   else if (experience === "none" && fit > 30) fit -= 4;
-  if (String(answers.start_timeline ?? "") === "now") fit += 4;
-  if (String(answers.start_timeline ?? "") === "after_treatment") {
+  if (String(answers["start_timeline"] ?? "") === "now") fit += 4;
+  if (String(answers["start_timeline"] ?? "") === "after_treatment") {
     preferenceNotes.push("Can only start after treatment or surgery — sequence care first.");
   }
   const preferenceFit = Math.max(0, Math.min(100, Math.round(fit)));
-  if (String(answers.preference_reason ?? "") === "only_option") {
+  if (String(answers["preference_reason"] ?? "") === "only_option") {
     preferenceNotes.push("Chose it because nothing else is available — check the market before investing.");
   }
 
@@ -741,15 +741,15 @@ export const scoreLivelihood = (input: TargetingInput): TargetingResult => {
     : preferenceFit && choice ? Math.round(preferenceFit * 0.6) : 0;
 
   const travelWillingnessKm = (() => {
-    const n = num(answers.travel_willingness_km);
+    const n = num(answers["travel_willingness_km"]);
     return n != null && n > 0 ? n : null;
   })();
 
   const band: TargetingResult["band"] =
     vulnScore >= 75 ? "extreme" : vulnScore >= 60 ? "high" : vulnScore >= 40 ? "moderate" : "low";
 
-  const consentGiven = String(answers.consent ?? "") === "yes";
-  const protectionConcern = String(answers.protection_risk ?? "") === "yes";
+  const consentGiven = String(answers["consent"] ?? "") === "yes";
+  const protectionConcern = String(answers["protection_risk"] ?? "") === "yes";
 
   const flags: string[] = [];
   const disabilityEvidence = livelihoodDisability(input.beneficiary.profile || {});
@@ -760,8 +760,8 @@ export const scoreLivelihood = (input: TargetingInput): TargetingResult => {
   if (missingDomains.length) flags.push("Complete all vulnerability domains before confirming selection");
   if (!consentGiven) flags.push("Has not consented");
   if (protectionConcern) flags.push("Safeguarding concern — refer before enrolling");
-  if (String(answers.id_documents ?? "") === "none") flags.push("No ID — support enrolment for payment");
-  if (String(answers.work_capacity ?? "") === "none") flags.push("Cannot work today — care first");
+  if (String(answers["id_documents"] ?? "") === "none") flags.push("No ID — support enrolment for payment");
+  if (String(answers["work_capacity"] ?? "") === "none") flags.push("Cannot work today — care first");
   if (choice && offer && choice !== offer && accepts === "no") {
     flags.push("Prefers a different livelihood");
   }
@@ -777,7 +777,7 @@ export const scoreLivelihood = (input: TargetingInput): TargetingResult => {
   const pkg = (() => {
     if (band === "low") return "Eligible for available places after higher-vulnerability households; the selection committee can confirm enrolment.";
     const wanted = choiceLabel ? ` Build it around their own choice: ${choiceLabel.toLowerCase()}.` : "";
-    if (String(answers.work_capacity ?? "") === "none") return "Care and consumption support first; adapt livelihood delivery to functional needs, with a support person where needed." + wanted;
+    if (String(answers["work_capacity"] ?? "") === "none") return "Care and consumption support first; adapt livelihood delivery to functional needs, with a support person where needed." + wanted;
     if (readiness >= 70) {
       return (band === "extreme"
         ? "Productive grant with close mentoring, plus three months of consumption support."
@@ -799,7 +799,7 @@ export const scoreLivelihood = (input: TargetingInput): TargetingResult => {
   if (!reasons.length) reasons.push("No vulnerability signals recorded yet — complete the assessment.");
 
   const p = (input.beneficiary.profile || {}) as Record<string, unknown>;
-  const sex = text(p.gender ?? p.sex);
+  const sex = text(p["gender"] ?? p["sex"]);
 
   return {
     beneficiaryId: input.beneficiary.id,
@@ -815,7 +815,7 @@ export const scoreLivelihood = (input: TargetingInput): TargetingResult => {
     flags,
     female: sex.startsWith("f"),
     disability: disabilityEvidence.hasDisability,
-    householdId: (input.beneficiary as unknown as { household_id?: string }).household_id || null,
+    householdId: (input.beneficiary as unknown as { household_id?: string | undefined }).household_id || null,
     community: input.beneficiary.village || input.beneficiary.ward || "—",
     consentGiven,
     protectionConcern,
@@ -824,8 +824,8 @@ export const scoreLivelihood = (input: TargetingInput): TargetingResult => {
     locationTier: input.locationTier || "unknown",
     preferenceChoice: choice,
     preferenceLabel: choiceLabel,
-    preferenceReason: String(answers.preference_reason ?? "") || null,
-    preferenceNarrative: String(answers.preference_narrative ?? "") || null,
+    preferenceReason: String(answers["preference_reason"] ?? "") || null,
+    preferenceNarrative: String(answers["preference_narrative"] ?? "") || null,
     preferenceFit,
     preferenceNotes,
     travelWillingnessKm,
@@ -850,15 +850,15 @@ export const BAND_TONE: Record<TargetingResult["band"], "danger" | "warning" | "
 
 export interface ShortlistOptions {
   target: number;
-  quotaWomenPct?: number;
-  quotaDisabilityPct?: number;
-  onePerHousehold?: boolean;
+  quotaWomenPct?: number | undefined;
+  quotaDisabilityPct?: number | undefined;
+  onePerHousehold?: boolean | undefined;
   /** Only consider people in this location, when the opportunity is local. */
-  state?: string | null;
-  lga?: string | null;
-  ward?: string | null;
+  state?: string | null | undefined;
+  lga?: string | null | undefined;
+  ward?: string | null | undefined;
   /** Explicit opportunity decisions override automated ranking. */
-  decisions?: Record<string, string>;
+  decisions?: Record<string, string> | undefined;
 }
 
 export interface ShortlistEntry {
@@ -901,7 +901,7 @@ export interface ShortlistOutcome {
 export const buildShortlist = (
   results: TargetingResult[],
   opts: ShortlistOptions,
-  locationOf?: (r: TargetingResult) => { state?: string | null; lga?: string | null; ward?: string | null },
+  locationOf?: (r: TargetingResult) => { state?: string | null | undefined; lga?: string | null | undefined; ward?: string | null | undefined },
 ): ShortlistOutcome => {
   const excluded: { result: TargetingResult; why: string }[] = [];
   const eligible: TargetingResult[] = [];
@@ -1088,15 +1088,15 @@ export const useLivelihoodAssessments = (projectId?: string, opportunityId?: str
 };
 
 export const saveAssessment = async (payload: {
-  id?: string;
+  id?: string | undefined;
   project_id: string;
-  module_id?: string | null;
+  module_id?: string | null | undefined;
   beneficiary_id: string;
-  opportunity_id?: string | null;
+  opportunity_id?: string | null | undefined;
   answers: Record<string, unknown>;
   result: TargetingResult;
-  decision?: string;
-  decision_notes?: string | null;
+  decision?: string | undefined;
+  decision_notes?: string | null | undefined;
 }) => {
   const user = await currentUserId();
   const row = {
@@ -1134,7 +1134,7 @@ export const saveOpportunity = async (
   payload: Partial<LivelihoodOpportunityRow> & { project_id: string; title: string },
 ) => {
   const { data: auth } = await supabase.auth.getUser();
-  const { id, created_at, ...rest } = payload as Record<string, unknown> & { id?: string };
+  const { id, created_at, ...rest } = payload as Record<string, unknown> & { id?: string | undefined };
   void created_at;
   const q = id
     ? db.from("livelihood_opportunities").update(rest).eq("id", id)

@@ -5,11 +5,11 @@ interface FormPreviewProps {
   formName: string;
   formDescription: string;
   questions: Question[];
-  groups?: FormGroup[];
-  geofence?: GeofenceArea;
+  groups?: FormGroup[] | undefined;
+  geofence?: GeofenceArea | undefined;
   settings?: any;
-  userId?: string;
-  projectId?: string;
+  userId?: string | undefined;
+  projectId?: string | undefined;
   onClose: () => void;
 }
 

@@ -13,8 +13,8 @@ import { normalizePlace, alignStock, canAlignStock, stockTotal, createCoverageMa
 import type { WorkbookAllocation } from "@/lib/microplanning/coverageWorkbook";
 import { cacheGetForUser, cacheSetForUser } from "@/lib/programmeModule/offlineReadCache";
 
-interface ReviewRow { data: ExchangeRow; match: MatchResult; choice: string; saved?: boolean; error?: string; newId: string }
-interface Props { entries: ExchangeEntry[]; allocations: WorkbookAllocation[]; projectId?: string | null; projectName?: string | null; target: (e: ExchangeEntry)=>number; onRefresh: ()=>void; readOnly?: boolean; entriesReady?: boolean }
+interface ReviewRow { data: ExchangeRow; match: MatchResult; choice: string; saved?: boolean | undefined; error?: string | undefined; newId: string }
+interface Props { entries: ExchangeEntry[]; allocations: WorkbookAllocation[]; projectId?: string | null | undefined; projectName?: string | null | undefined; target: (e: ExchangeEntry)=>number; onRefresh: ()=>void; readOnly?: boolean | undefined; entriesReady?: boolean | undefined }
 export default function CoverageExcelExchange({entries,allocations,projectId,projectName,target,onRefresh,readOnly,entriesReady=true}:Props) {
   const {user}=useAuth();const input=useRef<HTMLInputElement>(null);
   const [rows,setRows]=useState<ReviewRow[]>([]);const [open,setOpen]=useState(false);const [busy,setBusy]=useState(false);const [exporting,setExporting]=useState(false);const [page,setPage]=useState(0);const [query,setQuery]=useState("");const [issuesOnly,setIssuesOnly]=useState(false);
@@ -36,11 +36,11 @@ export default function CoverageExcelExchange({entries,allocations,projectId,pro
   const upload=async(file?:File)=>{if(!file)return;setBusy(true);try{
     const {parseCoverageWorkbook}=await import("@/lib/microplanning/coverageWorkbook");const parsed=await parseCoverageWorkbook(file);const match=createCoverageMatcher(entries);const claimed=new Set<string>();const identities=new Set<string>();const review:ReviewRow[]=[];
     for(let i=0;i<parsed.length;i++){
-      const data=parsed[i];const result=match(data);let choice=result.id??"";
-      const identity=[data.state,data.lga,data.ward,data.community,data.settlement].map(normalizePlace).join("|");
-      if((choice&&claimed.has(choice))||identities.has(identity)){data.errors.push("Duplicate community/settlement in this workbook. Correct the workbook or skip this row.");choice="";}
+      const data=parsed[i];const result=match(data!);let choice=result.id??"";
+      const identity=[data!.state,data!.lga,data!.ward,data!.community,data!.settlement].map(normalizePlace).join("|");
+      if((choice&&claimed.has(choice))||identities.has(identity)){data!.errors.push("Duplicate community/settlement in this workbook. Correct the workbook or skip this row.");choice="";}
       if(choice)claimed.add(choice);identities.add(identity);
-      review.push({data,match:result,choice,newId:crypto.randomUUID()});
+      review.push({data: data!,match:result,choice,newId:crypto.randomUUID()});
       if(i%100===0)await new Promise(resolve=>setTimeout(resolve,0));
     }
     if(!review.length)throw new Error("No completed community rows were found.");setRows(review);setPage(0);setQuery("");setIssuesOnly(false);setOpen(true);
@@ -51,14 +51,14 @@ export default function CoverageExcelExchange({entries,allocations,projectId,pro
     for(const r of pending){const id=r.choice==="new"?r.newId:r.choice;if(targets.has(id)){toast({title:"Duplicate destination",description:"Two uploaded rows point to the same record. Skip one or correct the workbook.",variant:"destructive"});return;}targets.add(id);}
     setBusy(true);let saved=0,queued=0;
     for(let i=0;i<rows.length;i++){
-      const r=rows[i];if(r.saved||r.choice==="skip")continue;
+      const r=rows[i];if(r!.saved||r!.choice==="skip")continue;
       try{
-        const existing=r.choice==="new"?undefined:byId.get(r.choice);if(r.choice!=="new"&&!existing)throw new Error("The selected community is no longer accessible.");
-        const patch=coveragePatch(r.data,existing,existing?target(existing):undefined);if(!Object.keys(patch).length)throw new Error("No target population, coverage or medicine quantities supplied.");
+        const existing=r!.choice==="new"?undefined:byId.get(r!.choice);if(r!.choice!=="new"&&!existing)throw new Error("The selected community is no longer accessible.");
+        const patch=coveragePatch(r!.data,existing,existing?target(existing):undefined);if(!Object.keys(patch).length)throw new Error("No target population, coverage or medicine quantities supplied.");
         const values:Record<string,unknown>={...patch,project_id:projectId,created_by:user.id,updated_by:user.id};
-        if(!existing)values.year_of_microplanning=r.data.year??entries[0]?.year_of_microplanning??new Date().getFullYear();
-        if(existing)values.created_by=(existing as ExchangeEntry&{created_by?:string}).created_by;
-        else Object.assign(values,{id:r.newId,state:r.data.state,lga:r.data.lga,ward:r.data.ward,flhf_name:r.data.flhf||"Unspecified FLHF",community_name:r.data.community,settlement_name:r.data.settlement||null,estimated_total_population:r.data.population??null,population_source:"Coverage Excel import",notes:"Community added after Coverage Excel reconciliation; population and GPS require verification.",status:"draft"});
+        if(!existing)values["year_of_microplanning"]=r!.data.year??entries[0]?.year_of_microplanning??new Date().getFullYear();
+        if(existing)values["created_by"]=(existing as ExchangeEntry&{created_by?:string | undefined}).created_by;
+        else Object.assign(values,{id:r!.newId,state:r!.data.state,lga:r!.data.lga,ward:r!.data.ward,flhf_name:r!.data.flhf||"Unspecified FLHF",community_name:r!.data.community,settlement_name:r!.data.settlement||null,estimated_total_population:r!.data.population??null,population_source:"Coverage Excel import",notes:"Community added after Coverage Excel reconciliation; population and GPS require verification.",status:"draft"});
         const result=await offlineMutate({table:"microplan_entries",action:existing?"update":"insert",id:existing?.id,values,userId:user.id});saved++;if(result.queued)queued++;change(i,{saved:true,error:undefined});
       }catch(e){change(i,{error:e instanceof Error?e.message:String(e)});}
       if(i%20===0)await new Promise(resolve=>setTimeout(resolve,0));
@@ -85,7 +85,7 @@ export default function CoverageExcelExchange({entries,allocations,projectId,pro
             <td className="p-3 tabular-nums">Target: {r.data.targetPopulation??"—"}<br/>{r.data.treated??"—"} treated<br/>{r.data.treatedHouseholds??"—"} / {r.data.households??"—"} HHs</td>
             <td className="p-3">{r.data.stock?<div className="space-y-1 tabular-nums"><div>Received: {r.data.stock.received??"—"}</div><div>Used: {r.data.stock.used??"—"} · Lost: {r.data.stock.lost??"—"}</div><div>Expired: {r.data.stock.expired??"—"} · Returned to FLHF: {r.data.stock.returned??"—"}</div><div className="text-muted-foreground">Total accounted: {stockTotal(r.data.stock)??"Incomplete"}</div>{canAlignStock(r.data)&&<Button size="sm" variant="outline" disabled={busy||r.saved||readOnly} aria-label={`Align received for row ${r.data.row}`} onClick={()=>change(i,{data:alignStock(r.data),error:undefined})}>Align received: {r.data.stock.received??"blank"} → {stockTotal(r.data.stock)}</Button>}</div>:<>{r.data.medicineUsed??(r.data.medicines.length?r.data.medicines.reduce((s,m)=>s+m.used,0):"—")}{r.data.medicines.map((m,n)=><div key={n} className="text-xs text-muted-foreground">{m.name}: {m.used} {m.unit} · {m.returned} returned · {m.damaged} damaged</div>)}</>}</td>
             <td className="p-3">{r.saved?<CheckCircle2 className="h-5 w-5 text-primary"/>:<><Badge variant="outline">{r.match.status}</Badge><div className="text-xs mt-1">{Math.round(r.match.score*100)}%</div></>}</td>
-            <td className="p-3 min-w-[270px]"><Select value={r.choice||undefined} disabled={busy||r.saved} onValueChange={choice=>change(i,{choice,error:undefined})}><SelectTrigger aria-label={`Resolve row ${r.data.row}`}><SelectValue placeholder="Select reconciliation…"/></SelectTrigger><SelectContent>
+            <td className="p-3 min-w-[270px]"><Select {...(r.choice ? { value: r.choice } : {})} disabled={!!(busy||r.saved)} onValueChange={choice=>change(i,{choice,error:undefined})}><SelectTrigger aria-label={`Resolve row ${r.data.row}`}><SelectValue placeholder="Select reconciliation…"/></SelectTrigger><SelectContent>
               <SelectItem value="skip">Skip this row</SelectItem>{!r.data.entryId&&<SelectItem value="new">Add to microplan as new community</SelectItem>}
               {entries.filter(e=>r.match.candidates.some(candidate=>candidate.id===e.id)||(normalizePlace(e.state)===normalizePlace(r.data.state)&&normalizePlace(e.lga)===normalizePlace(r.data.lga)&&normalizePlace(e.ward)===normalizePlace(r.data.ward))).sort((a,b)=>(r.match.candidates.find(candidate=>candidate.id===b.id)?.score??0)-(r.match.candidates.find(candidate=>candidate.id===a.id)?.score??0)).slice(0,500).map(e=><SelectItem key={e.id} value={e.id}>{e.community_name}{e.settlement_name?` / ${e.settlement_name}`:""} · {e.flhf_name} · {e.ward}, {e.lga}</SelectItem>)}
             </SelectContent></Select>{r.choice==="new"&&<div className="text-xs text-muted-foreground mt-1"><AlertTriangle className="h-3 w-3 inline"/>No allocation or GPS is invented.</div>}</td>

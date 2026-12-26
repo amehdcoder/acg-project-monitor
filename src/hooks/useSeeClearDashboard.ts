@@ -39,8 +39,8 @@ export interface MonitoringRow {
   status: string | null;
   updated_at: string | null;
   created_at: string;
-  source?: string | null;
-  kobo_payload?: Record<string, unknown> | null;
+  source?: string | null | undefined;
+  kobo_payload?: Record<string, unknown> | null | undefined;
 }
 
 const COLUMNS =
@@ -85,7 +85,7 @@ const seeclearProfilesKey = ["seeclear-monitoring", "profiles"] as const;
 const SIM_PROFILES = (() => {
   const names = ["Amaka Obi", "Ibrahim Sani", "Grace Danjuma", "Yusuf Bello", "Ngozi Eze", "Peter Gyang"];
   const pm = new Map<string, ProfileLite>();
-  names.forEach((n, i) => pm.set(`sim-monitor-${i + 1}`, { name: n, email: `${n.split(" ")[0].toLowerCase()}@example.org` }));
+  names.forEach((n, i) => pm.set(`sim-monitor-${i + 1}`, { name: n, email: `${n.split(" ")[0]!.toLowerCase()}@example.org` }));
   return pm;
 })();
 

@@ -14,9 +14,9 @@ import {
 import type { IrfReport } from "@/lib/irf/definition";
 
 interface Props {
-  projectId?: string | null;
+  projectId?: string | null | undefined;
   /** light/dark theme tokens for embedding in the navy ACSM dashboard */
-  dark?: boolean;
+  dark?: boolean | undefined;
 }
 
 type SourceTable = "irf_reports" | "acsm_reports";

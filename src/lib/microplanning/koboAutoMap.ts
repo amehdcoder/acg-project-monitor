@@ -13,7 +13,7 @@ export interface KoboField {
   label: string;
 }
 
-export const TARGET_FIELDS: Array<{ key: string; label: string; aliases?: string[] }> = [
+export const TARGET_FIELDS: Array<{ key: string; label: string; aliases?: string[] | undefined }> = [
   // Identity / project
   { key: "project_id", label: "Project ID", aliases: ["amehnities_project_id", "project"] },
   { key: "year_of_microplanning", label: "Year of Microplanning", aliases: ["year"] },

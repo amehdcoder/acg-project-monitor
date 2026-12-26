@@ -3,7 +3,7 @@
  * built from Amehnities app data and activity, visualised live.
  */
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "@/lib/router-compat";
 import {
   ArrowLeft, Brain, Activity, Layers, Gauge, Play, Pause, Plus, Minus, Cpu, Radio, Sparkles, Zap,
   Sprout, Globe,
@@ -43,7 +43,7 @@ import { Lock, KeyRound, Eye } from "lucide-react";
 const fmt = (n: number) =>
   n >= 1e9 ? `${(n / 1e9).toFixed(2)}B` : n >= 1e6 ? `${(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}K` : `${n}`;
 
-function Stat({ icon: Icon, label, value, sub }: { icon: any; label: string; value: string; sub?: string }) {
+function Stat({ icon: Icon, label, value, sub }: { icon: any; label: string; value: string; sub?: string | undefined }) {
   return (
     <Card className="relative overflow-hidden border-border/60 bg-card/70 p-4 backdrop-blur">
       <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/60 to-transparent" />
@@ -162,7 +162,7 @@ function AmehnitiesAIWorkspace() {
                 <Gauge className="h-3.5 w-3.5 text-muted-foreground" />
                 <span className="text-xs text-muted-foreground">Compute budget</span>
                 <div className="w-24">
-                  <Slider value={[budget]} min={2} max={30} step={1} onValueChange={(v) => setBudget(v[0])} />
+                  <Slider value={[budget]} min={2} max={30} step={1} onValueChange={(v) => setBudget(v[0]!)} />
                 </div>
                 <span className="w-10 font-mono text-xs tabular-nums">{budget}ms</span>
               </div>
@@ -400,7 +400,7 @@ function AmehnitiesAIWorkspace() {
               onDismiss={dismissAlert}
               onResume={() => { dismissAlert(); toggle(); }}
               canRollback={bestCheckpoints.length > 0}
-              onRollback={() => { rollbackTo(bestCheckpoints[0].id); dismissAlert(); }}
+              onRollback={() => { rollbackTo(bestCheckpoints[0]!.id); dismissAlert(); }}
             />
           </div>
         )}

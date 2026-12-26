@@ -111,7 +111,7 @@ const ApiWebhooksPanel = ({ projects }: { projects: { id: string; name: string }
     const { data: { user } } = await supabase.auth.getUser();
     const { error } = await supabase.from("api_keys").insert({
       project_id: projectId, name: newKeyName.trim(), key_prefix: prefix,
-      key_hash: hash, scopes: newKeyScopes, created_by: user?.id,
+      key_hash: hash, scopes: newKeyScopes, created_by: user?.id!,
     });
     if (error) {
       toast({ title: "Could not create key", description: error.message, variant: "destructive" });
@@ -142,7 +142,7 @@ const ApiWebhooksPanel = ({ projects }: { projects: { id: string; name: string }
     const { data: { user } } = await supabase.auth.getUser();
     const { error } = await supabase.from("webhook_endpoints").insert({
       project_id: projectId, url: newUrl.trim(), description: newDesc.trim() || null,
-      secret, events: newEvents, created_by: user?.id,
+      secret, events: newEvents, created_by: user?.id!,
     });
     if (error) {
       toast({ title: "Could not add endpoint", description: error.message, variant: "destructive" });
@@ -185,7 +185,7 @@ const ApiWebhooksPanel = ({ projects }: { projects: { id: string; name: string }
   const toggleIn = (list: string[], v: string, set: (x: string[]) => void) =>
     set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
-  const apiBase = `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co/functions/v1/external-api/v1`;
+  const apiBase = `https://${import.meta.env["VITE_SUPABASE_PROJECT_ID"]}.supabase.co/functions/v1/external-api/v1`;
 
   return (
     <Card className="border-0 shadow-card overflow-hidden">

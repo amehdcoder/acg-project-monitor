@@ -4,45 +4,45 @@ import { Question, QuestionType, QuestionOption, FormGroup } from "../components
 interface XLSFormSurveyRow {
   type: string;
   name: string;
-  label?: string;
-  hint?: string;
-  required?: string;
-  relevant?: string;
-  constraint?: string;
-  constraint_message?: string;
-  appearance?: string;
-  default?: string;
-  calculation?: string;
-  choice_filter?: string;
-  repeat_count?: string;
-  "label::English"?: string;
-  "label::english"?: string;
+  label?: string | undefined;
+  hint?: string | undefined;
+  required?: string | undefined;
+  relevant?: string | undefined;
+  constraint?: string | undefined;
+  constraint_message?: string | undefined;
+  appearance?: string | undefined;
+  default?: string | undefined;
+  calculation?: string | undefined;
+  choice_filter?: string | undefined;
+  repeat_count?: string | undefined;
+  "label::English"?: string | undefined;
+  "label::english"?: string | undefined;
 }
 
 interface XLSFormChoicesRow {
   list_name: string;
   name: string;
-  label?: string;
-  "label::English"?: string;
-  "label::english"?: string;
+  label?: string | undefined;
+  "label::English"?: string | undefined;
+  "label::english"?: string | undefined;
 }
 
 interface XLSFormSettingsRow {
-  form_title?: string;
-  form_id?: string;
-  version?: string;
-  default_language?: string;
-  style?: string;
+  form_title?: string | undefined;
+  form_id?: string | undefined;
+  version?: string | undefined;
+  default_language?: string | undefined;
+  style?: string | undefined;
 }
 
 interface ParsedXLSForm {
   questions: Question[];
   groups: FormGroup[];
   settings: {
-    formTitle?: string;
-    formId?: string;
-    version?: string;
-    style?: string;
+    formTitle?: string | undefined;
+    formId?: string | undefined;
+    version?: string | undefined;
+    style?: string | undefined;
   };
   errors: string[];
   warnings: string[];
@@ -116,11 +116,11 @@ const buildColumnMap = (headers: string[]): Record<string, string> => {
 };
 
 // Parse the type column which can include list references like "select_one list_name"
-const parseType = (typeString: string): { type: QuestionType | null; listName?: string; isBeginGroup?: boolean; isEndGroup?: boolean; isBeginRepeat?: boolean; isEndRepeat?: boolean } => {
+const parseType = (typeString: string): { type: QuestionType | null; listName?: string | undefined; isBeginGroup?: boolean | undefined; isEndGroup?: boolean | undefined; isBeginRepeat?: boolean | undefined; isEndRepeat?: boolean | undefined } => {
   if (!typeString) return { type: null };
   
   const parts = typeString.trim().split(/\s+/);
-  const baseType = parts[0].toLowerCase();
+  const baseType = parts[0]!.toLowerCase();
   
   // Handle select_one and select_multiple with list references
   if (baseType === "select_one" || baseType === "select_multiple") {
@@ -197,20 +197,20 @@ const parseChoices = (
 
 // Parse validation constraints
 const parseConstraint = (constraint: string | undefined): {
-  min?: number;
-  max?: number;
-  regex?: string;
+  min?: number | undefined;
+  max?: number | undefined;
+  regex?: string | undefined;
 } | undefined => {
   if (!constraint) return undefined;
   
-  const validation: { min?: number; max?: number; regex?: string } = {};
+  const validation: { min?: number | undefined; max?: number | undefined; regex?: string | undefined } = {};
   
   const minMatch = constraint.match(/\.\s*>=?\s*(-?\d+(?:\.\d+)?)/);
   const maxMatch = constraint.match(/\.\s*<=?\s*(-?\d+(?:\.\d+)?)/);
   const regexMatch = constraint.match(/regex\s*\(\s*\.\s*,\s*['"](.+?)['"]\s*\)/);
   
-  if (minMatch) validation.min = parseFloat(minMatch[1]);
-  if (maxMatch) validation.max = parseFloat(maxMatch[1]);
+  if (minMatch) validation.min = parseFloat(minMatch[1]!);
+  if (maxMatch) validation.max = parseFloat(maxMatch[1]!);
   if (regexMatch) validation.regex = regexMatch[1];
   
   return Object.keys(validation).length > 0 ? validation : undefined;
@@ -306,7 +306,7 @@ export const parseXLSForm = async (file: File): Promise<ParsedXLSForm> => {
     
     // Parse survey sheet
     const surveySheet = workbook.Sheets[surveySheetName];
-    const surveyData = XLSX.utils.sheet_to_json<XLSFormSurveyRow>(surveySheet, {
+    const surveyData = XLSX.utils.sheet_to_json<XLSFormSurveyRow>(surveySheet!, {
       defval: "",
     });
     
@@ -314,7 +314,7 @@ export const parseXLSForm = async (file: File): Promise<ParsedXLSForm> => {
     let choicesData: XLSFormChoicesRow[] = [];
     if (choicesSheetName) {
       const choicesSheet = workbook.Sheets[choicesSheetName];
-      choicesData = XLSX.utils.sheet_to_json<XLSFormChoicesRow>(choicesSheet, {
+      choicesData = XLSX.utils.sheet_to_json<XLSFormChoicesRow>(choicesSheet!, {
         defval: "",
       });
     }
@@ -322,16 +322,16 @@ export const parseXLSForm = async (file: File): Promise<ParsedXLSForm> => {
     // Parse settings sheet
     if (settingsSheetName) {
       const settingsSheet = workbook.Sheets[settingsSheetName];
-      const settingsData = XLSX.utils.sheet_to_json<XLSFormSettingsRow>(settingsSheet, {
+      const settingsData = XLSX.utils.sheet_to_json<XLSFormSettingsRow>(settingsSheet!, {
         defval: "",
       });
       
       if (settingsData.length > 0) {
         result.settings = {
-          formTitle: settingsData[0].form_title,
-          formId: settingsData[0].form_id,
-          version: settingsData[0].version,
-          style: settingsData[0].style,
+          formTitle: settingsData[0]!.form_title,
+          formId: settingsData[0]!.form_id,
+          version: settingsData[0]!.version,
+          style: settingsData[0]!.style,
         };
       }
     }
@@ -340,23 +340,23 @@ export const parseXLSForm = async (file: File): Promise<ParsedXLSForm> => {
     const nameTracker = new Set<string>();
     
     // Track group state for nested groups
-    const groupStack: { name: string; label: string; repeat: boolean; repeatCount?: number; relevant?: string; appearance?: string; questions: Question[] }[] = [];
+    const groupStack: { name: string; label: string; repeat: boolean; repeatCount?: number | undefined; relevant?: string | undefined; appearance?: string | undefined; questions: Question[] }[] = [];
     let currentQuestions: Question[] = [];
     
     // Process survey rows
     for (let i = 0; i < surveyData.length; i++) {
       const row = surveyData[i];
-      const typeStr = row.type?.trim() || "";
+      const typeStr = row!.type?.trim() || "";
       const typeLower = typeStr.toLowerCase();
       
       // Handle begin group
       if (typeLower === "begin_group" || typeLower === "begin group") {
         groupStack.push({
-          name: row.name,
-          label: getLabel(row),
+          name: row!.name,
+          label: getLabel(row!),
           repeat: false,
-          relevant: row.relevant,
-          appearance: row.appearance,
+          relevant: row!.relevant,
+          appearance: row!.appearance,
           questions: [],
         });
         continue;
@@ -372,12 +372,12 @@ export const parseXLSForm = async (file: File): Promise<ParsedXLSForm> => {
           if (!isNaN(parsed) && parsed > 0) repeatCount = parsed;
         }
         groupStack.push({
-          name: row.name,
-          label: getLabel(row),
+          name: row!.name,
+          label: getLabel(row!),
           repeat: true,
           repeatCount,
-          relevant: row.relevant,
-          appearance: row.appearance,
+          relevant: row!.relevant,
+          appearance: row!.appearance,
           questions: [],
         });
         continue;
@@ -405,7 +405,7 @@ export const parseXLSForm = async (file: File): Promise<ParsedXLSForm> => {
           
           if (groupStack.length > 0) {
             // Nested group: add questions to parent group (flattened)
-            groupStack[groupStack.length - 1].questions.push(...completedGroup.questions);
+            groupStack[groupStack.length - 1]!.questions.push(...completedGroup.questions);
           } else {
             result.groups.push(formGroup);
             // Do NOT also add to currentQuestions — this was causing duplication!
@@ -415,17 +415,17 @@ export const parseXLSForm = async (file: File): Promise<ParsedXLSForm> => {
       }
       
       // Parse regular question
-      const question = parseQuestion(row, choicesData, i, nameTracker);
+      const question = parseQuestion(row!, choicesData, i, nameTracker);
       
       if (question) {
         if (groupStack.length > 0) {
-          groupStack[groupStack.length - 1].questions.push(question);
+          groupStack[groupStack.length - 1]!.questions.push(question);
         } else {
           currentQuestions.push(question);
         }
-      } else if (row.type && !typeLower.startsWith("begin") && !typeLower.startsWith("end")) {
+      } else if (row!.type && !typeLower.startsWith("begin") && !typeLower.startsWith("end")) {
         result.warnings.push(
-          `Row ${i + 2}: Unknown question type "${row.type}" for "${row.name}". Skipped.`
+          `Row ${i + 2}: Unknown question type "${row!.type}" for "${row!.name}". Skipped.`
         );
       }
     }
@@ -465,7 +465,7 @@ export const parseXLSForm = async (file: File): Promise<ParsedXLSForm> => {
         if (!m) continue;
         const parentCol = m[1];
         const parentName = m[2];
-        const parentQ = byName.get(parentName);
+        const parentQ = byName.get(parentName!);
         if (!parentQ) continue;
         q.cascadeParentId = parentQ.id;
 
@@ -476,8 +476,8 @@ export const parseXLSForm = async (file: File): Promise<ParsedXLSForm> => {
           // `name` matches one of this question's option values.
           const optVals = new Set(q.options.map((o) => o.value));
           for (const row of rawChoices) {
-            if (row?.name && optVals.has(String(row.name))) {
-              return String(row.list_name || "");
+            if (row?.["name"] && optVals.has(String(row["name"]))) {
+              return String(row["list_name"] || "");
             }
           }
           return "";
@@ -486,11 +486,11 @@ export const parseXLSForm = async (file: File): Promise<ParsedXLSForm> => {
         for (const opt of q.options) {
           const row = rawChoices.find(
             (r) =>
-              String(r.name) === opt.value &&
-              (!listName || String(r.list_name) === listName),
+              String(r["name"]) === opt.value &&
+              (!listName || String(r["list_name"]) === listName),
           );
-          if (row && row[parentCol] !== undefined && row[parentCol] !== "") {
-            opt.parentValue = String(row[parentCol]);
+          if (row && row[parentCol!] !== undefined && row[parentCol!] !== "") {
+            opt.parentValue = String(row[parentCol!]);
           }
         }
       }
@@ -519,7 +519,7 @@ export const parseXLSForm = async (file: File): Promise<ParsedXLSForm> => {
 };
 
 // Validate XLSForm file before parsing
-export const validateXLSFormFile = (file: File): { valid: boolean; error?: string } => {
+export const validateXLSFormFile = (file: File): { valid: boolean; error?: string | undefined } => {
   const validExtensions = [".xlsx", ".xls"];
   const extension = file.name.substring(file.name.lastIndexOf(".")).toLowerCase();
   

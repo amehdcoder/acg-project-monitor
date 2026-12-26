@@ -24,9 +24,9 @@ interface Props {
   validator: string;
   groups: DuplicateGroup[];
   onClose: () => void;
-  canDelete?: boolean;
-  onDelete?: (id: string, label: string) => void;
-  deletingId?: string | null;
+  canDelete?: boolean | undefined;
+  onDelete?: ((id: string, label: string) => void) | undefined;
+  deletingId?: string | null | undefined;
 }
 
 const fmt = (n: number) => n.toLocaleString();
@@ -85,19 +85,19 @@ export default function BloombergValidatorDrilldown({
       <div className="min-h-0 flex-1 overflow-y-auto p-4 space-y-4">
         {/* Summary KPIs */}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-xl border border-border bg-card p-3 shadow-sm">
+          <div className="rounded-xl border border-border bg-card p-3 shadow-xs">
             <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground"><Layers className="h-3.5 w-3.5" /> Schools duplicated</div>
             <div className="mt-1 text-2xl font-bold text-foreground">{fmt(data.totals.schools)}</div>
           </div>
-          <div className="rounded-xl border border-border bg-card p-3 shadow-sm">
+          <div className="rounded-xl border border-border bg-card p-3 shadow-xs">
             <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground"><History className="h-3.5 w-3.5" /> Total entries</div>
             <div className="mt-1 text-2xl font-bold text-foreground">{fmt(data.totals.entries)}</div>
           </div>
-          <div className="rounded-xl border border-border bg-card p-3 shadow-sm">
+          <div className="rounded-xl border border-border bg-card p-3 shadow-xs">
             <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground"><AlertTriangle className="h-3.5 w-3.5" /> Superseded</div>
             <div className="mt-1 text-2xl font-bold text-amber-600">{fmt(data.totals.superseded)}</div>
           </div>
-          <div className="rounded-xl border border-border bg-card p-3 shadow-sm">
+          <div className="rounded-xl border border-border bg-card p-3 shadow-xs">
             <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground"><CheckCircle2 className="h-3.5 w-3.5" /> Retained</div>
             <div className="mt-1 text-2xl font-bold text-emerald-600">{fmt(data.totals.retained)}</div>
           </div>
@@ -109,7 +109,7 @@ export default function BloombergValidatorDrilldown({
           validated by someone else — verify which figure is correct in the field.
         </p>
 
-        <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
           {data.rows.length === 0 ? (
             <p className="py-6 text-center text-sm text-muted-foreground">This validator has no duplicate validations.</p>
           ) : (

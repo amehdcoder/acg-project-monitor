@@ -22,7 +22,7 @@ interface Connector {
   type: "rest_api" | "database" | "slack" | "google_sheets" | "webhook" | "python" | "r_lang";
   config: Record<string, any>;
   status: "connected" | "disconnected" | "error";
-  lastSync?: string;
+  lastSync?: string | undefined;
 }
 
 const CONNECTOR_TYPES = [
@@ -47,7 +47,7 @@ const ExternalConnectorsView = () => {
     const typeInfo = CONNECTOR_TYPES.find(t => t.type === selectedType);
     const newConnector: Connector = {
       id: `conn-${Date.now()}`,
-      name: configForm.name || typeInfo?.label || "New Connector",
+      name: configForm["name"] || typeInfo?.label || "New Connector",
       type: selectedType as any,
       config: { ...configForm },
       status: "disconnected",

@@ -24,13 +24,13 @@ import { useCustomBanks } from "@/hooks/useCustomBanks";
 import ParticipantGeoCascade from "./ParticipantGeoCascade";
 
 interface Props {
-  projectId?: string | null;
+  projectId?: string | null | undefined;
   onClose: () => void;
 }
 
 const STEPS = ["Identification", "Participants", "Uploads", "Review"];
 
-const Field = ({ label, hint, required, children }: { label: string; hint?: string; required?: boolean; children: React.ReactNode }) => (
+const Field = ({ label, hint, required, children }: { label: string; hint?: string | undefined; required?: boolean | undefined; children: React.ReactNode }) => (
   <div className="space-y-1.5">
     <Label className="text-xs font-medium text-emerald-900/80">
       {label}{required && <span className="text-red-500"> *</span>}
@@ -54,7 +54,7 @@ const UPRPForm = ({ projectId, onClose }: Props) => {
 
   // Step 2 (repeat)
   const [participants, setParticipants] = useState<UProParticipant[]>([emptyParticipant()]);
-  const [expanded, setExpanded] = useState<string>(participants[0].id);
+  const [expanded, setExpanded] = useState<string>(participants[0]!.id);
 
   // Step 3 (image repeat)
   const [files, setFiles] = useState<File[]>([]);
@@ -113,8 +113,8 @@ const UPRPForm = ({ projectId, onClose }: Props) => {
     }
     if (step === 1) {
       for (let i = 0; i < participants.length; i++) {
-        const err = validateParticipant(participants[i]);
-        if (err) { setExpanded(participants[i].id); return `Participant #${i + 1}: ${err}`; }
+        const err = validateParticipant(participants[i]!);
+        if (err) { setExpanded(participants[i]!.id); return `Participant #${i + 1}: ${err}`; }
       }
     }
     if (step === 2) {
@@ -136,7 +136,7 @@ const UPRPForm = ({ projectId, onClose }: Props) => {
     setSubmitting(true);
     try {
       // Capture GPS (best-effort)
-      let location: { lat: number; lng: number; accuracy?: number } | null = null;
+      let location: { lat: number; lng: number; accuracy?: number | undefined } | null = null;
       try {
         location = await new Promise((resolve) => {
           if (!navigator.geolocation) return resolve(null);
@@ -221,7 +221,7 @@ const UPRPForm = ({ projectId, onClose }: Props) => {
       <div className="mx-auto max-w-2xl space-y-4 p-4">
         {/* STEP 1 */}
         {step === 0 && (
-          <div className="rounded-xl border border-emerald-100 bg-white p-4 shadow-sm">
+          <div className="rounded-xl border border-emerald-100 bg-white p-4 shadow-xs">
             <h2 className="mb-1 flex items-center gap-2 text-base font-bold text-foreground">
               <ClipboardList className="h-5 w-5 text-emerald-600" /> Identification
             </h2>
@@ -252,7 +252,7 @@ const UPRPForm = ({ projectId, onClose }: Props) => {
               const showOther = showDis && p.disability_type === "others";
               const bankSuggestions = suggestBanksFromAccount(p.account_number);
               return (
-                <div key={p.id} className="overflow-hidden rounded-xl border border-emerald-100 bg-white shadow-sm">
+                <div key={p.id} className="overflow-hidden rounded-xl border border-emerald-100 bg-white shadow-xs">
                   <button onClick={() => setExpanded(open ? "" : p.id)} className="flex w-full items-center gap-3 p-3 text-left hover:bg-emerald-50/50">
                     <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100"><UserIcon className="h-5 w-5 text-emerald-600" /></div>
                     <div className="min-w-0 flex-1">
@@ -334,7 +334,7 @@ const UPRPForm = ({ projectId, onClose }: Props) => {
                                 const num = e.target.value.replace(/\D/g, "").slice(0, 10);
                                 const sugs = suggestBanksFromAccount(num);
                                 // Auto-select only when exactly one bank matches.
-                                const single = sugs.length === 1 ? valueForName(sugs[0].name) : null;
+                                const single = sugs.length === 1 ? valueForName(sugs[0]!.name) : null;
                                 updateP(p.id, { account_number: num, ...(single ? { bank_name: single } : {}) });
                               }}
                               className={p.account_number && !ACCOUNT_NUMBER_REGEX.test(p.account_number) ? "border-red-400" : ""} />
@@ -396,7 +396,7 @@ const UPRPForm = ({ projectId, onClose }: Props) => {
                                         className="cursor-not-allowed bg-emerald-50/70 font-semibold text-emerald-900" />
                                     </Field>
                                     {tallies ? (
-                                      <div className="flex items-start gap-3 rounded-xl border border-emerald-300 bg-emerald-50 p-3.5 shadow-sm">
+                                      <div className="flex items-start gap-3 rounded-xl border border-emerald-300 bg-emerald-50 p-3.5 shadow-xs">
                                         <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
                                         <div>
                                           <p className="text-sm font-bold text-emerald-800">Account name matches ✓</p>
@@ -404,7 +404,7 @@ const UPRPForm = ({ projectId, onClose }: Props) => {
                                         </div>
                                       </div>
                                     ) : (
-                                      <div className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3.5 shadow-sm">
+                                      <div className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3.5 shadow-xs">
                                         <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
                                         <div className="space-y-1">
                                           <p className="text-sm font-bold text-amber-800">Names do not tally — please reconcile</p>
@@ -420,7 +420,7 @@ const UPRPForm = ({ projectId, onClose }: Props) => {
                                 )}
 
                                 {p.resolve_status === "error" && (
-                                  <div className="flex items-start gap-3 rounded-xl border border-red-300 bg-red-50 p-3.5 shadow-sm">
+                                  <div className="flex items-start gap-3 rounded-xl border border-red-300 bg-red-50 p-3.5 shadow-xs">
                                     <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-red-500" />
                                     <div>
                                       <p className="text-sm font-bold text-red-700">Verification failed</p>
@@ -447,7 +447,7 @@ const UPRPForm = ({ projectId, onClose }: Props) => {
 
         {/* STEP 3 */}
         {step === 2 && (
-          <div className="rounded-xl border border-emerald-100 bg-white p-4 shadow-sm">
+          <div className="rounded-xl border border-emerald-100 bg-white p-4 shadow-xs">
             <h2 className="mb-1 flex items-center gap-2 text-base font-bold text-foreground"><ImagePlus className="h-5 w-5 text-emerald-600" /> Attendance Sheet & Bank Details Upload</h2>
             <p className="mb-4 text-xs text-muted-foreground">Snap & attach all pages of the attendance sheet and bank details.</p>
             <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-emerald-200 bg-emerald-50/40 p-8 text-center hover:bg-emerald-50">
@@ -478,7 +478,7 @@ const UPRPForm = ({ projectId, onClose }: Props) => {
         {/* STEP 4 */}
         {step === 3 && (
           <div className="space-y-3">
-            <div className="rounded-xl border border-emerald-100 bg-white p-4 shadow-sm">
+            <div className="rounded-xl border border-emerald-100 bg-white p-4 shadow-xs">
               <h2 className="mb-3 flex items-center gap-2 text-base font-bold text-foreground"><ShieldCheck className="h-5 w-5 text-emerald-600" /> Review & Submit</h2>
               <dl className="space-y-1.5 text-sm">
                 <div className="flex justify-between"><dt className="text-muted-foreground">Data Collector</dt><dd className="font-medium">{collector}</dd></div>
@@ -489,7 +489,7 @@ const UPRPForm = ({ projectId, onClose }: Props) => {
               </dl>
             </div>
             {participants.map((p, i) => (
-              <div key={p.id} className="rounded-lg border border-emerald-50 bg-white p-3 text-sm shadow-sm">
+              <div key={p.id} className="rounded-lg border border-emerald-50 bg-white p-3 text-sm shadow-xs">
                 <p className="font-semibold text-emerald-800">#{i + 1} · {p.name}</p>
                 <p className="text-xs text-muted-foreground">{labelOf(DESIGNATIONS, p.designation)} · {labelOf(SEXES, p.sex)} · {labelOf(banks, p.bank_name)} · {p.account_number}</p>
               </div>

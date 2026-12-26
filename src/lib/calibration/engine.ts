@@ -9,26 +9,26 @@ function tokenize(expr: string): Token[] {
   let i = 0;
   while (i < expr.length) {
     const ch = expr[i];
-    if (/\s/.test(ch)) { i++; continue; }
+    if (/\s/.test(ch!)) { i++; continue; }
     if (ch === "(" || ch === ")") { tokens.push({ type: ch, value: ch }); i++; continue; }
-    if ("+*/^".includes(ch)) { tokens.push({ type: "OP", value: ch }); i++; continue; }
+    if ("+*/^".includes(ch!)) { tokens.push({ type: "OP", value: ch! }); i++; continue; }
     if (ch === "-") {
       const prev = tokens[tokens.length - 1];
       tokens.push({ type: "OP", value: !prev || prev.type === "(" || prev.type === "OP" ? "NEG" : "-" });
       i++; continue;
     }
-    if (/[0-9.]/.test(ch)) {
+    if (/[0-9.]/.test(ch!)) {
       let num = "";
-      while (i < expr.length && /[0-9.eE+\-]/.test(expr[i])) {
-        if ((expr[i] === "-" || expr[i] === "+") && num.length > 0 && !/[eE]/.test(num[num.length - 1])) break;
+      while (i < expr.length && /[0-9.eE+\-]/.test(expr[i]!)) {
+        if ((expr[i] === "-" || expr[i] === "+") && num.length > 0 && !/[eE]/.test(num[num.length - 1]!)) break;
         num += expr[i]; i++;
       }
       tokens.push({ type: "NUM", value: parseFloat(num) });
       continue;
     }
-    if (/[a-zA-Z_]/.test(ch)) {
+    if (/[a-zA-Z_]/.test(ch!)) {
       let id = "";
-      while (i < expr.length && /[a-zA-Z0-9_]/.test(expr[i])) { id += expr[i]; i++; }
+      while (i < expr.length && /[a-zA-Z0-9_]/.test(expr[i]!)) { id += expr[i]; i++; }
       tokens.push({ type: "ID", value: id });
       continue;
     }
@@ -41,10 +41,10 @@ function evalExpr(tk: Token[], pos: { i: number }, vars: Record<string, number>)
   let l = evalTerm(tk, pos, vars);
   while (pos.i < tk.length) {
     const t = tk[pos.i];
-    if (t.type === "OP" && (t.value === "+" || t.value === "-")) {
+    if (t!.type === "OP" && (t!.value === "+" || t!.value === "-")) {
       pos.i++;
       const r = evalTerm(tk, pos, vars);
-      l = t.value === "+" ? l + r : l - r;
+      l = t!.value === "+" ? l + r : l - r;
     } else break;
   }
   return l;
@@ -53,24 +53,24 @@ function evalTerm(tk: Token[], pos: { i: number }, vars: Record<string, number>)
   let l = evalPower(tk, pos, vars);
   while (pos.i < tk.length) {
     const t = tk[pos.i];
-    if (t.type === "OP" && (t.value === "*" || t.value === "/")) {
+    if (t!.type === "OP" && (t!.value === "*" || t!.value === "/")) {
       pos.i++;
       const r = evalPower(tk, pos, vars);
-      l = t.value === "*" ? l * r : l / r;
+      l = t!.value === "*" ? l * r : l / r;
     } else break;
   }
   return l;
 }
 function evalPower(tk: Token[], pos: { i: number }, vars: Record<string, number>): number {
   let b = evalUnary(tk, pos, vars);
-  while (pos.i < tk.length && tk[pos.i].type === "OP" && tk[pos.i].value === "^") {
+  while (pos.i < tk.length && tk[pos.i]!.type === "OP" && tk[pos.i]!.value === "^") {
     pos.i++;
     b = Math.pow(b, evalUnary(tk, pos, vars));
   }
   return b;
 }
 function evalUnary(tk: Token[], pos: { i: number }, vars: Record<string, number>): number {
-  if (pos.i < tk.length && tk[pos.i].type === "OP" && tk[pos.i].value === "NEG") {
+  if (pos.i < tk.length && tk[pos.i]!.type === "OP" && tk[pos.i]!.value === "NEG") {
     pos.i++;
     return -evalAtom(tk, pos, vars);
   }
@@ -79,13 +79,13 @@ function evalUnary(tk: Token[], pos: { i: number }, vars: Record<string, number>
 function evalAtom(tk: Token[], pos: { i: number }, vars: Record<string, number>): number {
   if (pos.i >= tk.length) return 0;
   const t = tk[pos.i];
-  if (t.type === "NUM") { pos.i++; return t.value as number; }
-  if (t.type === "ID") {
-    const name = t.value as string; pos.i++;
-    if (pos.i < tk.length && tk[pos.i].type === "(") {
+  if (t!.type === "NUM") { pos.i++; return t!.value as number; }
+  if (t!.type === "ID") {
+    const name = t!.value as string; pos.i++;
+    if (pos.i < tk.length && tk[pos.i]!.type === "(") {
       pos.i++;
       const arg = evalExpr(tk, pos, vars);
-      if (pos.i < tk.length && tk[pos.i].type === ")") pos.i++;
+      if (pos.i < tk.length && tk[pos.i]!.type === ")") pos.i++;
       switch (name) {
         case "sqrt": return Math.sqrt(arg);
         case "exp": return Math.exp(arg);
@@ -96,12 +96,12 @@ function evalAtom(tk: Token[], pos: { i: number }, vars: Record<string, number>)
         default: return arg;
       }
     }
-    return name in vars ? vars[name] : 0;
+    return name in vars ? vars[name]! : 0;
   }
-  if (t.type === "(") {
+  if (t!.type === "(") {
     pos.i++;
     const v = evalExpr(tk, pos, vars);
-    if (pos.i < tk.length && tk[pos.i].type === ")") pos.i++;
+    if (pos.i < tk.length && tk[pos.i]!.type === ")") pos.i++;
     return v;
   }
   pos.i++;
@@ -124,14 +124,14 @@ export function parseEquations(eqs: string[]): ODE[] {
   return eqs.map((eq) => {
     const norm = eq.replace(/<-/g, "=").trim();
     let m = norm.match(/^d(\w+)\/dt\s*=\s*(.+)$/);
-    if (m) return { varName: m[1], rhs: m[2], fn: compile(m[2]) };
+    if (m) return { varName: m[1]!, rhs: m[2]!, fn: compile(m[2]!) };
     m = norm.match(/^(\w+)'\s*=\s*(.+)$/);
-    if (m) return { varName: m[1], rhs: m[2], fn: compile(m[2]) };
+    if (m) return { varName: m[1]!, rhs: m[2]!, fn: compile(m[2]!) };
     const parts = norm.split("=");
     if (parts.length === 2) {
-      const lhs = parts[0].trim();
+      const lhs = parts[0]!.trim();
       const vm = lhs.match(/d(\w+)/);
-      if (vm) return { varName: vm[1], rhs: parts[1].trim(), fn: compile(parts[1].trim()) };
+      if (vm) return { varName: vm[1]!, rhs: parts[1]!.trim(), fn: compile(parts[1]!.trim()) };
     }
     return { varName: `_v${Math.random().toString(36).slice(2, 5)}`, rhs: "0", fn: () => 0 };
   });
@@ -160,23 +160,23 @@ export function simulateAtTimes(
   for (let idx = 0; idx < sortedTimes.length; idx++) {
     const target = sortedTimes[idx];
     let guard = 0;
-    while (t < target - 1e-12 && guard < 100000) {
-      const dt = Math.min(maxStep, target - t);
-      const k1 = derivs(state, t);
-      const s2: Record<string, number> = {}; vars.forEach((v) => s2[v] = state[v] + 0.5 * dt * k1[v]);
-      const k2 = derivs(s2, t + 0.5 * dt);
-      const s3: Record<string, number> = {}; vars.forEach((v) => s3[v] = state[v] + 0.5 * dt * k2[v]);
-      const k3 = derivs(s3, t + 0.5 * dt);
-      const s4: Record<string, number> = {}; vars.forEach((v) => s4[v] = state[v] + dt * k3[v]);
-      const k4 = derivs(s4, t + dt);
+    while (t! < target! - 1e-12 && guard < 100000) {
+      const dt = Math.min(maxStep, target! - t!);
+      const k1 = derivs(state, t!);
+      const s2: Record<string, number> = {}; vars.forEach((v) => s2[v] = state[v]! + 0.5 * dt * k1[v]!);
+      const k2 = derivs(s2, t! + 0.5 * dt);
+      const s3: Record<string, number> = {}; vars.forEach((v) => s3[v] = state[v]! + 0.5 * dt * k2[v]!);
+      const k3 = derivs(s3, t! + 0.5 * dt);
+      const s4: Record<string, number> = {}; vars.forEach((v) => s4[v] = state[v]! + dt * k3[v]!);
+      const k4 = derivs(s4, t! + dt);
       vars.forEach((v) => {
-        const next = state[v] + (dt / 6) * (k1[v] + 2 * k2[v] + 2 * k3[v] + k4[v]);
+        const next = state[v]! + (dt / 6) * (k1[v]! + 2 * k2[v]! + 2 * k3[v]! + k4[v]!);
         state[v] = isFinite(next) ? Math.max(next, 0) : 0;
       });
-      t += dt;
+      t! += dt;
       guard++;
     }
-    vars.forEach((v) => out[v].push(state[v]));
+    vars.forEach((v) => out[v]!.push(state[v]!));
   }
   return out;
 }
@@ -189,11 +189,11 @@ export function simulateAtTimes(
 export type Mapping = {
   observedColumn: string;
   modelOutputs: string[];           // one or more compartment names
-  componentWeights?: number[];      // length = modelOutputs.length, default = all 1
-  weight?: number;                  // residual weight in loss
+  componentWeights?: number[] | undefined;      // length = modelOutputs.length, default = all 1
+  weight?: number | undefined;                  // residual weight in loss
 };
 export type Dataset = { rows: Record<string, number | string>[]; timeColumn: string };
-export type FitParam = { name: string; lower: number; upper: number; initial: number; fixed?: boolean };
+export type FitParam = { name: string; lower: number; upper: number; initial: number; fixed?: boolean | undefined };
 
 function clip(x: number, lo: number, hi: number) { return Math.min(hi, Math.max(lo, x)); }
 
@@ -216,9 +216,9 @@ function combinedSeries(map: Mapping, predicted: Record<string, number[]>): numb
   }
   const out: number[] = new Array(T).fill(0);
   for (let j = 0; j < outs.length; j++) {
-    const series = predicted[outs[j]] ?? [];
+    const series = predicted[outs[j]!] ?? [];
     const c = cw[j];
-    for (let i = 0; i < T; i++) out[i] += c * (series[i] ?? 0);
+    for (let i = 0; i < T; i++) out[i]! += c! * (series[i] ?? 0);
   }
   return out;
 }
@@ -234,8 +234,8 @@ function computeResiduals(
     const w = map.weight ?? 1;
     for (let i = 0; i < obsRaw.length; i++) {
       const o = obsRaw[i];
-      if (!isFinite(o)) continue;
-      residuals.push(o - (pred[i] ?? 0));
+      if (!isFinite(o!)) continue;
+      residuals.push(o! - (pred[i] ?? 0));
       weights.push(w);
     }
   }
@@ -254,26 +254,26 @@ export function suggestComponentWeights(
   if (k === 0) return { weights: [], r2: 0 };
   // Mask valid rows
   const mask: number[] = [];
-  for (let i = 0; i < T; i++) if (isFinite(observed[i])) mask.push(i);
+  for (let i = 0; i < T; i++) if (isFinite(observed[i]!)) mask.push(i);
   const n = mask.length;
   if (n === 0) return { weights: componentSeries.map(() => 1 / k), r2: 0 };
   // Build A (n×k) and y (n)
   const A: number[][] = mask.map((i) => componentSeries.map((s) => s[i] ?? 0));
-  const y: number[] = mask.map((i) => observed[i]);
+  const y: number[] = mask.map((i) => observed[i]!)!;
   // Solve normal equations AtA w = At y, then project to non-negative.
   const AtA: number[][] = Array.from({ length: k }, () => new Array(k).fill(0));
   const Aty: number[] = new Array(k).fill(0);
   for (let a = 0; a < k; a++) {
     for (let b = 0; b < k; b++) {
-      let s = 0; for (let i = 0; i < n; i++) s += A[i][a] * A[i][b];
-      AtA[a][b] = s;
+      let s = 0; for (let i = 0; i < n; i++) s += A[i]![a]! * A[i]![b]!;
+      AtA[a]![b] = s;
     }
-    let s = 0; for (let i = 0; i < n; i++) s += A[i][a] * y[i];
+    let s = 0; for (let i = 0; i < n; i++) s += A[i]![a]! * y[i]!;
     Aty[a] = s;
   }
   // Tikhonov regularize a touch to stabilize
-  const ridge = 1e-8 * (AtA.reduce((m, r, i) => Math.max(m, Math.abs(r[i])), 0) || 1);
-  for (let i = 0; i < k; i++) AtA[i][i] += ridge;
+  const ridge = 1e-8 * (AtA.reduce((m, r, i) => Math.max(m, Math.abs(r[i]!)), 0) || 1);
+  for (let i = 0; i < k; i++) AtA[i]![i]! += ridge;
   let w = solveLinear(AtA, Aty);
   if (!w) w = componentSeries.map(() => 1 / k);
   // Clip to non-negative & renormalize so largest component ≈ 1 if all were near zero
@@ -282,18 +282,18 @@ export function suggestComponentWeights(
   if (sum <= 0) w = componentSeries.map(() => 1 / k);
   // R² of the linear combination
   const yhat: number[] = mask.map((i, j) => {
-    let s = 0; for (let a = 0; a < k; a++) s += w![a] * (A[j][a] ?? 0); return s;
+    let s = 0; for (let a = 0; a < k; a++) s += w![a]! * (A[j]![a] ?? 0); return s;
   });
   const ymean = y.reduce((a, b) => a + b, 0) / n;
   let ss = 0, st = 0;
-  for (let i = 0; i < n; i++) { ss += (y[i] - yhat[i]) ** 2; st += (y[i] - ymean) ** 2; }
+  for (let i = 0; i < n; i++) { ss += (y[i]! - yhat[i]!) ** 2; st += (y[i]! - ymean) ** 2; }
   const r2 = st > 0 ? 1 - ss / st : 0;
   return { weights: w, r2 };
 }
 
 function weightedSSE(res: number[], w: number[]): number {
   let s = 0;
-  for (let i = 0; i < res.length; i++) s += w[i] * res[i] * res[i];
+  for (let i = 0; i < res.length; i++) s += w[i]! * res[i]! * res[i]!;
   return s;
 }
 
@@ -303,8 +303,8 @@ function residualVector(
   times: number[], dataset: Dataset, mappings: Mapping[], maxStep: number,
 ) {
   const params: Record<string, number> = { ...fixedParams };
-  for (let k = 0; k < allFitParams.length; k++) params[allFitParams[k].name] = allFitParams[k].initial;
-  for (let k = 0; k < freeIdx.length; k++) params[allFitParams[freeIdx[k]].name] = thetaFree[k];
+  for (let k = 0; k < allFitParams.length; k++) params[allFitParams[k]!.name] = allFitParams[k]!.initial;
+  for (let k = 0; k < freeIdx.length; k++) params[allFitParams[freeIdx[k]!]!.name] = thetaFree[k]!;
   const pred = simulateAtTimes(odes, params, init, times, maxStep);
   return computeResiduals(dataset, mappings, pred);
 }
@@ -314,19 +314,19 @@ function solveLinear(A: number[][], b: number[]): number[] | null {
   const M = A.map((row, i) => [...row, b[i]]);
   for (let i = 0; i < n; i++) {
     let piv = i;
-    for (let k = i + 1; k < n; k++) if (Math.abs(M[k][i]) > Math.abs(M[piv][i])) piv = k;
-    if (Math.abs(M[piv][i]) < 1e-14) return null;
-    [M[i], M[piv]] = [M[piv], M[i]];
+    for (let k = i + 1; k < n; k++) if (Math.abs(M[k]![i]!) > Math.abs(M[piv]![i]!)) piv = k;
+    if (Math.abs(M[piv]![i]!) < 1e-14) return null;
+    [M[i], M[piv]] = [M[piv]!, M[i]!];
     for (let k = i + 1; k < n; k++) {
-      const f = M[k][i] / M[i][i];
-      for (let j = i; j <= n; j++) M[k][j] -= f * M[i][j];
+      const f = M[k]![i]! / M[i]![i]!;
+      for (let j = i; j <= n; j++) M[k]![j]! -= f * M[i]![j]!;
     }
   }
   const x = new Array(n).fill(0);
   for (let i = n - 1; i >= 0; i--) {
-    let s = M[i][n];
-    for (let j = i + 1; j < n; j++) s -= M[i][j] * x[j];
-    x[i] = s / M[i][i];
+    let s = M[i]![n];
+    for (let j = i + 1; j < n; j++) s! -= M[i]![j]! * x[j];
+    x[i] = s! / M[i]![i]!;
   }
   return x;
 }
@@ -336,15 +336,15 @@ function invertMatrix(A: number[][]): number[][] | null {
   const M: number[][] = A.map((row, i) => [...row, ...Array.from({ length: n }, (_, j) => i === j ? 1 : 0)]);
   for (let i = 0; i < n; i++) {
     let piv = i;
-    for (let k = i + 1; k < n; k++) if (Math.abs(M[k][i]) > Math.abs(M[piv][i])) piv = k;
-    if (Math.abs(M[piv][i]) < 1e-12) return null;
-    [M[i], M[piv]] = [M[piv], M[i]];
-    const d = M[i][i];
-    for (let j = 0; j < 2 * n; j++) M[i][j] /= d;
+    for (let k = i + 1; k < n; k++) if (Math.abs(M[k]![i]!) > Math.abs(M[piv]![i]!)) piv = k;
+    if (Math.abs(M[piv]![i]!) < 1e-12) return null;
+    [M[i], M[piv]] = [M[piv]!, M[i]!];
+    const d = M[i]![i];
+    for (let j = 0; j < 2 * n; j++) M[i]![j]! /= d!;
     for (let k = 0; k < n; k++) {
       if (k === i) continue;
-      const f = M[k][i];
-      for (let j = 0; j < 2 * n; j++) M[k][j] -= f * M[i][j];
+      const f = M[k]![i];
+      for (let j = 0; j < 2 * n; j++) M[k]![j]! -= f! * M[i]![j]!;
     }
   }
   return M.map((row) => row.slice(n));
@@ -381,14 +381,14 @@ function lmFit(
   fitParams.forEach((p, i) => { if (!p.fixed) freeIdx.push(i); });
 
   // Work in transformed space (log for wide-range positives, linear otherwise)
-  const xBounds = freeIdx.map((i) => boundsX(fitParams[i]));
+  const xBounds = freeIdx.map((i) => boundsX(fitParams[i]!));
   let xTheta = freeIdx.map((i, k) => {
-    const v = clip(fitParams[i].initial, fitParams[i].lower, fitParams[i].upper);
-    return clip(toX(fitParams[i], v), xBounds[k].lo, xBounds[k].hi);
+    const v = clip(fitParams[i]!.initial, fitParams[i]!.lower, fitParams[i]!.upper);
+    return clip(toX(fitParams[i]!, v), xBounds[k]!.lo, xBounds[k]!.hi);
   });
 
   const evalAt = (xt: number[]) => {
-    const linTheta = xt.map((x, k) => fromX(fitParams[freeIdx[k]], x));
+    const linTheta = xt.map((x, k) => fromX(fitParams[freeIdx[k]!]!, x));
     return residualVector(linTheta, freeIdx, fitParams, fixedParams, odes, init, times, dataset, mappings, opts.maxStep);
   };
 
@@ -408,32 +408,32 @@ function lmFit(
     const J: number[][] = Array.from({ length: m }, () => new Array(n).fill(0));
     for (let j = 0; j < n; j++) {
       const orig = xTheta[j];
-      const range = xBounds[j].hi - xBounds[j].lo;
-      const h = Math.max(1e-6 * Math.max(1, Math.abs(orig)), 1e-8 * range);
-      const tp = [...xTheta]; tp[j] = clip(orig + h, xBounds[j].lo, xBounds[j].hi);
+      const range = xBounds[j]!.hi - xBounds[j]!.lo;
+      const h = Math.max(1e-6 * Math.max(1, Math.abs(orig!)), 1e-8 * range);
+      const tp = [...xTheta]; tp[j] = clip(orig! + h, xBounds[j]!.lo, xBounds[j]!.hi);
       const { residuals: rp } = evalAt(tp);
-      const dh = tp[j] - orig || h;
-      for (let i = 0; i < m; i++) J[i][j] = (rp[i] - res[i]) / dh;
+      const dh = tp[j]! - orig! || h;
+      for (let i = 0; i < m; i++) J[i]![j] = (rp[i]! - res[i]!) / dh;
     }
 
     const JtWJ: number[][] = Array.from({ length: n }, () => new Array(n).fill(0));
     const JtWr: number[] = new Array(n).fill(0);
     for (let a = 0; a < n; a++) {
       for (let b = 0; b < n; b++) {
-        let s = 0; for (let i = 0; i < m; i++) s += weights[i] * J[i][a] * J[i][b];
-        JtWJ[a][b] = s;
+        let s = 0; for (let i = 0; i < m; i++) s += weights[i]! * J[i]![a]! * J[i]![b]!;
+        JtWJ[a]![b] = s;
       }
-      let s = 0; for (let i = 0; i < m; i++) s += weights[i] * J[i][a] * res[i];
+      let s = 0; for (let i = 0; i < m; i++) s += weights[i]! * J[i]![a]! * res[i]!;
       JtWr[a] = s;
     }
 
     // Marquardt-style scaled damping using diag(JtWJ) instead of plain identity:
     // adapts step size to per-parameter curvature, accelerates ill-conditioned fits.
-    const diagJ = JtWJ.map((row, i) => Math.max(row[i], 1e-12));
+    const diagJ = JtWJ.map((row, i) => Math.max(row[i]!, 1e-12));
 
     let accepted = false;
     for (let attempts = 0; !accepted && attempts < 12; attempts++) {
-      const A: number[][] = JtWJ.map((row, i) => row.map((v, j) => i === j ? v + lambda * diagJ[i] : v));
+      const A: number[][] = JtWJ.map((row, i) => row.map((v, j) => i === j ? v + lambda * diagJ[i]! : v));
       const delta = solveLinear(A, JtWr);
       if (!delta) { lambda *= 10; continue; }
       // Backtracking line search along the LM direction (helps when the model
@@ -442,7 +442,7 @@ function lmFit(
       let bestTrial: number[] | null = null;
       let bestTrialSSE = Infinity;
       for (let ls = 0; ls < 6; ls++) {
-        const trial = xTheta.map((v, j) => clip(v + alpha * delta[j], xBounds[j].lo, xBounds[j].hi));
+        const trial = xTheta.map((v, j) => clip(v + alpha * delta[j]!, xBounds[j]!.lo, xBounds[j]!.hi));
         const { residuals: rt, weights: wt } = evalAt(trial);
         const sseTrial = weightedSSE(rt, wt);
         if (isFinite(sseTrial) && sseTrial < bestTrialSSE) { bestTrialSSE = sseTrial; bestTrial = trial; }
@@ -471,25 +471,25 @@ function lmFit(
   }
 
   // Untransform theta back to linear/native parameter space
-  const theta = xTheta.map((x, k) => fromX(fitParams[freeIdx[k]], x));
+  const theta = xTheta.map((x, k) => fromX(fitParams[freeIdx[k]!]!, x));
   return { theta, sse: prevSSE, iter, converged, message, freeIdx };
 }
 
 export interface CalibrationOptions {
-  method?: "lm_bounded" | "least_squares" | "weighted_lsq";
-  multistarts?: number;
-  maxIter?: number;
-  tol?: number;
-  maxStep?: number;
-  snapshotTime?: number;
-  datasetShape?: "single_timeseries" | "multi_timeseries" | "snapshot" | "form_submissions";
-  onProgress?: (msg: string) => void;
+  method?: "lm_bounded" | "least_squares" | "weighted_lsq" | undefined;
+  multistarts?: number | undefined;
+  maxIter?: number | undefined;
+  tol?: number | undefined;
+  maxStep?: number | undefined;
+  snapshotTime?: number | undefined;
+  datasetShape?: "single_timeseries" | "multi_timeseries" | "snapshot" | "form_submissions" | undefined;
+  onProgress?: ((msg: string) => void) | undefined;
 }
 
 export interface CalibrationInputs {
   equations: string[];
   fitParams: FitParam[];
-  fixedParams?: Record<string, number>;
+  fixedParams?: Record<string, number> | undefined;
   initialValues: Record<string, number>;
   dataset: Dataset;
   mappings: Mapping[];
@@ -582,7 +582,7 @@ export async function runCalibration(input: CalibrationInputs, opts: Calibration
     const arr = Array.from({ length: starts }, (_, k) => k);
     for (let i = arr.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
-      [arr[i], arr[j]] = [arr[j], arr[i]];
+      [arr[i], arr[j]] = [arr[j]!, arr[i]!];
     }
     return arr;
   });
@@ -592,7 +592,7 @@ export async function runCalibration(input: CalibrationInputs, opts: Calibration
     const startParams: FitParam[] = fitParams.map((p, idx) => {
       if (p.fixed) return { ...p };
       // First start uses user's initial guess; rest use LHS strata.
-      return { ...p, initial: sampleStart(p, s !== 0, strataPerParam[idx][s], starts) };
+      return { ...p, initial: sampleStart(p, s !== 0, strataPerParam[idx]![s], starts) };
     });
     const r = lmFit(startParams, fixedParams, odes, initialValues, times, dataset, mappings, { maxIter, tol, maxStep });
     results.push(r);
@@ -600,12 +600,12 @@ export async function runCalibration(input: CalibrationInputs, opts: Calibration
   }
   results.sort((a, b) => a.sse - b.sse);
   let best = results[0];
-  let freeIdx = best.freeIdx;
+  let freeIdx = best!.freeIdx;
 
   // Helper: compute R² for the current best so the acceptance loop can decide
   // whether more polishing is worth the wall-clock budget.
   const computeR2 = (b: typeof best, mapsArg: Mapping[]): number => {
-    const { residuals, weights: rw } = residualVector(b.theta, freeIdx, fitParams, fixedParams, odes, initialValues, times, dataset, mapsArg, maxStep);
+    const { residuals, weights: rw } = residualVector(b!.theta, freeIdx, fitParams, fixedParams, odes, initialValues, times, dataset, mapsArg, maxStep);
     const sseLoc = weightedSSE(residuals, rw);
     const obs: number[] = [];
     for (const m of mapsArg) for (const r of dataset.rows) {
@@ -627,7 +627,7 @@ export async function runCalibration(input: CalibrationInputs, opts: Calibration
   if (datasetShape !== "snapshot") {
     for (let outer = 0; outer < MAX_OUTER_ROUNDS; outer++) {
       const MAX_PASSES = hasMultiComp ? 6 : 4;
-      let prevSSE = best.sse;
+      let prevSSE = best!.sse;
       for (let pass = 0; pass < MAX_PASSES; pass++) {
         onProgress?.(`Polishing fit · round ${outer + 1} pass ${pass + 1}/${MAX_PASSES}…`);
 
@@ -635,7 +635,7 @@ export async function runCalibration(input: CalibrationInputs, opts: Calibration
         const paramsAtBest: Record<string, number> = { ...fixedParams };
         fitParams.forEach((p, i) => {
           const idx = freeIdx.indexOf(i);
-          paramsAtBest[p.name] = idx >= 0 ? best.theta[idx] : p.initial;
+          paramsAtBest[p.name] = (idx >= 0 ? best!.theta[idx] : p.initial)!;
         });
         const predAt = simulateAtTimes(odes, paramsAtBest, initialValues, times, maxStep);
         const refittedMappings: Mapping[] = mappings.map((m) => {
@@ -651,17 +651,17 @@ export async function runCalibration(input: CalibrationInputs, opts: Calibration
         // 2. Polish parameters with refreshed weights starting from current best.
         const polishStart: FitParam[] = fitParams.map((p, i) => {
           const idx = freeIdx.indexOf(i);
-          return { ...p, initial: idx >= 0 ? best.theta[idx] : p.initial };
-        });
+          return { ...p, initial: (idx >= 0 ? best!.theta[idx] : p.initial)! };
+        })!;
         const polished = lmFit(polishStart, fixedParams, odes, initialValues, times, dataset, refittedMappings, { maxIter, tol, maxStep });
-        if (polished.sse < best.sse - 1e-12) {
+        if (polished.sse < best!.sse - 1e-12) {
           best = polished;
           freeIdx = polished.freeIdx;
           mappings = refittedMappings;
         }
-        const rel = Math.abs(prevSSE - best.sse) / Math.max(1e-12, prevSSE);
+        const rel = Math.abs(prevSSE - best!.sse) / Math.max(1e-12, prevSSE);
         if (rel < tol) break;
-        prevSSE = best.sse;
+        prevSSE = best!.sse;
         await new Promise<void>((resolve) => setTimeout(resolve, 0));
       }
 
@@ -670,12 +670,12 @@ export async function runCalibration(input: CalibrationInputs, opts: Calibration
       for (let attempt = 0; attempt < 4; attempt++) {
         const jiggled: FitParam[] = fitParams.map((p, i) => {
           const idx = freeIdx.indexOf(i);
-          const v = idx >= 0 ? best.theta[idx] : p.initial;
-          const jitter = v * (1 + (Math.random() - 0.5) * 0.04);
+          const v = idx >= 0 ? best!.theta[idx] : p.initial;
+          const jitter = v! * (1 + (Math.random() - 0.5) * 0.04);
           return { ...p, initial: clip(jitter, p.lower, p.upper) };
         });
         const r = lmFit(jiggled, fixedParams, odes, initialValues, times, dataset, mappings, { maxIter, tol, maxStep });
-        if (r.sse < best.sse - 1e-12) { best = r; freeIdx = r.freeIdx; }
+        if (r.sse < best!.sse - 1e-12) { best = r; freeIdx = r.freeIdx; }
         await new Promise<void>((resolve) => setTimeout(resolve, 0));
       }
 
@@ -694,21 +694,21 @@ export async function runCalibration(input: CalibrationInputs, opts: Calibration
         const hopped: FitParam[] = fitParams.map((p, i) => {
           if (p.fixed) return { ...p };
           const idx = freeIdx.indexOf(i);
-          const v = idx >= 0 ? best.theta[idx] : p.initial;
+          const v = idx >= 0 ? best!.theta[idx] : p.initial;
           // Jump in log-space if applicable, else linear, by up to ±50% of range.
           let candidate: number;
           if (p.lower > 0 && p.upper / p.lower >= 10) {
-            const lv = Math.log(Math.max(v, p.lower));
+            const lv = Math.log(Math.max(v!, p.lower));
             const span = (Math.log(p.upper) - Math.log(p.lower)) * 0.5;
             candidate = Math.exp(lv + (Math.random() - 0.5) * 2 * span);
           } else {
             const span = (p.upper - p.lower) * 0.5;
-            candidate = v + (Math.random() - 0.5) * 2 * span;
+            candidate = v! + (Math.random() - 0.5) * 2 * span;
           }
           return { ...p, initial: clip(candidate, p.lower, p.upper) };
         });
         const r = lmFit(hopped, fixedParams, odes, initialValues, times, dataset, mappings, { maxIter, tol, maxStep });
-        if (r.sse < best.sse - 1e-12) { best = r; freeIdx = r.freeIdx; }
+        if (r.sse < best!.sse - 1e-12) { best = r; freeIdx = r.freeIdx; }
         await new Promise<void>((resolve) => setTimeout(resolve, 0));
       }
     }
@@ -716,7 +716,7 @@ export async function runCalibration(input: CalibrationInputs, opts: Calibration
 
   // Diagnostics
   onProgress?.("Computing diagnostics…");
-  const { residuals: res, weights } = residualVector(best.theta, freeIdx, fitParams, fixedParams, odes, initialValues, times, dataset, mappings, maxStep);
+  const { residuals: res, weights } = residualVector(best!.theta, freeIdx, fitParams, fixedParams, odes, initialValues, times, dataset, mappings, maxStep);
   const n = res.length, k = freeIdx.length;
   const sse = weightedSSE(res, weights);
   const mse = sse / Math.max(1, n);
@@ -740,25 +740,25 @@ export async function runCalibration(input: CalibrationInputs, opts: Calibration
   const m = res.length;
   const J: number[][] = Array.from({ length: m }, () => new Array(k).fill(0));
   for (let j = 0; j < k; j++) {
-    const orig = best.theta[j];
-    const lo = fitParams[freeIdx[j]].lower, hi = fitParams[freeIdx[j]].upper;
-    const h = Math.max(1e-6 * Math.max(1, Math.abs(orig)), 1e-8 * (hi - lo));
-    const tp = [...best.theta]; tp[j] = clip(orig + h, lo, hi);
+    const orig = best!.theta[j];
+    const lo = fitParams[freeIdx[j]!]!.lower, hi = fitParams[freeIdx[j]!]!.upper;
+    const h = Math.max(1e-6 * Math.max(1, Math.abs(orig!)), 1e-8 * (hi - lo));
+    const tp = [...best!.theta]; tp[j] = clip(orig! + h, lo, hi);
     const { residuals: rp } = residualVector(tp, freeIdx, fitParams, fixedParams, odes, initialValues, times, dataset, mappings, maxStep);
-    const dh = tp[j] - orig || h;
-    for (let i = 0; i < m; i++) J[i][j] = (rp[i] - res[i]) / dh;
+    const dh = tp[j]! - orig! || h;
+    for (let i = 0; i < m; i++) J[i]![j] = (rp[i]! - res[i]!) / dh;
   }
   const JtJ: number[][] = Array.from({ length: k }, () => new Array(k).fill(0));
   for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) {
-    let s = 0; for (let i = 0; i < m; i++) s += J[i][a] * J[i][b];
-    JtJ[a][b] = s;
+    let s = 0; for (let i = 0; i < m; i++) s += J[i]![a]! * J[i]![b]!;
+    JtJ[a]![b] = s;
   }
   const cov = invertMatrix(JtJ);
   const se: (number | null)[] = new Array(k).fill(null);
   let identifiabilityFlag: string | null = null;
   if (cov) {
     for (let i = 0; i < k; i++) {
-      const v = cov[i][i] * sigma2;
+      const v = cov[i]![i]! * sigma2;
       se[i] = v > 0 ? Math.sqrt(v) : null;
     }
   } else {
@@ -770,24 +770,24 @@ export async function runCalibration(input: CalibrationInputs, opts: Calibration
   const calibratedParameters = fitParams.map((p, i) => {
     const idx = freeIdx.indexOf(i);
     const isFree = idx >= 0;
-    const value = isFree ? best.theta[idx] : p.initial;
+    const value = isFree ? best!.theta[idx] : p.initial;
     const seVal = isFree && se[idx] != null ? (se[idx] as number) : null;
-    const ci = seVal != null ? { lower: value - 1.96 * seVal, upper: value + 1.96 * seVal, exploratory: true } : null;
+    const ci = seVal != null ? { lower: value! - 1.96 * seVal, upper: value! + 1.96 * seVal, exploratory: true } : null;
     return {
       name: p.name, lower: p.lower, upper: p.upper, initial: p.initial,
       value, standardError: seVal, confidenceInterval: ci, fixed: !!p.fixed,
-      atBound: isFree && (Math.abs(value - p.lower) < 1e-6 || Math.abs(value - p.upper) < 1e-6),
+      atBound: isFree && (Math.abs(value! - p.lower) < 1e-6 || Math.abs(value! - p.upper) < 1e-6),
     };
   });
 
   // Predicted dense + at observed
   const params: Record<string, number> = { ...fixedParams };
-  for (const p of calibratedParameters) params[p.name] = p.value;
+  for (const p of calibratedParameters) params[p.name] = p.value!;
   const denseTimes: number[] = [];
   if (datasetShape !== "snapshot") {
     const t0 = Math.min(...times), t1 = Math.max(...times), N = 200;
     for (let i = 0; i <= N; i++) denseTimes.push(t0 + (i / N) * (t1 - t0));
-  } else denseTimes.push(times[0]);
+  } else denseTimes.push(times[0]!);
   const predDense = simulateAtTimes(odes, params, initialValues, denseTimes, maxStep);
   const predAtObs = simulateAtTimes(odes, params, initialValues, times, maxStep);
 
@@ -795,7 +795,7 @@ export async function runCalibration(input: CalibrationInputs, opts: Calibration
   if (identifiabilityFlag) idHints.push(identifiabilityFlag);
   for (const p of calibratedParameters) {
     if (p.atBound) idHints.push(`${p.name} converged to its bound — bounds may be too tight.`);
-    if (p.standardError != null && Math.abs(p.value) > 0 && p.standardError / Math.abs(p.value) > 0.5) {
+    if (p.standardError != null && Math.abs(p.value!) > 0 && p.standardError / Math.abs(p.value!) > 0.5) {
       idHints.push(`${p.name} is weakly identified (SE/|θ| > 50%).`);
     }
   }
@@ -803,7 +803,7 @@ export async function runCalibration(input: CalibrationInputs, opts: Calibration
   return {
     method: opts.method ?? "lm_bounded",
     datasetShape, multistarts: starts,
-    iterations: best.iter, converged: best.converged, solverMessage: best.message,
+    iterations: best!.iter, converged: best!.converged, solverMessage: best!.message,
     calibratedParameters,
     diagnostics: {
       sse, rmse, mae, r2, adjR2, aic, bic,
@@ -846,7 +846,7 @@ export function suggestParameterImportance(
   initialValues: Record<string, number>,
   mappings: Mapping[],
   dataset: Dataset,
-  opts: { topN?: number; perturbation?: number } = {},
+  opts: { topN?: number | undefined; perturbation?: number | undefined } = {},
 ): ParameterImportance[] {
   const odes = parseEquations(equations);
   const baseParams: Record<string, number> = Object.fromEntries(parameters.map((p) => [p.name, p.value]));
@@ -877,7 +877,7 @@ export function suggestParameterImportance(
     for (const m of mappings) { yUp.push(...combinedSeries(m, predUp)); yDn.push(...combinedSeries(m, predDn)); }
     let sq = 0;
     for (let i = 0; i < yUp.length; i++) {
-      const dy = (yUp[i] - yDn[i]) / (2 * h);          // central finite difference
+      const dy = (yUp[i]! - yDn[i]!) / (2 * h);          // central finite difference
       const norm = (dy * Math.abs(p.value)) / yNorm;    // dimensionless sensitivity
       sq += norm * norm;
     }

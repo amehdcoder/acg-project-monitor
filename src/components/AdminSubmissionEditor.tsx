@@ -20,46 +20,46 @@ import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 export interface EditableSubmission {
   id: string;
   data: Record<string, any>;
-  submitter?: string | null;
-  submittedAt?: string | null;
-  state?: string | null;
-  lga?: string | null;
-  ward?: string | null;
+  submitter?: string | null | undefined;
+  submittedAt?: string | null | undefined;
+  state?: string | null | undefined;
+  lga?: string | null | undefined;
+  ward?: string | null | undefined;
   /** Chapter/module this submission belongs to (used for the chapter filter). */
-  chapter?: string | null;
+  chapter?: string | null | undefined;
   /** Ordered list of every form field so the editor can render all questions. */
-  fieldSpec?: FieldDescriptor[];
+  fieldSpec?: FieldDescriptor[] | undefined;
   /** Current values for column-mapped fields (keyed by column name). */
-  columns?: Record<string, any>;
+  columns?: Record<string, any> | undefined;
   [k: string]: any;
 }
 
 interface Props {
   submissions: EditableSubmission[];
-  questionLabels?: QuestionLabelMap;
+  questionLabels?: QuestionLabelMap | undefined;
   /** Table to persist edits to. */
-  table?: string;
+  table?: string | undefined;
   /** JSON column that stores the answers. */
-  dataColumn?: string;
+  dataColumn?: string | undefined;
   /** Ids flagged as duplicates — highlighted in the table. */
-  duplicateIds?: Set<string>;
+  duplicateIds?: Set<string> | undefined;
   /** Called after a submission is edited so the dashboard can refresh. */
-  onChanged?: () => void | Promise<void>;
+  onChanged?: (() => void | Promise<void>) | undefined;
   /** When true, each row gets an owner-only delete button that removes the row. */
-  enableDelete?: boolean;
+  enableDelete?: boolean | undefined;
   /**
    * Optimistic delete hook — when provided the parent updates its own state
    * (no full dashboard reload). Return true if the parent handled the state.
    */
-  onOptimisticDelete?: (id: string) => void;
+  onOptimisticDelete?: ((id: string) => void) | undefined;
   /** Optimistic edit hook — called with the new answer JSON instead of onChanged. */
-  onOptimisticEdit?: (id: string, data: Record<string, any>) => void;
+  onOptimisticEdit?: ((id: string, data: Record<string, any>) => void) | undefined;
   /** Chapter filter options; when non-empty a chapter dropdown is shown. */
-  chapters?: string[];
+  chapters?: string[] | undefined;
   /** Extra header actions (e.g. an Excel export button). */
-  extraActions?: ReactNode;
-  title?: string;
-  pageSize?: number;
+  extraActions?: ReactNode | undefined;
+  title?: string | undefined;
+  pageSize?: number | undefined;
 }
 
 

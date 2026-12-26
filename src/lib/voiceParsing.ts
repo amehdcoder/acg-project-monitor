@@ -45,7 +45,7 @@ export function parseSpokenNumber(text: string): string | null {
 
   // Split decimal part
   const [intPart, decPart] = working.split(".");
-  const intResult = parseIntegerWords(intPart);
+  const intResult = parseIntegerWords(intPart!);
   if (intResult === null) return null;
   let result = String(intResult);
 
@@ -97,8 +97,8 @@ export function parseSpokenTime(text: string): string | null {
   // "3:30 PM", "15:30", "03 30"
   const m1 = lower.match(/(\d{1,2})\s*[:\.\s]\s*(\d{2})\s*(am|pm|a\.m\.|p\.m\.)?/);
   if (m1) {
-    let h = parseInt(m1[1]);
-    const mi = parseInt(m1[2]);
+    let h = parseInt(m1[1]!);
+    const mi = parseInt(m1[2]!);
     const period = m1[3]?.replace(/\./g, "");
     if (period === "pm" && h < 12) h += 12;
     if (period === "am" && h === 12) h = 0;
@@ -111,8 +111,8 @@ export function parseSpokenTime(text: string): string | null {
   if (/\bmidnight\b/.test(lower)) return "00:00";
   const m2 = lower.match(/(\d{1,2})\s*(am|pm|a\.m\.|p\.m\.)/);
   if (m2) {
-    let h = parseInt(m2[1]);
-    const period = m2[2].replace(/\./g, "");
+    let h = parseInt(m2[1]!);
+    const period = m2[2]!.replace(/\./g, "");
     if (period === "pm" && h < 12) h += 12;
     if (period === "am" && h === 12) h = 0;
     return `${String(h).padStart(2, "0")}:00`;
@@ -120,7 +120,7 @@ export function parseSpokenTime(text: string): string | null {
   // Word form: "three thirty pm", "half past three"
   const halfPast = lower.match(/half past (\w+)\s*(am|pm)?/);
   if (halfPast) {
-    const h = ONES[halfPast[1]];
+    const h = ONES[halfPast[1]!];
     if (h !== undefined) {
       let hh = h;
       if (halfPast[2] === "pm" && hh < 12) hh += 12;
@@ -130,10 +130,10 @@ export function parseSpokenTime(text: string): string | null {
   // "three thirty pm" → tokens: hour-word, minute-word(s), am/pm
   const tokens = lower.split(/\s+/);
   if (tokens.length >= 2) {
-    const h = ONES[tokens[0]];
-    const m = TENS[tokens[1]] !== undefined
-      ? TENS[tokens[1]] + (ONES[tokens[2]] || 0)
-      : ONES[tokens[1]];
+    const h = ONES[tokens[0]!];
+    const m = TENS[tokens[1]!] !== undefined
+      ? TENS[tokens[1]!]! + (ONES[tokens[2]!] || 0)
+      : ONES[tokens[1]!];
     if (h !== undefined && m !== undefined && m < 60) {
       let hh = h;
       const period = tokens.find(t => /^(am|pm)$/.test(t));
@@ -159,9 +159,9 @@ export function parseSpokenDate(text: string, withTime = false): string | null {
     // Try DD MM YYYY
     const parts = cleaned.match(/(\d{1,2})[\s\/\-](\d{1,2})[\s\/\-](\d{2,4})/);
     if (parts) {
-      const day = parseInt(parts[1]);
-      const month = parseInt(parts[2]);
-      let year = parseInt(parts[3]);
+      const day = parseInt(parts[1]!);
+      const month = parseInt(parts[2]!);
+      let year = parseInt(parts[3]!);
       if (year < 100) year += 2000;
       d = new Date(year, month - 1, day);
     }
@@ -177,14 +177,14 @@ function levenshtein(a: string, b: string): number {
   if (!b.length) return a.length;
   const matrix: number[][] = [];
   for (let i = 0; i <= b.length; i++) matrix[i] = [i];
-  for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+  for (let j = 0; j <= a.length; j++) matrix[0]![j] = j;
   for (let i = 1; i <= b.length; i++) {
     for (let j = 1; j <= a.length; j++) {
-      if (b[i - 1] === a[j - 1]) matrix[i][j] = matrix[i - 1][j - 1];
-      else matrix[i][j] = Math.min(matrix[i - 1][j - 1] + 1, matrix[i][j - 1] + 1, matrix[i - 1][j] + 1);
+      if (b[i - 1] === a[j - 1]) matrix[i]![j] = matrix[i - 1]![j - 1]!;
+      else matrix[i]![j] = Math.min(matrix[i - 1]![j - 1]! + 1, matrix[i]![j - 1]! + 1, matrix[i - 1]![j]! + 1);
     }
   }
-  return matrix[b.length][a.length];
+  return matrix[b.length]![a.length]!;
 }
 
 export interface OptionLike { label: string; value: string }
@@ -201,7 +201,7 @@ export function fuzzyMatchOption(text: string, options: OptionLike[]): OptionLik
   const numericIdx = parseSpokenNumber(lower);
   if (numericIdx !== null) {
     const idx = parseInt(numericIdx);
-    if (idx >= 1 && idx <= options.length) return options[idx - 1];
+    if (idx >= 1 && idx <= options.length) return options[idx - 1]!;
   }
 
   // 2. Exact match (label or value)

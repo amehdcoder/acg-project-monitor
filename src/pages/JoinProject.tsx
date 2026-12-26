@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams, Link } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "@/lib/router-compat";
 import ProjectQrScanner from '@/components/DeviceCollect/ProjectQrScanner';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

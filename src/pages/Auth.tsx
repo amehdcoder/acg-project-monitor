@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "@/lib/router-compat";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -230,7 +230,7 @@ const Auth = () => {
       const { data: precheck } = await supabase.functions.invoke("auth-precheck", {
         body: { action: "is_email_deleted", email: data.email },
       });
-      if ((precheck as { deleted?: boolean } | null)?.deleted === true) {
+      if ((precheck as { deleted?: boolean | undefined } | null)?.deleted === true) {
         setIsLoading(false);
         toast({
           title: "Account unavailable",
@@ -561,7 +561,7 @@ const Auth = () => {
                     <div className="space-y-2">
                       <Label htmlFor="designation">Designation *</Label>
                       <Select
-                        value={signupForm.watch("designation") || undefined}
+                        value={(signupForm.watch("designation") || undefined)!}
                         onValueChange={(value) => signupForm.setValue("designation", value, { shouldValidate: true })}
                       >
                         <SelectTrigger id="designation">
@@ -588,7 +588,7 @@ const Auth = () => {
                     <div className="space-y-2">
                       <Label htmlFor="state">State *</Label>
                       <Select
-                        value={signupForm.watch("state") || undefined}
+                        value={(signupForm.watch("state") || undefined)!}
                         onValueChange={(value) => signupForm.setValue("state", value, { shouldValidate: true })}
                       >
                         <SelectTrigger id="state">

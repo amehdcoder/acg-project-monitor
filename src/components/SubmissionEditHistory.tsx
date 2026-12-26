@@ -34,7 +34,7 @@ export default function SubmissionEditHistory({
   tableName = "form_submissions",
 }: {
   submissionId: string;
-  tableName?: string;
+  tableName?: string | undefined;
 }) {
   const [rows, setRows] = useState<AuditRow[]>([]);
   const [loading, setLoading] = useState(false);

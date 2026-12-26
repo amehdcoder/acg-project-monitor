@@ -9,7 +9,7 @@ import type { RoundEntry, RoundEuLevel } from "./rounds";
 export const CHILD_OF: Record<RoundEuLevel, EuLevel> = { state: "lga", lga: "ward", ward: "community", flhf: "community" };
 export const MOP_UP_DAYS = 7;
 
-export interface RoundInfo { id: string; disease: string; drug: string | null; eu_level: string; eu_key?: string | null; eu_name: string; upper_threshold: number; sample_n: number; decision_rule: number; indicator?: string | null; eligibility?: string | null; campaign_reference?: string | null; sampling_snapshot?: unknown }
+export interface RoundInfo { id: string; disease: string; drug: string | null; eu_level: string; eu_key?: string | null | undefined; eu_name: string; upper_threshold: number; sample_n: number; decision_rule: number; indicator?: string | null | undefined; eligibility?: string | null | undefined; campaign_reference?: string | null | undefined; sampling_snapshot?: unknown }
 export interface LotInfo { id: string; lot_key: string; lot_name: string; security_status: string }
 
 /** Kobo choice name for a lot: XML-safe, decoded back to the UUID by the webhook. */

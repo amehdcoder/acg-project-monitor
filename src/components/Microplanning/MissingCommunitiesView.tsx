@@ -16,28 +16,28 @@ import {
 } from "lucide-react";
 
 interface Entry {
-  state?: string | null;
-  lga?: string | null;
-  ward?: string | null;
-  flhf_name?: string | null;
-  community_name?: string | null;
-  settlement_name?: string | null;
-  created_by?: string | null;
+  state?: string | null | undefined;
+  lga?: string | null | undefined;
+  ward?: string | null | undefined;
+  flhf_name?: string | null | undefined;
+  community_name?: string | null | undefined;
+  settlement_name?: string | null | undefined;
+  created_by?: string | null | undefined;
 }
 
 interface Props {
   entries: Entry[];
-  readOnly?: boolean;
-  projectId?: string | null;
-  isInScope?: (row: {
-    state?: string | null;
-    lga?: string | null;
-    ward?: string | null;
-    flhf_name?: string | null;
-    community_name?: string | null;
-    settlement_name?: string | null;
-  }) => boolean;
-  scopeRestricted?: boolean;
+  readOnly?: boolean | undefined;
+  projectId?: string | null | undefined;
+  isInScope?: ((row: {
+    state?: string | null | undefined;
+    lga?: string | null | undefined;
+    ward?: string | null | undefined;
+    flhf_name?: string | null | undefined;
+    community_name?: string | null | undefined;
+    settlement_name?: string | null | undefined;
+  }) => boolean) | undefined;
+  scopeRestricted?: boolean | undefined;
 }
 
 type GapLevel = "community" | "settlement";
@@ -64,7 +64,7 @@ interface Gap {
   community_name: string;
   settlement_name: string | null;
   status: GapStatus;
-  persistedId?: string;
+  persistedId?: string | undefined;
 }
 
 const norm = (s?: string | null) => (s || "").trim().toLowerCase();
@@ -136,7 +136,7 @@ const MissingCommunitiesView = ({ entries, projectId, isInScope, scopeRestricted
   const topFlhf = (wKey: string) => {
     const w = present.wards.get(wKey);
     if (!w || w.flhf.size === 0) return "";
-    return [...w.flhf.entries()].sort((a, b) => b[1] - a[1])[0][0];
+    return [...w.flhf.entries()].sort((a, b) => b[1] - a[1])[0]![0];
   };
 
   // Compute live gaps from GRID3 reference vs captured entries
@@ -360,7 +360,7 @@ const MissingCommunitiesView = ({ entries, projectId, isInScope, scopeRestricted
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search community / settlement…"
-            className="h-8 w-[220px] rounded-md border border-input bg-background pl-7 pr-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-8 w-[220px] rounded-md border border-input bg-background pl-7 pr-2 text-xs focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           />
         </div>
         <Select value={filterState} onValueChange={setFilterState}>

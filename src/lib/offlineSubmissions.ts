@@ -34,10 +34,10 @@ const SYNC_CONTRACT_TABLES = new Set(["bloomberg_validations", "seeclear_monitor
 const IDEMPOTENCY_HEADER = "x-idempotency-key";
 
 function resolveIdempotencyKey(row: Record<string, any>): string {
-  if (isUuid(row?.submission_uuid)) return row.submission_uuid;
-  if (isUuid(row?.id)) return row.id;
-  if (typeof row?.__idempotency_key === "string" && isUuid(row.__idempotency_key)) {
-    return row.__idempotency_key;
+  if (isUuid(row?.["submission_uuid"])) return row["submission_uuid"];
+  if (isUuid(row?.["id"])) return row["id"];
+  if (typeof row?.["__idempotency_key"] === "string" && isUuid(row["__idempotency_key"])) {
+    return row["__idempotency_key"];
   }
   return newSubmissionUuid();
 }
@@ -53,12 +53,12 @@ export interface PendingInsert {
   row: Record<string, any>;
   created_at: string;
   attempts: number;
-  last_error?: string | null;
-  upsertOnId?: boolean;
+  last_error?: string | null | undefined;
+  upsertOnId?: boolean | undefined;
   // Id of the saved-forms mirror entry to reconcile (mark "sent", clear the
   // offline/queued flag) once this row lands on the server.
-  mirrorEntryId?: string | null;
-  user_id?: string;
+  mirrorEntryId?: string | null | undefined;
+  user_id?: string | undefined;
 }
 
 // Best-effort: flip the UI mirror entry from "queued" to a confirmed "sent"
@@ -147,16 +147,16 @@ const getAllRecords = async (): Promise<PendingInsert[]> => {
 const isOnline = () => (typeof navigator === "undefined" ? true : navigator.onLine);
 
 const retryWithoutBrokenSchoolKey = async (table: string, row: Record<string, unknown>, error: unknown) => {
-  const message = String((error as { message?: string; code?: string })?.message || "");
-  const code = (error as { code?: string })?.code;
+  const message = String((error as { message?: string | undefined; code?: string | undefined })?.message || "");
+  const code = (error as { code?: string | undefined })?.code;
   if (table !== "bloomberg_validations" || code !== "23503" || !/school_key/i.test(message)) return null;
   const safeRow = { ...row, school_key: null };
   return supabase.from(table as any).upsert(safeRow as any, { onConflict: "id" });
 };
 
 const isMissingRpc = (error: unknown) =>
-  (error as { code?: string })?.code === "42883" ||
-  /submit_bloomberg_validation/i.test(String((error as { message?: string })?.message || ""));
+  (error as { code?: string | undefined })?.code === "42883" ||
+  /submit_bloomberg_validation/i.test(String((error as { message?: string | undefined })?.message || ""));
 
 async function writeRecordToServer(
   table: string,
@@ -220,13 +220,13 @@ export async function queueOrInsert(
   table: string,
   row: Record<string, any>,
   upsertOnId = false,
-  opts: { mirrorEntryId?: string | null } = {},
+  opts: { mirrorEntryId?: string | null | undefined } = {},
 ): Promise<{ queued: boolean; idempotencyKey: string }> {
   // Stamp the idempotency contract for contract-aware tables. Using the row's
   // own id (a client-generated UUID for these forms) as submission_uuid keeps
   // the identity stable across every retry so duplicates are impossible.
   if (SYNC_CONTRACT_TABLES.has(table)) {
-    row = stampSyncContract(row, typeof row.id === "string" ? row.id : undefined);
+    row = stampSyncContract(row, typeof row["id"] === "string" ? row["id"] : undefined);
   }
   // Universal client-side idempotency key: stamped on EVERY submission before
   // it leaves the device, whether the destination table has the formal contract
@@ -298,7 +298,7 @@ export async function getQuarantinedInsertCount(): Promise<number> {
 }
 
 export async function flushSubmissionQueue(
-  options: { force?: boolean; selectedIds?: string[]; userId?: string } = {},
+  options: { force?: boolean | undefined; selectedIds?: string[] | undefined; userId?: string | undefined } = {},
 ): Promise<{ inserted: number; remaining: number }> {
   if (flushing || !isOnline() || !options.selectedIds?.length) {
     return { inserted: 0, remaining: await getPendingInsertCount() };
@@ -320,7 +320,7 @@ export async function flushSubmissionQueue(
     const { data } = await supabase.auth.getSession();
     const userId = data.session?.user.id;
     if (!userId || userId !== options.userId) return { inserted: 0, remaining: await getPendingInsertCount() };
-    const records = (await getAllRecords()).filter(rec => options.selectedIds?.includes(rec.id) && pendingInsertOwner(rec) === userId && rec.row.status !== "draft").map((rec) => ({
+    const records = (await getAllRecords()).filter(rec => options.selectedIds?.includes(rec.id) && pendingInsertOwner(rec) === userId && rec.row["status"] !== "draft").map((rec) => ({
       ...rec,
       row: resolveReferences(rec.row, idMap),
     }));
@@ -336,7 +336,7 @@ export async function flushSubmissionQueue(
           if ((rec.attempts ?? 0) >= MAX_AUTO_ATTEMPTS) return false;
           const delay = RETRY_DELAYS_MS[Math.min(rec.attempts, RETRY_DELAYS_MS.length - 1)];
           const last = Date.parse(rec.created_at || "") || 0;
-          return rec.attempts === 0 || Date.now() - last >= delay;
+          return rec.attempts === 0 || Date.now() - last >= delay!;
         });
 
     // Drain in small chunks so low-RAM field devices never flood the thread
@@ -374,9 +374,9 @@ export function initOfflineSubmissions() {
   // No background sends: Ready to send supplies an explicit selection.
 }
 function ensureListeners() {}
-export const pendingInsertOwner = (record: PendingInsert): string | undefined => record.user_id || record.row.user_id || record.row.validator_id || record.row.created_by;
+export const pendingInsertOwner = (record: PendingInsert): string | undefined => record.user_id || record.row["user_id"] || record.row["validator_id"] || record.row["created_by"];
 export async function listReadyPendingInserts(userId: string): Promise<PendingInsert[]> {
-  return (await getAllRecords()).filter(record => pendingInsertOwner(record) === userId && record.row.status !== "draft");
+  return (await getAllRecords()).filter(record => pendingInsertOwner(record) === userId && record.row["status"] !== "draft");
 }
 
 export async function listDeletionPendingInserts(userId: string): Promise<PendingInsert[]> {

@@ -197,7 +197,7 @@ export interface CommunityRow {
   apex: string;
   community: string;
   team: string;
-  extra?: Record<string, string | number>;
+  extra?: Record<string, string | number> | undefined;
 }
 
 function baseRow(s: AcsmSub, maps: Record<string, NameToId>): CommunityRow {
@@ -229,7 +229,7 @@ export function buildRefusalCommunities(subs: AcsmSub[], maps: Record<string, Na
       rows.push({ ...baseRow(s, maps), extra: { Refusals: refusals, "Sample": sample } });
     }
   }
-  return rows.sort((a, b) => Number(b.extra?.Refusals ?? 0) - Number(a.extra?.Refusals ?? 0));
+  return rows.sort((a, b) => Number(b.extra?.["Refusals"] ?? 0) - Number(a.extra?.["Refusals"] ?? 0));
 }
 
 /** Communities where adverse events were observed (>0 or "Yes"). */
@@ -243,7 +243,7 @@ export function buildAdverseCommunities(subs: AcsmSub[], maps: Record<string, Na
     const ref = num(readVal(s, ACSM_FIELD.aesReferred, maps));
     rows.push({ ...baseRow(s, maps), extra: { Observed: obs || "Yes", "Referred": ref } });
   }
-  return rows.sort((a, b) => Number(b.extra?.Observed ?? 0) - Number(a.extra?.Observed ?? 0));
+  return rows.sort((a, b) => Number(b.extra?.["Observed"] ?? 0) - Number(a.extra?.["Observed"] ?? 0));
 }
 
 /** Summary & corrective actions listing. */

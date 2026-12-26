@@ -1,10 +1,10 @@
 import { useEffect, useRef } from "react";
 
 interface UseSwipeGestureOptions {
-  onSwipeRight?: () => void;
-  onSwipeLeft?: () => void;
-  threshold?: number;
-  edgeWidth?: number;
+  onSwipeRight?: (() => void) | undefined;
+  onSwipeLeft?: (() => void) | undefined;
+  threshold?: number | undefined;
+  edgeWidth?: number | undefined;
 }
 
 export function useSwipeGesture({
@@ -19,15 +19,15 @@ export function useSwipeGesture({
   useEffect(() => {
     const handleTouchStart = (e: TouchEvent) => {
       const touch = e.touches[0];
-      touchStart.current = { x: touch.clientX, y: touch.clientY };
-      startedFromEdge.current = touch.clientX <= edgeWidth;
+      touchStart.current = { x: touch!.clientX, y: touch!.clientY };
+      startedFromEdge.current = touch!.clientX <= edgeWidth;
     };
 
     const handleTouchEnd = (e: TouchEvent) => {
       if (!touchStart.current) return;
       const touch = e.changedTouches[0];
-      const dx = touch.clientX - touchStart.current.x;
-      const dy = touch.clientY - touchStart.current.y;
+      const dx = touch!.clientX - touchStart.current.x;
+      const dy = touch!.clientY - touchStart.current.y;
 
       // Only count horizontal swipes (not vertical scrolls)
       if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > threshold) {

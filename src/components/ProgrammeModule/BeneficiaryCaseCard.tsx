@@ -4,7 +4,7 @@ import JsBarcode from "jsbarcode";
 import html2canvas from "html2canvas";
 import { jsPDF } from "jspdf";
 import { Button } from "@/components/ui/button";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "@/lib/router-compat";
 import { Download, FileDown, Printer, QrCode, Loader2, IdCard, ExternalLink } from "lucide-react";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
@@ -93,7 +93,7 @@ export const HandCardDocument = ({ beneficiary: b }: { beneficiary: BeneficiaryR
       const fid = b.facility_id || b.referring_facility_id;
       if (fid) {
         const { data } = await supabase.from("health_facilities").select("name,logo_url").eq("id", fid).maybeSingle();
-        const row = data as { name?: string; logo_url?: string | null } | null;
+        const row = data as { name?: string | undefined; logo_url?: string | null | undefined } | null;
         if (!off) setFacility(row?.name || "");
         if (row?.logo_url) {
           const logoUrl = await resolveFacilityLogoUrl(row.logo_url);
@@ -138,9 +138,9 @@ export const HandCardDocument = ({ beneficiary: b }: { beneficiary: BeneficiaryR
     try {
       const [f, k] = await capture();
       const c = document.createElement("canvas");
-      c.width = f.width + k.width + 40; c.height = Math.max(f.height, k.height);
+      c.width = f!.width + k!.width + 40; c.height = Math.max(f!.height, k!.height);
       const ctx = c.getContext("2d"); if (!ctx) throw new Error("Image export is unavailable."); ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, c.width, c.height);
-      ctx.drawImage(f, 0, 0); ctx.drawImage(k, f.width + 40, 0);
+      ctx.drawImage(f!, 0, 0); ctx.drawImage(k!, f!.width + 40, 0);
       const a = document.createElement("a"); a.href = c.toDataURL("image/png"); a.download = `${b.case_id}-hand-card.png`; a.click();
     } catch (e) { toast({ title: "Download failed", description: String(e), variant: "destructive" }); }
     setBusy("");
@@ -149,11 +149,11 @@ export const HandCardDocument = ({ beneficiary: b }: { beneficiary: BeneficiaryR
     setBusy("pdf");
     try {
       const [f, k] = await capture();
-      const w = 105, h = (f.height / f.width) * w, backHeight = (k.height / k.width) * w; // A6-width card, true aspect
+      const w = 105, h = (f!.height / f!.width) * w, backHeight = (k!.height / k!.width) * w; // A6-width card, true aspect
       const pdf = new jsPDF({ unit: "mm", format: [w + 10, h + 10], orientation: "portrait" });
-      pdf.addImage(f.toDataURL("image/png"), "PNG", 5, 5, w, h, undefined, "NONE");
+      pdf.addImage(f!.toDataURL("image/png"), "PNG", 5, 5, w, h, undefined, "NONE");
       pdf.addPage([w + 10, backHeight + 10], "portrait");
-      pdf.addImage(k.toDataURL("image/png"), "PNG", 5, 5, w, backHeight, undefined, "NONE");
+      pdf.addImage(k!.toDataURL("image/png"), "PNG", 5, 5, w, backHeight, undefined, "NONE");
       pdf.save(`${b.case_id}-hand-card.pdf`);
     } catch (e) { toast({ title: "Download failed", description: String(e), variant: "destructive" }); }
     setBusy("");
@@ -162,8 +162,8 @@ export const HandCardDocument = ({ beneficiary: b }: { beneficiary: BeneficiaryR
     try {
     const [f, k] = await capture();
     const w = window.open("", "_blank"); if (!w) return;
-    const printWidth = Math.min(132, 190 * 720 / Math.max(f.height / 3, k.height / 3));
-    w.document.write(`<html><head><title>Beneficiary Hand Card</title></head><style>@page{size:A4 landscape;margin:8mm}html,body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.s{display:flex;gap:8mm;justify-content:center;align-items:flex-start}.s img{width:${printWidth}mm;height:auto}</style><body><div class="s"><img src="${f.toDataURL()}"/><img src="${k.toDataURL()}"/></div><script>window.onload=()=>window.print()</script></body></html>`);
+    const printWidth = Math.min(132, 190 * 720 / Math.max(f!.height / 3, k!.height / 3));
+    w.document.write(`<html><head><title>Beneficiary Hand Card</title></head><style>@page{size:A4 landscape;margin:8mm}html,body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.s{display:flex;gap:8mm;justify-content:center;align-items:flex-start}.s img{width:${printWidth}mm;height:auto}</style><body><div class="s"><img src="${f!.toDataURL()}"/><img src="${k!.toDataURL()}"/></div><script>window.onload=()=>window.print()</script></body></html>`);
     w.document.close();
     } catch (e) { toast({ title: "Print failed", description: String(e), variant: "destructive" }); }
   };

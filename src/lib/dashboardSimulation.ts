@@ -39,7 +39,7 @@ function makeRng(seed: number) {
 }
 
 function pick<T>(rng: () => number, arr: T[]): T {
-  return arr[Math.floor(rng() * arr.length)];
+  return arr[Math.floor(rng() * arr.length)]!;
 }
 
 /**
@@ -70,13 +70,13 @@ function synthAnswer(rng: () => number, q: FormQuestion): any {
 }
 
 export interface SimulationOptions {
-  count?: number;
+  count?: number | undefined;
   formId: string;
   formName: string;
   questions: FormQuestion[];
   /** spread submissions across the last N days */
-  days?: number;
-  seed?: number;
+  days?: number | undefined;
+  seed?: number | undefined;
 }
 
 /**
@@ -105,7 +105,7 @@ export function generateSimulatedSubmissions(opts: SimulationOptions): Submissio
       form_id: formId,
       form_name: formName,
       user_id: `sim-user-${i % SIM_NAMES.length}`,
-      submitter_name: SIM_NAMES[i % SIM_NAMES.length],
+      submitter_name: SIM_NAMES[i % SIM_NAMES.length]!,
       location: state,
       state,
       submitted_at: ts.toISOString(),

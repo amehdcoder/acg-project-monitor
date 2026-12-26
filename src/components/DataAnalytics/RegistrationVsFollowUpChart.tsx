@@ -26,7 +26,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 interface SubmissionRow {
   submitted_at: string;
   submission_type: string;
-  project_id?: string;
+  project_id?: string | undefined;
 }
 
 const COLORS = {
@@ -50,7 +50,7 @@ const ScrollableChartWrapper = ({
 }: {
   children: React.ReactNode;
   dataLength: number;
-  height?: number;
+  height?: number | undefined;
   isMobile: boolean;
 }) => {
   if (!isMobile) {
@@ -121,7 +121,7 @@ const RegistrationVsFollowUpChart = () => {
             submitted_at: s.submitted_at,
             submission_type: s.submission_type || "regular",
             project_id: formProjectMap[s.form_id],
-          }))
+          }))!
         );
       } catch (e) {
         console.error("Error fetching submission trends:", e);

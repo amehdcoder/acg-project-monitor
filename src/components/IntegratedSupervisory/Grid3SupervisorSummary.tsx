@@ -50,7 +50,7 @@ export default function Grid3SupervisorSummary({ rows }: { rows: SummaryInput[] 
     if (!n) return rows;
     const dates = rows.map((r) => r.date).filter(Boolean).sort();
     if (!dates.length) return rows;
-    const latest = new Date(dates[dates.length - 1]);
+    const latest = new Date(dates[dates.length - 1]!);
     const floor = new Date(latest);
     floor.setDate(floor.getDate() - (n - 1));
     const iso = floor.toISOString().slice(0, 10);

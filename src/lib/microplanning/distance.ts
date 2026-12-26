@@ -35,15 +35,15 @@ const point = (lat: unknown, lng: unknown): [number, number] | null => {
 
 export type GeoEntry = Record<string, any>;
 
-export const flhfPoint = (e: GeoEntry) => point(e?.flhf_latitude, e?.flhf_longitude);
-export const communityPoint = (e: GeoEntry) => point(e?.community_latitude, e?.community_longitude);
-export const settlementPoint = (e: GeoEntry) => point(e?.settlement_latitude, e?.settlement_longitude);
+export const flhfPoint = (e: GeoEntry) => point(e?.["flhf_latitude"], e?.["flhf_longitude"]);
+export const communityPoint = (e: GeoEntry) => point(e?.["community_latitude"], e?.["community_longitude"]);
+export const settlementPoint = (e: GeoEntry) => point(e?.["settlement_latitude"], e?.["settlement_longitude"]);
 
 /** Community → FLHF distance in km, recomputed from current GPS (null when unavailable). */
 export function communityDistanceKm(e: GeoEntry): number | null {
   const f = flhfPoint(e);
   const c = communityPoint(e) ?? settlementPoint(e);
-  if (!f || !c) return num(e?.community_distance_to_flhf_km);
+  if (!f || !c) return num(e?.["community_distance_to_flhf_km"]);
   return Math.round(haversineKm(c[0], c[1], f[0], f[1]) * 100) / 100;
 }
 
@@ -51,7 +51,7 @@ export function communityDistanceKm(e: GeoEntry): number | null {
 export function settlementDistanceKm(e: GeoEntry): number | null {
   const f = flhfPoint(e);
   const s = settlementPoint(e);
-  if (!f || !s) return num(e?.settlement_distance_to_flhf_km);
+  if (!f || !s) return num(e?.["settlement_distance_to_flhf_km"]);
   return Math.round(haversineKm(s[0], s[1], f[0], f[1]) * 100) / 100;
 }
 

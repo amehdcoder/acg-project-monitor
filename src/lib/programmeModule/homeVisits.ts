@@ -62,7 +62,7 @@ export interface OutcomeDef {
   /** Does this outcome expect a new appointment date? */
   needsAppointment: boolean;
   /** Status to place on the beneficiary record, if any. */
-  beneficiaryStatus?: string;
+  beneficiaryStatus?: string | undefined;
   tone: "good" | "warn" | "bad";
 }
 
@@ -120,17 +120,17 @@ export interface VisitOutcomeInput {
   projectId: string;
   visitorRole: string;
   visitorName: string;
-  cddId?: string | null;
+  cddId?: string | null | undefined;
   visitedOn: string;
   /** Time of day the visit happened (HH:MM, local). Optional. */
-  visitTime?: string | null;
+  visitTime?: string | null | undefined;
   foundAtHome: boolean;
   outcome: string;
-  nextAppointmentDate?: string | null;
-  actionTaken?: string | null;
-  notes?: string | null;
-  latitude?: number | null;
-  longitude?: number | null;
+  nextAppointmentDate?: string | null | undefined;
+  actionTaken?: string | null | undefined;
+  notes?: string | null | undefined;
+  latitude?: number | null | undefined;
+  longitude?: number | null | undefined;
 }
 
 /**
@@ -169,8 +169,8 @@ export const reportVisitOutcome = async (input: VisitOutcomeInput) => {
 
   // Carry the result back to the person's record.
   const patch: Record<string, unknown> = {};
-  if (input.nextAppointmentDate) patch.next_follow_up_date = input.nextAppointmentDate;
-  if (def?.beneficiaryStatus) patch.status = def.beneficiaryStatus;
+  if (input.nextAppointmentDate) patch["next_follow_up_date"] = input.nextAppointmentDate;
+  if (def?.beneficiaryStatus) patch["status"] = def.beneficiaryStatus;
   if (Object.keys(patch).length) {
     await offlineMutate({ table: "beneficiaries", action: "update", values: patch, id: input.beneficiaryId });
   }

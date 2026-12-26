@@ -25,7 +25,7 @@ interface Props {
   projectId: string;
   isOfficer: boolean;
   /** When set (facility focal persons), only these facilities are shown. */
-  allowedFacilityIds?: string[];
+  allowedFacilityIds?: string[] | undefined;
 }
 
 const SEVERITY_TONE: Record<string, string> = {
@@ -243,7 +243,7 @@ const SafeguardingDashboard = ({ projectId, isOfficer, allowedFacilityIds = [] }
                           <span className="font-medium text-foreground">
                             {c.beneficiary_label || "Unnamed beneficiary"}
                           </span>
-                          <Badge className={SEVERITY_TONE[c.severity] || SEVERITY_TONE.low}>
+                          <Badge className={SEVERITY_TONE[c.severity] || SEVERITY_TONE["low"]}>
                             {SEVERITY_LABEL[c.severity] || c.severity}
                           </Badge>
                           <Badge variant="outline">{CONCERN_STATUS_LABEL[c.status] || c.status}</Badge>

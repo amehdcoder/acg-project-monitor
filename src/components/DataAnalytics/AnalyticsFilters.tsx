@@ -47,7 +47,7 @@ interface AnalyticsFiltersProps {
   onFilterChange: (filters: FilterType) => void;
   onRefresh: () => void;
   submissions: SubmissionRecord[];
-  loading?: boolean;
+  loading?: boolean | undefined;
 }
 
 const AnalyticsFilters = ({
@@ -225,9 +225,9 @@ const AnalyticsFilters = ({
 
         if (s.data) {
           const d = s.data as Record<string, any>;
-          if (d.gps_location) {
-            lat = d.gps_location.lat?.toString() || d.gps_location.latitude?.toString() || "";
-            lng = d.gps_location.lng?.toString() || d.gps_location.longitude?.toString() || "";
+          if (d["gps_location"]) {
+            lat = d["gps_location"].lat?.toString() || d["gps_location"].latitude?.toString() || "";
+            lng = d["gps_location"].lng?.toString() || d["gps_location"].longitude?.toString() || "";
           }
           if (!lat) {
             for (const key of Object.keys(d)) {
@@ -306,8 +306,7 @@ const AnalyticsFilters = ({
             e: { r: rows.length, c: headers.length - 1 },
           }),
         };
-        // @ts-ignore
-        ws["!views"] = [{ state: "frozen", ySplit: 1 }];
+        (ws as Record<string, unknown>)["!views"] = [{ state: "frozen", ySplit: 1 }];
 
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, "Submissions");

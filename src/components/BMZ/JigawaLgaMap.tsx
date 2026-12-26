@@ -14,7 +14,7 @@ interface LgaAgg {
 
 interface Props {
   lgaData: { name: string; count: number; compliance: number }[];
-  points?: { lat: number; lng: number; name: string; color: string; band: string }[];
+  points?: { lat: number; lng: number; name: string; color: string; band: string }[] | undefined;
 }
 
 // Colour scale for visit intensity (choropleth)
@@ -24,7 +24,7 @@ function visitColor(v: number, max: number): string {
   // green ramp: pale mint -> deep BMZ green
   const stops = ["#dcfce7", "#a7f3d0", "#6ee7b7", "#34d399", "#10b981", "#0f6b52"];
   const idx = Math.min(stops.length - 1, Math.floor(t * stops.length));
-  return stops[idx];
+  return stops[idx]!;
 }
 
 export default function JigawaLgaMap({ lgaData, points = [] }: Props) {
@@ -102,7 +102,7 @@ export default function JigawaLgaMap({ lgaData, points = [] }: Props) {
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-[#d3e4dc] shadow-sm">
+    <div className="overflow-hidden rounded-xl border border-[#d3e4dc] shadow-xs">
       <MapContainer
         center={[12.4, 9.75]}
         zoom={8}

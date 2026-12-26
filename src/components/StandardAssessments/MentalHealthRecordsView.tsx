@@ -15,7 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { STANDARD_ASSESSMENTS } from "@/lib/standardAssessments/definitions";
 
 interface Props {
-  projectId?: string | null;
+  projectId?: string | null | undefined;
   onClose: () => void;
 }
 
@@ -69,7 +69,7 @@ interface PatientTimeline {
 const shortName = (code: MhCode) => STANDARD_ASSESSMENTS[code]?.shortName ?? code.toUpperCase();
 
 const Stat = ({ icon: Icon, label, value }: { icon: any; label: string; value: string | number }) => (
-  <div className="rounded-xl border border-emerald-100 bg-white p-3 shadow-sm">
+  <div className="rounded-xl border border-emerald-100 bg-white p-3 shadow-xs">
     <div className="flex items-center gap-2 text-emerald-700">
       <Icon className="h-4 w-4" />
       <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{label}</span>
@@ -125,8 +125,8 @@ const MentalHealthRecordsView = ({ projectId, onClose }: Props) => {
   }, [rows]);
 
   const stats = useMemo(() => {
-    const patients = new Set(rows.map((r) => r.demographics?.patient_id).filter(Boolean));
-    const scalesUsed = MH_CODES.filter((c) => perCode[c]?.count > 0).length;
+    const patients = new Set(rows.map((r) => r.demographics?.["patient_id"]).filter(Boolean));
+    const scalesUsed = MH_CODES.filter((c) => perCode[c]?.count! > 0).length;
     return { total: rows.length, patients: patients.size, scalesUsed };
   }, [rows, perCode]);
 
@@ -135,7 +135,7 @@ const MentalHealthRecordsView = ({ projectId, onClose }: Props) => {
     const map = new Map<string, Row[]>();
     for (const r of rows) {
       if (filterCode !== "all" && r.form_code !== filterCode) continue;
-      const pid = String(r.demographics?.patient_id || "").trim();
+      const pid = String(r.demographics?.["patient_id"] || "").trim();
       if (!pid) continue;
       const key = `${pid}__${r.form_code}`;
       if (!map.has(key)) map.set(key, []);
@@ -148,21 +148,21 @@ const MentalHealthRecordsView = ({ projectId, onClose }: Props) => {
       const last = visits[visits.length - 1];
       const [pid, formCode] = key.split("__");
       out.push({
-        patientId: pid,
-        fullName: first.demographics?.full_name || "",
-        sex: first.demographics?.sex || "",
-        age: String(first.demographics?.age ?? ""),
-        state: first.demographics?.state || "",
+        patientId: pid!,
+        fullName: first!.demographics?.["full_name"] || "",
+        sex: first!.demographics?.["sex"] || "",
+        age: String(first!.demographics?.["age"] ?? ""),
+        state: first!.demographics?.["state"] || "",
         visits,
-        firstScore: first.score ?? 0,
-        lastScore: last.score ?? 0,
-        delta: (last.score ?? 0) - (first.score ?? 0),
+        firstScore: first!.score ?? 0,
+        lastScore: last!.score ?? 0,
+        delta: (last!.score ?? 0) - (first!.score ?? 0),
         formCode: formCode as MhCode,
       });
     }
     out.sort((a, b) => {
       if (b.visits.length !== a.visits.length) return b.visits.length - a.visits.length;
-      return +new Date(b.visits[b.visits.length - 1].created_at) - +new Date(a.visits[a.visits.length - 1].created_at);
+      return +new Date(b.visits[b.visits.length - 1]!.created_at) - +new Date(a.visits[a.visits.length - 1]!.created_at);
     });
     return out;
   }, [rows, filterCode]);
@@ -219,11 +219,11 @@ const MentalHealthRecordsView = ({ projectId, onClose }: Props) => {
           ws.addRow([
             i + 1,
             fmtDate(r.created_at),
-            r.demographics?.patient_id || "",
-            r.demographics?.full_name || "",
-            r.demographics?.sex || "",
-            r.demographics?.age ?? "",
-            r.demographics?.state || "",
+            r.demographics?.["patient_id"] || "",
+            r.demographics?.["full_name"] || "",
+            r.demographics?.["sex"] || "",
+            r.demographics?.["age"] ?? "",
+            r.demographics?.["state"] || "",
             ...itemIds.map((id) => (r.data?.[id] ?? "")),
             r.score ?? "",
             r.severity || "",
@@ -245,7 +245,7 @@ const MentalHealthRecordsView = ({ projectId, onClose }: Props) => {
       const allTimelines = (() => {
         const map = new Map<string, Row[]>();
         for (const r of rows) {
-          const pid = String(r.demographics?.patient_id || "").trim();
+          const pid = String(r.demographics?.["patient_id"] || "").trim();
           if (!pid) continue;
           const key = `${pid}__${r.form_code}`;
           if (!map.has(key)) map.set(key, []);
@@ -259,14 +259,14 @@ const MentalHealthRecordsView = ({ projectId, onClose }: Props) => {
       allTimelines.forEach(({ key, visits }) => {
         const [pid, code] = key.split("__");
         const first = visits[0]; const last = visits[visits.length - 1];
-        const delta = (last.score ?? 0) - (first.score ?? 0);
+        const delta = (last!.score ?? 0) - (first!.score ?? 0);
         const trend = delta < 0 ? "Improved" : delta > 0 ? "Worsened" : "No change";
         const history = visits.map((v) => `${fmtDate(v.created_at)}: ${v.score}`).join("  →  ");
         lt.addRow([
-          pid, first.demographics?.full_name || "", shortName(code as MhCode),
-          first.demographics?.sex || "", first.demographics?.age ?? "", first.demographics?.state || "",
-          visits.length, fmtDate(first.created_at), first.score ?? 0,
-          fmtDate(last.created_at), last.score ?? 0,
+          pid, first!.demographics?.["full_name"] || "", shortName(code as MhCode),
+          first!.demographics?.["sex"] || "", first!.demographics?.["age"] ?? "", first!.demographics?.["state"] || "",
+          visits.length, fmtDate(first!.created_at), first!.score ?? 0,
+          fmtDate(last!.created_at), last!.score ?? 0,
           delta > 0 ? `+${delta}` : delta, trend, history,
         ]);
       });
@@ -290,9 +290,9 @@ const MentalHealthRecordsView = ({ projectId, onClose }: Props) => {
         ["Patients with Repeat Visits", allTimelines.filter((t) => t.visits.length > 1).length],
       ];
       MH_CODES.forEach((code) => {
-        if (perCode[code]?.count > 0) {
-          summaryRows.push([`${shortName(code)} Assessments`, perCode[code].count]);
-          summaryRows.push([`Average ${shortName(code)} Score`, perCode[code].avg.toFixed(1)]);
+        if (perCode[code]?.count! > 0) {
+          summaryRows.push([`${shortName(code)} Assessments`, perCode[code]!.count]);
+          summaryRows.push([`Average ${shortName(code)} Score`, perCode[code]!.avg.toFixed(1)]);
         }
       });
       summaryRows.forEach((r) => sum.addRow(r));
@@ -360,7 +360,7 @@ const MentalHealthRecordsView = ({ projectId, onClose }: Props) => {
               >
                 All scales ({rows.length})
               </button>
-              {MH_CODES.filter((c) => perCode[c]?.count > 0).map((code) => (
+              {MH_CODES.filter((c) => perCode[c]?.count! > 0).map((code) => (
                 <button
                   key={code}
                   onClick={() => setFilterCode(code)}
@@ -371,13 +371,13 @@ const MentalHealthRecordsView = ({ projectId, onClose }: Props) => {
                       : { borderColor: "#e2e8f0", backgroundColor: "#fff", color: "#475569" }
                   }
                 >
-                  {shortName(code)} ({perCode[code].count})
+                  {shortName(code)} ({perCode[code]!.count})
                 </button>
               ))}
             </div>
 
             {/* Longitudinal list */}
-            <div className="rounded-xl border border-emerald-100 bg-white shadow-sm">
+            <div className="rounded-xl border border-emerald-100 bg-white shadow-xs">
               <div className="flex items-center justify-between border-b border-emerald-50 p-4">
                 <h3 className="text-sm font-bold text-foreground">Patient Timelines</h3>
                 <span className="text-[11px] text-muted-foreground">
@@ -435,7 +435,7 @@ const MentalHealthRecordsView = ({ projectId, onClose }: Props) => {
 
             {/* Expanded patient timeline */}
             {active && (
-              <div className="rounded-xl border border-emerald-100 bg-white p-4 shadow-sm">
+              <div className="rounded-xl border border-emerald-100 bg-white p-4 shadow-xs">
                 <div className="mb-3 flex items-center justify-between">
                   <div>
                     <h3 className="text-sm font-bold text-foreground">

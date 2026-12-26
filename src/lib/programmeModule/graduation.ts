@@ -6,16 +6,16 @@ export type SelectionStatus = "mapped" | "verified" | "selected" | "not_selected
 
 export interface GraduationGate {
   status: SelectionStatus;
-  mapped_at?: string;
-  verified_at?: string;
-  decided_at?: string;
-  reason?: string;
-  updated_by?: string;
-  vulnerability_score?: number;
-  vulnerability_band?: string;
-  evidence_reasons?: string[];
-  opportunity_id?: string;
-  decision_source?: "manual" | "assessment";
+  mapped_at?: string | undefined;
+  verified_at?: string | undefined;
+  decided_at?: string | undefined;
+  reason?: string | undefined;
+  updated_by?: string | undefined;
+  vulnerability_score?: number | undefined;
+  vulnerability_band?: string | undefined;
+  evidence_reasons?: string[] | undefined;
+  opportunity_id?: string | undefined;
+  decision_source?: "manual" | "assessment" | undefined;
 }
 
 export const SELECTION_STEPS: { value: SelectionStatus; label: string; hint: string }[] = [
@@ -28,7 +28,7 @@ export const SELECTION_STEPS: { value: SelectionStatus; label: string; hint: str
 export const GRADUATION_STAGES = PRIORITY_LIVELIHOOD_SERVICES.slice(1);
 
 export const readGate = (profile: Record<string, unknown> | null | undefined): GraduationGate | null => {
-  const g = profile?.graduation as GraduationGate | undefined;
+  const g = profile?.["graduation"] as GraduationGate | undefined;
   return g && typeof g === "object" && g.status ? g : null;
 };
 
@@ -40,7 +40,7 @@ export interface StageProgress {
 
 /** Progress per stage, counted from recorded services with matching names. */
 export const stageProgress = (
-  services: { service_name?: string | null; service_date?: string | null; component_key?: string | null }[],
+  services: { service_name?: string | null | undefined; service_date?: string | null | undefined; component_key?: string | null | undefined }[],
 ): StageProgress[] =>
   GRADUATION_STAGES.map((stage) => {
     const hits = services.filter((s) => (!s.component_key || componentKind(s.component_key) === "livelihood") && (s.service_name || "").trim().toLowerCase() === stage.toLowerCase());
@@ -61,7 +61,7 @@ const PHASE: Record<string, string> = Object.fromEntries(GRADUATION_STAGES.map((
 /** Sequential Graduation funnel: selection gate, then each delivery stage, then full completion. */
 export function graduationOverview(
   beneficiaries: { id: string; full_name: string; lga: string | null; profile?: unknown }[],
-  services: { beneficiary_id: string; service_name?: string | null; service_date?: string | null; component_key?: string | null }[],
+  services: { beneficiary_id: string; service_name?: string | null | undefined; service_date?: string | null | undefined; component_key?: string | null | undefined }[],
 ) {
   const byBen = new Map<string, typeof services>();
   for (const s of services) {
@@ -83,10 +83,10 @@ export function graduationOverview(
     { key: "mapped", label: "Mapped", phase: "Selection", count: reached(p => rank[p.status] >= 1) },
     { key: "verified", label: "Verified", phase: "Selection", count: reached(p => rank[p.status] >= 2) },
     { key: "selected", label: "Selected", phase: "Selection", count: reached(p => p.status === "selected") },
-    ...GRADUATION_STAGES.map(stage => ({ key: stage, label: stage, phase: PHASE[stage], count: participants.filter(p => p.status === "selected" && (stageProgress((byBen.get(p.id) ?? [])).find(x => x.stage === stage)?.count ?? 0) > 0).length })),
-    { key: "graduated", label: "All stages completed", phase: "Graduation", count: reached(p => p.status === "selected" && p.completed === GRADUATION_STAGES.length) },
+    ...GRADUATION_STAGES.map(stage => ({ key: stage, label: stage, phase: PHASE[stage]!, count: participants.filter(p => p.status === "selected" && (stageProgress((byBen.get(p.id) ?? [])).find(x => x.stage === stage)?.count ?? 0) > 0).length })),
+    { key: "graduated", label: "All stages completed", phase: ("Graduation")!, count: reached(p => p.status === "selected" && p.completed === GRADUATION_STAGES.length) },
   ];
-  const funnel: FunnelStep[] = counts.map((c, i) => ({ ...c, conversion: i === 0 ? null : (i <= 3 ? counts[i - 1].count : counts[2].count) ? Math.round(100 * c.count / (i <= 3 ? counts[i - 1].count : counts[2].count)) : null }));
+  const funnel: FunnelStep[] = counts.map((c, i) => ({ ...c, conversion: i === 0 ? null : (i <= 3 ? counts[i - 1]!.count : counts[2]!.count) ? Math.round(100 * c.count / (i <= 3 ? counts[i - 1]!.count : counts[2]!.count)) : null }));
   const selected = participants.filter(p => p.status === "selected");
   const lgas = [...new Set(participants.map(p => p.lga))].sort().map(lga => {
     const rows = participants.filter(p => p.lga === lga); const sel = rows.filter(p => p.status === "selected");
@@ -94,14 +94,14 @@ export function graduationOverview(
   });
   return {
     participants, funnel, lgas,
-    totals: { tracked: participants.length, selected: selected.length, notSelected: reached(p => p.status === "not_selected"), unmapped: reached(p => p.status === "unmapped"), avgPercent: selected.length ? Math.round(selected.reduce((a, p) => a + p.percent, 0) / selected.length) : 0, graduated: counts[counts.length - 1].count },
+    totals: { tracked: participants.length, selected: selected.length, notSelected: reached(p => p.status === "not_selected"), unmapped: reached(p => p.status === "unmapped"), avgPercent: selected.length ? Math.round(selected.reduce((a, p) => a + p.percent, 0) / selected.length) : 0, graduated: counts[counts.length - 1]!.count },
   };
 }
 
 /** Selection decided by the Needs Assessment: completing it maps & verifies the
  * household; extreme/high vulnerability with consent selects it. */
 export function gateFromAssessment(
-  r: { vulnerability: number; band: "extreme" | "high" | "moderate" | "low"; consentGiven: boolean; protectionConcern?: boolean; assessmentComplete?: boolean; reasons?: string[] },
+  r: { vulnerability: number; band: "extreme" | "high" | "moderate" | "low"; consentGiven: boolean; protectionConcern?: boolean | undefined; assessmentComplete?: boolean | undefined; reasons?: string[] | undefined },
   prev: GraduationGate | null, now: string, userId?: string,
 ): GraduationGate {
   if (prev?.decision_source === "manual" && (prev.status === "selected" || prev.status === "not_selected")) {

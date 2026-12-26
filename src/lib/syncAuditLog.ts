@@ -22,22 +22,22 @@ export interface SyncAuditEntry {
   /** The form/submission UUID this event relates to. */
   formUuid: string;
   /** Human-readable form name for display / search. */
-  formName?: string | null;
+  formName?: string | null | undefined;
   /** What happened. */
   action: SyncAuditAction;
   /** ISO timestamp the event was recorded on-device. */
   timestamp: string;
   /** Server HTTP status (or synthetic code) if this was a network event. */
-  status?: number | null;
+  status?: number | null | undefined;
   /** Searchable metadata: community, medicine type, user name, etc. */
   meta?: {
-    communityName?: string | null;
-    medicineType?: string | null;
-    userName?: string | null;
-    clientSubmittedAt?: string | null;
-    serverSyncedAt?: string | null;
+    communityName?: string | null | undefined;
+    medicineType?: string | null | undefined;
+    userName?: string | null | undefined;
+    clientSubmittedAt?: string | null | undefined;
+    serverSyncedAt?: string | null | undefined;
     [key: string]: unknown;
-  };
+  } | undefined;
 }
 
 const DB_NAME = "amehnities_sync_audit";
@@ -73,7 +73,7 @@ const genId = (): string => {
  * the action it tracks.
  */
 export async function appendSyncAudit(
-  entry: Omit<SyncAuditEntry, "id" | "timestamp"> & { timestamp?: string },
+  entry: Omit<SyncAuditEntry, "id" | "timestamp"> & { timestamp?: string | undefined },
 ): Promise<void> {
   try {
     const row: SyncAuditEntry = {

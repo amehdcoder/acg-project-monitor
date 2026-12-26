@@ -14,7 +14,7 @@ interface Props {
   projectId: string;
   options: string[];
   /** Services previously recorded for this component (e.g. on this beneficiary). */
-  recent?: string[];
+  recent?: string[] | undefined;
   value: string;
   onChange: (v: string) => void;
 }
@@ -99,7 +99,7 @@ const ServicePicker = ({ componentKey, projectId, options, recent = [], value, o
           onKeyDown={(e) => {
             if (e.key !== "Enter") return;
             e.preventDefault();
-            if (matches.length && (exact || matches.length === 1)) { onChange(matches.find((s) => s.toLowerCase() === q) || matches[0]); setQuery(""); }
+            if (matches.length && (exact || matches.length === 1)) { onChange((matches.find((s) => s.toLowerCase() === q) || matches[0])!); setQuery(""); }
             else addCustom();
           }}
           placeholder="Search or type a new service…"

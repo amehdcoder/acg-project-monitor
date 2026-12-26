@@ -25,20 +25,20 @@ interface VoiceFormOverlayProps {
   mode: "fast" | "careful";
   currentAnswer: any;
   /** Live interim transcript (gray). */
-  interimTranscript?: string;
+  interimTranscript?: string | undefined;
   /** Latest finalised transcript (black). */
-  finalTranscript?: string;
+  finalTranscript?: string | undefined;
   onStart: () => void;
   onStop: () => void;
   onSetMode: (mode: "fast" | "careful") => void;
   /** Conversational SLM mode active (admin-enabled + user opted-in + model loaded). */
-  conversationalEnabled?: boolean;
+  conversationalEnabled?: boolean | undefined;
   /** True while SLM is processing a multi-field utterance. */
-  conversationalProcessing?: boolean;
+  conversationalProcessing?: boolean | undefined;
   /** Triggered when user clicks "Speak full sentence". */
-  onConversationalCapture?: () => void;
+  onConversationalCapture?: (() => void) | undefined;
   /** Number of fields filled by the most recent SLM extraction (for feedback). */
-  conversationalFilledCount?: number;
+  conversationalFilledCount?: number | undefined;
 }
 
 const STATE_LABELS: Record<VoiceFormState, { label: string; color: string; icon: string }> = {

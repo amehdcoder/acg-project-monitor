@@ -37,7 +37,7 @@ import type { Dhis2Catalog } from "@/lib/programmeModule/healthExchange";
 interface Props {
   projectId: string;
   /** Only administrators may configure servers and push data. */
-  canManage?: boolean;
+  canManage?: boolean | undefined;
 }
 
 type Tab = "connections" | "indicators" | "commodities" | "logs";
@@ -80,7 +80,7 @@ export default function HealthExchangePanel({ projectId, canManage }: Props) {
   const [busy, setBusy] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const [editing, setEditing] = useState<(typeof EMPTY & { id?: string }) | null>(null);
+  const [editing, setEditing] = useState<(typeof EMPTY & { id?: string | undefined }) | null>(null);
   const [secretFor, setSecretFor] = useState<ExchangeConnection | null>(null);
   const [secret, setSecret] = useState("");
 
@@ -161,7 +161,7 @@ export default function HealthExchangePanel({ projectId, canManage }: Props) {
       return;
     }
     await run("save", async () => {
-      await saveConnection({ ...editing, project_id: projectId });
+      await saveConnection({ ...editing, project_id: projectId } as Parameters<typeof saveConnection>[0]);
       setEditing(null);
     }, "Server saved");
   };
@@ -197,7 +197,7 @@ export default function HealthExchangePanel({ projectId, canManage }: Props) {
         const [base, sex] = v.key.split(":");
         return {
           indicatorKey: v.key,
-          remoteId: m?.remote_id && m.remote_id !== "UNMAPPED" ? m.remote_id : base.toUpperCase(),
+          remoteId: m?.remote_id && m.remote_id !== "UNMAPPED" ? m.remote_id : base!.toUpperCase(),
           value: v.value,
           dimensions: { SEX: sex === "female" ? "F" : sex === "male" ? "M" : "_T", ...(m?.dimensions ?? {}) },
         };
@@ -523,7 +523,7 @@ export default function HealthExchangePanel({ projectId, canManage }: Props) {
                 <div className="space-y-1">
                   <Label>Programme area sent</Label>
                   <select className="h-10 rounded-md border border-input bg-background px-2 text-sm" disabled={!canManage}
-                    value={(active as unknown as { programme_area?: string | null }).programme_area ?? ""}
+                    value={(active as unknown as { programme_area?: string | null | undefined }).programme_area ?? ""}
                     onChange={(e) => void saveAuto({ programme_area: e.target.value || null } as never)}>
                     <option value="">All programme areas</option>
                     <option value="ntd">MMDP / NTDs</option>
@@ -565,7 +565,7 @@ export default function HealthExchangePanel({ projectId, canManage }: Props) {
               canManage={canManage}
               onCatalog={setDhisCatalog}
               onSaveTarget={async (patch) => {
-                const saved = await saveConnection({ ...active, ...patch });
+                const saved = await saveConnection({ ...active, ...patch } as Parameters<typeof saveConnection>[0]);
                 setRows((rs) => rs.map((r) => (r.id === saved.id ? saved : r)));
               }}
             />
@@ -595,7 +595,7 @@ export default function HealthExchangePanel({ projectId, canManage }: Props) {
                             <Select value={liveEl ? liveEl.id : ""} disabled={!canManage}
                               onValueChange={async (remote_id) => {
                                 const el = liveSet.dataElements.find((e) => e.id === remote_id);
-                                const coc = el?.categoryOptionCombos.length === 1 ? el.categoryOptionCombos[0].id : null;
+                                const coc = el?.categoryOptionCombos.length === 1 ? el.categoryOptionCombos[0]!.id : null;
                                 await saveMapping({ connection_id: activeId, indicator_key: v.key, indicator_label: v.label, remote_id, remote_name: el?.name ?? null, category_option_combo: coc } as any);
                                 setMappings(await listMappings(activeId));
                               }}>

@@ -4,24 +4,24 @@
 export type Aggregation = "count" | "sum" | "avg" | "min" | "max" | "count_distinct";
 
 export interface StudioWidgetStyle {
-  palette?: string[];
-  showLegend?: boolean;
-  legendPosition?: "top" | "bottom" | "right" | "left";
-  showGrid?: boolean;
-  showDataLabels?: boolean;
-  xAxisTitle?: string;
-  yAxisTitle?: string;
-  numberFormat?: "plain" | "comma" | "percent" | "currency";
-  decimals?: number;
-  fontFamily?: string;
-  background?: string;
-  borderColor?: string;
-  borderRadius?: number;
-  stacked?: boolean;
-  smooth?: boolean;
-  donut?: boolean;
-  sortDir?: "asc" | "desc" | "none";
-  limit?: number;
+  palette?: string[] | undefined;
+  showLegend?: boolean | undefined;
+  legendPosition?: "top" | "bottom" | "right" | "left" | undefined;
+  showGrid?: boolean | undefined;
+  showDataLabels?: boolean | undefined;
+  xAxisTitle?: string | undefined;
+  yAxisTitle?: string | undefined;
+  numberFormat?: "plain" | "comma" | "percent" | "currency" | undefined;
+  decimals?: number | undefined;
+  fontFamily?: string | undefined;
+  background?: string | undefined;
+  borderColor?: string | undefined;
+  borderRadius?: number | undefined;
+  stacked?: boolean | undefined;
+  smooth?: boolean | undefined;
+  donut?: boolean | undefined;
+  sortDir?: "asc" | "desc" | "none" | undefined;
+  limit?: number | undefined;
 }
 
 export type StudioChartType =
@@ -42,18 +42,18 @@ export type StudioChartType =
   | "text";
 
 export interface StudioWidgetConfig {
-  dataSourceId?: string;
-  chartType?: StudioChartType;
-  dimension?: string; // groupBy field id
-  metric?: string; // value field id (for sum/avg...)
-  aggregation?: Aggregation;
-  secondaryMetric?: string;
-  secondaryAggregation?: Aggregation;
-  filters?: { field: string; op: string; value: string }[];
-  style?: StudioWidgetStyle;
-  textContent?: string;
-  kpiTarget?: number;
-  compareField?: string; // for scatter y
+  dataSourceId?: string | undefined;
+  chartType?: StudioChartType | undefined;
+  dimension?: string | undefined; // groupBy field id
+  metric?: string | undefined; // value field id (for sum/avg...)
+  aggregation?: Aggregation | undefined;
+  secondaryMetric?: string | undefined;
+  secondaryAggregation?: Aggregation | undefined;
+  filters?: { field: string; op: string; value: string }[] | undefined;
+  style?: StudioWidgetStyle | undefined;
+  textContent?: string | undefined;
+  kpiTarget?: number | undefined;
+  compareField?: string | undefined; // for scatter y
 }
 
 export const DEFAULT_PALETTE = [
@@ -105,7 +105,7 @@ function aggregateValues(values: unknown[], agg: Aggregation): number {
 export interface AggPoint {
   name: string;
   value: number;
-  value2?: number;
+  value2?: number | undefined;
   [k: string]: unknown;
 }
 

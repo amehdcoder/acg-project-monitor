@@ -45,14 +45,14 @@ export function parseMarkdownDocument(markdown: string, fallbackTitle = "Amehnit
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    const trimmed = line.trim();
+    const trimmed = line!.trim();
     if (!trimmed) continue;
     if (/^FOLLOWUPS:/i.test(trimmed)) continue;
 
     const heading = /^(#{1,4})\s+(.*)$/.exec(trimmed);
     if (heading) {
-      const level = heading[1].length;
-      const text = stripMd(heading[2]);
+      const level = heading[1]!.length;
+      const text = stripMd(heading[2]!);
       if (level === 1 && !title) { title = text; continue; }
       push();
       current = { heading: text, level, paragraphs: [], bullets: [], tables: [] };
@@ -64,8 +64,8 @@ export function parseMarkdownDocument(markdown: string, fallbackTitle = "Amehnit
       const headers = splitRow(trimmed);
       const rows: string[][] = [];
       i += 2;
-      while (i < lines.length && lines[i].trim().startsWith("|")) {
-        rows.push(splitRow(lines[i].trim()));
+      while (i < lines.length && lines[i]!.trim().startsWith("|")) {
+        rows.push(splitRow(lines[i]!.trim()));
         i++;
       }
       i--;

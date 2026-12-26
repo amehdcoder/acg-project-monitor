@@ -32,7 +32,7 @@ export function useRealtimeReconciliationEntries(
           table: "kobo_sync_events",
           filter: `project_id=eq.${projectId}`,
         },
-        (payload: { new?: { status?: string } }) => {
+        (payload: { new?: { status?: string | undefined } | undefined }) => {
           if (payload?.new?.status === "reconciliation_sync") onChange();
         },
       )

@@ -12,12 +12,12 @@
 import { applyRounding, DEFAULT_ROUNDING, type Residual, type RoundingRule } from "./allocationRounding";
 
 export interface GeoRow {
-  state?: string | null;
-  lga?: string | null;
-  ward?: string | null;
-  flhf_name?: string | null;
-  community_name?: string | null;
-  settlement_name?: string | null;
+  state?: string | null | undefined;
+  lga?: string | null | undefined;
+  ward?: string | null | undefined;
+  flhf_name?: string | null | undefined;
+  community_name?: string | null | undefined;
+  settlement_name?: string | null | undefined;
   [k: string]: unknown;
 }
 
@@ -85,10 +85,10 @@ export function apportion(total: number, weights: number[]): number[] {
   let left = t - out.reduce((a, b) => a + b, 0);
   const order = exact
     .map((x, i) => ({ i, r: x - Math.floor(x) }))
-    .sort((a, b) => b.r - a.r || weights[b.i] - weights[a.i]);
+    .sort((a, b) => b.r - a.r || weights[b.i]! - weights[a.i]!);
   let k = 0;
   while (left > 0 && order.length) {
-    out[order[k % order.length].i] += 1;
+    out[order[k % order.length]!.i]! += 1;
     left--; k++;
   }
   return out;
@@ -139,9 +139,9 @@ export interface AllocationInputs {
   /** Wastage / contingency buffer, e.g. 0.1 for 10% */
   bufferPct: number;
   /** Optional pack-rounding rule applied at community level */
-  rounding?: RoundingRule;
+  rounding?: RoundingRule | undefined;
   /** Keys (LGA or Ward) excluded/archived from the allocation */
-  excluded?: Set<string>;
+  excluded?: Set<string> | undefined;
 }
 
 export interface AllocationResult {
@@ -192,7 +192,7 @@ export function computeAllocations(tree: LgaNode[], inputs: AllocationInputs): A
 
     if (lgaTotal > 0 && rest.length) {
       const split = apportion(remaining, rest.map((w) => w.targetPop));
-      rest.forEach((w, i) => { wardAllocation[w.key] = split[i]; wardSource[w.key] = "LGA"; });
+      rest.forEach((w, i) => { wardAllocation[w.key] = split[i]!; wardSource[w.key] = "LGA"; });
     } else {
       for (const w of rest) { wardAllocation[w.key] = 0; wardSource[w.key] = "—"; }
     }
@@ -217,16 +217,16 @@ export function computeAllocations(tree: LgaNode[], inputs: AllocationInputs): A
       }
       w.rows.forEach(({ r }, i) => {
         const alloc = split[i];
-        const bufferUnits = Math.round(alloc * buf);
+        const bufferUnits = Math.round(alloc! * buf);
         communities.push({
           state: label(r.state), lga: label(r.lga), ward: label(r.ward),
           flhf: label(r.flhf_name), community: label(r.community_name),
           settlement: label(r.settlement_name),
-          targetPop: tps[i],
-          sharePct: w.targetPop > 0 ? tps[i] / w.targetPop : 0,
-          allocation: alloc,
+          targetPop: tps[i]!,
+          sharePct: w.targetPop > 0 ? tps[i]! / w.targetPop : 0,
+          allocation: alloc!,
           buffer: bufferUnits,
-          dispatch: alloc + bufferUnits,
+          dispatch: alloc! + bufferUnits,
           source: wardSource[w.key] ?? "—",
         });
       });

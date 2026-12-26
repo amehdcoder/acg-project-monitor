@@ -45,11 +45,11 @@ import AddUsersWizard from "./AddUsersWizard";
 
 interface Props {
   projectId: string;
-  moduleId?: string;
+  moduleId?: string | undefined;
   /** Only people who may change the register see the add / edit controls. */
-  canManage?: boolean;
+  canManage?: boolean | undefined;
   /** Programme components of the active module — for per-member component access. */
-  components?: { key: string; label: string }[];
+  components?: { key: string; label: string }[] | undefined;
 }
 
 const blank = {
@@ -119,7 +119,7 @@ const ProjectTeamPanel = ({ projectId, moduleId, canManage = false, components =
     setSaving(true);
     try {
       await saveTeamMember({
-        id: editing?.id,
+        id: editing?.id!,
         project_id: projectId,
         module_id: moduleId || null,
         user_id: form.user_id.trim() || null,

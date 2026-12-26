@@ -21,7 +21,7 @@ const TONE: Record<GpsStatus, string> = {
 };
 const ACTION = (s: GpsStatus) => s === "border" || s === "near_border" ? "Accepted (boundary precision)" : s === "swapped" ? "Swap latitude/longitude" : s === "unknown_lga" ? "Check LGA spelling" : "Re-capture GPS on site";
 
-function GpsQualityCheck({ entries, projectName, projectId, userId }: { entries: GpsQualityEntry[]; projectName?: string | null; projectId: string; userId: string }) {
+function GpsQualityCheck({ entries, projectName, projectId, userId }: { entries: GpsQualityEntry[]; projectName?: string | null | undefined; projectId: string; userId: string }) {
   const [open, setOpen] = useState(false);
   const [started, setStarted] = useState(false);
   const signature = useMemo(() => gpsQualitySignature(entries), [entries]);

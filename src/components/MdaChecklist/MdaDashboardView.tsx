@@ -20,27 +20,27 @@ import { toast } from "sonner";
 interface MdaDashboardForm {
   id: string;
   name: string;
-  description?: string | null;
-  project_id?: string | null;
-  questions?: unknown[];
-  groups?: unknown[];
+  description?: string | null | undefined;
+  project_id?: string | null | undefined;
+  questions?: unknown[] | undefined;
+  groups?: unknown[] | undefined;
   settings?: unknown;
-  status?: string | null;
+  status?: string | null | undefined;
 }
 
 interface DashboardOption {
-  id?: string;
+  id?: string | undefined;
   label: string;
   value: string;
 }
 
 interface DashboardQuestion {
   id: string;
-  name?: string;
-  label?: string;
-  type?: string;
-  options?: DashboardOption[];
-  questions?: DashboardQuestion[];
+  name?: string | undefined;
+  label?: string | undefined;
+  type?: string | undefined;
+  options?: DashboardOption[] | undefined;
+  questions?: DashboardQuestion[] | undefined;
   [key: string]: unknown;
 }
 
@@ -51,10 +51,10 @@ interface ProjectLite {
 
 interface Props {
   form: MdaDashboardForm;
-  projects?: ProjectLite[];
+  projects?: ProjectLite[] | undefined;
   onClose: () => void;
   /** When true, render inline (no full-screen wrapper / sticky header). */
-  embedded?: boolean;
+  embedded?: boolean | undefined;
 }
 
 
@@ -93,8 +93,8 @@ function isValidLatLng(lat: number, lng: number): boolean {
 function coerceLatLng(value: unknown): { latitude: number; longitude: number } | null {
   if (value && typeof value === "object") {
     const p = value as Record<string, unknown>;
-    const lat = Number(p.latitude ?? p.lat);
-    const lng = Number(p.longitude ?? p.lng ?? p.lon ?? p.long);
+    const lat = Number(p["latitude"] ?? p["lat"]);
+    const lng = Number(p["longitude"] ?? p["lng"] ?? p["lon"] ?? p["long"]);
     if (isValidLatLng(lat, lng)) return { latitude: lat, longitude: lng };
     // Auto-correct an obvious lat/lng swap.
     if (isValidLatLng(lng, lat)) return { latitude: lng, longitude: lat };
@@ -122,8 +122,8 @@ function readGps(data: Record<string, unknown> | undefined): { latitude: number;
   if (!data) return null;
 
   // 1) Explicit paired lat/lng scalar fields captured by the form.
-  const latScalar = Number(data.community_latitude ?? data.latitude ?? data.lat ?? data.gps_latitude);
-  const lngScalar = Number(data.community_longitude ?? data.longitude ?? data.lng ?? data.gps_longitude);
+  const latScalar = Number(data["community_latitude"] ?? data["latitude"] ?? data["lat"] ?? data["gps_latitude"]);
+  const lngScalar = Number(data["community_longitude"] ?? data["longitude"] ?? data["lng"] ?? data["gps_longitude"]);
   if (isValidLatLng(latScalar, lngScalar)) return { latitude: latScalar, longitude: lngScalar };
   if (isValidLatLng(lngScalar, latScalar)) return { latitude: lngScalar, longitude: latScalar };
 
@@ -144,9 +144,9 @@ function readGps(data: Record<string, unknown> | undefined): { latitude: number;
   }
 
   // 4) form_metadata.auto_gps captured automatically in the background.
-  const meta = data.form_metadata as Record<string, unknown> | undefined;
+  const meta = data["form_metadata"] as Record<string, unknown> | undefined;
   if (meta && typeof meta === "object") {
-    const autoGps = coerceLatLng(meta.auto_gps);
+    const autoGps = coerceLatLng(meta["auto_gps"]);
     if (autoGps) return autoGps;
   }
 
@@ -175,25 +175,25 @@ function normalizeQuestions(items: unknown[]): DashboardQuestion[] {
     .map((item, idx) => {
       if (!item || typeof item !== "object") return null;
       const row = item as Record<string, unknown>;
-      const id = String(row.id || row.name || `question_${idx}`);
-      const nested = Array.isArray(row.questions) ? normalizeQuestions(row.questions) : undefined;
-      const options = Array.isArray(row.options)
-        ? row.options
+      const id = String(row["id"] || row["name"] || `question_${idx}`);
+      const nested = Array.isArray(row["questions"]) ? normalizeQuestions(row["questions"]) : undefined;
+      const options = Array.isArray(row["options"])
+        ? row["options"]
             .map((opt, optIdx) => {
               if (!opt || typeof opt !== "object") return null;
               const option = opt as Record<string, unknown>;
-              const label = String(option.label || option.value || `Option ${optIdx + 1}`);
-              const value = String(option.value || option.label || label);
-              return { ...option, id: option.id ? String(option.id) : undefined, label, value } as DashboardOption;
+              const label = String(option["label"] || option["value"] || `Option ${optIdx + 1}`);
+              const value = String(option["value"] || option["label"] || label);
+              return { ...option, id: option["id"] ? String(option["id"]) : undefined, label, value } as DashboardOption;
             })
             .filter((opt): opt is DashboardOption => !!opt)
         : undefined;
       return {
         ...row,
         id,
-        name: row.name ? String(row.name) : undefined,
-        label: row.label ? String(row.label) : undefined,
-        type: row.type ? String(row.type) : undefined,
+        name: row["name"] ? String(row["name"]) : undefined,
+        label: row["label"] ? String(row["label"]) : undefined,
+        type: row["type"] ? String(row["type"]) : undefined,
         questions: nested,
         options,
       } as DashboardQuestion;
@@ -395,7 +395,7 @@ export default function MdaDashboardView({ form, projects = [], onClose, embedde
 
   return (
     <div
-      className={embedded ? "overflow-hidden rounded-2xl border border-border/60 bg-background shadow-sm" : "min-h-screen bg-background"}
+      className={embedded ? "overflow-hidden rounded-2xl border border-border/60 bg-background shadow-xs" : "min-h-screen bg-background"}
       data-mda-scroll
     >
       <div className={embedded ? "border-b bg-card/95" : "sticky top-0 z-20 border-b bg-card/95 backdrop-blur"}>

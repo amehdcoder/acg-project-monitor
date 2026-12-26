@@ -27,7 +27,7 @@ export interface WashSourceRow {
   longitude: number | null;
   notes: string | null;
   /** functional | not_functional | seasonal | abandoned */
-  functional_status?: string | null;
+  functional_status?: string | null | undefined;
 }
 
 export const WASH_FUNCTIONAL_STATUS = [
@@ -77,28 +77,28 @@ export interface MdaRoundRow {
   persons_refused: number;
   directly_observed: boolean;
   notes: string | null;
-  round_type?: string;
-  drug_batch?: string | null;
-  drug_expiry?: string | null;
-  distributor_name?: string | null;
-  supervisor_name?: string | null;
-  facility_id?: string | null;
-  community?: string | null;
-  revisit_done?: boolean;
-  unregistered_eligible?: number;
-  unregistered_treated?: number;
+  round_type?: string | undefined;
+  drug_batch?: string | null | undefined;
+  drug_expiry?: string | null | undefined;
+  distributor_name?: string | null | undefined;
+  supervisor_name?: string | null | undefined;
+  facility_id?: string | null | undefined;
+  community?: string | null | undefined;
+  revisit_done?: boolean | undefined;
+  unregistered_eligible?: number | undefined;
+  unregistered_treated?: number | undefined;
 }
 
 /** One person's treatment entry inside a round — the auditable unit of coverage. */
 export interface MdaTreatmentRow {
-  id?: string;
+  id?: string | undefined;
   project_id: string;
   module_id: string | null;
-  round_id?: string;
+  round_id?: string | undefined;
   household_id: string;
   beneficiary_id: string | null;
   /** Roster member this dose belongs to when the person is not registered. */
-  member_id?: string | null;
+  member_id?: string | null | undefined;
   person_name: string;
   age_years: number | null;
   sex: string | null;
@@ -286,7 +286,7 @@ export const saveMdaRound = async (
 /** Totals derived from the person-level register, never typed by hand. */
 export const tallyTreatments = (
   rows: MdaTreatmentRow[],
-  extra?: { unregistered_eligible?: number; unregistered_treated?: number },
+  extra?: { unregistered_eligible?: number | undefined; unregistered_treated?: number | undefined },
 ) => {
   const count = (o: string) => rows.filter((r) => r.outcome === o).length;
   const treated = count("treated") + (extra?.unregistered_treated || 0);
@@ -366,7 +366,7 @@ export const saveMdaRoundWithTreatments = async (
 
   let roundId = round.id;
   if (roundId) {
-    const { id, ...rest } = payload as Record<string, unknown> & { id?: string };
+    const { id, ...rest } = payload as Record<string, unknown> & { id?: string | undefined };
     const { error } = await db.from("household_mda_rounds").update(rest).eq("id", roundId);
     if (error) throw error;
     const { error: delErr } = await db.from("household_mda_treatments").delete().eq("round_id", roundId);

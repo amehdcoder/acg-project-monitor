@@ -30,7 +30,7 @@ const variance = (v: number[], m?: number) => {
 const stdDev = (v: number[], m?: number) => Math.sqrt(variance(v, m));
 const median = (sorted: number[]) => {
   const n = sorted.length;
-  return n % 2 === 0 ? (sorted[n / 2 - 1] + sorted[n / 2]) / 2 : sorted[Math.floor(n / 2)];
+  return n % 2 === 0 ? (sorted[n / 2 - 1]! + sorted[n / 2]!) / 2 : sorted[Math.floor(n / 2)];
 };
 const percentile = (sorted: number[], p: number) => sorted[Math.floor(sorted.length * p)] ?? 0;
 
@@ -48,9 +48,9 @@ const pearsonR = (xs: number[], ys: number[]): number => {
   const n = xs.length;
   if (n < 3) return 0;
   const mx = mean(xs), my = mean(ys);
-  const ssXY = xs.reduce((s, x, i) => s + (x - mx) * (ys[i] - my), 0);
+  const ssXY = xs.reduce((s, x, i) => s + (x - mx) * (ys[i]! - my), 0);
   const ssX = xs.reduce((s, x) => s + (x - mx) ** 2, 0);
-  const ssY = ys.reduce((s, _, i) => s + (ys[i] - my) ** 2, 0);
+  const ssY = ys.reduce((s, _, i) => s + (ys[i]! - my) ** 2, 0);
   return ssX > 0 && ssY > 0 ? ssXY / Math.sqrt(ssX * ssY) : 0;
 };
 
@@ -69,7 +69,7 @@ const spearmanRho = (xs: number[], ys: number[]): number => {
 const mannWhitneyU = (a: number[], b: number[]) => {
   const combined = [...a.map(v => ({ v, g: 0 })), ...b.map(v => ({ v, g: 1 }))].sort((x, y) => x.v - y.v);
   const ranks = combined.map((_, i) => i + 1);
-  const r1 = ranks.filter((_, i) => combined[i].g === 0).reduce((s, r) => s + r, 0);
+  const r1 = ranks.filter((_, i) => combined[i]!.g === 0).reduce((s, r) => s + r, 0);
   const n1 = a.length, n2 = b.length;
   const U1 = r1 - (n1 * (n1 + 1)) / 2;
   const U2 = n1 * n2 - U1;
@@ -166,7 +166,7 @@ export const computeSubmissionQualityScores = (submissions: any[]): PointQuality
     const idx = userTimes.indexOf(subTime);
     let timeliness = 100;
     if (idx > 0) {
-      const gap = (subTime - userTimes[idx - 1]) / 1000;
+      const gap = (subTime - userTimes[idx - 1]!) / 1000;
       if (gap < 30) {
         timeliness = 30;
         issues.push(`Rapid submission: ${Math.round(gap)}s after previous`);
@@ -393,7 +393,7 @@ export const localSpatialAnalysis = (submissions: any[], analysisType: string, g
       let wSum = 0, wxSum = 0, w2Sum = 0;
       for (let j = 0; j < n; j++) {
         if (i === j) continue;
-        const d = haversineKm(p.lat, p.lng, points[j].lat, points[j].lng);
+        const d = haversineKm(p.lat, p.lng, points[j]!.lat, points[j]!.lng);
         const w = d < bandwidth ? 1 : 0;
         wSum += w;
         wxSum += w; // Using count=1 per point
@@ -438,13 +438,13 @@ export const localSpatialAnalysis = (submissions: any[], analysisType: string, g
     const bandwidth = avgDist * 1.5;
 
     for (let i = 0; i < n; i++) {
-      denominator += (vals[i] - xBar) ** 2;
+      denominator += (vals[i]! - xBar) ** 2;
       for (let j = 0; j < n; j++) {
         if (i === j) continue;
-        const d = haversineKm(points[i].lat, points[i].lng, points[j].lat, points[j].lng);
+        const d = haversineKm(points[i]!.lat, points[i]!.lng, points[j]!.lat, points[j]!.lng);
         const w = d < bandwidth ? 1 / (d || 0.001) : 0;
         W += w;
-        numerator += w * (vals[i] - xBar) * (vals[j] - xBar);
+        numerator += w * (vals[i]! - xBar) * (vals[j]! - xBar);
       }
     }
     const moranI = denominator > 0 && W > 0 ? (n / W) * (numerator / denominator) : 0;
@@ -472,7 +472,7 @@ export const localSpatialAnalysis = (submissions: any[], analysisType: string, g
 
     for (let i = 0; i < points.length; i++) {
       if (labels[i] !== -1) continue;
-      const neighbors = points.map((p, j) => haversineKm(points[i].lat, points[i].lng, p.lat, p.lng) < eps ? j : -1).filter(j => j >= 0);
+      const neighbors = points.map((p, j) => haversineKm(points[i]!.lat, points[i]!.lng, p.lat, p.lng) < eps ? j : -1).filter(j => j >= 0);
       if (neighbors.length < minPts) continue;
       labels[i] = clusterId;
       const queue = [...neighbors];
@@ -480,7 +480,7 @@ export const localSpatialAnalysis = (submissions: any[], analysisType: string, g
         const q = queue.shift()!;
         if (labels[q] === -1 || labels[q] === undefined) {
           labels[q] = clusterId;
-          const qNeighbors = points.map((p, j) => haversineKm(points[q].lat, points[q].lng, p.lat, p.lng) < eps ? j : -1).filter(j => j >= 0);
+          const qNeighbors = points.map((p, j) => haversineKm(points[q]!.lat, points[q]!.lng, p.lat, p.lng) < eps ? j : -1).filter(j => j >= 0);
           if (qNeighbors.length >= minPts) queue.push(...qNeighbors.filter(n => labels[n] === -1));
         }
       }
@@ -646,7 +646,7 @@ export const localSpatialAnalysis = (submissions: any[], analysisType: string, g
 
 export const localStatisticalAnalysis = (
   submissions: any[],
-  selectedQMeta: { id: string; label: string; type: string; options?: any[] }[],
+  selectedQMeta: { id: string; label: string; type: string; options?: any[] | undefined }[],
   analysisType: string,
   groupingQuestionId?: string,
 ): any | null => {
@@ -669,15 +669,15 @@ export const localStatisticalAnalysis = (
       const skewness = n > 2 ? (n / ((n - 1) * (n - 2))) * sorted.reduce((s, x) => s + ((x - mu) / sd) ** 3, 0) : 0;
       const kurtosis = n > 3 ? ((n * (n + 1)) / ((n - 1) * (n - 2) * (n - 3))) * sorted.reduce((s, x) => s + ((x - mu) / sd) ** 4, 0) - (3 * (n - 1) ** 2) / ((n - 2) * (n - 3)) : 0;
       statistics.push({
-        Question: q.label, N: n, Mean: mu.toFixed(4), Median: med.toFixed(4),
+        Question: q.label, N: n, Mean: mu.toFixed(4), Median: med!.toFixed(4),
         "Std Dev": sd.toFixed(4), Min: sorted[0], Max: sorted[n - 1],
         Q1: percentile(sorted, 0.25), Q3: percentile(sorted, 0.75),
         Skewness: skewness.toFixed(4), Kurtosis: kurtosis.toFixed(4),
       });
       const binCount = Math.min(12, Math.ceil(Math.sqrt(n)));
-      const binWidth = (sorted[n - 1] - sorted[0]) / binCount || 1;
-      const bins = Array.from({ length: binCount }, (_, i) => ({ name: `${(sorted[0] + i * binWidth).toFixed(1)}`, value: 0 }));
-      values.forEach(v => { const idx = Math.min(Math.floor((v - sorted[0]) / binWidth), binCount - 1); bins[idx].value++; });
+      const binWidth = (sorted[n - 1]! - sorted[0]!) / binCount || 1;
+      const bins = Array.from({ length: binCount }, (_, i) => ({ name: `${(sorted[0]! + i * binWidth).toFixed(1)}`, value: 0 }));
+      values.forEach(v => { const idx = Math.min(Math.floor((v - sorted[0]!) / binWidth), binCount - 1); bins[idx]!.value++; });
       charts.push({ type: "bar", title: `Distribution: ${q.label}`, data: bins, xKey: "name", bars: ["value"] });
     }
     return {
@@ -728,21 +728,21 @@ export const localStatisticalAnalysis = (
       for (let j = i + 1; j < numericQs.length; j++) {
         const pairs: { x: number; y: number }[] = [];
         submissions.forEach(s => {
-          const xv = Number((s.data as any)?.[numericQs[i].id]);
-          const yv = Number((s.data as any)?.[numericQs[j].id]);
+          const xv = Number((s.data as any)?.[numericQs[i]!.id]);
+          const yv = Number((s.data as any)?.[numericQs[j]!.id]);
           if (!isNaN(xv) && !isNaN(yv)) pairs.push({ x: xv, y: yv });
         });
-        if (pairs.length < 3) { statistics.push({ "Variable X": numericQs[i].label, "Variable Y": numericQs[j].label, N: pairs.length, "Pearson r": "—" }); continue; }
+        if (pairs.length < 3) { statistics.push({ "Variable X": numericQs[i]!.label, "Variable Y": numericQs[j]!.label, N: pairs.length, "Pearson r": "—" }); continue; }
         const r = pearsonR(pairs.map(p => p.x), pairs.map(p => p.y));
         const rho = spearmanRho(pairs.map(p => p.x), pairs.map(p => p.y));
         const t = r * Math.sqrt((pairs.length - 2) / (1 - r ** 2));
-        const sig = Math.abs(t) > tCritical005(pairs.length - 2);
+        const sig = Math.abs(t) > tCritical005(pairs.length - 2)!;
         statistics.push({
-          "Variable X": numericQs[i].label, "Variable Y": numericQs[j].label,
+          "Variable X": numericQs[i]!.label, "Variable Y": numericQs[j]!.label,
           N: pairs.length, "Pearson r": r.toFixed(4), "Spearman ρ": rho.toFixed(4),
           "t-stat": t.toFixed(3), "Significant (α=0.05)": sig ? "Yes" : "No",
         });
-        charts.push({ type: "scatter", title: `${numericQs[i].label} vs ${numericQs[j].label} (r=${r.toFixed(3)})`, data: pairs.slice(0, 200), xKey: "x", lines: ["y"] });
+        charts.push({ type: "scatter", title: `${numericQs[i]!.label} vs ${numericQs[j]!.label} (r=${r.toFixed(3)})`, data: pairs.slice(0, 200), xKey: "x", lines: ["y"] });
       }
     }
     return {
@@ -770,14 +770,14 @@ export const localStatisticalAnalysis = (
     if (groupNames.length < 2) {
       return { summary: "Need at least 2 groups for t-test.", statistics: [], charts: [], interpretation: "Select a grouping variable with 2+ categories.", recommendations: [] };
     }
-    const a = groups.get(groupNames[0])!;
-    const b = groups.get(groupNames[1])!;
+    const a = groups.get(groupNames[0]!)!;
+    const b = groups.get(groupNames[1]!)!;
     const ma = mean(a), mb = mean(b);
     const sa = stdDev(a), sb = stdDev(b);
     const se = Math.sqrt(sa ** 2 / a.length + sb ** 2 / b.length);
     const t = se > 0 ? (ma - mb) / se : 0;
     const df = a.length + b.length - 2;
-    const sig = Math.abs(t) > tCritical005(df);
+    const sig = Math.abs(t) > tCritical005(df)!;
     const cohensD = Math.sqrt((sa ** 2 + sb ** 2) / 2);
     const d = cohensD > 0 ? (ma - mb) / cohensD : 0;
 
@@ -853,11 +853,11 @@ export const localStatisticalAnalysis = (
     if (gNames.length < 2) {
       return { summary: "Need 2 groups.", statistics: [], charts: [], interpretation: "Select a grouping variable.", recommendations: [] };
     }
-    const result = mannWhitneyU(groups.get(gNames[0])!, groups.get(gNames[1])!);
+    const result = mannWhitneyU(groups.get(gNames[0]!)!, groups.get(gNames[1]!)!);
     return {
       summary: `Mann-Whitney U test: U = ${result.U.toFixed(1)}, z = ${result.z.toFixed(3)}, ${result.significant ? "significant" : "not significant"} at α=0.05.`,
-      statistics: [{ "Group A": gNames[0], "N(A)": groups.get(gNames[0])!.length, "Group B": gNames[1], "N(B)": groups.get(gNames[1])!.length, U: result.U.toFixed(1), z: result.z.toFixed(3), "Significant": result.significant ? "Yes" : "No" }],
-      charts: [{ type: "bar", title: "Group Medians", data: gNames.map(g => ({ name: g, value: Number(median(sortAsc(groups.get(g)!)).toFixed(2)) })), xKey: "name", bars: ["value"] }],
+      statistics: [{ "Group A": gNames[0], "N(A)": groups.get(gNames[0]!)!.length, "Group B": gNames[1], "N(B)": groups.get(gNames[1]!)!.length, U: result.U.toFixed(1), z: result.z.toFixed(3), "Significant": result.significant ? "Yes" : "No" }],
+      charts: [{ type: "bar", title: "Group Medians", data: gNames.map(g => ({ name: g, value: Number(median(sortAsc(groups.get(g)!))!.toFixed(2)) })), xKey: "name", bars: ["value"] }],
       interpretation: `Non-parametric comparison: ${result.significant ? "Groups differ significantly." : "No significant difference."}`,
       recommendations: ["Mann-Whitney is robust to non-normality.", result.significant ? "Explore the nature of the difference." : "Groups appear similar."],
     };
@@ -883,7 +883,7 @@ export const localStatisticalAnalysis = (
     // Trend via linear regression
     const xVals = values.map((_, i) => i);
     const mx = mean(xVals), my = mean(values);
-    const ssxy = xVals.reduce((s, x, i) => s + (x - mx) * (values[i] - my), 0);
+    const ssxy = xVals.reduce((s, x, i) => s + (x - mx) * (values[i]! - my), 0);
     const ssxx = xVals.reduce((s, x) => s + (x - mx) ** 2, 0);
     const slope = ssxx > 0 ? ssxy / ssxx : 0;
     const trend = slope > 0.1 ? "Upward" : slope < -0.1 ? "Downward" : "Stable";
@@ -1025,7 +1025,7 @@ export const localMathModelSimulation = (action: string, payload: any): any => {
     };
 
     const result: Record<string, { t: number; value: number }[]> = {};
-    varNames.forEach(v => { result[v] = [{ t: tStart, value: state[v] }]; });
+    varNames.forEach(v => { result[v] = [{ t: tStart, value: state[v]! }]; });
 
     let t = tStart;
     for (let i = 0; i < totalSteps; i++) {
@@ -1036,22 +1036,22 @@ export const localMathModelSimulation = (action: string, payload: any): any => {
       parsedODEs.forEach(ode => { k1[ode.varName] = safeEval(ode.rhs, vars); });
 
       const s2: Record<string, number> = {};
-      varNames.forEach(v => { s2[v] = state[v] + 0.5 * dt * k1[v]; });
+      varNames.forEach(v => { s2[v] = state[v]! + 0.5 * dt * k1[v]!; });
       const k2: Record<string, number> = {};
       parsedODEs.forEach(ode => { k2[ode.varName] = safeEval(ode.rhs, { ...paramMap, ...s2, t: t + 0.5 * dt }); });
 
       const s3: Record<string, number> = {};
-      varNames.forEach(v => { s3[v] = state[v] + 0.5 * dt * k2[v]; });
+      varNames.forEach(v => { s3[v] = state[v]! + 0.5 * dt * k2[v]!; });
       const k3: Record<string, number> = {};
       parsedODEs.forEach(ode => { k3[ode.varName] = safeEval(ode.rhs, { ...paramMap, ...s3, t: t + 0.5 * dt }); });
 
       const s4: Record<string, number> = {};
-      varNames.forEach(v => { s4[v] = state[v] + dt * k3[v]; });
+      varNames.forEach(v => { s4[v] = state[v]! + dt * k3[v]!; });
       const k4: Record<string, number> = {};
       parsedODEs.forEach(ode => { k4[ode.varName] = safeEval(ode.rhs, { ...paramMap, ...s4, t: t + dt }); });
 
       varNames.forEach(v => {
-        state[v] = state[v] + (dt / 6) * (k1[v] + 2 * k2[v] + 2 * k3[v] + k4[v]);
+        state[v] = state[v]! + (dt / 6) * (k1[v]! + 2 * k2[v]! + 2 * k3[v]! + k4[v]!);
         if (state[v] < 0) state[v] = 0;
       });
 
@@ -1059,7 +1059,7 @@ export const localMathModelSimulation = (action: string, payload: any): any => {
 
       if ((i + 1) % recordEvery === 0 || i === totalSteps - 1) {
         varNames.forEach(v => {
-          result[v].push({ t: Math.round(t * 1000) / 1000, value: state[v] });
+          result[v]!.push({ t: Math.round(t * 1000) / 1000, value: state[v]! });
         });
       }
     }
@@ -1069,7 +1069,7 @@ export const localMathModelSimulation = (action: string, payload: any): any => {
     varNames.forEach(v => {
       const series = result[v];
       let maxVal = -Infinity, maxT = 0;
-      series.forEach(p => { if (p.value > maxVal) { maxVal = p.value; maxT = p.t; } });
+      series!.forEach(p => { if (p.value > maxVal) { maxVal = p.value; maxT = p.t; } });
       peaks.push(`${v}: peak=${maxVal.toFixed(1)} at t=${maxT.toFixed(1)}`);
     });
 

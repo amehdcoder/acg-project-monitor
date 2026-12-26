@@ -15,14 +15,14 @@ interface MentionUser {
 interface ChatInputProps {
   onSend: (content: string, attachment?: { url: string; type: string; name: string }) => void;
   onUpload: (file: File) => Promise<{ url: string; type: string; name: string } | null>;
-  onSendSpecial?: (
+  onSendSpecial?: ((
     messageType: "poll" | "location" | "event",
     payload: PollPayload | LocationPayload | EventPayload,
-  ) => void;
-  disabled?: boolean;
-  placeholder?: string;
-  members?: MentionUser[];
-  onTyping?: () => void;
+  ) => void) | undefined;
+  disabled?: boolean | undefined;
+  placeholder?: string | undefined;
+  members?: MentionUser[] | undefined;
+  onTyping?: (() => void) | undefined;
 }
 
 const EMOJI_QUICK_PICKS = ["👍", "❤️", "😂", "🔥", "👏", "🎉", "💯", "🙏"];
@@ -99,7 +99,7 @@ export function ChatInput({
     
     if (atMatch) {
       setShowMentions(true);
-      setMentionSearch(atMatch[1]);
+      setMentionSearch(atMatch[1]!);
       setMentionIndex(0);
     } else {
       setShowMentions(false);
@@ -310,7 +310,7 @@ export function ChatInput({
               onClick={handleSend}
               disabled={disabled || (!message.trim() && !attachment)}
               size="icon"
-              className="h-10 w-10 flex-shrink-0 rounded-full bg-primary hover:bg-primary/90 shadow-sm"
+              className="h-10 w-10 flex-shrink-0 rounded-full bg-primary hover:bg-primary/90 shadow-xs"
             >
               <Send className="h-5 w-5" />
             </Button>

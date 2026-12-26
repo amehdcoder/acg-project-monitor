@@ -7,16 +7,16 @@ import { Shield, Eye, EyeOff, ChevronDown, ChevronUp, List } from "lucide-react"
 interface GeofenceBoundary {
   name: string;
   coordinates: [number, number][];
-  color?: string;
+  color?: string | undefined;
 }
 
 interface MapLegendProps {
   markers: MapMarker[];
   showLegend: boolean;
-  geofences?: GeofenceBoundary[];
-  showGeofences?: boolean;
-  onToggleGeofences?: () => void;
-  onGeofenceClick?: (index: number) => void;
+  geofences?: GeofenceBoundary[] | undefined;
+  showGeofences?: boolean | undefined;
+  onToggleGeofences?: (() => void) | undefined;
+  onGeofenceClick?: ((index: number) => void) | undefined;
 }
 
 const MapLegend = ({ markers, showLegend, geofences = [], showGeofences = true, onToggleGeofences, onGeofenceClick }: MapLegendProps) => {
@@ -40,7 +40,7 @@ const MapLegend = ({ markers, showLegend, geofences = [], showGeofences = true, 
     return (
       <button
         onClick={() => setOpen(true)}
-        className="absolute bottom-4 left-4 z-[1000] flex items-center gap-1.5 rounded-full bg-background/95 px-3 py-2 shadow-lg ring-1 ring-border backdrop-blur-sm transition-colors hover:bg-muted"
+        className="absolute bottom-4 left-4 z-[1000] flex items-center gap-1.5 rounded-full bg-background/95 px-3 py-2 shadow-lg ring-1 ring-border backdrop-blur-xs transition-colors hover:bg-muted"
         title="Show legend"
       >
         <List className="h-3.5 w-3.5 text-muted-foreground" />
@@ -51,7 +51,7 @@ const MapLegend = ({ markers, showLegend, geofences = [], showGeofences = true, 
   }
 
   return (
-    <Card className="absolute bottom-4 left-4 z-[1000] w-60 shadow-lg bg-background/95 backdrop-blur-sm">
+    <Card className="absolute bottom-4 left-4 z-[1000] w-60 shadow-lg bg-background/95 backdrop-blur-xs">
       {/* Collapse header */}
       <div className="flex items-center justify-between px-3 pt-2 pb-1">
         <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">

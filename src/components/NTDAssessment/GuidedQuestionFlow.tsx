@@ -22,7 +22,7 @@ interface Props {
   onComplete: () => void;
   onBack: () => void;
   phaseLabel: string;
-  conditionImage?: string;
+  conditionImage?: string | undefined;
 }
 
 const GuidedQuestionFlow = ({ protocol, allQuestions, answers, onAnswer, onComplete, onBack, phaseLabel, conditionImage }: Props) => {
@@ -149,10 +149,10 @@ const GuidedQuestionFlow = ({ protocol, allQuestions, answers, onAnswer, onCompl
           <img src={conditionImage} alt={`${protocol.name} clinical reference`} className="w-full h-32 sm:h-40 object-cover" loading="lazy" />
           <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/30 to-transparent" />
           <div className="absolute bottom-2 left-3 right-3 flex items-center justify-between">
-            <Badge className="bg-background/80 text-foreground text-xs gap-1 backdrop-blur-sm">
+            <Badge className="bg-background/80 text-foreground text-xs gap-1 backdrop-blur-xs">
               <Eye className="h-3 w-3" /> {protocol.name} — Visual Reference
             </Badge>
-            <Button variant="ghost" size="sm" className="h-6 px-2 text-[10px] bg-background/60 backdrop-blur-sm hover:bg-background/80"
+            <Button variant="ghost" size="sm" className="h-6 px-2 text-[10px] bg-background/60 backdrop-blur-xs hover:bg-background/80"
               onClick={() => setShowVisualAid(false)}>Hide</Button>
           </div>
         </div>

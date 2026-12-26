@@ -18,9 +18,9 @@ describe("checklist GPS quality", () => {
       input("household", "12.2 8.2"), community("missing", "Missing", "Dala", ""),
     ]);
     expect(groups).toHaveLength(1);
-    expect(groups[0].visits).toBe(4);
-    expect(groups[0].communities).toHaveLength(3);
-    expect(groups[0].communities.find((c) => c.name === "Kofar" && c.lga === "Dala")?.visits).toBe(2);
+    expect(groups[0]!.visits).toBe(4);
+    expect(groups[0]!.communities).toHaveLength(3);
+    expect(groups[0]!.communities.find((c) => c.name === "Kofar" && c.lga === "Dala")?.visits).toBe(2);
   });
   it("does not label repeated visits to the same community as shared-community GPS", () => {
     expect(sharedCommunityPoints(["a", "b"].map((id) => ({ ...input(id, "12.2 8.2"), source: "community" as const, name: "Kofar" })))).toEqual([]);
@@ -44,7 +44,7 @@ describe("checklist GPS quality", () => {
   it("flags records captured at the same point and swapped coordinates", () => {
     const r = analyseChecklistGps([input("a", "12.2 8.2"), input("b", "12.2 8.2"), input("c", "8.2 12.2"), input("d", "12.3 8.3 0 120")], lgas);
     expect(r.counts.same_point).toBe(2);
-    expect(r.samePoints[0].count).toBe(2);
+    expect(r.samePoints[0]!.count).toBe(2);
     expect(r.rows.find((x) => x.id === "c")?.primary).toBe("swapped");
     expect(r.rows.find((x) => x.id === "d")?.primary).toBe("low_accuracy");
   });

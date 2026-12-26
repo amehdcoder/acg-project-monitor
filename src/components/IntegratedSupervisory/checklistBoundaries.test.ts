@@ -15,7 +15,7 @@ describe("Checklist boundary layers", () => {
     const box = { west: 8.101, east: 8.201, south: 12.101, north: 12.201 };
     await Promise.all([loadChecklistWards(box), loadChecklistWards(box)]);
     expect(fetcher).toHaveBeenCalledTimes(1);
-    const url = new URL(fetcher.mock.calls[0][0]);
+    const url = new URL(fetcher.mock.calls[0]![0]);
     expect(url.origin + url.pathname).toBe(WARD_QUERY_URL);
     expect(url.searchParams.get("outFields")).toBe("ward,lga,state");
     expect(JSON.parse(url.searchParams.get("geometry")!).xmin).toBe(8.1);
@@ -28,7 +28,7 @@ describe("Checklist boundary layers", () => {
     vi.stubGlobal("fetch", fetcher);
     const result = await loadChecklistWards({ west: 9, east: 9.2, south: 11, north: 11.2 });
     expect(result.features).toHaveLength(2);
-    expect(new URL(fetcher.mock.calls[1][0]).searchParams.get("resultOffset")).toBe("1000");
+    expect(new URL(fetcher.mock.calls[1]![0]).searchParams.get("resultOffset")).toBe("1000");
   });
   it("rejects provider errors rather than reporting missing wards as verified", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ error: { message: "Unavailable" } }) }));

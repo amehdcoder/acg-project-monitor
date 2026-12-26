@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate } from "@/lib/router-compat";
 import { useDeviceSession } from "@/hooks/useDeviceSession";
 import DeviceCollectShell from "./DeviceCollectShell";
 import DeviceMicroplanShell from "./DeviceMicroplanShell";

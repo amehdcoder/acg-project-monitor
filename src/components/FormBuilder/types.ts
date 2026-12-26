@@ -32,69 +32,69 @@ export interface QuestionOption {
    * When set, this option is only shown when the parent question's response
    * equals this string.
    */
-  parentValue?: string;
+  parentValue?: string | undefined;
   /**
    * MDA follow-up option-level linking. The source option value(s) of the
    * linked Community Checklist question that THIS follow-up answer option maps
    * to. One follow-up option can be linked to one, several, or all source
    * options (e.g. follow-up "Ongoing" → Community Checklist "Ongoing").
    */
-  linkedSourceValues?: string[];
+  linkedSourceValues?: string[] | undefined;
 }
 
 export interface Question {
   id: string;
   type: QuestionType;
   label: string;
-  name?: string; // XLSForm name field for ${name} references
-  hint?: string;
+  name?: string | undefined; // XLSForm name field for ${name} references
+  hint?: string | undefined;
   required: boolean;
-  options?: QuestionOption[];
+  options?: QuestionOption[] | undefined;
   validation?: {
-    min?: number;
-    max?: number;
-    regex?: string;
+    min?: number | undefined;
+    max?: number | undefined;
+    regex?: string | undefined;
     /** Optional human-readable message shown when min/max/regex fails. */
-    message?: string;
+    message?: string | undefined;
     /** Min/max date for date/datetime — accepts ISO string or "today"/"now". */
-    minDate?: string;
-    maxDate?: string;
+    minDate?: string | undefined;
+    maxDate?: string | undefined;
     /** Min/max length for text questions. */
-    minLength?: number;
-    maxLength?: number;
+    minLength?: number | undefined;
+    maxLength?: number | undefined;
     /** Min/max selections for select_multiple. */
-    minSelections?: number;
-    maxSelections?: number;
+    minSelections?: number | undefined;
+    maxSelections?: number | undefined;
     /** Min GPS accuracy (meters) accepted for geopoint capture. */
-    minAccuracyMeters?: number;
-  };
-  appearance?: string;
-  relevant?: string;
+    minAccuracyMeters?: number | undefined;
+  } | undefined;
+  appearance?: string | undefined;
+  relevant?: string | undefined;
   /**
    * MDA follow-up linking: the `name` of a question in the main Community
    * Checklist whose submitted response should prefill / link to this follow-up
    * question. When a community is chosen for follow-up, the linked checklist
    * response is carried into this field so it is accurately updated.
    */
-  linkedSourceField?: string;
+  linkedSourceField?: string | undefined;
   /**
    * Optional source option value selected from `linkedSourceField`. This lets
    * MDA follow-up modules bind a follow-up question to a specific response
    * option from the main Community Checklist, not just the source question.
    */
-  linkedSourceValue?: string;
-  constraint?: string;
-  constraintMessage?: string;
-  defaultValue?: string;
-  calculation?: string; // Calculate expression using ${name} references
-  choiceFilter?: string; // Choice filter expression for cascading selects (raw ODK/XLSForm expression)
+  linkedSourceValue?: string | undefined;
+  constraint?: string | undefined;
+  constraintMessage?: string | undefined;
+  defaultValue?: string | undefined;
+  calculation?: string | undefined; // Calculate expression using ${name} references
+  choiceFilter?: string | undefined; // Choice filter expression for cascading selects (raw ODK/XLSForm expression)
   /**
    * Structured cascade: the ID of the parent select_one question that
    * controls which options of THIS question are shown at runtime.
    * Works in tandem with QuestionOption.parentValue.
    * Takes precedence over the raw choiceFilter string when both are set.
    */
-  cascadeParentId?: string;
+  cascadeParentId?: string | undefined;
   /**
    * Display format for date / datetime questions. Stored values remain ISO
    * (YYYY-MM-DD or YYYY-MM-DDTHH:mm) — this only controls the on-screen
@@ -109,7 +109,7 @@ export interface Question {
     | "DD MMM YYYY"
     | "MMM DD, YYYY"
     | "DD MMMM YYYY"
-    | "MMMM DD, YYYY";
+    | "MMMM DD, YYYY" | undefined;
 
   // ===========================================================
   // Frontier-class settings — all OPTIONAL and backwards-compatible.
@@ -119,168 +119,168 @@ export interface Question {
   /** Text inputs */
   text?: {
     /** "single" (default) or "multiline" textarea */
-    multiline?: boolean;
-    rows?: number;
+    multiline?: boolean | undefined;
+    rows?: number | undefined;
     /** Built-in input mask preset */
-    mask?: "none" | "phone" | "email" | "url" | "nin" | "bvn" | "credit_card" | "custom";
+    mask?: "none" | "phone" | "email" | "url" | "nin" | "bvn" | "credit_card" | "custom" | undefined;
     /** Custom regex pattern (when mask = "custom"); also doubles as validation.regex */
-    pattern?: string;
-    placeholder?: string;
-    autoCapitalize?: "off" | "sentences" | "words" | "characters";
-    spellcheck?: boolean;
+    pattern?: string | undefined;
+    placeholder?: string | undefined;
+    autoCapitalize?: "off" | "sentences" | "words" | "characters" | undefined;
+    spellcheck?: boolean | undefined;
     /** Right-to-left for Arabic/Hebrew respondents. */
-    rtl?: boolean;
-  };
+    rtl?: boolean | undefined;
+  } | undefined;
 
   /** Number inputs */
   number?: {
     /** "integer" disables decimals; "decimal" allows them. */
-    kind?: "integer" | "decimal";
-    decimalPlaces?: number;
+    kind?: "integer" | "decimal" | undefined;
+    decimalPlaces?: number | undefined;
     /** Suffix shown next to the input (e.g. "kg", "°C", "₦"). */
-    unit?: string;
+    unit?: string | undefined;
     /** Display thousands separators in the input echo. */
-    thousandsSeparator?: boolean;
+    thousandsSeparator?: boolean | undefined;
     /** Step for numeric increment buttons. */
-    step?: number;
+    step?: number | undefined;
     /** Show ±  stepper buttons next to the input. */
-    showStepper?: boolean;
-  };
+    showStepper?: boolean | undefined;
+  } | undefined;
 
   /** Select / Rank inputs */
   choice?: {
     /** Show a search filter when option count is large. */
-    searchable?: boolean;
+    searchable?: boolean | undefined;
     /** Randomize option order per respondent (research bias control). */
-    randomize?: boolean;
+    randomize?: boolean | undefined;
     /** Add an "Other" option with free-text input. */
-    allowOther?: boolean;
-    otherLabel?: string;
+    allowOther?: boolean | undefined;
+    otherLabel?: string | undefined;
     /** Min / max number of selectable options for select_multiple. */
-    minSelections?: number;
-    maxSelections?: number;
+    minSelections?: number | undefined;
+    maxSelections?: number | undefined;
     /** Render as compact pills/chips instead of radio rows. */
-    layout?: "list" | "grid" | "chips" | "dropdown";
+    layout?: "list" | "grid" | "chips" | "dropdown" | undefined;
     /** Allow respondents to add a brand-new option on the fly. */
-    allowAddNew?: boolean;
-  };
+    allowAddNew?: boolean | undefined;
+  } | undefined;
 
   /** Date / DateTime / Time inputs */
   dateSettings?: {
     /** Default value: "today", "now", "tomorrow", or ISO string. */
-    defaultTo?: "today" | "now" | "yesterday" | "tomorrow" | string;
+    defaultTo?: "today" | "now" | "yesterday" | "tomorrow" | string | undefined;
     /** Min / max date — accepts ISO string OR "today" / "now" */
-    minDate?: string;
-    maxDate?: string;
+    minDate?: string | undefined;
+    maxDate?: string | undefined;
     /** Show estimated age beside the date when used for a DOB question. */
-    showAgeFromDOB?: boolean;
+    showAgeFromDOB?: boolean | undefined;
     /** Calendar system for display (storage stays ISO Gregorian). */
-    calendar?: "gregorian" | "hijri" | "ethiopian" | "buddhist";
+    calendar?: "gregorian" | "hijri" | "ethiopian" | "buddhist" | undefined;
     /** Force a specific timezone interpretation, e.g. "Africa/Lagos". */
-    timezone?: string;
+    timezone?: string | undefined;
     /** Restrict to weekdays only. */
-    weekdaysOnly?: boolean;
-  };
+    weekdaysOnly?: boolean | undefined;
+  } | undefined;
 
   /** Geo (geopoint / geotrace / geoshape) inputs */
   geo?: {
     /** Required minimum accuracy in meters before save. */
-    minAccuracyMeters?: number;
+    minAccuracyMeters?: number | undefined;
     /** Auto-retry capture if accuracy not met. */
-    autoRetry?: boolean;
-    maxRetries?: number;
+    autoRetry?: boolean | undefined;
+    maxRetries?: number | undefined;
     /** Capture altitude alongside lat/lng. */
-    captureAltitude?: boolean;
+    captureAltitude?: boolean | undefined;
     /** Capture device heading/bearing alongside position. */
-    captureHeading?: boolean;
+    captureHeading?: boolean | undefined;
     /** Cache offline base map tiles for this question's area. */
-    offlineTiles?: boolean;
+    offlineTiles?: boolean | undefined;
     /** Map style hint for the picker. */
-    mapStyle?: "streets" | "satellite" | "terrain" | "hybrid";
-  };
+    mapStyle?: "streets" | "satellite" | "terrain" | "hybrid" | undefined;
+  } | undefined;
 
   /** Media (image / audio / video / file) inputs */
   media?: {
     /** Max number of items (for multi-shot photo galleries). */
-    maxCount?: number;
+    maxCount?: number | undefined;
     /** Image: target longest-edge in pixels for compression. */
-    maxResolutionPx?: number;
+    maxResolutionPx?: number | undefined;
     /** Image: JPEG quality 0–1. */
-    quality?: number;
+    quality?: number | undefined;
     /** Audio/Video: max duration in seconds. */
-    maxDurationSec?: number;
+    maxDurationSec?: number | undefined;
     /** Burn GPS / timestamp watermark into image. */
-    watermark?: boolean;
+    watermark?: boolean | undefined;
     /** Strip EXIF on save (privacy). */
-    stripExif?: boolean;
+    stripExif?: boolean | undefined;
     /** Force camera rather than gallery upload. */
-    cameraOnly?: boolean;
+    cameraOnly?: boolean | undefined;
     /** Front camera (e.g. selfie attestation) instead of rear. */
-    frontCamera?: boolean;
+    frontCamera?: boolean | undefined;
     /** Allowed MIME types for the file picker. */
-    accept?: string;
-  };
+    accept?: string | undefined;
+  } | undefined;
 
   /** Signature inputs */
   signature?: {
-    penColor?: string; // HSL/hex
-    penWidth?: number; // px
-    backgroundColor?: string;
+    penColor?: string | undefined; // HSL/hex
+    penWidth?: number | undefined; // px
+    backgroundColor?: string | undefined;
     /** Require the signer's printed name alongside the drawing. */
-    requirePrintedName?: boolean;
-  };
+    requirePrintedName?: boolean | undefined;
+  } | undefined;
 
   /** Range / Slider inputs */
   range?: {
-    step?: number;
-    showTicks?: boolean;
-    showValueBubble?: boolean;
+    step?: number | undefined;
+    showTicks?: boolean | undefined;
+    showValueBubble?: boolean | undefined;
     /** Labels at min, mid, and max — e.g. "Poor / Fair / Excellent". */
-    minLabel?: string;
-    midLabel?: string;
-    maxLabel?: string;
-  };
+    minLabel?: string | undefined;
+    midLabel?: string | undefined;
+    maxLabel?: string | undefined;
+  } | undefined;
 
   /** Matrix question */
   matrix?: {
-    rows?: { id: string; label: string }[];
-    columns?: { id: string; label: string; value: string }[];
+    rows?: { id: string; label: string }[] | undefined;
+    columns?: { id: string; label: string; value: string }[] | undefined;
     /** Single = radio per row, multiple = checkboxes per row. */
-    cellInput?: "single" | "multiple" | "scale";
+    cellInput?: "single" | "multiple" | "scale" | undefined;
     /** Likert preset shortcut. */
-    scale?: "likert5" | "likert7" | "satisfaction" | "agreement" | "frequency";
-  };
+    scale?: "likert5" | "likert7" | "satisfaction" | "agreement" | "frequency" | undefined;
+  } | undefined;
 
   /** Rank input */
   rank?: {
     /** Show numeric stars instead of drag handles. */
-    style?: "drag" | "stars" | "numbered";
-    maxItems?: number;
-  };
+    style?: "drag" | "stars" | "numbered" | undefined;
+    maxItems?: number | undefined;
+  } | undefined;
 
   /** Calculate */
   calc?: {
     /** Round to N decimal places when the result is numeric. */
-    decimalPlaces?: number;
+    decimalPlaces?: number | undefined;
     /** Display the computed value to the respondent (read-only). */
-    visible?: boolean;
-  };
+    visible?: boolean | undefined;
+  } | undefined;
 
   /** Note */
   note?: {
     /** Render mode — plain, callout, warning, success. */
-    style?: "plain" | "info" | "success" | "warning" | "danger";
+    style?: "plain" | "info" | "success" | "warning" | "danger" | undefined;
     /** Allow markdown rendering. */
-    markdown?: boolean;
-  };
+    markdown?: boolean | undefined;
+  } | undefined;
 
   /** Acknowledge */
   acknowledge?: {
     /** Text shown beside the checkbox; defaults to "I acknowledge". */
-    statement?: string;
+    statement?: string | undefined;
     /** Require user to scroll through hint before checkbox unlocks. */
-    requireScroll?: boolean;
-  };
+    requireScroll?: boolean | undefined;
+  } | undefined;
 }
 
 export interface FormGroup {
@@ -288,18 +288,18 @@ export interface FormGroup {
   name: string;
   label: string;
   questions: Question[];
-  repeat?: boolean;
-  repeatCount?: number;
-  allowDynamicRepeat?: boolean;
-  relevant?: string;
-  constraint?: string;
-  constraintMessage?: string;
+  repeat?: boolean | undefined;
+  repeatCount?: number | undefined;
+  allowDynamicRepeat?: boolean | undefined;
+  relevant?: string | undefined;
+  constraint?: string | undefined;
+  constraintMessage?: string | undefined;
   /**
    * MDA follow-up: condition (XLSForm `relevant`-style expression referencing
    * Community Checklist question `name`s) that governs which visited communities
    * appear in this follow-up module's community list table. Empty = show all.
    */
-  communityFilter?: string;
+  communityFilter?: string | undefined;
 }
 
 export interface GeofenceArea {
@@ -314,7 +314,7 @@ export interface FormData {
   name: string;
   description: string;
   groups: FormGroup[];
-  geofence?: GeofenceArea;
+  geofence?: GeofenceArea | undefined;
   settings: {
     allowAnonymous: boolean;
     requireLocation: boolean;

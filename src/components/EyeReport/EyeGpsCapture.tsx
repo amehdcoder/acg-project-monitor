@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import type { EyeGps } from "@/lib/eyeReport/gps";
 
 interface Props {
-  value: EyeGps | null; required?: boolean; busy: boolean; error: string;
+  value: EyeGps | null; required?: boolean | undefined; busy: boolean; error: string;
   onCapture: () => void; onRemove: () => void;
 }
 

@@ -47,7 +47,7 @@ import ClinicalSuiteView from "./ClinicalSuiteView";
 import { LineChart as LineChartIcon, Hospital as HospitalIcon } from "lucide-react";
 
 interface Props {
-  projectId?: string | null;
+  projectId?: string | null | undefined;
   onClose: () => void;
 }
 
@@ -272,18 +272,18 @@ const MentalHealthAssessment = ({ projectId, onClose }: Props) => {
     if (!foundPatient) return;
     const d = foundPatient.demographics;
     setClient({
-      patientId: d.patient_id || lookupId.trim(),
-      fullName: d.full_name || "",
-      sex: (d.sex as ClientInfo["sex"]) || "female",
-      age: String(d.age ?? ""),
-      state: d.state || "",
+      patientId: d["patient_id"] || lookupId.trim(),
+      fullName: d["full_name"] || "",
+      sex: (d["sex"] as ClientInfo["sex"]) || "female",
+      age: String(d["age"] ?? ""),
+      state: d["state"] || "",
     });
     setFollowOpen(false);
     setFoundPatient(null);
     setLookupId("");
     toast({
       title: "Patient confirmed",
-      description: `Following up with ${d.full_name || d.patient_id || "patient"}.`,
+      description: `Following up with ${d["full_name"] || d["patient_id"] || "patient"}.`,
     });
   };
 
@@ -347,7 +347,7 @@ const MentalHealthAssessment = ({ projectId, onClose }: Props) => {
           <p className="text-sm text-white/80">{theme.subtitle}</p>
         </div>
         <div className="max-w-md mx-auto px-4 -mt-5">
-          <div className="rounded-2xl bg-white shadow-sm border border-slate-200 p-6 text-center space-y-3">
+          <div className="rounded-2xl bg-white shadow-xs border border-slate-200 p-6 text-center space-y-3">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100">
               <Check className="h-7 w-7 text-emerald-600" />
             </div>
@@ -475,10 +475,10 @@ const MentalHealthAssessment = ({ projectId, onClose }: Props) => {
                       type="button"
                       onClick={() => setResponses((p) => ({ ...p, [closing.id]: d.value }))}
                       className={`flex flex-col items-center gap-1.5 rounded-xl border p-3 text-center transition-all ${
-                        selected ? s.active : s.idle
+                        selected ? s!.active : s!.idle
                       }`}
                     >
-                      <DIcon className={`h-6 w-6 ${s.icon}`} />
+                      <DIcon className={`h-6 w-6 ${s!.icon}`} />
                       <span className="text-xs font-semibold text-slate-700 leading-tight">{d.label}</span>
                     </button>
                   );
@@ -532,7 +532,7 @@ const MentalHealthAssessment = ({ projectId, onClose }: Props) => {
         </div>
 
         {/* Patient card */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
           <div className="flex items-center gap-4">
             <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-emerald-100">
               <User className="h-7 w-7 text-emerald-700" />
@@ -581,7 +581,7 @@ const MentalHealthAssessment = ({ projectId, onClose }: Props) => {
         </div>
 
         {/* Stepper */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
           <div className="flex items-center">
             <Step n="1" label="Client Info" state="done" />
             <Line active />
@@ -604,7 +604,7 @@ const MentalHealthAssessment = ({ projectId, onClose }: Props) => {
             <button
               key={key}
               onClick={() => openForm(key)}
-              className="group flex w-full items-center gap-4 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition-shadow hover:shadow-md"
+              className="group flex w-full items-center gap-4 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-xs transition-shadow hover:shadow-md"
             >
               <span className={`-ml-4 mr-0 h-[5.5rem] w-1.5 shrink-0 rounded-r ${t.accentBar}`} />
               <div className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-xl ${t.cardIconBg}`}>
@@ -626,7 +626,7 @@ const MentalHealthAssessment = ({ projectId, onClose }: Props) => {
         {/* Records & longitudinal tracking */}
         <button
           onClick={() => setShowRecords(true)}
-          className="group flex w-full items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition-shadow hover:shadow-md"
+          className="group flex w-full items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-xs transition-shadow hover:shadow-md"
         >
           <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-slate-100">
             <LineChartIcon className="h-8 w-8 text-slate-700" />
@@ -642,7 +642,7 @@ const MentalHealthAssessment = ({ projectId, onClose }: Props) => {
         {/* Facilities, pharmacy & referrals */}
         <button
           onClick={() => setShowClinical(true)}
-          className="group flex w-full items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition-shadow hover:shadow-md"
+          className="group flex w-full items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-xs transition-shadow hover:shadow-md"
         >
           <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-violet-100">
             <HospitalIcon className="h-8 w-8 text-violet-700" />
@@ -768,17 +768,17 @@ const MentalHealthAssessment = ({ projectId, onClose }: Props) => {
             )}
 
             {foundPatient && (
-              <div className="rounded-2xl border border-emerald-200 bg-white shadow-sm">
+              <div className="rounded-2xl border border-emerald-200 bg-white shadow-xs">
                 <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-3">
                   <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-100">
                     <User className="h-6 w-6 text-emerald-700" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-base font-bold text-slate-900">
-                      {foundPatient.demographics.full_name || "Anonymous patient"}
+                      {foundPatient.demographics["full_name"] || "Anonymous patient"}
                     </div>
                     <div className="text-xs font-medium text-slate-500">
-                      {foundPatient.demographics.patient_id || lookupId.trim()}
+                      {foundPatient.demographics["patient_id"] || lookupId.trim()}
                     </div>
                   </div>
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
@@ -788,12 +788,12 @@ const MentalHealthAssessment = ({ projectId, onClose }: Props) => {
                 <div className="grid grid-cols-2 gap-x-4 gap-y-3 px-4 py-3 text-sm">
                   <div className="flex items-center gap-2 text-slate-600">
                     <User className="h-3.5 w-3.5 text-slate-400" />
-                    {foundPatient.demographics.sex === "male" ? "Male" : "Female"},{" "}
-                    {foundPatient.demographics.age || "—"} yrs
+                    {foundPatient.demographics["sex"] === "male" ? "Male" : "Female"},{" "}
+                    {foundPatient.demographics["age"] || "—"} yrs
                   </div>
                   <div className="flex items-center gap-2 text-slate-600">
                     <MapPin className="h-3.5 w-3.5 text-slate-400" />
-                    {foundPatient.demographics.state ? `${foundPatient.demographics.state} State` : "—"}
+                    {foundPatient.demographics["state"] ? `${foundPatient.demographics["state"]} State` : "—"}
                   </div>
                   <div className="flex items-center gap-2 text-slate-600">
                     <History className="h-3.5 w-3.5 text-slate-400" />
@@ -863,7 +863,7 @@ function Step({ n, label, state }: { n: string; label: string; state: "done" | "
   );
 }
 
-function Line({ active }: { active?: boolean }) {
+function Line({ active }: { active?: boolean | undefined }) {
   return <div className={`h-0.5 flex-1 mx-1 mb-5 ${active ? "bg-emerald-500" : "bg-slate-200"}`} />;
 }
 

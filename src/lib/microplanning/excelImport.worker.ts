@@ -18,14 +18,14 @@ self.onmessage = ({ data }: MessageEvent<ExcelImportWorkerRequest>) => {
       if (!workbook.SheetNames.length) throw new Error("This workbook has no worksheets.");
       const sheets: Record<string, unknown[][]> = {};
       for (const name of workbook.SheetNames) {
-        sheets[name] = XLSX.utils.sheet_to_json(workbook.Sheets[name], {
+        sheets[name] = XLSX.utils.sheet_to_json(workbook.Sheets[name]!, {
           header: 1,
           defval: "",
           raw: true,
         }) as unknown[][];
       }
       const best = workbook.SheetNames.reduce((a, b) =>
-        (sheets[b]?.length || 0) > (sheets[a]?.length || 0) ? b : a,
+        (sheets[b]?.length || 0) > (sheets[a!]?.length || 0) ? b : a,
       workbook.SheetNames[0]);
       self.postMessage({ kind: "parsed", sheets, best });
       return;

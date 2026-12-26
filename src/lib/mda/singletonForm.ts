@@ -24,7 +24,7 @@ export interface SingletonFormArgs {
   /** Exact form name used to detect an existing singleton in this project. */
   name: string;
   /** Optional extra filter to disambiguate (e.g. a settings flag column match). */
-  settingsFlag?: string;
+  settingsFlag?: string | undefined;
   /** Builds the INSERT payload. Called only when no existing row is found. */
   buildInsert: () => Record<string, any>;
 }

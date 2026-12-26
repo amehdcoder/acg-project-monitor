@@ -20,7 +20,7 @@ import { loadMedLogCache, loadMedLogConfig } from "./medicineKoboClient";
 
 export default function RawKoboDataTabs({
   cache, onRefresh,
-}: { cache: KoboCache | null; onRefresh?: () => void }) {
+}: { cache: KoboCache | null; onRefresh?: (() => void) | undefined }) {
   const { lens } = useContext(MdaLensBoundaryContext);
   const cfg = useMemo(() => loadKoboConfig(getActiveConnectionId()), [cache]);
   const medCache = useMemo(() => scopeLensCache(loadMedLogCache(), lens), [cache, lens]);

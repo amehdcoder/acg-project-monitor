@@ -5,11 +5,11 @@
 import type { HeatEntry } from "./heatmaps";
 
 export type EspenEntry = HeatEntry & {
-  flhf_name?: string | null;
-  community_distance_to_flhf_km?: number | null; settlement_distance_to_flhf_km?: number | null;
-  estimated_children_0_4?: number | null; estimated_children_5_14?: number | null; estimated_adults_15_plus?: number | null;
-  households_treated?: number | null; total_households_reported?: number | null;
-  cdd_names?: string | null; pwd_total?: number | null; medicine_used?: number | null;
+  flhf_name?: string | null | undefined;
+  community_distance_to_flhf_km?: number | null | undefined; settlement_distance_to_flhf_km?: number | null | undefined;
+  estimated_children_0_4?: number | null | undefined; estimated_children_5_14?: number | null | undefined; estimated_adults_15_plus?: number | null | undefined;
+  households_treated?: number | null | undefined; total_households_reported?: number | null | undefined;
+  cdd_names?: string | null | undefined; pwd_total?: number | null | undefined; medicine_used?: number | null | undefined;
 };
 
 export interface EspenMap {
@@ -74,5 +74,5 @@ export function catchmentColor(name: string | null | undefined): string {
   const s = String(name ?? "").trim().toUpperCase();
   if (!s) return NO_DATA;
   let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return CATCH[h % CATCH.length];
+  return CATCH[h % CATCH.length]!;
 }

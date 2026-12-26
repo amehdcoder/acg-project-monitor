@@ -11,7 +11,7 @@ const WHO_BLUE = "FF0A5C8E", WHO_DEEP = "FF073B5C", SKY = "FFE6F2FA", TEAL = "FF
 const thin = { style: "thin" as const, color: { argb: "FFB8CCDB" } };
 const box = { top: thin, bottom: thin, left: thin, right: thin };
 
-export interface ExportMeta { projectName?: string; facilityLabel: string; periodLabel: string; preparedBy?: string; confirmedBy?: string; filters?: string }
+export interface ExportMeta { projectName?: string | undefined; facilityLabel: string; periodLabel: string; preparedBy?: string | undefined; confirmedBy?: string | undefined; filters?: string | undefined }
 
 function fill(c: ExcelJS.Cell, argb: string, font = "FFFFFFFF", bold = true, size = 9) {
   c.fill = { type: "pattern", pattern: "solid", fgColor: { argb } };
@@ -193,7 +193,7 @@ export async function exportAggregated(rows: EyeReportRow[], meta: ExportMeta) {
   const wb = new ExcelJS.Workbook(); wb.creator = "Amehnities"; wb.created = new Date();
   const months = byMonth(rows);
   const all = aggregate(rows);
-  buildSummarySheet(wb, MONTHS.map((m, i) => ({ label: m, s: months[i].summary })), meta, all.summary);
+  buildSummarySheet(wb, MONTHS.map((m, i) => ({ label: m, s: months[i]!.summary })), meta, all.summary);
   buildCsomSheet(wb, all.csom, all.summary, meta);
   dailySheet(wb, rows);
   await save(wb, `eye-health-summary-csom-${slug(meta.periodLabel)}.xlsx`);

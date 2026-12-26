@@ -18,7 +18,7 @@ interface Props {
   form: BulkForm | null;
   open: boolean;
   onOpenChange: (v: boolean) => void;
-  onImported?: () => void;
+  onImported?: (() => void) | undefined;
 }
 
 export default function BulkDataDialog({ form, open, onOpenChange, onImported }: Props) {

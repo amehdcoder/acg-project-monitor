@@ -175,10 +175,10 @@ export function flagDuplicates<T>(
   const duplicateIds = new Set<string>();
   for (const arr of groups.values()) {
     // first occurrence is the authoritative one; the rest are duplicates
-    unique.push(arr[0]);
+    unique.push(arr[0]!);
     for (let i = 1; i < arr.length; i++) {
-      duplicates.push(arr[i]);
-      duplicateIds.add(idFn(arr[i]));
+      duplicates.push(arr[i]!);
+      duplicateIds.add(idFn(arr[i]!));
     }
   }
   return {

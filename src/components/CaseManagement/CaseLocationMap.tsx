@@ -9,11 +9,11 @@ import MapVisualization from "@/components/MapVisualization/MapVisualization";
 import { MapMarker } from "@/components/MapVisualization/types";
 
 interface CaseLocationMapProps {
-  projectFilter?: string;
-  caseTypeFilter?: string;
-  statusFilter?: string;
+  projectFilter?: string | undefined;
+  caseTypeFilter?: string | undefined;
+  statusFilter?: string | undefined;
   /** When provided (e.g. owner simulation), these markers are shown instead of live data. */
-  simulatedMarkers?: MapMarker[];
+  simulatedMarkers?: MapMarker[] | undefined;
 }
 
 // Status-based pin colour so cases show as different coloured points on the map.
@@ -131,7 +131,7 @@ const CaseLocationMap = ({
       const relevantFormIds = (forms || [])
         .filter((f: any) => {
           const s = f.settings as Record<string, any> | null;
-          const cm = s?.caseManagement;
+          const cm = s?.["caseManagement"];
           return cm?.enabled && cm?.caseTypeId && caseTypeIds.includes(cm.caseTypeId);
         })
         .map((f: any) => f.id);
@@ -200,7 +200,7 @@ const CaseLocationMap = ({
 
           const form = (forms || []).find((f: any) => f.id === sub.form_id);
           const formSettings = form?.settings as Record<string, any> | null;
-          const caseTypeId = formSettings?.caseManagement?.caseTypeId;
+          const caseTypeId = formSettings?.["caseManagement"]?.caseTypeId;
           const matchingCase = filteredCases.find(
             (c: any) => c.case_types?.id === caseTypeId
           );
@@ -273,7 +273,7 @@ const CaseLocationMap = ({
 function extractLocation(sub: {
   data: any;
   location: any;
-}): { lat: number; lng: number; accuracy?: number; source: string } | null {
+}): { lat: number; lng: number; accuracy?: number | undefined; source: string } | null {
   const data = (sub.data || {}) as Record<string, any>;
 
   // Check form response fields for GPS data
@@ -312,10 +312,10 @@ function extractLocation(sub: {
   // Fall back to submission-level location metadata
   const loc = sub.location as Record<string, any> | null;
   if (loc) {
-    const lat = Number(loc.latitude || loc.lat);
-    const lng = Number(loc.longitude || loc.lng || loc.lon);
+    const lat = Number(loc["latitude"] || loc["lat"]);
+    const lng = Number(loc["longitude"] || loc["lng"] || loc["lon"]);
     if (!isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0) {
-      return { lat, lng, accuracy: Number(loc.accuracy) || undefined, source: "metadata" };
+      return { lat, lng, accuracy: Number(loc["accuracy"]) || undefined, source: "metadata" };
     }
   }
 

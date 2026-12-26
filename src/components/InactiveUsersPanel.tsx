@@ -231,7 +231,7 @@ const InactiveUsersPanel = () => {
       const { error } = await supabase
         .from("user_project_assignments")
         .upsert(
-          { user_id: p.user_id, project_id: projectId, assigned_by: currentProfile?.user_id },
+          { user_id: p.user_id, project_id: projectId, assigned_by: currentProfile?.user_id! },
           { onConflict: "user_id,project_id", ignoreDuplicates: true },
         );
       if (error) throw error;
@@ -504,7 +504,7 @@ const InactiveUsersPanel = () => {
                             size="sm"
                             variant="outline"
                             disabled={!pickProject[p.user_id]}
-                            onClick={() => assignToProject(p, pickProject[p.user_id])}
+                            onClick={() => assignToProject(p, pickProject[p.user_id]!)}
                           >
                             Add
                           </Button>
@@ -555,9 +555,9 @@ const InactiveUsersPanel = () => {
                                 </div>
                                 <div className="text-muted-foreground">
                                   mode: {a.mode}
-                                  {a.metadata?.stage ? ` · stage: ${a.metadata.stage}` : ""}
-                                  {a.metadata?.approval_status
-                                    ? ` · approval: ${a.metadata.approval_status}`
+                                  {a.metadata?.["stage"] ? ` · stage: ${a.metadata["stage"]}` : ""}
+                                  {a.metadata?.["approval_status"]
+                                    ? ` · approval: ${a.metadata["approval_status"]}`
                                     : ""}
                                 </div>
                                 {a.user_agent && (

@@ -100,7 +100,7 @@ const AnovaCard = ({
 
 // Professional, color-coded label pill for admin units (State / LGA). Same name
 // always renders with the same beautiful tint across every table.
-const Label = ({ name, prefix }: { name?: string | null; prefix?: string | null }) => {
+const Label = ({ name, prefix }: { name?: string | null | undefined; prefix?: string | null | undefined }) => {
   const text = prettyAdminLabel(name, prefix);
   if (!text || text === "—") return <span className="text-muted-foreground">—</span>;
   return (
@@ -168,9 +168,9 @@ const OpBadge = ({ value, label }: { value: string | null; label: string | null 
 };
 
 
-const Kpi = ({ icon: Icon, label, value, tint, sub }: { icon: any; label: string; value: string; tint: string; sub?: string }) => (
+const Kpi = ({ icon: Icon, label, value, tint, sub }: { icon: any; label: string; value: string; tint: string; sub?: string | undefined }) => (
   <div
-    className="relative overflow-hidden rounded-xl border border-border bg-card p-4 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
+    className="relative overflow-hidden rounded-xl border border-border bg-card p-4 shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
     style={{ background: `linear-gradient(135deg, ${tint}0d, transparent 70%)` }}
   >
     <span className="absolute inset-y-0 left-0 w-1" style={{ background: tint }} />
@@ -578,7 +578,7 @@ export default function BloombergDashboard({ onClose }: Props) {
 
       <div ref={captureRef} className="min-h-0 flex-1 overflow-y-auto p-4 space-y-4">
         {/* Report header & timestamp — visible and captured in exports */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3 shadow-xs">
           <div className="flex items-center gap-2">
             <img src={bloombergLogo} alt="" className="h-8 w-8 rounded" width={32} height={32} />
             <div>
@@ -623,7 +623,7 @@ export default function BloombergDashboard({ onClose }: Props) {
         {/* Admin-only: submissions auto-recovered from devices' "Ready to send"
             tab (collected with the old draft/finalize form). */}
         {canManage && recovery.total > 0 && (
-          <div className="rounded-xl border border-emerald-300/60 bg-emerald-50 p-4 shadow-sm dark:border-emerald-900/50 dark:bg-emerald-950/30">
+          <div className="rounded-xl border border-emerald-300/60 bg-emerald-50 p-4 shadow-xs dark:border-emerald-900/50 dark:bg-emerald-950/30">
             <div className="mb-2 flex items-center gap-2">
               <History className="h-4 w-4 text-emerald-600" />
               <h3 className="text-sm font-semibold text-foreground">Recovered Submissions</h3>
@@ -662,7 +662,7 @@ export default function BloombergDashboard({ onClose }: Props) {
 
         {/* Duplicate validation audit trail */}
         {canManage && duplicates.schoolsWithDuplicates > 0 && (
-          <div className="rounded-xl border border-amber-300/60 bg-amber-50 p-4 shadow-sm dark:border-amber-900/50 dark:bg-amber-950/30">
+          <div className="rounded-xl border border-amber-300/60 bg-amber-50 p-4 shadow-xs dark:border-amber-900/50 dark:bg-amber-950/30">
             <div className="mb-2 flex flex-wrap items-center gap-2">
               <History className="h-4 w-4 text-amber-600" />
               <h3 className="text-sm font-semibold text-foreground">Duplicate Validation Entries</h3>
@@ -895,7 +895,7 @@ export default function BloombergDashboard({ onClose }: Props) {
 
 
         {/* Map */}
-        <div className="rounded-xl border border-border bg-card p-3 shadow-sm">
+        <div className="rounded-xl border border-border bg-card p-3 shadow-xs">
           <div className="mb-2 flex items-center gap-2">
             <MapPin className="h-4 w-4 text-[#2563eb]" />
             <h3 className="text-sm font-semibold text-foreground">Validated Schools Across Nigeria</h3>
@@ -905,7 +905,7 @@ export default function BloombergDashboard({ onClose }: Props) {
 
         {/* Charts */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+          <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
             <h3 className="mb-3 text-sm font-semibold text-foreground">Baseline vs Validated Enrolment</h3>
             <ResponsiveContainer width="100%" height={260}>
               <BarChart data={comparisonData}>
@@ -922,7 +922,7 @@ export default function BloombergDashboard({ onClose }: Props) {
             </ResponsiveContainer>
           </div>
 
-          <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+          <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
             <h3 className="mb-3 text-sm font-semibold text-foreground">Gender Distribution (Validated)</h3>
             <ResponsiveContainer width="100%" height={260}>
               <PieChart>
@@ -939,7 +939,7 @@ export default function BloombergDashboard({ onClose }: Props) {
         </div>
 
         {/* Submissions by state */}
-        <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
           <h3 className="mb-3 text-sm font-semibold text-foreground">Submissions by State</h3>
           <ResponsiveContainer width="100%" height={Math.max(160, byState.length * 32)}>
             <BarChart data={byState} layout="vertical" margin={{ left: 20 }}>
@@ -954,7 +954,7 @@ export default function BloombergDashboard({ onClose }: Props) {
 
         {/* State → LGA disaggregation drill-down */}
         {/* Statistical inference — overall significance of variance */}
-        <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
           <div className="mb-1 flex items-center gap-2">
             <Sigma className="h-4 w-4 text-[#2563eb]" />
             <h3 className="text-sm font-semibold text-foreground">Statistical Significance (95% Confidence)</h3>
@@ -979,7 +979,7 @@ export default function BloombergDashboard({ onClose }: Props) {
             every user's device, so the dashboard sees on-device form state for
             all users (including drafts that never left the device). */}
         {canManage && (
-          <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+          <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
             <div className="mb-2 flex flex-wrap items-center gap-2">
               <History className="h-4 w-4" style={{ color: BLUE }} />
               <h3 className="text-sm font-semibold text-foreground">Device Form Audit (All Users)</h3>
@@ -1058,7 +1058,7 @@ export default function BloombergDashboard({ onClose }: Props) {
             entries and how many each made, so the otherwise opaque
             "Unspecified location" rows are accountable to specific users. */}
         {canManage && unspecifiedAttribution.total > 0 && (
-          <div className="rounded-xl border border-rose-300/60 bg-rose-50 p-4 shadow-sm dark:border-rose-900/50 dark:bg-rose-950/30">
+          <div className="rounded-xl border border-rose-300/60 bg-rose-50 p-4 shadow-xs dark:border-rose-900/50 dark:bg-rose-950/30">
             <div className="mb-2 flex flex-wrap items-center gap-2">
               <MapPinOff className="h-4 w-4 text-rose-600" />
               <h3 className="text-sm font-semibold text-foreground">Unspecified Location Entries — by User</h3>
@@ -1105,7 +1105,7 @@ export default function BloombergDashboard({ onClose }: Props) {
         )}
 
         {/* Top discrepancies */}
-        <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
           <div className="mb-3 flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 text-amber-500" />
             <h3 className="text-sm font-semibold text-foreground">Top Enrolment Discrepancies</h3>
@@ -1145,7 +1145,7 @@ export default function BloombergDashboard({ onClose }: Props) {
         </div>
 
         {/* Schools that do not exist + reason analysis */}
-        <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
           <div className="mb-1 flex items-center gap-2">
             <XCircle className="h-4 w-4 text-red-600" />
             <h3 className="text-sm font-semibold text-foreground">Schools That Do Not Exist / Not Found</h3>
@@ -1201,7 +1201,7 @@ export default function BloombergDashboard({ onClose }: Props) {
         </div>
 
         {/* Validated schools register with status & variance */}
-        <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
           <div className="mb-1 flex items-center gap-2">
             <ClipboardList className="h-4 w-4 text-[#2563eb]" />
             <h3 className="text-sm font-semibold text-foreground">Validated Schools — Status & Variance Register</h3>
@@ -1280,7 +1280,7 @@ export default function BloombergDashboard({ onClose }: Props) {
         </div>
 
         {/* Schools not yet validated — baseline figures only, validated blank */}
-        <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
           <div className="mb-1 flex items-center gap-2">
             <School className="h-4 w-4 text-amber-500" />
             <h3 className="text-sm font-semibold text-foreground">Schools Not Yet Validated</h3>
@@ -1331,7 +1331,7 @@ export default function BloombergDashboard({ onClose }: Props) {
 
         {/* Owner-only management register — lists every entry (any status) so it is always deletable */}
         {canDelete && (
-          <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+          <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
             <div className="mb-1 flex items-center gap-2">
               <Trash2 className="h-4 w-4 text-red-600" />
               <h3 className="text-sm font-semibold text-foreground">Manage Validation Entries (Owner only)</h3>

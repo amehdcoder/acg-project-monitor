@@ -28,7 +28,7 @@ interface FormDownloadDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   online: boolean;
-  userId?: string;
+  userId?: string | undefined;
   offlineForms: Record<string, any>[];
   projects: { id: string; name: string }[];
   onDownload: (forms: FormDownloadForm[]) => Promise<FormDownloadResult>;
@@ -155,7 +155,7 @@ export default function FormDownloadDialog({
       <DialogContent className="flex h-[min(820px,92dvh)] w-[calc(100vw-1rem)] max-w-3xl flex-col gap-0 overflow-hidden p-0 sm:rounded-2xl">
         <DialogHeader className="border-b bg-muted/35 px-5 py-5 pr-12 text-left sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs">
               <Download className="h-5 w-5" />
             </div>
             <div className="min-w-0">
@@ -284,7 +284,7 @@ export default function FormDownloadDialog({
                       <label htmlFor={id} className={`min-w-0 flex-1 ${selectable ? "cursor-pointer" : "cursor-default"}`}>
                         <span className="block break-words text-sm font-semibold leading-snug">{item.form.name}</span>
                         <span className="mt-1 block text-xs text-muted-foreground">{item.projectName}</span>
-                        {item.form.settings?.specialCollector && <span className="mt-1 block text-xs text-muted-foreground">Special form{item.form.settings.onlineRequired ? " · Internet required to submit" : ""}</span>}
+                        {item.form["settings"]?.specialCollector && <span className="mt-1 block text-xs text-muted-foreground">Special form{item.form["settings"].onlineRequired ? " · Internet required to submit" : ""}</span>}
                         {item.form.description && <span className="mt-1 line-clamp-2 block text-xs leading-relaxed text-muted-foreground">{item.form.description}</span>}
                       </label>
                       <Badge variant="outline" className={`col-start-3 max-w-[124px] justify-self-start shrink-0 whitespace-normal text-center leading-tight ${status.className}`}>{status.label}</Badge>

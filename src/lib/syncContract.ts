@@ -56,14 +56,14 @@ export function stampSyncContract<T extends Record<string, any>>(
   preferredUuid?: string,
   capturedAt?: string,
 ): T & SyncContractFields {
-  const submission_uuid = isUuid(row.submission_uuid)
-    ? row.submission_uuid
+  const submission_uuid = isUuid(row["submission_uuid"])
+    ? row["submission_uuid"]
     : isUuid(preferredUuid)
     ? (preferredUuid as string)
     : newSubmissionUuid();
   const client_submitted_at =
-    typeof row.client_submitted_at === "string" && row.client_submitted_at
-      ? row.client_submitted_at
+    typeof row["client_submitted_at"] === "string" && row["client_submitted_at"]
+      ? row["client_submitted_at"]
       : capturedAt || new Date().toISOString();
   return { ...row, submission_uuid, client_submitted_at };
 }

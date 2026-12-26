@@ -11,13 +11,13 @@ import { supabase } from "@/integrations/supabase/client";
 import type { KoboConfig } from "./koboClient";
 
 export interface KoboAttachment {
-  id?: number | string;
+  id?: number | string | undefined;
   filename: string;          // full stored path
   basename: string;          // file name only
   mimetype: string;
   downloadUrl: string;
-  smallUrl?: string;
-  questionXpath?: string;
+  smallUrl?: string | undefined;
+  questionXpath?: string | undefined;
   isImage: boolean;
 }
 

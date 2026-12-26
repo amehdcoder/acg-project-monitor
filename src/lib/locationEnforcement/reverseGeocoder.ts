@@ -91,10 +91,10 @@ export async function reverseGeocode(
 
     for (const stateName of Object.keys(data)) {
       const lgas = data[stateName];
-      for (const lgaName of Object.keys(lgas)) {
-        const wards = lgas[lgaName];
-        for (const wardName of Object.keys(wards)) {
-          const settlements = wards[wardName] || [];
+      for (const lgaName of Object.keys(lgas!)) {
+        const wards = lgas![lgaName];
+        for (const wardName of Object.keys(wards!)) {
+          const settlements = wards![wardName] || [];
           for (const entry of settlements) {
             const [sName, sLat, sLng] = entry;
             if (sLat == null || sLng == null) continue;

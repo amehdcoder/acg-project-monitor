@@ -50,7 +50,7 @@ const petalLabel = (props: any) => {
   );
 };
 
-export interface PetalDatum { name: string; value: number; color?: string }
+export interface PetalDatum { name: string; value: number; color?: string | undefined }
 
 export default function PetalDonutChart({
   data,
@@ -58,9 +58,9 @@ export default function PetalDonutChart({
   unitLabel = "records",
 }: {
   data: PetalDatum[];
-  height?: number;
+  height?: number | undefined;
   /** Noun used in the tooltip, e.g. "submissions". */
-  unitLabel?: string;
+  unitLabel?: string | undefined;
 }) {
   if (!data.length) {
     return (
@@ -143,7 +143,7 @@ export default function PetalDonutChart({
           />
         </PieChart>
       </ResponsiveContainer>
-      <div className="pointer-events-none absolute right-1 top-0 rounded-full border bg-card/80 px-2 py-0.5 text-[10px] font-semibold text-muted-foreground tabular-nums backdrop-blur-sm">
+      <div className="pointer-events-none absolute right-1 top-0 rounded-full border bg-card/80 px-2 py-0.5 text-[10px] font-semibold text-muted-foreground tabular-nums backdrop-blur-xs">
         n = {total.toLocaleString()}
       </div>
     </div>

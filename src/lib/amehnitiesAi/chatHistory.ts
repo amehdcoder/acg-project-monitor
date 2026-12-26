@@ -16,9 +16,9 @@ export interface Citation {
   timestamp: string;
   detail: string;
   /** "web" for published internet evidence; app records leave this unset. */
-  kind?: "web";
-  url?: string;
-  publisher?: string;
+  kind?: "web" | undefined;
+  url?: string | undefined;
+  publisher?: string | undefined;
 }
 
 
@@ -99,7 +99,7 @@ export async function loadMessages(conversationId: string): Promise<StoredMessag
 /** Appends one message. Returns the database row id (a real UUID). */
 export async function saveMessage(
   conversationId: string,
-  msg: { role: "user" | "assistant"; content: string; citations?: Citation[]; followups?: string[] },
+  msg: { role: "user" | "assistant"; content: string; citations?: Citation[] | undefined; followups?: string[] | undefined },
 ): Promise<string> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Sign in to save chat history.");
@@ -137,7 +137,7 @@ export function titleFromQuestion(question: string): string {
 export function splitFollowups(raw: string): { answer: string; followups: string[] } {
   const match = raw.match(/^\s*FOLLOWUPS:\s*(.+)$/im);
   if (!match) return { answer: raw.trim(), followups: [] };
-  const followups = match[1]
+  const followups = match[1]!
     .split("|")
     .map((s) => s.replace(/^[-•\s]+/, "").trim())
     .filter(Boolean)
@@ -150,7 +150,7 @@ export function usedCitations(answer: string, catalog: Citation[]): Citation[] {
   const seen: string[] = [];
   // [E#] = application record, [W#] = published internet evidence.
   for (const m of answer.matchAll(/\[([EW]\d+)\]/g)) {
-    if (!seen.includes(m[1])) seen.push(m[1]);
+    if (!seen.includes(m[1]!)) seen.push(m[1]!);
   }
   return seen
     .map((ref) => catalog.find((c) => c.ref === ref))
@@ -175,25 +175,25 @@ export interface RouteInfo {
   questionClass: string;
   heuristicTier: string;
   learned: boolean;
-  evidence?: { tier: string; avgReward: number; trials: number }[];
+  evidence?: { tier: string; avgReward: number; trials: number }[] | undefined;
 }
 
 export interface FeedbackPayload {
-  messageId?: string;
-  conversationId?: string;
+  messageId?: string | undefined;
+  conversationId?: string | undefined;
   question: string;
   answer: string;
   rating: -1 | 0 | 1;
-  correction?: string;
+  correction?: string | undefined;
   citations: number;
   followups: number;
   policyIds: string[];
   /** Server signature proving the policy IDs came from the assistant. */
-  policyToken?: string | null;
-  regenerated?: boolean;
-  route?: RouteInfo;
+  policyToken?: string | null | undefined;
+  regenerated?: boolean | undefined;
+  route?: RouteInfo | undefined;
   /** Set when the feedback comes from the admin review queue. */
-  reviewQueueId?: string;
+  reviewQueueId?: string | undefined;
 }
 
 export async function sendFeedback(
@@ -201,15 +201,15 @@ export async function sendFeedback(
 ): Promise<{
   reward: number;
   learned: { topic: string; rule: string } | null;
-  queued?: { reason: string; severity: number } | null;
+  queued?: { reason: string; severity: number } | null | undefined;
 }> {
   const { data: { session } } = await supabase.auth.getSession();
-  const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat-feedback`, {
+  const res = await fetch(`${import.meta.env["VITE_SUPABASE_URL"]}/functions/v1/chat-feedback`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-      Authorization: `Bearer ${session?.access_token ?? import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+      apikey: import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"],
+      Authorization: `Bearer ${session?.access_token ?? import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"]}`,
     },
     body: JSON.stringify(payload),
   });

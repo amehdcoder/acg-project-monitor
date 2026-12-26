@@ -66,7 +66,7 @@ export function specSections(s: LbrApiSpec) {
       table: { head: ["From", "To", "Cardinality", "Join / embedding"], rows: s.schema.relations.map((r) => [r.from, r.to, r.cardinality, r.via]) } },
     ...s.schema.entities.map((e, i) => ({ n: `7.4.${i + 1}`, title: `Schema: ${e.title}`, paras: [e.description],
       table: { head: ["Property", "Type", "Required", "Description", "Allowed values"], rows: e.props.length ? e.props.map((p) => [p.name, typeText(p), p.required ? "Yes" : "No", p.description, p.enum?.join(", ") || "—"]) : [["—", "object", "No", "No additional fields configured", "—"]] } })),
-    { n: "7.5", title: "JSON Schema (Draft 2020-12)", paras: [`Canonical machine-readable schema for this selection. Validate payloads before POSTing; $id: ${String(s.schema.jsonSchema.$id)}.`], code: JSON.stringify(s.schema.jsonSchema, null, 2) },
+    { n: "7.5", title: "JSON Schema (Draft 2020-12)", paras: [`Canonical machine-readable schema for this selection. Validate payloads before POSTing; $id: ${String(s.schema.jsonSchema["$id"])}.`], code: JSON.stringify(s.schema.jsonSchema, null, 2) },
     { n: "8", title: "Webhooks", paras: [`Amehnities sends HTTPS POST requests to the endpoint you register. Delivery service: ${s.webhookOrigin}/functions/v1/webhook-dispatch.`, ...(s.selection.mode === "all" ? [] : [`For this selection, subscribe to service.recorded and keep only events whose component_key is ${s.selection.componentKeys.join(", ")}.`])],
       table: { head: ["Header", "Meaning"], rows: s.webhook.headers.map((h) => [h.name, h.description]) }, code: s.webhook.envelope },
     { n: "8.1", title: "Webhook event catalogue", table: { head: ["Event", "When", "Payload fields"], rows: s.webhook.events.map((e) => [e.id, e.summary, Object.entries(e.payload).map(([k, v]) => `${k}: ${v}`).join(", ")]) } },
@@ -75,7 +75,7 @@ export function specSections(s: LbrApiSpec) {
     { n: "8.3", title: "Delivery and retries", bullets: s.webhook.retries },
     { n: "9", title: "Errors", table: { head: ["HTTP", "Meaning", "Action"], rows: s.errors.map((e) => [String(e.status), e.meaning, e.action]) } },
     { n: "10", title: "Onboarding checklist", bullets: s.checklist },
-  ] as { n: string; title: string; paras?: string[]; bullets?: string[]; table?: { head: string[]; rows: string[][] }; code?: string; entities?: SchemaEntity[]; diagram?: boolean; mermaid?: string }[];
+  ] as { n: string; title: string; paras?: string[] | undefined; bullets?: string[] | undefined; table?: { head: string[]; rows: string[][] } | undefined; code?: string | undefined; entities?: SchemaEntity[] | undefined; diagram?: boolean | undefined; mermaid?: string | undefined }[];
 }
 
 export function specToText(s: LbrApiSpec): string {
@@ -114,7 +114,7 @@ async function toPdf(s: LbrApiSpec, logos: Logo[]): Promise<Blob> {
   doc.text(doc.splitTextToSize(s.subtitle, W - 2 * M), M + 4, 134);
   doc.setFont("helvetica", "bold"); doc.setTextColor(...hex("F5C84B")); doc.text(doc.splitTextToSize(`Components covered: ${scopeText(s)}`, W - 2 * M - 4), M + 4, 146); doc.setFont("helvetica", "normal");
   const meta = [["Document ID", s.documentId], ["Edition", s.version], ["Setup last changed", s.lastChanged ? fmtDate(s.lastChanged) : "—"], ["Issued", fmtDate(s.generatedAt)], ["Project", s.projectName], ["Module", s.moduleName], ["Classification", s.classification]];
-  let my = 186; meta.forEach(([k, v]) => { const t = doc.splitTextToSize(String(v), W - M - 52 - M); doc.setTextColor(...hex("9FD8D2")); doc.text(k.toUpperCase(), M + 4, my); doc.setTextColor(255, 255, 255); doc.text(t, M + 48, my); my += Math.max(1, t.length) * 5 + 4; });
+  let my = 186; meta.forEach(([k, v]) => { const t = doc.splitTextToSize(String(v), W - M - 52 - M); doc.setTextColor(...hex("9FD8D2")); doc.text(k!.toUpperCase(), M + 4, my); doc.setTextColor(255, 255, 255); doc.text(t, M + 48, my); my += Math.max(1, t.length) * 5 + 4; });
   doc.setFontSize(9); doc.setTextColor(180, 192, 204); doc.text("Amehnities · HANDS Nigeria Decision Support Platform · www.amehnities.org", M + 4, H - 14);
 
   // Body
@@ -206,14 +206,14 @@ async function toDocx(s: LbrApiSpec, logos: Logo[]): Promise<Blob> {
   const d = await import("docx");
   const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, ImageRun, Header, Footer, AlignmentType, HeadingLevel, WidthType, ShadingType, BorderStyle, PageNumber, PageBreak, LevelFormat } = d;
   const CW = 9026;
-  const bytes = (u: string) => Uint8Array.from(atob(u.split(",")[1]), (c) => c.charCodeAt(0));
+  const bytes = (u: string) => Uint8Array.from(atob(u.split(",")[1]!), (c) => c.charCodeAt(0));
   const img = (l: Logo, h: number) => new ImageRun({ type: "png", data: bytes(l.data), transformation: { width: Math.round((h * l.w) / l.h), height: h }, altText: { title: l.name, description: `${l.name} logo`, name: l.name } });
   const border = { style: BorderStyle.SINGLE, size: 2, color: "D5DEE7" };
   const borders = { top: border, bottom: border, left: border, right: border };
   const table = (head: string[], rows: string[][]) => {
     const weights = head.map((h) => /description|how|url|payload|grants|action|services|label|purpose|detail|allowed/i.test(h) ? 2.2 : /method|in$|required|http|always/i.test(h) ? 0.7 : 1);
-    const tot = weights.reduce((a, b) => a + b, 0); const widths = weights.map((x) => Math.floor((CW * x) / tot)); widths[widths.length - 1] += CW - widths.reduce((a, b) => a + b, 0);
-    const cell = (t: string, i: number, h: boolean, band: boolean) => new TableCell({ borders, width: { size: widths[i], type: WidthType.DXA },
+    const tot = weights.reduce((a, b) => a + b, 0); const widths = weights.map((x) => Math.floor((CW * x) / tot)); widths[widths.length - 1]! += CW - widths.reduce((a, b) => a + b, 0);
+    const cell = (t: string, i: number, h: boolean, band: boolean) => new TableCell({ borders, width: { size: widths[i]!, type: WidthType.DXA },
       shading: { fill: h ? NAVY : band ? BAND : "FFFFFF", type: ShadingType.CLEAR }, margins: { top: 60, bottom: 60, left: 100, right: 100 },
       children: [new Paragraph({ children: [new TextRun({ text: t, bold: h || i === 0, color: h ? "FFFFFF" : i === 0 ? NAVY : INK, size: 17, font: h ? "Arial" : i === 0 ? "Consolas" : "Arial" })] })] });
     return new Table({ width: { size: CW, type: WidthType.DXA }, columnWidths: widths,
@@ -291,14 +291,14 @@ async function toPptx(s: LbrApiSpec, logos: Logo[]): Promise<Blob> {
     for (const it of items) {
       const pt = 14, h = lines(it.t, CWI - 0.4, pt) * 0.27 + 0.12;
       if (y + h > BOTTOM) { sl = brand(`${sec.title} (cont.)`, sec.n); y = TOP; }
-      sl.addText(it.t, { x: X, y, w: CWI, h, fontSize: pt, color: INK, valign: "top", bullet: it.bullet ? { code: "25A0" } : undefined, margin: 2 });
+      sl.addText(it.t, { x: X, y, w: CWI, h, fontSize: pt, color: INK, valign: "top", bullet: (it.bullet ? { code: "25A0" } : undefined)!, margin: 2 });
       y += h + 0.04;
     }
     if (sec.diagram) { const maxH = BOTTOM - TOP + 0.4; const dg = renderErDiagram(s.schema, maxH / CWI); if (dg) { dg.pages.forEach((pg, i) => { sl = brand(i ? `${sec.title} (cont.)` : sec.title, sec.n); let w = CWI, h = (w * pg.h) / pg.w; if (h > maxH) { h = maxH; w = (h * pg.w) / pg.h; } sl.addImage({ data: pg.data, x: X + (CWI - w) / 2, y: TOP - 0.2, w, h }); }); y = BOTTOM; } }
     if (sec.table?.rows.length) {
       const head = sec.table.head; const weights = head.map((h) => /description|how|url|payload|grants|action|services|label|purpose|allowed/i.test(h) ? 2.4 : /method|in$|required|http|always/i.test(h) ? 0.7 : 1);
       const tot = weights.reduce((a, b) => a + b, 0); const colW = weights.map((x) => (CWI * x) / tot);
-      const pt = 10; const rowH = (r: string[]) => Math.max(...r.map((t, i) => lines(t, colW[i] - 0.12, pt))) * 0.2 + 0.14;
+      const pt = 10; const rowH = (r: string[]) => Math.max(...r.map((t, i) => lines(t, colW[i]! - 0.12, pt))) * 0.2 + 0.14;
       const headRow = head.map((h) => ({ text: h, options: { bold: true, color: "FFFFFF", fill: { color: NAVY } } }));
       let chunk: string[][] = []; let cy = y + 0.36;
       const flush = () => { if (!chunk.length) return; sl.addTable([headRow, ...chunk.map((r, ri) => r.map((t) => ({ text: t, options: { fill: { color: ri % 2 ? BAND : "FFFFFF" } } })))], { x: X, y, w: CWI, colW, fontSize: pt, color: INK, border: { type: "solid", pt: 0.5, color: "D5DEE7" }, valign: "top", margin: 0.05 }); chunk = []; };

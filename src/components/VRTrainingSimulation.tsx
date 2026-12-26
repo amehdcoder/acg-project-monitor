@@ -287,7 +287,7 @@ const VRTrainingSimulation = () => {
     const interval = setInterval(() => {
       setTimer(prev => {
         const next = prev + 1;
-        if (next >= step.duration) {
+        if (next >= step!.duration) {
           handleNext();
           return 0;
         }
@@ -295,21 +295,21 @@ const VRTrainingSimulation = () => {
       });
     }, 1000);
     return () => clearInterval(interval);
-  }, [isPlaying, currentStep, step.duration]);
+  }, [isPlaying, currentStep, step!.duration]);
 
   useEffect(() => {
     setProgress(((currentStep) / (totalSteps - 1)) * 100);
   }, [currentStep, totalSteps]);
 
   const handleNext = useCallback(() => {
-    setCompletedSteps(prev => new Set(prev).add(step.id));
+    setCompletedSteps(prev => new Set(prev).add(step!.id));
     if (currentStep < totalSteps - 1) {
       setCurrentStep(prev => prev + 1);
       setTimer(0);
     } else {
       setIsPlaying(false);
     }
-  }, [currentStep, step.id, totalSteps]);
+  }, [currentStep, step!.id, totalSteps]);
 
   const handlePrev = () => {
     if (currentStep > 0) {
@@ -373,7 +373,7 @@ const VRTrainingSimulation = () => {
             }}
           >
             <Suspense fallback={null}>
-              <TrainingScene3D category={step.category} stepIndex={currentStep} />
+              <TrainingScene3D category={step!.category} stepIndex={currentStep} />
             </Suspense>
           </Canvas>
 
@@ -397,10 +397,10 @@ const VRTrainingSimulation = () => {
             </div>
             {/* Timer */}
             {isPlaying && (
-              <div className="bg-black/60 backdrop-blur-sm px-2.5 py-1 rounded-lg flex items-center gap-2">
+              <div className="bg-black/60 backdrop-blur-xs px-2.5 py-1 rounded-lg flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
                 <span className="text-white text-xs font-mono">
-                  {step.duration - timer}s
+                  {step!.duration - timer}s
                 </span>
               </div>
             )}
@@ -408,11 +408,11 @@ const VRTrainingSimulation = () => {
 
           {/* Bottom instruction overlay */}
           <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4 pt-10">
-            <Badge className="mb-1.5 text-[10px]" style={{ background: getCategoryColor(step.category) }}>
-              {step.category.toUpperCase()}
+            <Badge className="mb-1.5 text-[10px]" style={{ background: getCategoryColor(step!.category) }}>
+              {step!.category.toUpperCase()}
             </Badge>
-            <h3 className="text-white font-bold text-sm mb-0.5">{step.title}</h3>
-            <p className="text-white/80 text-xs leading-relaxed line-clamp-2">{step.instruction}</p>
+            <h3 className="text-white font-bold text-sm mb-0.5">{step!.title}</h3>
+            <p className="text-white/80 text-xs leading-relaxed line-clamp-2">{step!.instruction}</p>
           </div>
         </div>
 
@@ -433,7 +433,7 @@ const VRTrainingSimulation = () => {
             variant={currentStep === totalSteps - 1 ? "default" : "outline"}
             size="sm"
             onClick={handleNext}
-            disabled={currentStep === totalSteps - 1 && completedSteps.has(step.id)}
+            disabled={currentStep === totalSteps - 1 && completedSteps.has(step!.id)}
           >
             {currentStep === totalSteps - 1 ? (
               <><CheckCircle className="h-4 w-4 mr-1" />Finish</>

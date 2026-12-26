@@ -7,34 +7,34 @@ import type { OcrLine, OcrPageResult } from "./ocrEngine";
 export interface ParsedQuestion {
   name: string;
   label: string;
-  hint?: string;
+  hint?: string | undefined;
   type: QuestionType;
   required: boolean;
-  options?: { value: string; label: string }[];
-  validation?: { min?: number; max?: number; regex?: string; message?: string };
-  relevant?: string;
-  aiUpgrade?: string;
+  options?: { value: string; label: string }[] | undefined;
+  validation?: { min?: number | undefined; max?: number | undefined; regex?: string | undefined; message?: string | undefined } | undefined;
+  relevant?: string | undefined;
+  aiUpgrade?: string | undefined;
   confidence: number;
-  sourcePage?: number;
-  sourceText?: string;
+  sourcePage?: number | undefined;
+  sourceText?: string | undefined;
 }
 
 export interface ParsedGroup {
   name: string;
   label: string;
-  repeat?: boolean;
-  relevant?: string;
+  repeat?: boolean | undefined;
+  relevant?: string | undefined;
   questions: ParsedQuestion[];
 }
 
 export interface ParsedForm {
   formName: string;
-  formDescription?: string;
-  detectedLanguage?: string;
+  formDescription?: string | undefined;
+  detectedLanguage?: string | undefined;
   overallConfidence: number;
   groups: ParsedGroup[];
-  suggestedUpgrades?: { title: string; rationale: string; appliedAsQuestionName?: string }[];
-  warnings?: string[];
+  suggestedUpgrades?: { title: string; rationale: string; appliedAsQuestionName?: string | undefined }[] | undefined;
+  warnings?: string[] | undefined;
 }
 
 const slugify = (s: string) =>
@@ -67,8 +67,8 @@ const CALC_HINT = /(?:total|sum|average|percentage|rate|bmi|ratio)\s+(?:of|is|ca
 const TYPE_RULES: Array<{
   re: RegExp;
   type: QuestionType;
-  validation?: ParsedQuestion["validation"];
-  upgrade?: string;
+  validation?: ParsedQuestion["validation"] | undefined;
+  upgrade?: string | undefined;
 }> = [
   { re: /\b(date of birth|dob|date)\b/i, type: "date" },
   { re: /\btime\b/i, type: "time" },
@@ -123,7 +123,7 @@ function groupLinesByVerticalGap(lines: OcrLine[]): OcrLine[][] {
 // Per-line parsing
 // ---------------------------------------------------------------------------
 
-function inferType(label: string, hint?: string): { type: QuestionType; validation?: ParsedQuestion["validation"]; upgrade?: string } {
+function inferType(label: string, hint?: string): { type: QuestionType; validation?: ParsedQuestion["validation"] | undefined; upgrade?: string | undefined } {
   const text = `${label} ${hint || ""}`;
   for (const rule of TYPE_RULES) {
     if (rule.re.test(text)) {
@@ -135,7 +135,7 @@ function inferType(label: string, hint?: string): { type: QuestionType; validati
   if (range) {
     return {
       type: "number",
-      validation: { min: parseInt(range[1], 10), max: parseInt(range[2], 10) },
+      validation: { min: parseInt(range[1]!, 10), max: parseInt(range[2]!, 10) },
     };
   }
   // Yes/No inline
@@ -211,27 +211,27 @@ function mergeFragmentedLines(lines: OcrLine[]): OcrLine[] {
   let current = sorted[0];
   for (let i = 1; i < sorted.length; i++) {
     const next = sorted[i];
-    const yOverlap = Math.min(current.bbox.y1, next.bbox.y1) - Math.max(current.bbox.y0, next.bbox.y0);
-    const h = current.bbox.y1 - current.bbox.y0;
+    const yOverlap = Math.min(current!.bbox.y1, next!.bbox.y1) - Math.max(current!.bbox.y0, next!.bbox.y0);
+    const h = current!.bbox.y1 - current!.bbox.y0;
     
     // Same visual line (y-overlap > 60% of height) and close enough on x
-    if (yOverlap > h * 0.6 && next.bbox.x0 - current.bbox.x1 < h * 2) {
+    if (yOverlap > h * 0.6 && next!.bbox.x0 - current!.bbox.x1 < h * 2) {
       current = {
-        text: current.text + " " + next.text,
+        text: current!.text + " " + next!.text,
         bbox: {
-          x0: Math.min(current.bbox.x0, next.bbox.x0),
-          y0: Math.min(current.bbox.y0, next.bbox.y0),
-          x1: Math.max(current.bbox.x1, next.bbox.x1),
-          y1: Math.max(current.bbox.y1, next.bbox.y1)
+          x0: Math.min(current!.bbox.x0, next!.bbox.x0),
+          y0: Math.min(current!.bbox.y0, next!.bbox.y0),
+          x1: Math.max(current!.bbox.x1, next!.bbox.x1),
+          y1: Math.max(current!.bbox.y1, next!.bbox.y1)
         },
-        confidence: (current.confidence + next.confidence) / 2
+        confidence: (current!.confidence + next!.confidence) / 2
       };
     } else {
-      merged.push(current);
+      merged.push(current!);
       current = next;
     }
   }
-  merged.push(current);
+  merged.push(current!);
   return merged;
 }
 
@@ -265,7 +265,7 @@ export function parseOcrPages(pages: OcrPageResult[]): ParsedForm {
 
     for (const group of lineGroups) {
       const blockText = group.map((l) => l.text).join(" ");
-      const firstLine = group[0].text.trim();
+      const firstLine = group[0]!.text.trim();
 
       // Section heading?
       if (group.length === 1 && isSectionHeading(firstLine)) {
@@ -297,10 +297,10 @@ export function parseOcrPages(pages: OcrPageResult[]): ParsedForm {
       const colon = blockText.match(COLON_LINE);
       const qLine = blockText.match(QUESTION_LINE);
       if (colon) {
-        label = colon[1];
+        label = colon[1]!;
         rest = colon[2] || "";
       } else if (qLine) {
-        label = qLine[1];
+        label = qLine[1]!;
         rest = blockText.slice(qLine[0].length);
       } else if (group.length === 1 && firstLine.length < 100 && /[A-Za-z]/.test(firstLine)) {
         // Standalone short line — could be a yes/no question if it ends with "?"
@@ -338,7 +338,7 @@ export function parseOcrPages(pages: OcrPageResult[]): ParsedForm {
       if (inlineSkip) {
         const condition = inlineSkip[1];
         const target = inlineSkip[2];
-        relevant = `\${${slugify(condition)}} = 'yes'`;
+        relevant = `\${${slugify(condition!)}} = 'yes'`;
         // We'll try to map target to question names in a second pass
       }
       
@@ -346,7 +346,7 @@ export function parseOcrPages(pages: OcrPageResult[]): ParsedForm {
       const formulaMatch = blockText.match(CALC_HINT);
       if (formulaMatch) {
         type = "calculate";
-        const parts = formulaMatch[1].split(/,|and|plus|\+/i).map(s => slugify(s.trim()));
+        const parts = formulaMatch[1]!.split(/,|and|plus|\+/i).map(s => slugify(s.trim()));
         calculation = parts.length > 1 ? parts.map(p => `\${${p}}`).join(" + ") : undefined;
       }
 
@@ -391,9 +391,9 @@ export function parseOcrPages(pages: OcrPageResult[]): ParsedForm {
       if (match) {
         const condText = match[1];
         const targetQ = allQs.find(other => 
-          other.name.includes(condText) || 
-          condText.includes(other.name) ||
-          other.label.toLowerCase().includes(condText.replace(/_/g, " "))
+          other.name.includes(condText!) || 
+          condText!.includes(other.name) ||
+          other.label.toLowerCase().includes(condText!.replace(/_/g, " "))
         );
         if (targetQ) q.relevant = q.relevant.replace(`\${${condText}}`, `\${${targetQ.name}}`);
       }

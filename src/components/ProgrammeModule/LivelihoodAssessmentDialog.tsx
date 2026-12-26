@@ -36,13 +36,13 @@ interface Props {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   projectId: string;
-  moduleId?: string;
+  moduleId?: string | undefined;
   beneficiary: BeneficiaryRow | null;
-  existing?: LivelihoodAssessmentRow | null;
+  existing?: LivelihoodAssessmentRow | null | undefined;
   /** Record-derived signals, so the score is never blank. */
-  signals?: Omit<TargetingInput, "beneficiary" | "answers">;
-  opportunityId?: string | null;
-  onSaved?: (result: ReturnType<typeof scoreLivelihood>) => void | Promise<void>;
+  signals?: Omit<TargetingInput, "beneficiary" | "answers"> | undefined;
+  opportunityId?: string | null | undefined;
+  onSaved?: ((result: ReturnType<typeof scoreLivelihood>) => void | Promise<void>) | undefined;
 }
 
 const LivelihoodAssessmentDialog = ({
@@ -187,10 +187,10 @@ const LivelihoodAssessmentDialog = ({
               </div>
               <GeoCascadeFields
                 value={{
-                  state: String(answers.res_state ?? ""),
-                  lga: String(answers.res_lga ?? ""),
-                  ward: String(answers.res_ward ?? ""),
-                  community: String(answers.res_community ?? ""),
+                  state: String(answers["res_state"] ?? ""),
+                  lga: String(answers["res_lga"] ?? ""),
+                  ward: String(answers["res_ward"] ?? ""),
+                  community: String(answers["res_community"] ?? ""),
                 }}
                 onChange={(p) => setAnswers((prev) => ({
                   ...prev,

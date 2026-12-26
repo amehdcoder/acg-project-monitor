@@ -14,7 +14,7 @@ import {
 } from "@/lib/uprp/definitions";
 
 interface Props {
-  projectId?: string | null;
+  projectId?: string | null | undefined;
   onClose: () => void;
 }
 
@@ -33,7 +33,7 @@ const EMERALD = "FF0F7E4F";
 const EMERALD_LIGHT = "FFE7F4EC";
 
 const Stat = ({ icon: Icon, label, value }: { icon: any; label: string; value: string | number }) => (
-  <div className="rounded-xl border border-emerald-100 bg-white p-3 shadow-sm">
+  <div className="rounded-xl border border-emerald-100 bg-white p-3 shadow-xs">
     <div className="flex items-center gap-2 text-emerald-700">
       <Icon className="h-4 w-4" />
       <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{label}</span>
@@ -262,7 +262,7 @@ const UPRPSubmissionsView = ({ projectId, onClose }: Props) => {
             </div>
 
             {byDesignation.length > 0 && (
-              <div className="rounded-xl border border-emerald-100 bg-white p-4 shadow-sm">
+              <div className="rounded-xl border border-emerald-100 bg-white p-4 shadow-xs">
                 <h3 className="mb-3 text-sm font-bold text-foreground">Participants by Designation</h3>
                 <div className="space-y-2">
                   {byDesignation.map(([d, n]) => {
@@ -283,7 +283,7 @@ const UPRPSubmissionsView = ({ projectId, onClose }: Props) => {
               </div>
             )}
 
-            <div className="rounded-xl border border-emerald-100 bg-white shadow-sm">
+            <div className="rounded-xl border border-emerald-100 bg-white shadow-xs">
               <h3 className="border-b border-emerald-50 p-4 text-sm font-bold text-foreground">Recent Submissions</h3>
               {rows.length === 0 ? (
                 <p className="p-6 text-center text-sm text-muted-foreground">No submissions yet.</p>

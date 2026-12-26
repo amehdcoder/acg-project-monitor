@@ -51,22 +51,22 @@ export function normalizePlanRows(
 ): PlanRow[] {
   const out: PlanRow[] = [];
   for (const e of entries ?? []) {
-    const community = txt(e.settlement_name) || txt(e.community_name);
-    const lga = txt(e.lga);
+    const community = txt(e["settlement_name"]) || txt(e["community_name"]);
+    const lga = txt(e["lga"]);
     if (!community && !lga) continue;
     const targetPop = Math.max(0, Math.round(calcTargetPop(e) || 0));
     out.push({
       key: norm(`${lga} ${community}`),
-      state: txt(e.state),
+      state: txt(e["state"]),
       lga,
-      ward: txt(e.ward),
-      flhf: txt(e.flhf_name),
+      ward: txt(e["ward"]),
+      flhf: txt(e["flhf_name"]),
       community,
       targetPop,
-      totalPop: num(e.estimated_total_population),
-      distanceKm: num(e.settlement_distance_to_flhf_km) || num(e.community_distance_to_flhf_km),
-      accessibility: txt(e.accessibility),
-      terrain: txt(e.terrain_type),
+      totalPop: num(e["estimated_total_population"]),
+      distanceKm: num(e["settlement_distance_to_flhf_km"]) || num(e["community_distance_to_flhf_km"]),
+      accessibility: txt(e["accessibility"]),
+      terrain: txt(e["terrain_type"]),
     });
   }
   return out;
@@ -199,11 +199,11 @@ const blankServed = (): Served => ({ issued: 0, returned: 0, facility: 0, cdds: 
 
 export interface LinkageOptions {
   /** Average units (tablets) consumed per person treated. */
-  unitsPerPerson?: number;
+  unitsPerPerson?: number | undefined;
   /** Fuzzy-match floor for joining a ledger/checklist site to a planned community. */
-  matchFloor?: number;
+  matchFloor?: number | undefined;
   /** Recommended target population per community distributor. */
-  popPerDistributor?: number;
+  popPerDistributor?: number | undefined;
 }
 
 /* Fuzzy resolver: exact key first, then best Dice match inside the same LGA. */
@@ -576,7 +576,7 @@ export function computePlanningLinkage(
   /* 6 ── near-real-time corrective actions, sized by untreated population */
   const untouched = plan.filter((p) => !served.get(p.key)?.issued && !visited.has(p.key));
   const actions: ProgramAction[] = [];
-  const topNames = (rows: { community?: string; name?: string; lga: string }[], n = 5) =>
+  const topNames = (rows: { community?: string | undefined; name?: string | undefined; lga: string }[], n = 5) =>
     rows.slice(0, n).map((r) => `${r.community ?? r.name} (${r.lga})`);
 
   if (untouched.length) {
@@ -716,7 +716,7 @@ export interface LinkedAnswer {
   answer: string;
   detail: string[];
   tone: "info" | "warn" | "danger" | "success";
-  metric?: string;
+  metric?: string | undefined;
 }
 
 const pctS = (n: number) => `${(n * 100).toFixed(1)}%`;
@@ -778,7 +778,7 @@ export function answerLinkedQuestions(
     id: "workload-norm",
     question: "Is the distributor workforce sized correctly for the planned population?",
     answer: link.workload.length
-      ? `${stretched.length} of ${link.workload.length} distributors carry more eligible people than the recommended norm; the heaviest carries ${Math.round(link.workload[0].targetPop).toLocaleString()} across ${link.workload[0].communities} communities.`
+      ? `${stretched.length} of ${link.workload.length} distributors carry more eligible people than the recommended norm; the heaviest carries ${Math.round(link.workload[0]!.targetPop).toLocaleString()} across ${link.workload[0]!.communities} communities.`
       : "No distributor could be linked to a planned community yet.",
     metric: `${stretched.length} over-stretched`,
     tone: stretched.length ? "warn" : "success",
@@ -803,7 +803,7 @@ export function answerLinkedQuestions(
     id: "cause-weighted",
     question: "Which behaviours block the most people, not just the most sites?",
     answer: ranked.length
-      ? `“${ranked[0][0]}” is observed at ${ranked[0][1].n} sites covering ${Math.round(ranked[0][1].pop).toLocaleString()} planned eligible people — the largest population exposed to a single behavioural failure.`
+      ? `“${ranked[0]![0]}” is observed at ${ranked[0]![1].n} sites covering ${Math.round(ranked[0]![1].pop).toLocaleString()} planned eligible people — the largest population exposed to a single behavioural failure.`
       : "No checklist red flag could be matched to a planned community yet.",
     metric: `${ranked.length} weighted causes`,
     tone: ranked.length ? "warn" : "info",
@@ -852,8 +852,8 @@ export function answerLinkedQuestions(
 function largestDrop(link: PlanningLinkage): string {
   let worst = { from: "", to: "", drop: 0 };
   for (let i = 1; i < link.funnel.length; i++) {
-    const drop = link.funnel[i - 1].rate - link.funnel[i].rate;
-    if (drop > worst.drop) worst = { from: link.funnel[i - 1].stage, to: link.funnel[i].stage, drop };
+    const drop = link.funnel[i - 1]!.rate - link.funnel[i]!.rate;
+    if (drop > worst.drop) worst = { from: link.funnel[i - 1]!.stage, to: link.funnel[i]!.stage, drop };
   }
   return worst.drop > 0
     ? `“${worst.from}” → “${worst.to}” (−${(worst.drop * 100).toFixed(1)} points)`
@@ -867,7 +867,7 @@ function pearson(xs: number[], ys: number[]): number {
   const my = ys.reduce((a, b) => a + b, 0) / n;
   let num = 0, dx = 0, dy = 0;
   for (let i = 0; i < n; i++) {
-    const a = xs[i] - mx, b = ys[i] - my;
+    const a = xs[i]! - mx, b = ys[i]! - my;
     num += a * b; dx += a * a; dy += b * b;
   }
   return dx && dy ? num / Math.sqrt(dx * dy) : 0;

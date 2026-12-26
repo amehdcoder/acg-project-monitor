@@ -1,7 +1,7 @@
 import { useRef, useState, useCallback } from "react";
 
 interface UseSwipeToDeleteOptions {
-  threshold?: number;
+  threshold?: number | undefined;
   onDelete: (id: string) => void;
 }
 
@@ -12,15 +12,15 @@ export function useSwipeToDelete({ threshold = 100, onDelete }: UseSwipeToDelete
 
   const handleTouchStart = useCallback((id: string, e: React.TouchEvent) => {
     const touch = e.touches[0];
-    touchStartRef.current = { x: touch.clientX, y: touch.clientY, id };
+    touchStartRef.current = { x: touch!.clientX, y: touch!.clientY, id };
     isSwipingRef.current = false;
   }, []);
 
   const handleTouchMove = useCallback((id: string, e: React.TouchEvent) => {
     if (!touchStartRef.current || touchStartRef.current.id !== id) return;
     const touch = e.touches[0];
-    const dx = touch.clientX - touchStartRef.current.x;
-    const dy = touch.clientY - touchStartRef.current.y;
+    const dx = touch!.clientX - touchStartRef.current.x;
+    const dy = touch!.clientY - touchStartRef.current.y;
 
     // Only register horizontal swipe
     if (!isSwipingRef.current && Math.abs(dy) > Math.abs(dx)) {

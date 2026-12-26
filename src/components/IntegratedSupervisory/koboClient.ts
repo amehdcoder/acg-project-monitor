@@ -29,7 +29,7 @@ export type KoboErrorCode =
 export class KoboClientError extends Error {
   code: KoboErrorCode;
   status: number;
-  detail?: string;
+  detail?: string | undefined;
   hint: string;
   constructor(code: KoboErrorCode, message: string, status = 0, detail?: string) {
     super(message);
@@ -86,22 +86,22 @@ export interface KoboCache {
   flatResults: Record<string, unknown>[];      // fully flattened for widgets
   fields: KoboField[];                         // Kobo survey field schema (from asset)
   columns: KoboColumn[];                       // computed data dictionary
-  validation?: SchemaValidationReport;         // schema drift report (computed on fetch)
-  survey?: any[];                              // raw asset.content.survey (for label resolver)
-  choices?: any[];                             // raw asset.content.choices (for label resolver)
-  formUid?: string;                            // needed to key the resolver cache
-  schemaVersion?: string | null;               // KoboToolbox deployed version (or fingerprint)
-  schemaModifiedAt?: string | null;            // when the form was last edited on KoboToolbox
-  schemaCheckedAt?: string | null;             // when this app last checked the form definition
-  schemaChange?: SchemaChangeReport | null;    // most recent detected question update
+  validation?: SchemaValidationReport | undefined;         // schema drift report (computed on fetch)
+  survey?: any[] | undefined;                              // raw asset.content.survey (for label resolver)
+  choices?: any[] | undefined;                             // raw asset.content.choices (for label resolver)
+  formUid?: string | undefined;                            // needed to key the resolver cache
+  schemaVersion?: string | null | undefined;               // KoboToolbox deployed version (or fingerprint)
+  schemaModifiedAt?: string | null | undefined;            // when the form was last edited on KoboToolbox
+  schemaCheckedAt?: string | null | undefined;             // when this app last checked the form definition
+  schemaChange?: SchemaChangeReport | null | undefined;    // most recent detected question update
 }
 
 export interface KoboConfig {
   serverUrl: string;
   formUid: string;
   apiToken: string;
-  autoSync?: boolean;
-  pollMinutes?: number;
+  autoSync?: boolean | undefined;
+  pollMinutes?: number | undefined;
 }
 
 
@@ -372,7 +372,7 @@ export function latestSubmissionTime(cache: KoboCache | null | undefined): strin
 export async function fetchSubmissions(
   cfg: KoboConfig,
   connectionId?: string | null,
-  opts: { full?: boolean } = {},
+  opts: { full?: boolean | undefined } = {},
 ): Promise<KoboCache> {
   const cached = opts.full ? null : await loadKoboCacheAsync(connectionId);
   // A cache belonging to a different Kobo asset must never be merged into the

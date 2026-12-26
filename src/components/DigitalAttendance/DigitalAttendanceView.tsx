@@ -16,7 +16,7 @@ import { toast } from "@/hooks/use-toast";
 type Tab = "dashboard" | "participants" | "register" | "sessions" | "mark" | "reports";
 
 interface Props {
-  projectId?: string | null;
+  projectId?: string | null | undefined;
   onClose: () => void;
 }
 
@@ -163,7 +163,7 @@ export default function DigitalAttendanceView({ projectId, onClose }: Props) {
             onSessionDeleted={(id) => {
               setSessions(prev => prev.filter(s => s.id !== id));
               setRecords(prev => prev.filter(r => r.session_id !== id));
-              if (activeSession?.id === id) setActiveSession(null);
+              if ((activeSession as Session | null)?.id === id) setActiveSession(null);
             }}
             onOpenSession={(s) => { setActiveSession(s); setTab("mark"); }}
             openDialogControlled={{ open: openCreateSession, onClose: () => setOpenCreateSession(false) }}
@@ -180,7 +180,7 @@ export default function DigitalAttendanceView({ projectId, onClose }: Props) {
           />
         )}
         {tab === "mark" && !activeSession && (
-          <Card className="p-10 text-center border border-border/60 shadow-sm">
+          <Card className="p-10 text-center border border-border/60 shadow-xs">
             <ClipboardCheck className="h-10 w-10 mx-auto text-muted-foreground/40 mb-3" />
             <p className="text-sm font-medium">Pick an activity to mark attendance</p>
             <Button className="mt-4 bg-blue-600 hover:bg-blue-700" onClick={() => setTab("sessions")}>Go to Activities</Button>

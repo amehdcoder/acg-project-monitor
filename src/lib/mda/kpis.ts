@@ -37,22 +37,22 @@ import {
 
 export interface KSubmission {
   id: string;
-  state?: string | null;
-  lga?: string | null;
-  ward?: string | null;
-  submitter?: string | null;
-  submittedAt?: string | null;
-  status?: string | null;
-  data?: Record<string, any>;
+  state?: string | null | undefined;
+  lga?: string | null | undefined;
+  ward?: string | null | undefined;
+  submitter?: string | null | undefined;
+  submittedAt?: string | null | undefined;
+  status?: string | null | undefined;
+  data?: Record<string, any> | undefined;
 }
 
 interface KQuestion {
-  id?: string;
-  name?: string;
-  label?: string;
-  type?: string;
-  options?: any[];
-  questions?: KQuestion[];
+  id?: string | undefined;
+  name?: string | undefined;
+  label?: string | undefined;
+  type?: string | undefined;
+  options?: any[] | undefined;
+  questions?: KQuestion[] | undefined;
 }
 
 const strip = (s?: any) => String(s ?? "").replace(/<[^>]*>/g, "").trim();
@@ -67,7 +67,7 @@ const LEGACY_STATUS_KEYS = ["status_of_mda", "q-1782326272193-cbcu", "q-17822495
 export interface HeatCell {
   value: number; // count at latest/first visit for this category
   followed: number; // how many of those were followed up
-  members?: string[]; // community keys behind this cell (for drill-down)
+  members?: string[] | undefined; // community keys behind this cell (for drill-down)
 }
 export interface HeatRow {
   lga: string;
@@ -201,10 +201,10 @@ export function buildMdaModel(submissions: KSubmission[], questions: KQuestion[]
   const coms = new Map<string, ModelCom>();
   const geo = (s: KSubmission, kind: "state" | "lga" | "ward" | "community") => {
     const d = s.data || {};
-    if (kind === "state") return strip(s.state || d.state || d.state_name);
-    if (kind === "lga") return strip(s.lga || d.lga || d.LGA || d.local_government || d.local_government_area);
-    if (kind === "ward") return strip(s.ward || d.ward || d.ward_name);
-    return strip(d.community || d.community_name || d.settlement_name || d.settlement);
+    if (kind === "state") return strip(s.state || d["state"] || d["state_name"]);
+    if (kind === "lga") return strip(s.lga || d["lga"] || d["LGA"] || d["local_government"] || d["local_government_area"]);
+    if (kind === "ward") return strip(s.ward || d["ward"] || d["ward_name"]);
+    return strip(d["community"] || d["community_name"] || d["settlement_name"] || d["settlement"]);
   };
   const ts = (s: KSubmission) => (s.submittedAt ? new Date(s.submittedAt).getTime() : 0);
 
@@ -274,7 +274,7 @@ export function buildMdaModel(submissions: KSubmission[], questions: KQuestion[]
     if (!candidates.length) return "";
     candidates.sort((a, b) => a.t - b.t);
     const last = candidates[candidates.length - 1];
-    return norm(labelOf(last.q, last.raw) || last.raw);
+    return norm(labelOf(last!.q, last!.raw) || last!.raw);
   };
   const statusTitle = (n: string) =>
     STATUS_ORDER.find((o) => norm(o) === n) || (n ? n.replace(/\b\w/g, (m) => m.toUpperCase()) : "Unknown");
@@ -322,7 +322,7 @@ export function computeMdaKpis(submissions: KSubmission[], questions: KQuestion[
   let suffYes = 0;
   for (const s of submissions) {
     if (isFollowUpRow(s)) continue;
-    if (dq.suffMed && isYes(dq.suffMed, s.data?.[dq.suffMed.key])) suffYes++;
+    if (dq["suffMed"] && isYes(dq["suffMed"], s.data?.[dq["suffMed"].key])) suffYes++;
   }
   const sufficientMedicine = { yes: suffYes, total: totalChecklist, pct: pct(suffYes, totalChecklist) };
 
@@ -347,7 +347,7 @@ export function computeMdaKpis(submissions: KSubmission[], questions: KQuestion[
     if (!saeYes(c)) continue;
     aeReported++;
     const fu = (c.fu[MDA_FOLLOWUP_ADVERSE] || []);
-    const managed = fu.some((s) => dq.managed && isYes(dq.managed, s.data?.[dq.managed.key]));
+    const managed = fu.some((s) => dq["managed"] && isYes(dq["managed"], s.data?.[dq["managed"].key]));
     if (managed) aeManagedCount++;
   }
   const adverseManaged = { managed: aeManagedCount, reported: aeReported, pct: pct(aeManagedCount, aeReported) };
@@ -356,11 +356,11 @@ export function computeMdaKpis(submissions: KSubmission[], questions: KQuestion[
   let redFlagSites = 0;
   for (const c of allComs) {
     const flagged =
-      isNo(dq.cdd, firstChecklistVal(c, dq.cdd)) ||
-      isNo(dq.registers, firstChecklistVal(c, dq.registers)) ||
-      isNo(dq.dose, firstChecklistVal(c, dq.dose)) ||
-      isNo(dq.suffMed, firstChecklistVal(c, dq.suffMed)) ||
-      isNo(dq.commenced, firstChecklistVal(c, dq.commenced)) ||
+      isNo(dq["cdd"]!, firstChecklistVal(c, dq["cdd"]!)) ||
+      isNo(dq["registers"]!, firstChecklistVal(c, dq["registers"]!)) ||
+      isNo(dq["dose"]!, firstChecklistVal(c, dq["dose"]!)) ||
+      isNo(dq["suffMed"]!, firstChecklistVal(c, dq["suffMed"]!)) ||
+      isNo(dq["commenced"]!, firstChecklistVal(c, dq["commenced"]!)) ||
       saeYes(c);
     if (flagged) redFlagSites++;
   }
@@ -456,9 +456,9 @@ export function computeMdaKpis(submissions: KSubmission[], questions: KQuestion[
         COMMODITY_CATS,
         (c) => {
           const out: string[] = [];
-          if (isNo(dq.registers, firstChecklistVal(c, dq.registers))) out.push("Treatment Register");
-          if (isNo(dq.dose, firstChecklistVal(c, dq.dose))) out.push("Dose Pole/Tape");
-          if (isNo(dq.suffMed, firstChecklistVal(c, dq.suffMed))) out.push("Sufficient Medicine");
+          if (isNo(dq["registers"]!, firstChecklistVal(c, dq["registers"]!))) out.push("Treatment Register");
+          if (isNo(dq["dose"]!, firstChecklistVal(c, dq["dose"]!))) out.push("Dose Pole/Tape");
+          if (isNo(dq["suffMed"]!, firstChecklistVal(c, dq["suffMed"]!))) out.push("Sufficient Medicine");
           return out;
         },
         (c) => hasFu(c, MDA_FOLLOWUP_COMMODITIES),
@@ -467,7 +467,7 @@ export function computeMdaKpis(submissions: KSubmission[], questions: KQuestion[
 
   // Adverse Reactions — categories = reaction types reported at first visit.
   const aeCats: string[] = [];
-  for (const opt of dq.aeType?.options || []) {
+  for (const opt of dq["aeType"]?.options || []) {
     const lbl = strip(opt?.label || opt?.value);
     if (lbl && !aeCats.includes(lbl)) aeCats.push(lbl);
   }
@@ -477,12 +477,12 @@ export function computeMdaKpis(submissions: KSubmission[], questions: KQuestion[
         adverseNeeding,
         aeCats,
         (c) => {
-          const raw = firstChecklistVal(c, dq.aeType);
-          if (raw === undefined || raw === null || raw === "") return aeCats.length ? [aeCats[aeCats.length - 1] === "Reported" ? "Reported" : aeCats[0]] : [];
+          const raw = firstChecklistVal(c, dq["aeType"]!);
+          if (raw === undefined || raw === null || raw === "") return aeCats.length ? [aeCats[aeCats.length - 1]! === "Reported" ? "Reported" : aeCats[0]!] : [];
           const arr = Array.isArray(raw) ? raw : String(raw).split(/\s+/);
           const out: string[] = [];
           for (const item of arr) {
-            const lbl = strip(labelOf(dq.aeType, item)) || strip(String(item)).replace(/_/g, " ");
+            const lbl = strip(labelOf(dq["aeType"]!, item)) || strip(String(item)).replace(/_/g, " ");
             const match = aeCats.find((cc) => norm(cc) === norm(lbl));
             if (match && !out.includes(match)) out.push(match);
           }

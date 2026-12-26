@@ -8,7 +8,7 @@ import SectionErrorBoundary from "../MdaChecklist/SectionErrorBoundary";
  */
 export default function DeferredSection({
   label, minHeight = 320, children,
-}: { label: string; minHeight?: number; children: ReactNode }) {
+}: { label: string; minHeight?: number | undefined; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
   useEffect(() => {

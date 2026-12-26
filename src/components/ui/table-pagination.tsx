@@ -18,8 +18,8 @@ interface TablePaginationProps {
   hasNext: boolean;
   onPrev: () => void;
   onNext: () => void;
-  onPageSizeChange?: (size: number) => void;
-  pageSizeOptions?: number[];
+  onPageSizeChange?: ((size: number) => void) | undefined;
+  pageSizeOptions?: number[] | undefined;
 }
 
 const TablePagination = ({

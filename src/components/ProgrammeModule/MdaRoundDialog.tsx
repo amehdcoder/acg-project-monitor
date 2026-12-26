@@ -32,25 +32,25 @@ interface Props {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   projectId: string;
-  moduleId?: string;
+  moduleId?: string | undefined;
   household: HouseholdRow;
   members: BeneficiaryRow[];
   /** Household members who are not registered beneficiaries. */
-  otherMembers?: { id: string; name: string; sex: string | null; age: number | null }[];
+  otherMembers?: { id: string; name: string; sex: string | null; age: number | null }[] | undefined;
   existingRounds: MdaRoundRow[];
   /** Round being edited, if any. */
-  round?: MdaRoundRow | null;
+  round?: MdaRoundRow | null | undefined;
   /** Person rows already saved against the edited round. */
-  roundTreatments?: MdaTreatmentRow[];
-  saving?: boolean;
+  roundTreatments?: MdaTreatmentRow[] | undefined;
+  saving?: boolean | undefined;
   onSave: (round: Partial<MdaRoundRow>, rows: MdaTreatmentRow[]) => Promise<void> | void;
 }
 
 const ageOf = (b: BeneficiaryRow): number | null => {
   const p = (b.profile || {}) as Record<string, unknown>;
-  const direct = Number(p.age ?? p.age_years);
+  const direct = Number(p["age"] ?? p["age_years"]);
   if (Number.isFinite(direct) && direct > 0) return direct;
-  const dob = String(p.date_of_birth || p.dob || "");
+  const dob = String(p["date_of_birth"] || p["dob"] || "");
   if (dob) {
     const d = new Date(dob);
     if (!Number.isNaN(d.getTime())) {
@@ -62,7 +62,7 @@ const ageOf = (b: BeneficiaryRow): number | null => {
 
 const sexOf = (b: BeneficiaryRow): string | null => {
   const p = (b.profile || {}) as Record<string, unknown>;
-  const v = p.sex ?? p.gender;
+  const v = p["sex"] ?? p["gender"];
   return v ? String(v) : null;
 };
 
@@ -113,8 +113,8 @@ const MdaRoundDialog = ({
         round_name: "",
         round_date: new Date().toISOString().slice(0, 10),
         round_type: "annual",
-        disease: d.value,
-        drug: d.drug,
+        disease: d!.value,
+        drug: d!.drug,
         community: household.village || null,
         revisit_done: false,
         unregistered_eligible: 0,
@@ -124,7 +124,7 @@ const MdaRoundDialog = ({
       setRows([
         ...members.map((b) => ({
           ...blankRow(projectId, moduleId, household.id, b),
-          drug: d.drug,
+          drug: d!.drug,
         })),
         ...(otherMembers || []).map((m) => ({
           ...blankRow(projectId, moduleId, household.id),
@@ -132,7 +132,7 @@ const MdaRoundDialog = ({
           person_name: m.name,
           sex: m.sex,
           age_years: m.age,
-          drug: d.drug,
+          drug: d!.drug,
         })),
       ]);
     }
@@ -146,7 +146,7 @@ const MdaRoundDialog = ({
   const cddNames = useMemo(() => {
     const facilityIds = new Set(
       [
-        (household as { facility_id?: string | null }).facility_id,
+        (household as { facility_id?: string | null | undefined }).facility_id,
         ...members.map((m) => m.facility_id),
       ].filter(Boolean) as string[],
     );
@@ -212,7 +212,7 @@ const MdaRoundDialog = ({
                 value={draft.disease || ""}
                 onValueChange={(v) => {
                   const d = NTD_DISEASES.find((x) => x.value === v);
-                  setDraft({ ...draft, disease: v, drug: d?.drug || draft.drug });
+                  setDraft({ ...draft, disease: v, drug: (d?.drug || draft.drug)! });
                   if (d?.drug) setRows((prev) => prev.map((r) => ({ ...r, drug: d.drug })));
                 }}
               >

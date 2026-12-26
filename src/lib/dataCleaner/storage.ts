@@ -20,7 +20,7 @@ export interface CleaningSession {
   dataQualityScore: number;
   reviewer: string;
   concluded: boolean;
-  selfRating?: number;
+  selfRating?: number | undefined;
 }
 
 export interface AuditEntry {

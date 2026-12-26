@@ -16,7 +16,7 @@ export interface Theme {
 
 export interface ThematicResult {
   overview: string;
-  sentiment?: { positive: number; neutral: number; negative: number };
+  sentiment?: { positive: number; neutral: number; negative: number } | undefined;
   themes: Theme[];
   insights: string[];
   recommendations: string[];
@@ -96,7 +96,7 @@ export function renderPrevalenceChart(themes: Theme[]): string | null {
     const name = t.name.length > 22 ? t.name.slice(0, 21) + "…" : t.name;
     ctx.fillText(name, left - 12, y);
     // bar
-    ctx.fillStyle = PALETTE[i % PALETTE.length];
+    ctx.fillStyle = PALETTE[i % PALETTE.length]!;
     ctx.fillRect(left, y - 11, w, 22);
     // value
     ctx.fillStyle = "#1e293b";
@@ -108,7 +108,7 @@ export function renderPrevalenceChart(themes: Theme[]): string | null {
 
 function dataUrlToUint8(dataUrl: string): Uint8Array {
   const b64 = dataUrl.split(",")[1];
-  const bin = atob(b64);
+  const bin = atob(b64!);
   const arr = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
   return arr;

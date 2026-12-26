@@ -15,7 +15,7 @@ interface Props {
   /** Plural unit label, e.g. "Schools" or "Health Facilities". */
   unitLabelPlural: string;
   /** Accent color for the section header / bars. */
-  accent?: string;
+  accent?: string | undefined;
 }
 
 const StatusPill = ({ status }: { status: string }) => {
@@ -44,7 +44,7 @@ export default function AccountabilityTable({ users, unitLabel, unitLabelPlural,
   const totalUnits = users.reduce((s, u) => s + u.visitCount, 0);
 
   return (
-    <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+    <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
       <div className="mb-1 flex items-center gap-2">
         <Users className="h-4 w-4" style={{ color: accent }} />
         <h3 className="text-sm font-semibold text-foreground">Field Worker Accountability</h3>
@@ -85,7 +85,7 @@ export default function AccountabilityTable({ users, unitLabel, unitLabelPlural,
                           type="button"
                           onClick={() => toggle(u.userId)}
                           title={expanded ? "Collapse" : `Show ${unitLabelPlural.toLowerCase()} visited`}
-                          className="inline-flex h-6 w-6 items-center justify-center rounded-md text-white shadow-sm transition-transform hover:scale-110"
+                          className="inline-flex h-6 w-6 items-center justify-center rounded-md text-white shadow-xs transition-transform hover:scale-110"
                           style={{ background: accent }}
                         >
                           {expanded ? <Minus className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}

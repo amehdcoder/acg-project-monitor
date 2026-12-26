@@ -22,11 +22,11 @@ export interface ParsedAttachment {
   /** Text the model reads (truncated). */
   excerpt: string;
   /** Tabular rows (CSV/XLSX/array JSON) for the analysis sandbox. */
-  rows?: Record<string, unknown>[];
-  columns?: string[];
+  rows?: Record<string, unknown>[] | undefined;
+  columns?: string[] | undefined;
   /** Data URL for images so they can be shown and sent as multimodal input. */
-  dataUrl?: string;
-  error?: string;
+  dataUrl?: string | undefined;
+  error?: string | undefined;
 }
 
 const MAX_EXCERPT = 12000;
@@ -67,7 +67,7 @@ export function profileTable(rows: Record<string, unknown>[], columns: string[])
       const mean = nums.reduce((a, b) => a + b, 0) / nums.length;
       const median = sorted[Math.floor(sorted.length / 2)];
       lines.push(
-        `${col}: numeric — n=${nums.length}, missing=${missing}, min=${round(sorted[0])}, median=${round(median)}, mean=${round(mean)}, max=${round(sorted[sorted.length - 1])}`,
+        `${col}: numeric — n=${nums.length}, missing=${missing}, min=${round(sorted[0]!)}, median=${round(median!)}, mean=${round(mean)}, max=${round(sorted[sorted.length - 1]!)}`,
       );
     } else {
       const counts = new Map<string, number>();
@@ -112,7 +112,7 @@ export function parseDelimited(text: string, delimiter?: string): { rows: Record
   const nonEmpty = records.filter((r) => r.some((c) => c.trim() !== ""));
   if (!nonEmpty.length) return { rows: [], columns: [] };
 
-  const columns = nonEmpty[0].map((c, i) => c.trim() || `column_${i + 1}`);
+  const columns = nonEmpty[0]!.map((c, i) => c.trim() || `column_${i + 1}`);
   const rows = nonEmpty.slice(1, MAX_ROWS + 1).map((r) => {
     const obj: Record<string, unknown> = {};
     columns.forEach((c, i) => {
@@ -130,10 +130,10 @@ async function parseSpreadsheet(file: File): Promise<{ rows: Record<string, unkn
   const buf = await file.arrayBuffer();
   const wb = XLSX.read(buf, { type: "array" });
   const sheets = wb.SheetNames;
-  const first = wb.Sheets[sheets[0]];
-  const json = XLSX.utils.sheet_to_json(first, { defval: "" }) as Record<string, unknown>[];
+  const first = wb.Sheets[sheets[0]!];
+  const json = XLSX.utils.sheet_to_json(first!, { defval: "" }) as Record<string, unknown>[];
   const rows = json.slice(0, MAX_ROWS);
-  const columns = rows.length ? Object.keys(rows[0]) : [];
+  const columns = rows.length ? Object.keys(rows[0]!) : [];
   return { rows, columns, sheets };
 }
 
@@ -146,7 +146,7 @@ async function parsePdf(file: File): Promise<string> {
   for (let i = 1; i <= pages; i++) {
     const page = await doc.getPage(i);
     const content = await page.getTextContent();
-    const text = content.items.map((it: { str?: string }) => it.str ?? "").join(" ");
+    const text = content.items.map((it: { str?: string | undefined }) => it.str ?? "").join(" ");
     out.push(`--- page ${i} ---\n${text}`);
   }
   if (doc.numPages > pages) out.push(`… [${doc.numPages - pages} further pages not read]`);

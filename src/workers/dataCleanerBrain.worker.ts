@@ -101,7 +101,7 @@ function sample(items: Item[], wantVal: boolean): Item | null {
   return items[(Math.random() * cand) | 0] ?? null;
 }
 
-function zvec(e: Encoded) { const x = new Float32Array(T); for (let j = 0; j < T; j++) x[j] = e.m[j] ? norm.z(j, e.t[j]) : 0; return x; }
+function zvec(e: Encoded) { const x = new Float32Array(T); for (let j = 0; j < T; j++) x[j] = e.m[j] ? norm.z(j, e.t[j]!) : 0; return x; }
 
 /** One training example through both detectors. Returns [aeLoss, tfLoss]. */
 function trainOne(it: Item): [number, number] {
@@ -111,21 +111,21 @@ function trainOne(it: Item): [number, number] {
   for (let j = 0; j < T; j++) {
     if (!m[j]) continue;
     if (Math.random() < hp.noise) continue;
-    min[j] = 1; xin[j] = x[j] + randn() * hp.noise * 0.3;
+    min[j] = 1; xin[j] = x[j]! + randn() * hp.noise * 0.3;
   }
   const out = ae.forward(xin, min, hp.dropout);
   const dout = new Float32Array(2 * T); let la = 0, np = 0;
   for (let j = 0; j < T; j++) if (m[j]) np++;
   for (let j = 0; j < T; j++) {
-    if (m[j]) { const d = out[j] - x[j]; la += d * d; dout[j] = (2 * d) / Math.max(1, np); }
-    const p = 1 / (1 + Math.exp(-out[T + j]));
+    if (m[j]) { const d = out[j]! - x[j]!; la += d * d; dout[j] = (2 * d) / Math.max(1, np); }
+    const p = 1 / (1 + Math.exp(-out[T + j]!));
     la += (0.3 * -(m[j] ? Math.log(p + 1e-7) : Math.log(1 - p + 1e-7))) / T;
-    dout[T + j] = (0.3 * (p - m[j])) / T;
+    dout[T + j] = (0.3 * (p - m[j]!)) / T;
   }
   ae.backward(dout);
   const y = tf.forward(xin, min);
   const dy = new Float32Array(T); let lt = 0;
-  for (let j = 0; j < T; j++) if (m[j]) { const d = y[j] - x[j]; lt += d * d; dy[j] = (2 * d) / Math.max(1, np); }
+  for (let j = 0; j < T; j++) if (m[j]) { const d = y[j]! - x[j]!; lt += d * d; dy[j] = (2 * d) / Math.max(1, np); }
   tf.backward(dy);
   return [la / Math.max(1, np), lt / Math.max(1, np)];
 }
@@ -135,7 +135,7 @@ function evalOne(it: Item) {
   const ya = ae.forward(x, m, 0), yt = tf.forward(x, m);
   let la = 0, lt = 0, n = 0;
   const errs = new Float32Array(T);
-  for (let j = 0; j < T; j++) if (m[j]) { const a = (ya[j] - x[j]) ** 2, t = (yt[j] - x[j]) ** 2; la += a; lt += t; errs[j] = (a + t) / 2; n++; }
+  for (let j = 0; j < T; j++) if (m[j]) { const a = (ya[j]! - x[j]!) ** 2, t = (yt[j]! - x[j]!) ** 2; la += a; lt += t; errs[j] = (a + t) / 2; n++; }
   return { la: la / Math.max(1, n), lt: lt / Math.max(1, n), errs, ya, yt, x };
 }
 
@@ -186,18 +186,18 @@ function q(arr: number[], p: number) { if (!arr.length) return 1; const a = [...
 function calibrate() {
   const V = valSet(); if (!V.length) return;
   const per: number[][] = Array.from({ length: T }, () => []);
-  const evals = V.map((it) => { const r = evalOne(it); for (let j = 0; j < T; j++) if (it.e.m[j]) per[j].push(r.errs[j]); return r; });
-  cal.colScale = per.map((a) => Math.max(q(a, 0.99), 0.02));
-  const rows = evals.map((r, i) => rowScore(r.errs, V[i].e.m));
-  cal.rowQ95 = Math.max(q(rows, 0.95), 0.5); cal.rowQ995 = Math.max(q(rows, 0.995), cal.rowQ95 * 1.2);
+  const evals = V.map((it) => { const r = evalOne(it); for (let j = 0; j < T; j++) if (it.e.m[j]) per[j]!.push(r.errs[j]!); return r; });
+  cal.colScale = per.map((a) => Math.max(q(a, 0.99)!, 0.02));
+  const rows = evals.map((r, i) => rowScore(r.errs, V[i]!.e.m));
+  cal.rowQ95 = Math.max(q(rows, 0.95)!, 0.5); cal.rowQ995 = Math.max(q(rows, 0.995)!, cal.rowQ95 * 1.2);
   const catS: Record<string, number[]> = {};
   for (const it of V) for (const [c, k] of cats.keys(space, it.raw)) if (k) (catS[c] ||= []).push(cats.surprise(c, k));
-  cal.catScale = Object.fromEntries(Object.entries(catS).map(([c, a]) => [c, q(a, 0.99)]));
+  cal.catScale = Object.fromEntries(Object.entries(catS).map(([c, a]) => [c, q(a, 0.99)!]));
   cal.ready = true;
 }
 function rowScore(errs: Float32Array, m: Uint8Array) {
   const sc: number[] = [];
-  for (let j = 0; j < T; j++) if (m[j]) sc.push(errs[j] / (cal.colScale[j] || 1));
+  for (let j = 0; j < T; j++) if (m[j]) sc.push(errs[j]! / (cal.colScale[j] || 1));
   sc.sort((a, b) => b - a);
   const top = sc.slice(0, 3); return top.length ? top.reduce((a, b) => a + b, 0) / top.length : 0;
 }
@@ -208,10 +208,10 @@ function selfReview() {
   let down = 0;
   for (let k = 0; k < 200; k++) {
     const it = corpus[(Math.random() * corpus.length) | 0];
-    const r = evalOne(it); const rs = rowScore(r.errs, it.e.m);
+    const r = evalOne(it!); const rs = rowScore(r.errs, it!.e.m);
     const nw = rs > cal.rowQ995 ? 0.25 : rs > cal.rowQ95 ? 0.6 : 1;
-    if (nw < it.w) down++;
-    it.w = it.w * 0.7 + nw * 0.3;
+    if (nw < it!.w) down++;
+    it!.w = it!.w * 0.7 + nw * 0.3;
   }
   s.reviewedDown += down;
 }
@@ -296,16 +296,16 @@ function scoreRows(rows: Record<string, any>[]): ScoredRow[] {
     const r = evalOne({ raw, e, val: false, w: 1 });
     const pres = ae.forward(r.x, e.m, 0);
     const cells: ScoredCell[] = [];
-    const sugg = (j: number) => inverse(Tn[j], norm.unz(j, (r.ya[j] + r.yt[j]) / 2));
+    const sugg = (j: number) => inverse(Tn[j]!, norm.unz(j, (r.ya[j]! + r.yt[j]!) / 2));
     for (let j = 0; j < T; j++) {
-      const col = Tn[j].key, orig = raw[col];
-      if (e.bad[j]) { cells.push({ col, kind: "unreadable", severity: "high", score: 3, original: orig, suggested: sugg(j), message: `"${orig}" could not be read as ${Tn[j].type}; the model reconstructs ≈ ${sugg(j)} from the rest of the row.` }); continue; }
+      const col = Tn[j]!.key, orig = raw[col];
+      if (e.bad[j]) { cells.push({ col, kind: "unreadable", severity: "high", score: 3, original: orig, suggested: sugg(j), message: `"${orig}" could not be read as ${Tn[j]!.type}; the model reconstructs ≈ ${sugg(j)} from the rest of the row.` }); continue; }
       if (!e.m[j]) {
-        const p = 1 / (1 + Math.exp(-pres[T + j]));
+        const p = 1 / (1 + Math.exp(-pres[T + j]!));
         if (p > 0.9) cells.push({ col, kind: "missing", severity: p > 0.98 ? "high" : "warning", score: p * 2, original: orig, suggested: sugg(j), message: `Blank, but ${Math.round(p * 100)}% of learned normal rows fill ${col}; model expects ≈ ${sugg(j)}.` });
         continue;
       }
-      const sc = r.errs[j] / (cal.colScale[j] || 1);
+      const sc = r.errs[j]! / (cal.colScale[j] || 1);
       if (sc > 1) cells.push({
         col, kind: "reconstruction", severity: sc > 6 ? "critical" : sc > 2.5 ? "high" : "warning", score: sc,
         original: orig, suggested: sugg(j),
@@ -319,7 +319,7 @@ function scoreRows(rows: Record<string, any>[]): ScoredRow[] {
         const unseen = !cats.seen(c, k);
         const col = c.includes("→") ? c.split("→")[1] : c;
         const mode = !c.includes("→") ? cats.mode(c) : null;
-        cells.push({ col, kind: "category", severity: unseen ? "high" : "warning", score: su / Math.max(scale, 0.1), original: raw[col], suggested: undefined, message: `${unseen ? "Never seen" : "Rare"} ${c} value "${isBlank(raw[col]) ? k : raw[col]}" compared with learned normal data${mode ? ` (most common: "${mode}")` : ""}.` });
+        cells.push({ col: col!, kind: "category", severity: unseen ? "high" : "warning", score: su / Math.max(scale, 0.1), original: raw[col!], suggested: undefined, message: `${unseen ? "Never seen" : "Rare"} ${c} value "${isBlank(raw[col!]) ? k : raw[col!]}" compared with learned normal data${mode ? ` (most common: "${mode}")` : ""}.` });
       }
     }
     const rs = rowScore(r.errs, e.m);

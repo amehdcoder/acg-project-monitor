@@ -13,7 +13,7 @@ import { mergeSurveyEvidence } from "@/lib/eyeReport/surveyEvidence";
 import { useAuth } from "@/hooks/useAuth";
 import SurveyEvidenceManager from "./SurveyEvidenceManager";
 
-export default function WhoMilestoneScorecard({ rows, geographyRows = rows, unavailable, projectId, userId, canReport }: { rows: EyeReportRow[]; geographyRows?: EyeReportRow[]; unavailable: boolean; projectId: string; userId: string; canReport: boolean }) {
+export default function WhoMilestoneScorecard({ rows, geographyRows = rows, unavailable, projectId, userId, canReport }: { rows: EyeReportRow[]; geographyRows?: EyeReportRow[] | undefined; unavailable: boolean; projectId: string; userId: string; canReport: boolean }) {
   const [imported, setEvidence] = useState<MilestoneObservation[]>([]);
   const surveys = useSurveyEvidence(projectId, userId);
   const { role } = useAuth();
@@ -63,7 +63,7 @@ export default function WhoMilestoneScorecard({ rows, geographyRows = rows, unav
     <div className="mx-4 mt-4 flex flex-wrap items-center justify-between gap-4 border-l-4 border-eye-gold bg-eye-sky px-4 py-4">
       <div className="flex min-w-0 items-center gap-3"><Download className="h-8 w-8 shrink-0 text-eye-teal"/><div><h3 className="text-base font-bold text-eye-deep">State survey evidence · Excel template</h3><p className="mt-1 text-xs text-muted-foreground">{state} · WHO 2030 roadmap · Target reference · Survey entry sheets</p></div></div>
       <Button aria-label="Download survey template" disabled={!download || download.state !== state} onClick={()=>download?.run()} className="bg-eye-teal text-primary-foreground hover:bg-eye-teal/90"><Download className="mr-2 h-4 w-4"/>{download?.state === state ? "Download Excel template (.xlsx)" : "Preparing Excel template…"}</Button>
-      <SurveyEvidenceEntry key={submittedPlaces.map(p => p.state + p.lgas.join(",")).join("|")} geography={geography} initialState={state} onApply={observations => { setEvidence(observations); setState(observations[0].state); setLga(observations[0].lga); setError(""); }} />
+      <SurveyEvidenceEntry key={submittedPlaces.map(p => p.state + p.lgas.join(",")).join("|")} geography={geography} initialState={state} onApply={observations => { setEvidence(observations); setState(observations[0]!.state); setLga(observations[0]!.lga); setError(""); }} />
     </div>
     <input ref={file} type="file" accept=".json,.xlsx" className="hidden" aria-label="WHO survey evidence" onChange={async(e)=>{
       const f=e.target.files?.[0]; if(!f)return;
@@ -73,7 +73,7 @@ export default function WhoMilestoneScorecard({ rows, geographyRows = rows, unav
         if (f.name.toLowerCase().endsWith(".xlsx")) {
           const { readSurveyWorkbook } = await import("@/lib/eyeReport/milestoneWorkbook"); observations = await readSurveyWorkbook(await f.arrayBuffer());
         } else { const raw=JSON.parse(await f.text()); observations = parseMilestones(Array.isArray(raw)?raw:raw.observations); }
-        setEvidence(observations); setState(observations[0].state); setLga(observations[0].lga); setError("");
+        setEvidence(observations); setState(observations[0]!.state); setLga(observations[0]!.lga); setError("");
       } catch(err){setError(err instanceof Error?err.message:"Could not read survey evidence.");} e.target.value="";
     }}/>
     {error&&<p role="alert" className="px-4 pt-3 text-sm text-destructive">{error}</p>}

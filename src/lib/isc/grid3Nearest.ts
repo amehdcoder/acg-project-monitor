@@ -144,7 +144,7 @@ export async function nearestGrid3Settlement(
         const b = idx.buckets.get(`${cx + dx}:${cy + dy}`);
         if (!b) continue;
         for (const i of b) {
-          const d = haversine(lat, lng, idx.lat[i], idx.lng[i]);
+          const d = haversine(lat, lng, idx.lat[i]!, idx.lng[i]!);
           if (d < bestD) { bestD = d; best = i; }
         }
       }
@@ -155,12 +155,12 @@ export async function nearestGrid3Settlement(
 
   if (best < 0 || bestD > maxMeters) return null;
   return {
-    settlement: idx.name[best],
-    ward: idx.ward[best],
-    lga: idx.lga[best],
-    state: idx.state[best],
-    lat: idx.lat[best],
-    lng: idx.lng[best],
+    settlement: idx.name[best]!,
+    ward: idx.ward[best]!,
+    lga: idx.lga[best]!,
+    state: idx.state[best]!,
+    lat: idx.lat[best]!,
+    lng: idx.lng[best]!,
     distanceM: bestD,
   };
 }
@@ -215,7 +215,7 @@ export async function findGrid3Named(
   community: string,
   lat: number,
   lng: number,
-  scope: { ward?: string; lga?: string; state?: string; strict?: boolean; wardOnly?: boolean } = {},
+  scope: { ward?: string | undefined; lga?: string | undefined; state?: string | undefined; strict?: boolean | undefined; wardOnly?: boolean | undefined } = {},
 ): Promise<NamedGrid3Match | null> {
   const key = norm(community);
   if (!key) return null;
@@ -228,9 +228,9 @@ export async function findGrid3Named(
   const strict = scope.strict !== false;
 
   const inWard = (i: number) =>
-    norm(idx.ward[i]) === wardK &&
-    norm(idx.lga[i]) === lgaK &&
-    (!stateK || norm(idx.state[i]) === stateK);
+    norm(idx.ward[i]!) === wardK &&
+    norm(idx.lga[i]!) === lgaK &&
+    (!stateK || norm(idx.state[i]!) === stateK);
 
   const levels: { name: NamedGrid3Match["scope"]; ok: (i: number) => boolean }[] = [];
 
@@ -243,10 +243,10 @@ export async function findGrid3Named(
     if (lgaK) {
       levels.push({
         name: "lga",
-        ok: (i) => norm(idx.lga[i]) === lgaK && (!stateK || norm(idx.state[i]) === stateK),
+        ok: (i) => norm(idx.lga[i]!) === lgaK && (!stateK || norm(idx.state[i]!) === stateK),
       });
     }
-    if (stateK) levels.push({ name: "state", ok: (i) => norm(idx.state[i]) === stateK });
+    if (stateK) levels.push({ name: "state", ok: (i) => norm(idx.state[i]!) === stateK });
     // Only fall through to a nationwide search when the caller opts out of strict
     // scoping, or when the record carries no administrative labels at all.
     if (!strict || levels.length === 0) levels.push({ name: "unscoped", ok: () => true });
@@ -262,13 +262,13 @@ export async function findGrid3Named(
     let bestD = Infinity;
     for (const i of cands) {
       if (!ok(i)) continue;
-      const d = haversine(lat, lng, idx.lat[i], idx.lng[i]);
+      const d = haversine(lat, lng, idx.lat[i]!, idx.lng[i]!);
       if (d < bestD) { bestD = d; best = i; }
     }
     if (best < 0) return null;
     return {
-      settlement: idx.name[best], ward: idx.ward[best], lga: idx.lga[best],
-      state: idx.state[best], lat: idx.lat[best], lng: idx.lng[best],
+      settlement: idx.name[best]!, ward: idx.ward[best]!, lga: idx.lga[best]!,
+      state: idx.state[best]!, lat: idx.lat[best]!, lng: idx.lng[best]!,
       distanceM: bestD, how, scope: scopeName,
     };
   };
@@ -300,7 +300,7 @@ export async function findGrid3Named(
 export async function nearestGrid3InWard(
   lat: number,
   lng: number,
-  scope: { ward?: string; lga?: string; state?: string },
+  scope: { ward?: string | undefined; lga?: string | undefined; state?: string | undefined },
 ): Promise<NearestSettlement | null> {
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
   if (!norm(scope.ward ?? "") || !norm(scope.lga ?? "")) return null;
@@ -312,13 +312,13 @@ export async function nearestGrid3InWard(
 
   let best = -1, bestD = Infinity;
   for (const i of rows) {
-    const d = haversine(lat, lng, idx.lat[i], idx.lng[i]);
+    const d = haversine(lat, lng, idx.lat[i]!, idx.lng[i]!);
     if (d < bestD) { bestD = d; best = i; }
   }
   if (best < 0) return null;
   return {
-    settlement: idx.name[best], ward: idx.ward[best], lga: idx.lga[best],
-    state: idx.state[best], lat: idx.lat[best], lng: idx.lng[best], distanceM: bestD,
+    settlement: idx.name[best]!, ward: idx.ward[best]!, lga: idx.lga[best]!,
+    state: idx.state[best]!, lat: idx.lat[best]!, lng: idx.lng[best]!, distanceM: bestD,
   };
 }
 

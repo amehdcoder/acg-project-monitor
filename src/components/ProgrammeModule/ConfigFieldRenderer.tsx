@@ -26,7 +26,7 @@ export const isRelevant = (expr: string | undefined, answers: AnswerMap): boolea
   const m = expr.match(/\$\{([\w.-]+)\}\s*(=|!=|>|<|>=|<=)\s*'?([^']*)'?/);
   if (!m) return true;
   const [, name, op, raw] = m;
-  const actual = answers[name];
+  const actual = answers[name!];
   const a = actual == null ? "" : String(actual).trim().toLowerCase();
   const b = String(raw).trim().toLowerCase();
   const na = parseFloat(a);
@@ -87,11 +87,11 @@ interface Props {
   question: Question;
   value: unknown;
   onChange: (value: unknown) => void;
-  error?: string | null;
+  error?: string | null | undefined;
   /** All answers on the form — enables cascading State → LGA → Ward → Community. */
-  answers?: AnswerMap;
+  answers?: AnswerMap | undefined;
   /** Sets another field, e.g. clearing LGA and Ward when the State changes. */
-  onPatch?: (values: Record<string, unknown>) => void;
+  onPatch?: ((values: Record<string, unknown>) => void) | undefined;
 }
 
 const ConfigFieldRenderer = ({ question, value, onChange, error, answers, onPatch }: Props) => {
@@ -103,9 +103,9 @@ const ConfigFieldRenderer = ({ question, value, onChange, error, answers, onPatc
   // Cascading administrative geography, backed by the official INEC / GRID3
   // registry bundled with the app so it also works with no network.
   const geoName = GEO_FIELDS.includes(question.name || "") ? question.name : null;
-  const stateValue = String(answers?.state ?? "");
-  const lgaValue = String(answers?.lga ?? "");
-  const wardValue = String(answers?.ward ?? "");
+  const stateValue = String(answers?.["state"] ?? "");
+  const lgaValue = String(answers?.["lga"] ?? "");
+  const wardValue = String(answers?.["ward"] ?? "");
 
   const geoChoices = useMemo(() => {
     if (!geoName) return [] as string[];

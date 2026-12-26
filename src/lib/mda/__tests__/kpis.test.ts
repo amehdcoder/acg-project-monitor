@@ -37,7 +37,7 @@ describe("computeMdaKpis", () => {
     const kpis = computeMdaKpis(submissions, questions);
 
     expect(kpis.completionHeatmap.categories).toContain("Unknown");
-    expect(kpis.completionHeatmap.colTotals.Unknown.value).toBe(1);
+    expect(kpis.completionHeatmap.colTotals["Unknown"]!.value).toBe(1);
     expect(kpis.funnel.checklist).toBe(1);
   });
 });

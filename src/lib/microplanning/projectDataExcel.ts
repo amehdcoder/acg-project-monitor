@@ -35,24 +35,24 @@ const BODY_BAND: ExcelJS.Fill = { type: 'pattern', pattern: 'solid', fgColor: { 
 
 const n = (v: unknown) => Number.isFinite(Number(v)) ? Number(v) : 0;
 const populationFor = (e: ProjectDataRow, trachoma: boolean) => trachoma
-  ? TRACHOMA_AGE_BANDS.reduce((sum, b) => sum + n(e[b.field]), 0) : n(e.estimated_total_population);
+  ? TRACHOMA_AGE_BANDS.reduce((sum, b) => sum + n(e[b.field]), 0) : n(e["estimated_total_population"]);
 
 export interface ProjectDataRow extends Record<string, unknown> {
-  state?: string | null;
-  lga?: string | null;
-  ward?: string | null;
-  flhf_name?: string | null;
-  community_name?: string | null;
-  settlement_name?: string | null;
+  state?: string | null | undefined;
+  lga?: string | null | undefined;
+  ward?: string | null | undefined;
+  flhf_name?: string | null | undefined;
+  community_name?: string | null | undefined;
+  settlement_name?: string | null | undefined;
 }
 
 export interface ProjectDataMeta {
   project: string;
   scope: string;
-  campaign?: string;
-  exclusions?: { level: "LGA" | "Ward"; state: string; lga: string; ward?: string }[];
+  campaign?: string | undefined;
+  exclusions?: { level: "LGA" | "Ward"; state: string; lga: string; ward?: string | undefined }[] | undefined;
   /** "trachoma" when the project's target population uses the Trachoma age groups. */
-  ageMode?: "standard" | "trachoma";
+  ageMode?: "standard" | "trachoma" | undefined;
 }
 
 export interface AgeBand { label: string; field: string }
@@ -150,7 +150,7 @@ export interface AggRow {
   key: string;
   state: string;
   lga: string;
-  ward?: string;
+  ward?: string | undefined;
   records: number;
   wards: number;
   flhfs: number;
@@ -168,7 +168,7 @@ export interface AggRow {
 }
 
 interface Bucket {
-  state: string; lga: string; ward?: string;
+  state: string; lga: string; ward?: string | undefined;
   wards: Set<string>; flhfs: Set<string>; communities: Set<string>; settlements: Set<string>;
   records: number; households: number; population: number;
   age0_4: number; age5_14: number; age15p: number; pwd: number; ages: number[];
@@ -231,7 +231,7 @@ export function buildProjectAggregates(entries: ProjectDataRow[], ageMode: "stan
       b.age0_4 += n((e as any).estimated_children_0_4);
       b.age5_14 += n((e as any).estimated_children_5_14);
       b.age15p += n((e as any).estimated_adults_15_plus);
-      bands.forEach((band, i) => { b.ages[i] += n((e as any)[band.field]); });
+      bands.forEach((band, i) => { b.ages[i]! += n((e as any)[band.field]); });
       b.pwd += pwdTotalFor(e as any);
       const d = effectiveDistanceKm(e as any);
       if (typeof d === "number" && Number.isFinite(d)) b.dist.push(d);
@@ -260,7 +260,7 @@ export function buildProjectAggregates(entries: ProjectDataRow[], ageMode: "stan
       age5_14: t.age5_14 + r.age5_14,
       age15p: t.age15p + r.age15p,
       pwd: t.pwd + r.pwd,
-      ages: t.ages.map((v, i) => v + r.ages[i]),
+      ages: t.ages.map((v, i) => v + r.ages[i]!),
     }),
     { records: 0, wards: 0, flhfs: 0, communities: 0, settlements: 0, households: 0, population: 0, age0_4: 0, age5_14: 0, age15p: 0, pwd: 0, ages: new Array(bands.length).fill(0) as number[] },
   );
@@ -288,7 +288,7 @@ function addPersonnelSheets(wb: ExcelJS.Workbook, rows: ProjectDataRow[], subtit
   const bankRange = `'Nigeria Bank Directory'!$A$5:$E$${banks.length + 4}`;
   const ws = wb.addWorksheet('CDDs & Health Workers', { properties: { tabColor: { argb: GREEN } } });
   const labels = ['No.', 'Role', 'State', 'LGA', 'Ward', 'Health facility', 'Community', 'Settlement', 'Personnel name', 'Phone', 'Account scope', 'Account name', 'Account number', 'Bank / institution', 'Checksum bank code', 'Number format', 'Detail completeness', 'NUBAN checksum', 'Shared-account review', 'Ownership verification', 'Additional review notes', 'Source record ID', 'Reference bank key'];
-  ws.columns = labels.map((_, i) => ({ width: [7, 25, 18, 20, 22, 30, 27, 27, 30, 21, 38, 32, 23, 42, 18, 19, 25, 36, 38, 35, 48, 38, 24][i], hidden: i === 22 }));
+  ws.columns = labels.map((_, i) => ({ width: [7, 25, 18, 20, 22, 30, 27, 27, 30, 21, 38, 32, 23, 42, 18, 19, 25, 36, 38, 35, 48, 38, 24][i]!, hidden: i === 22 }));
   titleBlock(ws, 'CDDs & Health Workers — Personnel and Banking Review', subtitle, labels.length);
   ws.mergeCells(3, 1, 3, labels.length);
   ws.getCell('A3').value = 'CONFIDENTIAL · Reported assignments, not a payroll approval. Green = local check passed; amber = review; red = invalid/mismatch. Facility accounts are not inferred to be personal accounts. No data is sent to a bank.';
@@ -299,18 +299,18 @@ function addPersonnelSheets(wb: ExcelJS.Workbook, rows: ProjectDataRow[], subtit
   const last = people.length + 4;
   people.forEach((p, i) => {
     const r = i + 5; const a = audit[i];
-    ws.getRow(r).values = [i + 1, p.role, p.state, p.lga, p.ward, p.facility, p.community, p.settlement, p.person, p.phone, p.accountType, p.accountName, p.accountNumber, p.bank, '', '', '', '', '', 'Not bank-verified', a.notes, p.sourceId];
+    ws.getRow(r).values = [i + 1, p.role, p.state, p.lga, p.ward, p.facility, p.community, p.settlement, p.person, p.phone, p.accountType, p.accountName, p.accountNumber, p.bank, '', '', '', '', '', 'Not bank-verified', a!.notes, p.sourceId];
     const formula = (col: number, value: string, result: string) => { ws.getCell(r, col).value = { formula: value, result }; };
-    formula(15, `IFERROR(IF(VLOOKUP(N${r},${bankRange},3,FALSE)="","",VLOOKUP(N${r},${bankRange},3,FALSE)&""),"")`, a.bank?.checksumCode || '');
-    formula(23, `IFERROR(VLOOKUP(N${r},${bankRange},5,FALSE),N${r})`, a.bank?.key || p.bank);
+    formula(15, `IFERROR(IF(VLOOKUP(N${r},${bankRange},3,FALSE)="","",VLOOKUP(N${r},${bankRange},3,FALSE)&""),"")`, a!.bank?.checksumCode || '');
+    formula(23, `IFERROR(VLOOKUP(N${r},${bankRange},5,FALSE),N${r})`, a!.bank?.key || p.bank);
     const valid = `AND(ISTEXT(M${r}),LEN(M${r})=10,IFERROR(TEXT(VALUE(M${r}),"0000000000")=M${r},FALSE),M${r}<>"0000000000")`;
-    formula(16, `IF(M${r}="","Missing",IF(${valid},"Pass","Invalid"))`, a.format);
+    formula(16, `IF(M${r}="","Missing",IF(${valid},"Pass","Invalid"))`, a!.format);
     const hasLetter = Array.from('abcdefghijklmnopqrstuvwxyz', letter => `ISNUMBER(SEARCH("${letter}",L${r}))`).join(',');
-    formula(17, `IF(OR(L${r}="",M${r}="",N${r}=""),"Incomplete",IF(OR(LEN(L${r})<2,LEN(L${r})>150,LOWER(L${r})="unknown",LOWER(L${r})="none",LOWER(L${r})="n/a",LOWER(L${r})="na",LOWER(L${r})="test",NOT(OR(${hasLetter}))),"Review account name","Complete"))`, a.complete);
+    formula(17, `IF(OR(L${r}="",M${r}="",N${r}=""),"Incomplete",IF(OR(LEN(L${r})<2,LEN(L${r})>150,LOWER(L${r})="unknown",LOWER(L${r})="none",LOWER(L${r})="n/a",LOWER(L${r})="na",LOWER(L${r})="test",NOT(OR(${hasLetter}))),"Review account name","Complete"))`, a!.complete);
     const seed = `O${r}&LEFT(M${r},9)`;
     const weighted = Array.from({ length: 12 }, (_, k) => `VALUE(MID(${seed},${k + 1},1))*${[3, 7, 3][k % 3]}`).join('+');
-    formula(18, `IF(P${r}<>"Pass","Not checked",IF(LEN(O${r})<>3,"Code unavailable / not supported",IFERROR(IF(MOD(10-MOD(${weighted},10),10)=VALUE(RIGHT(M${r},1)),"Pass (checksum only)","Bank / number mismatch"),"Not checked")))`, a.checksum);
-    formula(19, `IF(OR(M${r}="",N${r}=""),"No repeat",IF(COUNTIFS($M$5:$M$${last},M${r},$W$5:$W$${last},W${r},$L$5:$L$${last},"<>"&L${r})>0,"Conflicting account names",IF(COUNTIFS($M$5:$M$${last},M${r},$W$5:$W$${last},W${r})>1,"Repeated assignment — review","No repeat")))`, a.duplicate);
+    formula(18, `IF(P${r}<>"Pass","Not checked",IF(LEN(O${r})<>3,"Code unavailable / not supported",IFERROR(IF(MOD(10-MOD(${weighted},10),10)=VALUE(RIGHT(M${r},1)),"Pass (checksum only)","Bank / number mismatch"),"Not checked")))`, a!.checksum);
+    formula(19, `IF(OR(M${r}="",N${r}=""),"No repeat",IF(COUNTIFS($M$5:$M$${last},M${r},$W$5:$W$${last},W${r},$L$5:$L$${last},"<>"&L${r})>0,"Conflicting account names",IF(COUNTIFS($M$5:$M$${last},M${r},$W$5:$W$${last},W${r})>1,"Repeated assignment — review","No repeat")))`, a!.duplicate);
     for (const c of [10, 12, 13, 14, 22]) ws.getCell(r, c).numFmt = '@';
     ws.getCell(r, 13).dataValidation = { type: 'custom', allowBlank: true, formulae: [`OR(M${r}="",${valid})`], showErrorMessage: true, errorStyle: 'stop', errorTitle: 'Invalid Nigerian account number', error: 'Enter exactly 10 digits as text, preserving leading zeros; all zeros are not allowed.', showInputMessage: true, promptTitle: 'Reported account number', prompt: '10 digits. Local format/checksum checks do not verify ownership.' };
     ws.getCell(r, 12).dataValidation = { type: 'textLength', operator: 'between', formulae: [2, 150], allowBlank: true, showErrorMessage: true, errorStyle: 'stop', error: 'Account names must contain 2–150 characters.' };
@@ -318,7 +318,7 @@ function addPersonnelSheets(wb: ExcelJS.Workbook, rows: ProjectDataRow[], subtit
   });
   styleBody(ws, 5, last, labels.length);
   for (let r = 5; r <= last; r++) {
-    ws.getCell(r, 2).font = { name: 'Arial', size: 9, bold: true, color: { argb: people[r - 5].role === 'CDD' ? GREEN : WHO_BLUE } };
+    ws.getCell(r, 2).font = { name: 'Arial', size: 9, bold: true, color: { argb: people[r - 5]!.role === 'CDD' ? GREEN : WHO_BLUE } };
     for (let c = 15; c <= 20; c++) ws.getCell(r, c).font = { name: 'Arial', size: 9, color: { argb: WHO_DARK } };
   }
   if (people.length) {
@@ -335,7 +335,7 @@ export function buildProjectDataWorkbook(entries: ProjectDataRow[], meta: Projec
       const order = String(a[key] ?? '').localeCompare(String(b[key] ?? ''), 'en', { numeric: true, sensitivity: 'base' });
       if (order) return order;
     }
-    return String(a.id ?? '').localeCompare(String(b.id ?? ''));
+    return String(a["id"] ?? '').localeCompare(String(b["id"] ?? ''));
   });
   const bands = ageBandsFor(meta.ageMode);
   const trachoma = meta.ageMode === "trachoma";
@@ -450,7 +450,7 @@ export function buildProjectDataWorkbook(entries: ProjectDataRow[], meta: Projec
     "TOTAL", "", "", wards.reduce((s, x) => s + x.records, 0),
     wards.reduce((s, x) => s + x.flhfs, 0), wards.reduce((s, x) => s + x.communities, 0),
     wards.reduce((s, x) => s + x.settlements, 0), wards.reduce((s, x) => s + x.households, 0),
-    wards.reduce((s, x) => s + x.population, 0), ...bands.map((_, b) => wards.reduce((s, x) => s + x.ages[b], 0)),
+    wards.reduce((s, x) => s + x.population, 0), ...bands.map((_, b) => wards.reduce((s, x) => s + x.ages[b]!, 0)),
     wards.reduce((s, x) => s + x.pwd, 0), "",
   ], GREEN);
 
@@ -560,7 +560,7 @@ export function buildProjectDataWorkbook(entries: ProjectDataRow[], meta: Projec
   const auditField: Record<number, 'format' | 'complete' | 'checksum' | 'duplicate'> = { 16: 'format', 17: 'complete', 18: 'checksum', 19: 'duplicate' };
   bankChecks.forEach(([label, col, status, action], i) => {
     const r = i + 5; const letter = ({ 16: 'P', 17: 'Q', 18: 'R', 19: 'S', 20: 'T' } as Record<number, string>)[col];
-    const count = col === 20 ? people.length : audit.filter(a => a[auditField[col]] === status).length;
+    const count = col === 20 ? people.length : audit.filter(a => a[auditField[col]!] === status).length;
     bankingQuality.getRow(r).values = [label, { formula: people.length ? `COUNTIF('CDDs & Health Workers'!${letter}5:${letter}${people.length + 4},"${status}")` : '0', result: count }, { formula: `IFERROR(B${r}/${people.length || 1},0)`, result: people.length ? count / people.length : 0 }, action];
     bankingQuality.getCell(r, 2).numFmt = NUM; bankingQuality.getCell(r, 3).numFmt = '0.0%';
   });

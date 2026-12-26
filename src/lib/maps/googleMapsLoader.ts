@@ -7,7 +7,7 @@ export const GOOGLE_MAPS_AUTH_FAILED_EVENT = "google-maps-auth-failed";
 let rejectPending: ((error: Error) => void) | null = null;
 
 if (typeof window !== "undefined") {
-  (window as unknown as { gm_authFailure?: () => void }).gm_authFailure = () => {
+  (window as unknown as { gm_authFailure?: (() => void) | undefined }).gm_authFailure = () => {
     googleMapsAuthFailed = true;
     rejectPending?.(new Error("Google Maps access was rejected"));
     window.dispatchEvent(new Event(GOOGLE_MAPS_AUTH_FAILED_EVENT));
@@ -47,7 +47,7 @@ export function loadGoogleMaps(): Promise<void> {
     };
     script.src = url;
     script.async = true;
-    script.dataset.googleMapsLoader = "1";
+    script.dataset["googleMapsLoader"] = "1";
     script.onerror = () => finish(new Error("Failed to load Google Maps"));
     document.head.appendChild(script);
   });

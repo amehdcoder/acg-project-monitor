@@ -26,7 +26,7 @@ import {
 const ACCENT = "#0F7E4F";
 
 interface Props {
-  projectId?: string | null;
+  projectId?: string | null | undefined;
   onClose: () => void;
 }
 
@@ -122,38 +122,38 @@ export default function ActionTrackerView({ projectId, onClose }: Props) {
   }
 
   const reasonRequired = useMemo(
-    () => f.status !== "completed" && f.status !== "deferred" && f.due_date &&
-      timelineStage({ status: f.status as ActionStatus, due_date: f.due_date }) === "overdue",
-    [f.status, f.due_date],
+    () => f["status"] !== "completed" && f["status"] !== "deferred" && f["due_date"] &&
+      timelineStage({ status: f["status"] as ActionStatus, due_date: f["due_date"] }) === "overdue",
+    [f["status"], f["due_date"]],
   );
 
   async function submit() {
-    if (!f.meeting_title.trim() || !f.action_point.trim() || !f.responsible_person.trim() || !f.due_date) {
+    if (!f["meeting_title"].trim() || !f["action_point"].trim() || !f["responsible_person"].trim() || !f["due_date"]) {
       toast({ title: "Please complete the required fields", description: "Meeting, action point, responsible person and due date are required.", variant: "destructive" });
       return;
     }
-    if (reasonRequired && !f.non_implementation_reason.trim()) {
+    if (reasonRequired && !f["non_implementation_reason"].trim()) {
       toast({ title: "Reason required", description: "This action is past its due date and not yet implemented. Please document why.", variant: "destructive" });
       return;
     }
     setSaving(true);
     const payload: any = {
       project_id: projectId || null,
-      meeting_title: f.meeting_title.trim(),
-      meeting_date: f.meeting_date || null,
-      meeting_type: f.meeting_type || null,
-      programme_area: f.programme_area,
-      action_point: f.action_point.trim(),
-      responsible_person: f.responsible_person.trim(),
-      responsible_email: f.responsible_email.trim() || null,
-      priority: f.priority,
-      start_date: f.start_date || null,
-      due_date: f.due_date,
-      status: f.status,
-      progress_notes: f.progress_notes.trim() || null,
-      non_implementation_reason: f.non_implementation_reason.trim() || null,
-      reason_provided_at: f.non_implementation_reason.trim() ? new Date().toISOString() : null,
-      completed_at: f.status === "completed" ? new Date().toISOString() : null,
+      meeting_title: f["meeting_title"].trim(),
+      meeting_date: f["meeting_date"] || null,
+      meeting_type: f["meeting_type"] || null,
+      programme_area: f["programme_area"],
+      action_point: f["action_point"].trim(),
+      responsible_person: f["responsible_person"].trim(),
+      responsible_email: f["responsible_email"].trim() || null,
+      priority: f["priority"],
+      start_date: f["start_date"] || null,
+      due_date: f["due_date"],
+      status: f["status"],
+      progress_notes: f["progress_notes"].trim() || null,
+      non_implementation_reason: f["non_implementation_reason"].trim() || null,
+      reason_provided_at: f["non_implementation_reason"].trim() ? new Date().toISOString() : null,
+      completed_at: f["status"] === "completed" ? new Date().toISOString() : null,
     };
     try {
       if (editId) {
@@ -245,7 +245,7 @@ export default function ActionTrackerView({ projectId, onClose }: Props) {
               const pm = PRIORITY_META[r.priority];
               const reasonMissing = needsReason(r) && !r.non_implementation_reason;
               return (
-                <Card key={r.id} className="p-4 border border-border/60 hover:shadow-sm transition-shadow">
+                <Card key={r.id} className="p-4 border border-border/60 hover:shadow-xs transition-shadow">
                   <div className="flex items-start gap-3">
                     <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${sm.dot}`} />
                     <div className="min-w-0 flex-1">
@@ -303,19 +303,19 @@ export default function ActionTrackerView({ projectId, onClose }: Props) {
             <SectionTitle>Meeting Details</SectionTitle>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Fld label="Meeting Title / Subject" required cls="sm:col-span-2">
-                <Input value={f.meeting_title} onChange={(e) => set("meeting_title", e.target.value)} placeholder="e.g. State NTD Coordination Meeting – Q2" />
+                <Input value={f["meeting_title"]} onChange={(e) => set("meeting_title", e.target.value)} placeholder="e.g. State NTD Coordination Meeting – Q2" />
               </Fld>
               <Fld label="Meeting Date">
-                <Input type="date" value={f.meeting_date} onChange={(e) => set("meeting_date", e.target.value)} />
+                <Input type="date" value={f["meeting_date"]} onChange={(e) => set("meeting_date", e.target.value)} />
               </Fld>
               <Fld label="Meeting Type">
-                <Select value={f.meeting_type} onValueChange={(v) => set("meeting_type", v)}>
+                <Select value={f["meeting_type"]} onValueChange={(v) => set("meeting_type", v)}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>{MEETING_TYPES.map((m) => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent>
                 </Select>
               </Fld>
               <Fld label="Programme Area" cls="sm:col-span-2">
-                <Select value={f.programme_area} onValueChange={(v) => set("programme_area", v)}>
+                <Select value={f["programme_area"]} onValueChange={(v) => set("programme_area", v)}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>{PROGRAMME_AREAS.map((p) => <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>)}</SelectContent>
                 </Select>
@@ -325,22 +325,22 @@ export default function ActionTrackerView({ projectId, onClose }: Props) {
             <SectionTitle>Action & Accountability</SectionTitle>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Fld label="Action Point / Agreed Decision" required cls="sm:col-span-2">
-                <Textarea rows={3} value={f.action_point} onChange={(e) => set("action_point", e.target.value)} placeholder="Describe the specific action to be implemented…" />
+                <Textarea rows={3} value={f["action_point"]} onChange={(e) => set("action_point", e.target.value)} placeholder="Describe the specific action to be implemented…" />
               </Fld>
               <Fld label="Responsible Person" required>
-                <Input value={f.responsible_person} onChange={(e) => set("responsible_person", e.target.value)} placeholder="Full name" />
+                <Input value={f["responsible_person"]} onChange={(e) => set("responsible_person", e.target.value)} placeholder="Full name" />
               </Fld>
               <Fld label="Responsible Email">
-                <Input type="email" value={f.responsible_email} onChange={(e) => set("responsible_email", e.target.value)} placeholder="name@handsnigeria.org" />
+                <Input type="email" value={f["responsible_email"]} onChange={(e) => set("responsible_email", e.target.value)} placeholder="name@handsnigeria.org" />
               </Fld>
               <Fld label="Priority">
-                <Select value={f.priority} onValueChange={(v) => set("priority", v)}>
+                <Select value={f["priority"]} onValueChange={(v) => set("priority", v)}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>{PRIORITIES.map((p) => <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>)}</SelectContent>
                 </Select>
               </Fld>
               <Fld label="Implementation Status">
-                <Select value={f.status} onValueChange={(v) => set("status", v)}>
+                <Select value={f["status"]} onValueChange={(v) => set("status", v)}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>{STATUSES.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent>
                 </Select>
@@ -350,13 +350,13 @@ export default function ActionTrackerView({ projectId, onClose }: Props) {
             <SectionTitle>Timeline</SectionTitle>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Fld label="Start Date">
-                <Input type="date" value={f.start_date} onChange={(e) => set("start_date", e.target.value)} />
+                <Input type="date" value={f["start_date"]} onChange={(e) => set("start_date", e.target.value)} />
               </Fld>
               <Fld label="Due Date" required>
-                <Input type="date" value={f.due_date} onChange={(e) => set("due_date", e.target.value)} />
+                <Input type="date" value={f["due_date"]} onChange={(e) => set("due_date", e.target.value)} />
               </Fld>
               <Fld label="Progress Notes" cls="sm:col-span-2">
-                <Textarea rows={2} value={f.progress_notes} onChange={(e) => set("progress_notes", e.target.value)} placeholder="Optional update on progress so far…" />
+                <Textarea rows={2} value={f["progress_notes"]} onChange={(e) => set("progress_notes", e.target.value)} placeholder="Optional update on progress so far…" />
               </Fld>
             </div>
 
@@ -365,7 +365,7 @@ export default function ActionTrackerView({ projectId, onClose }: Props) {
                 <Label className="text-xs font-semibold text-[#B23636] flex items-center gap-1.5">
                   <MessageSquareWarning className="h-4 w-4" /> Reason for non-implementation by due date <span className="text-destructive">*</span>
                 </Label>
-                <Textarea rows={3} className="mt-2 bg-white" value={f.non_implementation_reason}
+                <Textarea rows={3} className="mt-2 bg-white" value={f["non_implementation_reason"]}
                   onChange={(e) => set("non_implementation_reason", e.target.value)}
                   placeholder="This action is past its due date and not yet implemented. Please explain why and the proposed way forward…" />
               </div>
@@ -403,7 +403,7 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
   return <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border/60 pb-1.5">{children}</h3>;
 }
 
-function Fld({ label, required, children, cls }: { label: string; required?: boolean; children: React.ReactNode; cls?: string }) {
+function Fld({ label, required, children, cls }: { label: string; required?: boolean | undefined; children: React.ReactNode; cls?: string | undefined }) {
   return (
     <div className={cls}>
       <Label className="text-xs font-medium">{label}{required && <span className="text-destructive ml-0.5">*</span>}</Label>

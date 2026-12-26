@@ -47,21 +47,21 @@ describe("GPS quality checks", () => {
       row("none", null, { report_date: "2026-10-01" }),
     ], features);
     const by = Object.fromEntries(q.reports.map((r) => [r.id, r]));
-    expect(by.a.grade).toBe("good");
-    expect(by.far.grade).toBe("poor"); expect(by.far.away).toBe(true);
-    expect(by.vague.grade).toBe("poor"); expect(by.vague.band).toBe("poor");
-    expect(by.none.grade).toBe("missing"); expect(by.none.gps).toBeNull();
+    expect(by["a"]!.grade).toBe("good");
+    expect(by["far"]!.grade).toBe("poor"); expect(by["far"]!.away).toBe(true);
+    expect(by["vague"]!.grade).toBe("poor"); expect(by["vague"]!.band).toBe("poor");
+    expect(by["none"]!.grade).toBe("missing"); expect(by["none"]!.gps).toBeNull();
     expect(q.total).toBe(6); expect(q.withGps).toBe(5);
     expect(Math.round(q.completeness!)).toBe(83);
     expect(q.grades).toMatchObject({ missing: 1, poor: 2 });
     expect(q.flagged.map((r) => r.id)).not.toContain("none");
     expect(q.months.map((m) => m.month)).toEqual(["2026-10", "2026-11"]);
-    expect(q.facilities[0].reports).toBe(6);
+    expect(q.facilities[0]!.reports).toBe(6);
   });
   it("needs three fixes before judging distance from a facility's usual position", () => {
     const q = analyseGpsQuality([row("a", fix(11.5, 9.5)), row("b", fix(11.9, 9.9, 8, "2026-11-03T09:00:00Z"), { report_date: "2026-11-03" })], features);
     expect(q.reports.every((r) => r.distanceM === null && !r.away)).toBe(true);
-    expect(q.facilities[0].spreadM).toBeNull();
+    expect(q.facilities[0]!.spreadM).toBeNull();
   });
   it("flags copied coordinates and reused captures", () => {
     const q = analyseGpsQuality([
@@ -69,11 +69,11 @@ describe("GPS quality checks", () => {
       row("c", fix(11.6, 9.6), { facility_id: "f3", facility_name: "Third" }), row("d", fix(11.6, 9.6), { facility_id: "f3", facility_name: "Third", report_date: "2026-11-01" }),
     ], features);
     const by = Object.fromEntries(q.reports.map((r) => [r.id, r]));
-    expect(by.a.sharedWithOtherFacility).toBe(true); expect(by.a.grade).toBe("poor");
-    expect(by.c.reusedCapture).toBe(true); expect(by.c.sharedWithOtherFacility).toBe(false); expect(by.c.grade).toBe("review");
+    expect(by["a"]!.sharedWithOtherFacility).toBe(true); expect(by["a"]!.grade).toBe("poor");
+    expect(by["c"]!.reusedCapture).toBe(true); expect(by["c"]!.sharedWithOtherFacility).toBe(false); expect(by["c"]!.grade).toBe("review");
   });
   it("still grades precision and timing while boundaries are loading", () => {
     const q = analyseGpsQuality([row("a", fix(11.5, 9.5))], null);
-    expect(q.boundariesChecked).toBe(false); expect(q.reports[0].grade).toBe("good");
+    expect(q.boundariesChecked).toBe(false); expect(q.reports[0]!.grade).toBe("good");
   });
 });

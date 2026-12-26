@@ -1,5 +1,10 @@
 # Roadmap
 
+## Native mobile app (Forms + Longitudinal Beneficiary Records)
+- [x] Upgrade the project to TanStack Start (done; publish after review).
+- [ ] Add the native app limited to Forms and Longitudinal Beneficiary Records for projects with records set up — waits on the user's next message.
+- [ ] Rebuild offline use for the web app, the Android collector build and self-hosting, which expected the old static build — waits on the user's decision.
+
 ## Precise Out-of-State GPS audit judgements
 - [ ] Separate individual location judgements from team repetition; distinguish coordinate-order review, unresolved GPS destinations, missing accuracy and clear polygon mismatches with specific evidence and next actions.
 - [ ] Reflect the refined judgements consistently in the audit register, map evidence and complete CSV without changing source records, permissions or deferred loading.

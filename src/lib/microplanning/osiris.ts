@@ -1,6 +1,6 @@
 import { categoryOf, entryPoint, geometryContains, normState, type HeatEntry } from "./heatmaps";
 
-export interface IntelEntry extends HeatEntry { id?: string; flhf_name?: string | null; cdd_names?: string | null }
+export interface IntelEntry extends HeatEntry { id?: string | undefined; flhf_name?: string | null | undefined; cdd_names?: string | null | undefined }
 export type LegendGroup = "security" | "accessibility" | "terrain" | "cdd";
 export type LegendFilters = Record<LegendGroup, string[]>;
 export const emptyLegendFilters = (): LegendFilters => ({security:[], accessibility:[], terrain:[], cdd:[]});
@@ -12,7 +12,7 @@ export function cddCategory(entry: IntelEntry): string {
 export function filterLegendPoints(points: IntelPoint[], filters: LegendFilters): IntelPoint[] {
   return points.filter(p=>(Object.keys(filters) as LegendGroup[]).every(group=>!filters[group].length||filters[group].includes(group==='cdd'?cddCategory(p.entry):categoryOf(p.entry,group).key)));
 }
-export interface Boundary { type: "Feature"; properties: { state: string; lga?: string }; geometry: { type: string; coordinates: unknown } }
+export interface Boundary { type: "Feature"; properties: { state: string; lga?: string | undefined }; geometry: { type: string; coordinates: unknown } }
 export interface IntelEvent { id: string; lat: number; lng: number; title: string; kind: "fire" | "weather" | "event"; date: string | null; source: string | null; provider: string }
 export interface IntelPoint { key: string; lat: number; lng: number; entry: IntelEntry }
 export function statePoints(entries: IntelEntry[], state: string, boundaries: Boundary[]) {

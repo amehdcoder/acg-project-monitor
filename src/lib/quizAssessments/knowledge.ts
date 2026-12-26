@@ -3,7 +3,7 @@ import { cachedRead } from '@/lib/programmeModule/offlineReadCache';
 export interface KnowledgeMetric { activity_code:string; paired:number; improved:number; mean_gain:number; quiz_count:number }
 export async function loadKnowledgeMetrics(projectId:string,period:string):Promise<Record<string,KnowledgeMetric>>{
  const match=/^([A-Za-z]+) (\d{4})$/.exec(period.trim());
- const month=match?['January','February','March','April','May','June','July','August','September','October','November','December'].indexOf(match[1]):-1;
+ const month=match?['January','February','March','April','May','June','July','August','September','October','November','December'].indexOf(match[1]!):-1;
  if(!match||month<0)return {};
  const year=Number(match[2]);const start=new Date(Date.UTC(year,month,1)).toISOString(),end=new Date(Date.UTC(year,month+1,1)).toISOString();
  const {data:auth}=await supabase.auth.getUser();if(!auth.user)return {};

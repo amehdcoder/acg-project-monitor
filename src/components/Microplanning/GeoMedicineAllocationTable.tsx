@@ -40,13 +40,13 @@ import {
 interface Props {
   rows: GeoRow[];
   getTargetPop: (r: GeoRow) => number;
-  scopeLabel?: string;
-  projectName?: string;
-  targetPopBasis?: string;
-  readOnly?: boolean;
+  scopeLabel?: string | undefined;
+  projectName?: string | undefined;
+  targetPopBasis?: string | undefined;
+  readOnly?: boolean | undefined;
   /** stable id used to persist the allocation exclusion archive */
-  scopeId?: string;
-  onSaved?: () => void;
+  scopeId?: string | undefined;
+  onSaved?: (() => void) | undefined;
 }
 
 const n0 = (v: number) => Math.round(v).toLocaleString();
@@ -75,7 +75,7 @@ export default function GeoMedicineAllocationTable({
     let current = true;
     void cachedRead<any[]>(`microplan-matrix:${scopeId}`, () => supabase.from("microplan_medicine_allocations").select("*").eq("project_id", scopeId).eq("lga", "__geo_matrix__").order("updated_at", {ascending:false}).limit(1)).then(({data}) => {
       if (!current) return;
-      const pending=listQueued().filter(q=>q.kind==="op"&&q.user_id===user?.id&&q.payload.table==="microplan_medicine_allocations").map(q=>q.payload.values as any).filter(v=>v?.project_id===scopeId&&v?.lga==="__geo_matrix__").at(-1);
+      const pending=listQueued().filter(q=>q.kind==="op"&&q.user_id===user?.id&&q.payload["table"]==="microplan_medicine_allocations").map(q=>q.payload["values"] as any).filter(v=>v?.project_id===scopeId&&v?.lga==="__geo_matrix__").at(-1);
       const row=pending||data?.[0];if(!row)return;setSavedId(row.id);
       try { const cfg=JSON.parse(row.notes||"{}");setLgaTotals(cfg.lgaTotals||{});setWardTotals(cfg.wardTotals||{});setMedicine(cfg.medicine||row.medicine_name);setUnit(cfg.unit||"Units");setBufferPct(cfg.bufferPct??10);setRounding(cfg.rounding||DEFAULT_ROUNDING); } catch { /* Legacy notes are not matrix settings. */ }
     });
@@ -202,7 +202,7 @@ export default function GeoMedicineAllocationTable({
       return;
     }
     if (errors.length) {
-      toast({ title: "Allocation does not reconcile", description: errors[0].text, variant: "destructive" });
+      toast({ title: "Allocation does not reconcile", description: errors[0]!.text, variant: "destructive" });
       return;
     }
     setBusy(true);
@@ -250,7 +250,7 @@ export default function GeoMedicineAllocationTable({
     setSavingPlan(true);
     try {
       const geoKey=(e: {state?:unknown;lga?:unknown;ward?:unknown;flhf_name?:unknown;community_name?:unknown;settlement_name?:unknown})=>[e.state,e.lga,e.ward,e.flhf_name,e.community_name,e.settlement_name].map(v=>String(v??"").trim().toLowerCase()).join("|");
-      const ids=new Map(rows.map(r=>[geoKey(r),String(r.id??"")]));
+      const ids=new Map(rows.map(r=>[geoKey(r),String(r["id"]??"")]));
       const snapshot=result.communities.map(c=>({entryId:ids.get(geoKey({state:c.state,lga:c.lga,ward:c.ward,flhf_name:c.flhf,community_name:c.community,settlement_name:c.settlement==="—"?"":c.settlement})),state:c.state,lga:c.lga,ward:c.ward,flhf:c.flhf,community:c.community,settlement:c.settlement,medicineRequired:c.allocation,medicineUsed:0,medicineName:medicine,unit}));
       if(snapshot.some(r=>!r.entryId||!/^[0-9a-f-]{36}$/i.test(r.entryId)))throw new Error("Adopt uploaded population into the project microplan before saving an allocation.");
       const id=savedId||crypto.randomUUID();
@@ -314,7 +314,7 @@ export default function GeoMedicineAllocationTable({
         <div className="mt-3 flex items-center gap-2 flex-wrap">
           <div className="flex items-center gap-1.5 rounded-md bg-white/15 px-2 py-1">
             <span className="text-[10px] font-semibold uppercase tracking-wide">Medicine</span>
-            <Select value={medicine} onValueChange={pickMedicine} disabled={readOnly}>
+            <Select value={medicine} onValueChange={pickMedicine} disabled={readOnly!}>
               <SelectTrigger className="h-7 w-[320px] text-xs bg-card text-card-foreground border-border">
                 <SelectValue placeholder="Select NTD medicine" />
               </SelectTrigger>
@@ -329,7 +329,7 @@ export default function GeoMedicineAllocationTable({
           </div>
           <div className="flex items-center gap-1.5 rounded-md bg-white/15 px-2 py-1">
             <span className="text-[10px] font-semibold uppercase tracking-wide">Unit</span>
-            <Select value={unit} onValueChange={setUnit} disabled={readOnly}>
+            <Select value={unit} onValueChange={setUnit} disabled={readOnly!}>
               <SelectTrigger className="h-7 w-28 text-xs bg-card text-card-foreground border-border">
                 <SelectValue />
               </SelectTrigger>
@@ -366,7 +366,7 @@ export default function GeoMedicineAllocationTable({
               </div>
               <div className="space-y-1.5">
                 <label className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Mode</label>
-                <Select value={rounding.mode} onValueChange={(v) => setRounding((p) => ({ ...p, mode: v as RoundingMode }))} disabled={readOnly}>
+                <Select value={rounding.mode} onValueChange={(v) => setRounding((p) => ({ ...p, mode: v as RoundingMode }))} disabled={readOnly!}>
                   <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {(Object.keys(ROUNDING_LABELS) as RoundingMode[]).map((m) => (

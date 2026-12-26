@@ -17,7 +17,7 @@ interface Props {
   onChanged: () => void;
 }
 
-type Row = Partial<WorkplanActivity> & { _tmp?: string };
+type Row = Partial<WorkplanActivity> & { _tmp?: string | undefined };
 
 const blankRow = (sort: number): Row => ({
   _tmp: `tmp-${Date.now()}-${Math.random().toString(36).slice(2)}`,
@@ -157,10 +157,10 @@ export default function WorkplanGrid({ plan, activities, userId, onChanged }: Pr
 
   const addRow = () => setRows((prev) => [...prev, blankRow(prev.length)]);
 
-  const cellBase = "h-full w-full bg-transparent px-2 py-1.5 text-sm outline-none focus:bg-[#EAF6F0] focus:ring-1 focus:ring-inset focus:ring-[#0F7E4F]";
+  const cellBase = "h-full w-full bg-transparent px-2 py-1.5 text-sm outline-hidden focus:bg-[#EAF6F0] focus:ring-1 focus:ring-inset focus:ring-[#0F7E4F]";
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-white shadow-sm">
+    <div className="overflow-hidden rounded-lg border border-border bg-white shadow-xs">
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-sm">
           <thead>

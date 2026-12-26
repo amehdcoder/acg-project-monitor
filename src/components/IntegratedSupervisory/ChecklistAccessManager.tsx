@@ -63,7 +63,7 @@ interface GrantRow {
   user_id: string;
   page_id: string;
   expires_at: string | null;
-  scope_states?: string[] | null;
+  scope_states?: string[] | null | undefined;
 }
 
 /**
@@ -405,7 +405,7 @@ export default function ChecklistAccessManager({
                         }
                         className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-all disabled:opacity-60 ${
                           on
-                            ? `border-transparent bg-gradient-to-r ${m.gradient} text-white shadow-sm hover:brightness-110`
+                            ? `border-transparent bg-gradient-to-r ${m.gradient} text-white shadow-xs hover:brightness-110`
                             : "border-dashed bg-background text-muted-foreground hover:border-primary hover:text-primary"
                         }`}
                       >

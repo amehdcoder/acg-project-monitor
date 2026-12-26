@@ -13,14 +13,14 @@
 
 export interface DuplicateCandidate {
   id: string;
-  state?: string | null;
-  lga?: string | null;
-  ward?: string | null;
-  flhf_name?: string | null;
-  community_name?: string | null;
-  settlement_name?: string | null;
-  estimated_total_population?: number | null;
-  created_at?: string | null;
+  state?: string | null | undefined;
+  lga?: string | null | undefined;
+  ward?: string | null | undefined;
+  flhf_name?: string | null | undefined;
+  community_name?: string | null | undefined;
+  settlement_name?: string | null | undefined;
+  estimated_total_population?: number | null | undefined;
+  created_at?: string | null | undefined;
 }
 
 export interface DuplicateGroup<T extends DuplicateCandidate = DuplicateCandidate> {
@@ -115,14 +115,14 @@ export function analyzeDuplicates<T extends DuplicateCandidate>(entries: T[]): D
     ) as string[];
     groups.push({
       key,
-      label: labelOf(ordered[0]),
+      label: labelOf(ordered[0]!),
       records: ordered,
       conflicting,
-      keepId: conflicting ? null : ordered[0].id,
+      keepId: conflicting ? null : ordered[0]!.id,
       removableIds: conflicting ? [] : ordered.slice(1).map((r) => r.id),
       populations,
-      oldestId: ordered[0].id,
-      newestId: ordered[ordered.length - 1].id,
+      oldestId: ordered[0]!.id,
+      newestId: ordered[ordered.length - 1]!.id,
       varyingFields,
     });
 

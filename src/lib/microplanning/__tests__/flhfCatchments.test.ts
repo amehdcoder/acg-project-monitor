@@ -9,11 +9,11 @@ describe("FLHF catchments", () => {
   it("groups communities per FLHF with distinct colours and facility location", () => {
     const c = buildCatchments(rows);
     expect(c.map(x => x.communities.length)).toEqual([2, 1]);
-    expect(c[0].facility).toEqual([12.87, 11.04]);
-    expect(c[0].color).not.toBe(c[1].color);
-    expect(c[1].communities[0].name).toBe("S1");
+    expect(c[0]!.facility).toEqual([12.87, 11.04]);
+    expect(c[0]!.color).not.toBe(c[1]!.color);
+    expect(c[1]!.communities[0]!.name).toBe("S1");
   });
   it("builds a closed outline around every point", () => {
-    expect(catchmentOutline(buildCatchments(rows)[0]).length).toBeGreaterThanOrEqual(3);
+    expect(catchmentOutline(buildCatchments(rows)[0]!).length).toBeGreaterThanOrEqual(3);
   });
 });

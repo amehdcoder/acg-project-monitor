@@ -10,7 +10,7 @@ export function facilityReporting(report: EyeReportRow, rows: EyeReportRow[], se
   const matching = rows.filter((r) => r.facility_name.trim().toLowerCase() === report.facility_name.trim().toLowerCase());
   const dates = [...new Set(rows.map((r) => r.report_date))].sort();
   const days = new Set(matching.map((r) => r.report_date)).size;
-  const span = dates.length ? Math.round((Date.parse(dates[dates.length - 1]) - Date.parse(dates[0])) / 86400000) + 1 : 0;
+  const span = dates.length ? Math.round((Date.parse(dates[dates.length - 1]!) - Date.parse(dates[0]!)) / 86400000) + 1 : 0;
   const consultations = matching.reduce((sum, row) => {
     const value = totals(normSummary(row.summary)).consulted;
     return sum + (sex === "all" ? t(value) : value[sex]);
@@ -20,7 +20,7 @@ export function facilityReporting(report: EyeReportRow, rows: EyeReportRow[], se
 
 export type EnvironmentalFeature = {
   type: "Feature";
-  properties: { kind: "dust" | "water" | "wash"; name: string; source: string; observed_at: string; source_url?: string; status?: string; water_source?: string; evidence_type?: string; value?: number; units?: string; period_start?: string; model_resolution?: string };
+  properties: { kind: "dust" | "water" | "wash"; name: string; source: string; observed_at: string; source_url?: string | undefined; status?: string | undefined; water_source?: string | undefined; evidence_type?: string | undefined; value?: number | undefined; units?: string | undefined; period_start?: string | undefined; model_resolution?: string | undefined };
   geometry: { type: "Point" | "Polygon" | "MultiPolygon"; coordinates: any };
 };
 export type EnvironmentalCollection = { type: "FeatureCollection"; features: EnvironmentalFeature[] };

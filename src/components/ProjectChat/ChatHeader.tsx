@@ -50,7 +50,7 @@ export function ChatHeader({
   const memberCount = members.length;
 
   return (
-    <div className="flex items-center gap-2 sm:gap-3 border-b border-border bg-card px-2 sm:px-4 py-2 sm:py-3 shadow-sm">
+    <div className="flex items-center gap-2 sm:gap-3 border-b border-border bg-card px-2 sm:px-4 py-2 sm:py-3 shadow-xs">
       <Button
         variant="ghost"
         size="icon"

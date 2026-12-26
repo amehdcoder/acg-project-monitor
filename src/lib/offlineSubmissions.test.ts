@@ -22,13 +22,13 @@ describe("special form Ready to send", () => {
     Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
     const result = await flushSubmissionQueue({ selectedIds: [`seeclear_monitoring::${id1}`], userId: "u1", force: true });
     expect(result.inserted).toBe(1); expect(mocks.writes).toHaveBeenCalledTimes(1);
-    expect((await listReadyPendingInserts("u1")).map(row => row.row.id)).toEqual([id2]);
+    expect((await listReadyPendingInserts("u1")).map(row => row.row["id"])).toEqual([id2]);
   });
   it("failed selected sends remain in Ready to send", async () => {
     await queueOrInsert("seeclear_monitoring", { id: id1, created_by: "u1", status: "sent" }, true);
     Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
     mocks.writes.mockResolvedValueOnce({ error: { message: "network unavailable" } } as never);
     expect((await flushSubmissionQueue({ selectedIds: [`seeclear_monitoring::${id1}`], userId: "u1", force: true })).inserted).toBe(0);
-    expect((await listReadyPendingInserts("u1"))[0].last_error).toBe("network unavailable");
+    expect((await listReadyPendingInserts("u1"))[0]!.last_error).toBe("network unavailable");
   });
 });

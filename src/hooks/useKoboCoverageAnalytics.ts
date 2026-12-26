@@ -17,9 +17,9 @@ import { resolveChecklistValue } from "@/components/IntegratedSupervisory/checkl
 import { validate, type ValidationReport } from "@/lib/isc/chartValidation";
 
 export interface CoverageFilters {
-  campaign?: string | null;
+  campaign?: string | null | undefined;
   /** Free-text search applied to the administrative table. */
-  search?: string;
+  search?: string | undefined;
 }
 
 export type WashRisk = "critical" | "reinfection" | "controlled" | "watch" | "none";
@@ -96,7 +96,7 @@ const asPct = (e?: CoverageEstimate) => (e && e.n > 0 ? e.p * 100 : null);
 /** Primary reported reason for non-coverage inside a group of respondents. */
 function primaryNonCoverageReason(group: Row[]): string | null {
   const notOffered = group.filter(
-    (r) => String(r.Were_you_OFFERED_the_medicine_s ?? "").trim() === "Not_offered_any_required_1",
+    (r) => String(r["Were_you_OFFERED_the_medicine_s"] ?? "").trim() === "Not_offered_any_required_1",
   ).length;
   const refusal = reasonBreakdown(group, "Reason_respondent_DID_NOT_SWAL");
   const top = refusal[0];
@@ -124,7 +124,7 @@ export function useKoboCoverageAnalytics(
   const rows = useMemo(() => {
     if (!campaign) return submissions;
     return submissions.filter(
-      (r) => resolveChecklistValue("MDA_Campaign_Type", r.MDA_Campaign_Type) === campaign,
+      (r) => resolveChecklistValue("MDA_Campaign_Type", r["MDA_Campaign_Type"]) === campaign,
     );
   }, [submissions, campaign]);
 
@@ -138,9 +138,9 @@ export function useKoboCoverageAnalytics(
   const communityRows = useMemo(() => coverageByLevel(rows, "Community"), [rows]);
 
   const stats = useMemo<CoverageStats>(() => {
-    const epi = overall.epi_coverage;
-    const offered = overall.offered;
-    const uptake = overall.swallowed_of_offered;
+    const epi = overall["epi_coverage"];
+    const offered = overall["offered"];
+    const uptake = overall["swallowed_of_offered"];
 
     const totalN = rows.length;
     const offeredDen = offered?.n ?? 0;
@@ -157,14 +157,14 @@ export function useKoboCoverageAnalytics(
 
     // Clusters where nobody swallowed / nobody was reached.
     const unreachedClusterCount = communityRows.filter((c) => {
-      const e = c.estimates.epi_coverage;
+      const e = c.estimates["epi_coverage"];
       return e && e.n > 0 && e.p < 0.65;
     }).length;
 
-    const withData = lgaRows.filter((l) => (l.estimates.epi_coverage?.n ?? 0) > 0);
+    const withData = lgaRows.filter((l) => (l.estimates["epi_coverage"]?.n ?? 0) > 0);
     const lowest = withData
       .slice()
-      .sort((a, b) => a.estimates.epi_coverage.p - b.estimates.epi_coverage.p)[0];
+      .sort((a, b) => a.estimates["epi_coverage"]!.p - b.estimates["epi_coverage"]!.p)[0];
 
     const clusterIds = new Set(rows.map(communityKey));
 
@@ -187,19 +187,19 @@ export function useKoboCoverageAnalytics(
       unreachedClusterCount,
       targetPct,
       lowestLgaName: lowest?.name ?? "—",
-      lowestLgaPct: lowest ? lowest.estimates.epi_coverage.p * 100 : null,
-      improvedWaterPct: asPct(overall.improved_water),
-      improvedLatrinePct: asPct(overall.improved_sanitation),
-      openDefecationPct: asPct(overall.open_defecation),
+      lowestLgaPct: lowest ? lowest.estimates["epi_coverage"]!.p * 100 : null,
+      improvedWaterPct: asPct(overall["improved_water"]),
+      improvedLatrinePct: asPct(overall["improved_sanitation"]),
+      openDefecationPct: asPct(overall["open_defecation"]),
     };
   }, [rows, overall, lgaRows, communityRows, campaign]);
 
   const buildTable = (source: CoverageRow[]): AdminUnitRow[] =>
     source.map((r) => {
-      const epi = r.estimates.epi_coverage;
+      const epi = r.estimates["epi_coverage"];
       const coveragePct = asPct(epi);
-      const water = asPct(r.estimates.improved_water);
-      const latrine = asPct(r.estimates.improved_sanitation);
+      const water = asPct(r.estimates["improved_water"]);
+      const latrine = asPct(r.estimates["improved_sanitation"]);
       const washPct =
         water == null && latrine == null ? null : ((water ?? 0) + (latrine ?? 0)) / (water != null && latrine != null ? 2 : 1);
       const target = campaign
@@ -212,14 +212,14 @@ export function useKoboCoverageAnalytics(
         clusters: r.communities,
         households: r.respondents,
         coveragePct,
-        offeredPct: asPct(r.estimates.offered),
-        uptakePct: asPct(r.estimates.swallowed_of_offered),
+        offeredPct: asPct(r.estimates["offered"]),
+        uptakePct: asPct(r.estimates["swallowed_of_offered"]),
         ciLow: (epi?.ciLow ?? 0) * 100,
         ciHigh: (epi?.ciHigh ?? 0) * 100,
         marginPct: epi?.marginPct ?? 0,
         lowPower: r.communities < 5 || (epi?.marginPct ?? 0) > 10,
         washPct,
-        openDefecationPct: asPct(r.estimates.open_defecation),
+        openDefecationPct: asPct(r.estimates["open_defecation"]),
         washRisk: riskOf(coveragePct, washPct, target.target),
         topReason: coveragePct != null && coveragePct < target.target ? primaryNonCoverageReason([]) : null,
         targetPct: target.target,
@@ -268,10 +268,10 @@ export function useKoboCoverageAnalytics(
 
   const validation = useMemo(() => {
     const v = validate();
-    const epi = overall.epi_coverage;
-    const offered = overall.offered;
-    const notOffered = overall.not_offered;
-    const uptake = overall.swallowed_of_offered;
+    const epi = overall["epi_coverage"];
+    const offered = overall["offered"];
+    const notOffered = overall["not_offered"];
+    const uptake = overall["swallowed_of_offered"];
 
     v.rate("Offered rate", offered?.x ?? 0, offered?.n ?? 0, stats.offeredDen ? stats.offeredPct : null);
     v.rate("Epidemiological coverage", epi?.x ?? 0, epi?.n ?? 0, epi?.n ? stats.swallowedPct : null);
@@ -295,8 +295,8 @@ export function useKoboCoverageAnalytics(
       "Administrative ranking",
       table.map((r) => ({
         name: r.name,
-        parts: [r.estimates.epi_coverage?.x ?? 0, (r.estimates.epi_coverage?.n ?? 0) - (r.estimates.epi_coverage?.x ?? 0)],
-        total: r.estimates.epi_coverage?.n ?? 0,
+        parts: [r.estimates["epi_coverage"]?.x ?? 0, (r.estimates["epi_coverage"]?.n ?? 0) - (r.estimates["epi_coverage"]?.x ?? 0)],
+        total: r.estimates["epi_coverage"]?.n ?? 0,
       })),
     );
     v.stacked(

@@ -123,7 +123,7 @@ export const useBehavioralMonitoring = (enabled: boolean = false) => {
       // Average key interval
       let avgInterval = 0;
       if (events.length > 1) {
-        const intervals = events.slice(1).map((e, i) => e.time - events[i].time);
+        const intervals = events.slice(1).map((e, i) => e.time - events[i]!.time);
         avgInterval = Math.round(intervals.reduce((a, b) => a + b, 0) / intervals.length);
       }
 
@@ -136,7 +136,7 @@ export const useBehavioralMonitoring = (enabled: boolean = false) => {
       // Input consistency: variation coefficient of key intervals
       let consistency = 100;
       if (events.length > 5) {
-        const intervals = events.slice(1).map((e, i) => e.time - events[i].time).filter(i => i < 2000);
+        const intervals = events.slice(1).map((e, i) => e.time - events[i]!.time).filter(i => i < 2000);
         if (intervals.length > 3) {
           const mean = intervals.reduce((a, b) => a + b, 0) / intervals.length;
           const variance = intervals.reduce((sum, i) => sum + (i - mean) ** 2, 0) / intervals.length;

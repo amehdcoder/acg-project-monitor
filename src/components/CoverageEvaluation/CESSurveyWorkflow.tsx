@@ -59,10 +59,10 @@ import { getFreshWarmFix, getBestWarmFix, subscribeWarmFix } from "@/lib/gps/gps
 type Step = 1 | 2 | 3 | 4 | 5;
 
 interface CESSurveyWorkflowProps {
-  projectId?: string;
-  formId?: string;
-  initialSurveyId?: string;
-  onClose?: () => void;
+  projectId?: string | undefined;
+  formId?: string | undefined;
+  initialSurveyId?: string | undefined;
+  onClose?: (() => void) | undefined;
 }
 
 const COVERAGE_OPTIONS = [
@@ -209,11 +209,11 @@ function gpsErrorKind(err: unknown): "denied" | "unavailable" | "timeout" | "ins
 
 async function startRealtimeGpsWatch(
   opts: {
-    enableHighAccuracy?: boolean;
-    maximumAge?: number;
-    timeout?: number;
-    minimumUpdateInterval?: number;
-    pollCurrentPositionMs?: number;
+    enableHighAccuracy?: boolean | undefined;
+    maximumAge?: number | undefined;
+    timeout?: number | undefined;
+    minimumUpdateInterval?: number | undefined;
+    pollCurrentPositionMs?: number | undefined;
   },
   onFix: (fix: CesGpsFix) => void,
   onError?: (err: unknown) => void,
@@ -584,7 +584,7 @@ export default function CESSurveyWorkflow({ projectId, formId, initialSurveyId, 
   // Step 3 — Visits
   const [households, setHouseholds] = useState<SurveyHousehold[]>([]);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [pendingPin, setPendingPin] = useState<{ lat: number; lng: number; accuracy: number; source?: "gps" | "map" } | null>(null);
+  const [pendingPin, setPendingPin] = useState<{ lat: number; lng: number; accuracy: number; source?: "gps" | "map" | undefined } | null>(null);
   const [editingHH, setEditingHH] = useState<SurveyHousehold | null>(null);
 
   // Settings & Upgrades
@@ -683,7 +683,7 @@ export default function CESSurveyWorkflow({ projectId, formId, initialSurveyId, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const commitGpsUi = useCallback((nextGps: { lat: number; lng: number; accuracy: number }, opts: { minDistanceM?: number; minIntervalMs?: number; force?: boolean } = {}) => {
+  const commitGpsUi = useCallback((nextGps: { lat: number; lng: number; accuracy: number }, opts: { minDistanceM?: number | undefined; minIntervalMs?: number | undefined; force?: boolean | undefined } = {}) => {
     const now = Date.now();
     const lastUi = lastGpsUiRef.current;
     const movedM = lastUi ? haversineMeters({ lat: lastUi.lat, lng: lastUi.lng }, { lat: nextGps.lat, lng: nextGps.lng }) : Infinity;
@@ -697,7 +697,7 @@ export default function CESSurveyWorkflow({ projectId, formId, initialSurveyId, 
     }
   }, []);
 
-  const commitPerimeterVertexState = useCallback((lat: number, lng: number, opts: { first?: boolean; distM?: number } = {}) => {
+  const commitPerimeterVertexState = useCallback((lat: number, lng: number, opts: { first?: boolean | undefined; distM?: number | undefined } = {}) => {
     const now = Date.now();
     lastVertexAtRef.current = now;
     startTransition(() => {
@@ -1295,10 +1295,10 @@ export default function CESSurveyWorkflow({ projectId, formId, initialSurveyId, 
           if (prev.length < 3) return prev;
           const first = prev[0];
           const last = prev[prev.length - 1];
-          const distM = haversineMeters(last, first);
+          const distM = haversineMeters(last!, first!);
           if (distM <= 15) {
             setWalkedM((w) => w + distM);
-            return [...prev, { lat: first.lat, lng: first.lng }];
+            return [...prev, { lat: first!.lat, lng: first!.lng }];
           }
           return prev;
         });
@@ -1330,7 +1330,7 @@ export default function CESSurveyWorkflow({ projectId, formId, initialSurveyId, 
       const dLng = (dx / (R * Math.cos((centre.lat * Math.PI) / 180))) * (180 / Math.PI);
       ring.push({ lat: centre.lat + dLat, lng: centre.lng + dLng });
     }
-    ring.push({ ...ring[0] });
+    ring.push({ ...ring[0]! });
     return ring;
   }, []);
 
@@ -1421,8 +1421,8 @@ export default function CESSurveyWorkflow({ projectId, formId, initialSurveyId, 
     setPerimeter((prev) => {
       if (!prev || prev.length === 0) return prev;
       const isClosed = prev.length >= 2
-        && Math.abs(prev[0].lat - prev[prev.length - 1].lat) < 1e-9
-        && Math.abs(prev[0].lng - prev[prev.length - 1].lng) < 1e-9;
+        && Math.abs(prev[0]!.lat - prev[prev.length - 1]!.lat) < 1e-9
+        && Math.abs(prev[0]!.lng - prev[prev.length - 1]!.lng) < 1e-9;
       const next = prev.slice();
       if (index < 0 || index >= next.length) return prev;
       next[index] = { lat, lng };
@@ -1437,8 +1437,8 @@ export default function CESSurveyWorkflow({ projectId, formId, initialSurveyId, 
   const handleVertexDelete = useCallback((index: number) => {
     setPerimeter((prev) => {
       const isClosed = prev.length >= 2
-        && Math.abs(prev[0].lat - prev[prev.length - 1].lat) < 1e-9
-        && Math.abs(prev[0].lng - prev[prev.length - 1].lng) < 1e-9;
+        && Math.abs(prev[0]!.lat - prev[prev.length - 1]!.lat) < 1e-9
+        && Math.abs(prev[0]!.lng - prev[prev.length - 1]!.lng) < 1e-9;
       const ringLen = isClosed ? prev.length - 1 : prev.length;
       if (ringLen <= 3) {
         toast({ title: "Need at least 3 vertices", description: "Add a vertex before removing this one.", variant: "destructive" });
@@ -1446,7 +1446,7 @@ export default function CESSurveyWorkflow({ projectId, formId, initialSurveyId, 
       }
       const next = prev.slice();
       next.splice(index, 1);
-      if (isClosed && index === 0) next[next.length - 1] = { ...next[0] };
+      if (isClosed && index === 0) next[next.length - 1] = { ...next[0]! };
       return next;
     });
     setAutoFenceFollow(false);
@@ -1538,21 +1538,21 @@ export default function CESSurveyWorkflow({ projectId, formId, initialSurveyId, 
     const dpStep = (first: number, last: number, simplified: LatLng[]) => {
       let maxSq = sqTol, index = -1;
       for (let i = first + 1; i < last; i++) {
-        const d = sqSegDist(pts[i], pts[first], pts[last]);
+        const d = sqSegDist(pts[i]!, pts[first]!, pts[last]!);
         if (d > maxSq) { index = i; maxSq = d; }
       }
       if (index !== -1) {
         if (index - first > 1) dpStep(first, index, simplified);
-        simplified.push(pts[index]);
+        simplified.push(pts[index]!);
         if (last - index > 1) dpStep(index, last, simplified);
       }
     };
     const last = pts.length - 1;
-    const simplified: LatLng[] = [pts[0]];
+    const simplified: LatLng[] = [pts[0]!];
     dpStep(0, last, simplified);
-    simplified.push(pts[last]);
+    simplified.push(pts[last]!);
     // Remove duplicates of adjacent identical points.
-    return simplified.filter((p, i, arr) => i === 0 || sqDist(arr[i - 1], p) > 1e-12);
+    return simplified.filter((p, i, arr) => i === 0 || sqDist(arr[i - 1]!, p) > 1e-12);
   }, []);
 
   const finalizeManualDraw = useCallback((points: LatLng[]) => {
@@ -1561,16 +1561,16 @@ export default function CESSurveyWorkflow({ projectId, formId, initialSurveyId, 
       return;
     }
     const ring = simplifyRing(points);
-    const closed = [...ring, { ...ring[0] }];
+    const closed = [...ring, { ...ring[0]! }];
     setPerimeter(closed);
     // Approximate walked distance = polygon perimeter
     let perimM = 0;
     for (let i = 1; i < closed.length; i++) {
       const a = closed[i - 1], b = closed[i];
       const R = 6371000;
-      const dLat = (b.lat - a.lat) * Math.PI / 180;
-      const dLng = (b.lng - a.lng) * Math.PI / 180;
-      const latMid = ((a.lat + b.lat) / 2) * Math.PI / 180;
+      const dLat = (b!.lat! - a!.lat!) * Math.PI / 180;
+      const dLng = (b!.lng! - a!.lng!) * Math.PI / 180;
+      const latMid = ((a!.lat! + b!.lat!) / 2) * Math.PI / 180;
       perimM += R * Math.sqrt(dLat * dLat + Math.pow(Math.cos(latMid) * dLng, 2));
     }
     setWalkedM(perimM);
@@ -1602,9 +1602,9 @@ export default function CESSurveyWorkflow({ projectId, formId, initialSurveyId, 
       if (prev.length >= 3) {
         const a = prev[0];
         const R = 6371000;
-        const dLat = (lat - a.lat) * Math.PI / 180;
-        const dLng = (lng - a.lng) * Math.PI / 180;
-        const latMid = ((a.lat + lat) / 2) * Math.PI / 180;
+        const dLat = (lat - a!.lat) * Math.PI / 180;
+        const dLng = (lng - a!.lng) * Math.PI / 180;
+        const latMid = ((a!.lat + lat) / 2) * Math.PI / 180;
         const d = R * Math.sqrt(dLat * dLat + Math.pow(Math.cos(latMid) * dLng, 2));
         if (d < 8) {
           // Close using the updater's `prev` snapshot so rapid Android taps do
@@ -1885,8 +1885,8 @@ export default function CESSurveyWorkflow({ projectId, formId, initialSurveyId, 
           const d = (b.lat - s.centroid.lat) ** 2 + (b.lng - s.centroid.lng) ** 2;
           if (d < bestD) { bestD = d; best = b; }
         }
-        return { ...s, centroid: best };
-      });
+        return { ...s, centroid: best! };
+      })!;
       return { segs, inside };
     },
     [],
@@ -1929,7 +1929,7 @@ export default function CESSurveyWorkflow({ projectId, formId, initialSurveyId, 
     }
 
     const rIdx = Math.floor(Math.random() * segs.length);
-    const selectedLabel = segs[rIdx].label;
+    const selectedLabel = segs[rIdx]!.label;
     setSegments(segs);
     setSelectedSegmentLabels([selectedLabel]);
     setBuildingSegments(false);
@@ -1961,7 +1961,7 @@ export default function CESSurveyWorkflow({ projectId, formId, initialSurveyId, 
           setSegments(refined.segs);
           setSelectedSegmentLabels((prev) => {
             const keep = prev.find((l) => refined.segs.some((s) => s.label === l));
-            return keep ? [keep] : [refined.segs[Math.floor(Math.random() * refined.segs.length)].label];
+            return keep ? [keep] : [refined.segs[Math.floor(Math.random() * refined.segs.length)]!.label];
           });
         })
         .catch(() => setMaskStatus("error"));
@@ -2195,7 +2195,7 @@ export default function CESSurveyWorkflow({ projectId, formId, initialSurveyId, 
       return;
     }
     const next = remaining[Math.floor(Math.random() * remaining.length)];
-    const label = segments[next].label;
+    const label = segments[next!]!.label;
 
     let sid = surveyId;
     if (!sid) sid = await persistSurvey("draft");
@@ -2649,15 +2649,15 @@ export default function CESSurveyWorkflow({ projectId, formId, initialSurveyId, 
       let actualDist = 0;
       for (let i=1; i<gpsLogs.length; i++) {
         const p1 = gpsLogs[i-1], p2 = gpsLogs[i];
-        const dp = (p2.lat-p1.lat) * Math.PI/180, dl = (p2.lng-p1.lng) * Math.PI/180;
-        const a = Math.sin(dp/2)**2 + Math.cos(p1.lat*Math.PI/180)*Math.cos(p2.lat*Math.PI/180)*Math.sin(dl/2)**2;
+        const dp = (p2!.lat-p1!.lat) * Math.PI/180, dl = (p2!.lng-p1!.lng) * Math.PI/180;
+        const a = Math.sin(dp/2)**2 + Math.cos(p1!.lat*Math.PI/180)*Math.cos(p2!.lat*Math.PI/180)*Math.sin(dl/2)**2;
         actualDist += 6371e3 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
       }
       let optimalDist = 0;
       for (let i=1; i<households.length; i++) {
         const p1 = households[i-1], p2 = households[i];
-        const dp = (p2.lat-p1.lat) * Math.PI/180, dl = (p2.lng-p1.lng) * Math.PI/180;
-        const a = Math.sin(dp/2)**2 + Math.cos(p1.lat*Math.PI/180)*Math.cos(p2.lat*Math.PI/180)*Math.sin(dl/2)**2;
+        const dp = (p2!.lat-p1!.lat) * Math.PI/180, dl = (p2!.lng-p1!.lng) * Math.PI/180;
+        const a = Math.sin(dp/2)**2 + Math.cos(p1!.lat*Math.PI/180)*Math.cos(p2!.lat*Math.PI/180)*Math.sin(dl/2)**2;
         optimalDist += 6371e3 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
       }
       setRouteRealismScore(actualDist > 0 ? Math.min(1, optimalDist / actualDist) : 0);
@@ -2998,7 +2998,7 @@ export default function CESSurveyWorkflow({ projectId, formId, initialSurveyId, 
     const liveAccuracyM = gps?.accuracy ?? null;
     const bestAccuracyM = Number.isFinite(perimeterBestAccRef.current) ? perimeterBestAccRef.current : (liveAccuracyM ?? 0);
     const closureM = (vertices >= 3 && gps)
-      ? haversineMeters({ lat: gps.lat, lng: gps.lng }, perimeter[0])
+      ? haversineMeters({ lat: gps.lat, lng: gps.lng }, perimeter[0]!)
       : null;
     const estAreaM2 = vertices >= 3 ? polygonAreaM2(perimeter) : null;
     const lastVertexAgoS = lastVertexAt ? Math.max(0, Math.floor((Date.now() - lastVertexAt) / 1000)) : null;
@@ -3481,7 +3481,7 @@ export default function CESSurveyWorkflow({ projectId, formId, initialSurveyId, 
                     max={500}
                     step={snapStepM}
                     value={[autoFenceRadiusM]}
-                    onValueChange={(v) => setAutoFenceRadiusM(v[0])}
+                    onValueChange={(v) => setAutoFenceRadiusM(v[0]!)}
                     className="flex-1"
                   />
                   <span className="text-xs font-mono w-14 text-right tabular-nums">{autoFenceRadiusM} m</span>
@@ -3966,7 +3966,7 @@ export default function CESSurveyWorkflow({ projectId, formId, initialSurveyId, 
                 <div className="flex items-center gap-2 mt-1">
                   <Input 
                     type="number" 
-                    value={reportedTotalHHs[selectedSegmentLabels[selectedSegmentLabels.length - 1]] || ""} 
+                    value={reportedTotalHHs[selectedSegmentLabels[selectedSegmentLabels.length - 1]!] || ""} 
                     onChange={(e) => {
                       const val = parseInt(e.target.value) || 0;
                       const label = selectedSegmentLabels[selectedSegmentLabels.length - 1];
@@ -4533,7 +4533,7 @@ export default function CESSurveyWorkflow({ projectId, formId, initialSurveyId, 
       <Dialog open={showSyncReceipt} onOpenChange={(o) => { if (!o) { setShowSyncReceipt(false); onClose?.(); } }}>
         <DialogContent className="max-w-md overflow-hidden p-0 text-center">
           <div className="relative bg-gradient-to-br from-emerald-600 via-green-600 to-teal-700 px-6 pt-8 pb-10 text-white">
-            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-white/15 ring-4 ring-white/25 backdrop-blur-sm">
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-white/15 ring-4 ring-white/25 backdrop-blur-xs">
               <CheckCircle2 className="h-12 w-12 text-white" />
             </div>
             <DialogHeader className="mt-4">
@@ -4648,7 +4648,7 @@ export default function CESSurveyWorkflow({ projectId, formId, initialSurveyId, 
             <p className="text-xs text-muted-foreground">
               Ask a community member or leader to scan this QR code to open the public verification form and confirm this interview.
             </p>
-            <div className="p-4 bg-white rounded-xl shadow-sm border inline-block">
+            <div className="p-4 bg-white rounded-xl shadow-xs border inline-block">
               {lastSavedHHData?.url ? (
                 <QRCodeSVG value={lastSavedHHData.url} size={200} level="M" includeMargin />
               ) : (
@@ -4852,7 +4852,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-function KPI({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
+function KPI({ label, value, accent }: { label: string; value: string; accent?: boolean | undefined }) {
   return (
     <div className={`p-2 rounded border ${accent ? "border-primary bg-primary/5" : "border-border"}`}>
       <div className="text-[10px] uppercase text-muted-foreground">{label}</div>
@@ -4888,8 +4888,8 @@ function pointInPolygon(pt: LatLng, poly: LatLng[]): boolean {
   if (poly.length < 3) return false;
   let inside = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const xi = poly[i].lng, yi = poly[i].lat;
-    const xj = poly[j].lng, yj = poly[j].lat;
+    const xi = poly[i]!.lng, yi = poly[i]!.lat;
+    const xj = poly[j]!.lng, yj = poly[j]!.lat;
     const intersect = ((yi > pt.lat) !== (yj > pt.lat)) &&
       (pt.lng < ((xj - xi) * (pt.lat - yi)) / ((yj - yi) || 1e-12) + xi);
     if (intersect) inside = !inside;

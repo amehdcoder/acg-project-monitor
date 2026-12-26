@@ -3,8 +3,8 @@ export interface RouteStop {
   name: string;
   lat: number;
   lng: number;
-  distance?: string;
-  duration?: string;
+  distance?: string | undefined;
+  duration?: string | undefined;
 }
 
 export interface TurnDirection {
@@ -24,7 +24,7 @@ export interface RouteOption {
   trafficLevel: "low" | "moderate" | "heavy" | "severe";
   points: [number, number][];
   directions: TurnDirection[];
-  selected?: boolean;
+  selected?: boolean | undefined;
 }
 
 export interface TrafficIncident {
@@ -42,7 +42,7 @@ export interface PointOfInterest {
   name: string;
   category: "fuel" | "food" | "hotel" | "hospital" | "atm" | "police";
   coordinates: [number, number];
-  distance?: string;
+  distance?: string | undefined;
 }
 
 export interface SpeedZone {

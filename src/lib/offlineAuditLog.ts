@@ -157,10 +157,10 @@ export const flushOfflineAuditQueue = async (): Promise<number> => {
 export const logOfflineAuditEvent = async (
   event_type: OfflineAuditEvent,
   args: {
-    email?: string | null;
-    userId?: string | null;
-    success?: boolean | null;
-    details?: Record<string, unknown>;
+    email?: string | null | undefined;
+    userId?: string | null | undefined;
+    success?: boolean | null | undefined;
+    details?: Record<string, unknown> | undefined;
   } = {},
 ): Promise<void> => {
   try {

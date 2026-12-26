@@ -22,28 +22,28 @@ export async function renderGpsQualityMap(report: GpsQualityReport, boundaries: 
   const region = states.length ? states : boundaries.states.features;
   const extent = [Infinity, Infinity, -Infinity, -Infinity];
   for (const f of region) for (const poly of polygons(f)) for (const ring of poly) for (const [x, y] of ring) {
-    extent[0] = Math.min(extent[0], x); extent[1] = Math.min(extent[1], y); extent[2] = Math.max(extent[2], x); extent[3] = Math.max(extent[3], y);
+    extent[0] = Math.min(extent[0]!, x!); extent[1] = Math.min(extent[1]!, y!); extent[2] = Math.max(extent[2]!, x!); extent[3] = Math.max(extent[3]!, y!);
   }
   for (const f of report.findings) if (f.foundState) {
-    extent[0] = Math.min(extent[0], f.lng); extent[1] = Math.min(extent[1], f.lat);
-    extent[2] = Math.max(extent[2], f.lng); extent[3] = Math.max(extent[3], f.lat);
+    extent[0] = Math.min(extent[0]!, f.lng); extent[1] = Math.min(extent[1]!, f.lat);
+    extent[2] = Math.max(extent[2]!, f.lng); extent[3] = Math.max(extent[3]!, f.lat);
   }
   const drawPanel = async (box: number[], bounds: number[], all: boolean) => {
     const [left, top, width, height] = box;
-    const mid = (bounds[1] + bounds[3]) / 2, cos = Math.cos(mid * Math.PI / 180);
-    const dx = Math.max(.01, bounds[2] - bounds[0]), dy = Math.max(.01, bounds[3] - bounds[1]);
-    const scale = Math.min((width - 50) / (dx * cos), (height - 50) / dy);
-    const project = (x: number, y: number) => [left + width / 2 + (x - (bounds[0] + bounds[2]) / 2) * cos * scale, top + height / 2 - (y - mid) * scale];
-    ctx.fillStyle = C.light; ctx.fillRect(left, top, width, height);
-    ctx.save(); ctx.beginPath(); ctx.rect(left, top, width, height); ctx.clip();
+    const mid = (bounds[1]! + bounds[3]!) / 2, cos = Math.cos(mid * Math.PI / 180);
+    const dx = Math.max(.01, bounds[2]! - bounds[0]!), dy = Math.max(.01, bounds[3]! - bounds[1]!);
+    const scale = Math.min((width! - 50) / (dx * cos), (height! - 50) / dy);
+    const project = (x: number, y: number) => [left! + width! / 2 + (x - (bounds[0]! + bounds[2]!) / 2) * cos * scale, top! + height! / 2 - (y - mid) * scale];
+    ctx.fillStyle = C.light; ctx.fillRect(left!, top!, width!, height!);
+    ctx.save(); ctx.beginPath(); ctx.rect(left!, top!, width!, height!); ctx.clip();
     const path = (f: AdminBoundary) => {
       ctx.beginPath(); for (const poly of polygons(f)) for (const ring of poly) {
-        ring.forEach(([x, y], i) => { const [px, py] = project(x, y); if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); }); ctx.closePath();
+        ring.forEach(([x, y], i) => { const [px, py] = project(x!, y!); if (i) ctx.lineTo(px!, py!); else ctx.moveTo(px!, py!); }); ctx.closePath();
       }
     };
     for (let i = 0; i < boundaries.lgas.features.length; i++) {
       const f = boundaries.lgas.features[i];
-      path(f); ctx.fillStyle = keys.has(adminStateKey(f.properties.state)) ? C.aqua : C.paper; ctx.fill('evenodd');
+      path(f!); ctx.fillStyle = keys.has(adminStateKey(f!.properties.state)) ? C.aqua : C.paper; ctx.fill('evenodd');
       ctx.strokeStyle = C.grey; ctx.lineWidth = .65; ctx.stroke();
       if (i % 35 === 0) await pause();
     }
@@ -51,22 +51,22 @@ export async function renderGpsQualityMap(report: GpsQualityReport, boundaries: 
       path(f); ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.stroke();
       if (keys.has(adminStateKey(f.properties.state)) || report.findings.some(point => adminStateKey(point.foundState) === adminStateKey(f.properties.state))) {
         const [x, y] = project(f.properties.center_lon, f.properties.center_lat);
-        ctx.font = 'bold 16px Arial'; ctx.textAlign = 'center'; ctx.fillStyle = C.ink; ctx.fillText(f.properties.state, x, y);
+        ctx.font = 'bold 16px Arial'; ctx.textAlign = 'center'; ctx.fillStyle = C.ink; ctx.fillText(f.properties.state, x!, y!);
       }
     }
     ctx.textAlign = 'left';
     const ordered = [...report.findings].sort((a, b) => Number(a.status !== 'border' && a.status !== 'near_border') - Number(b.status !== 'border' && b.status !== 'near_border'));
     for (let i = 0; i < ordered.length; i++) {
-      const f = ordered[i], [x, y] = project(f.lng, f.lat);
-      ctx.beginPath(); ctx.arc(x, y, all ? 3 : 5, 0, Math.PI * 2); ctx.fillStyle = GPS_COLOUR[f.status]; ctx.fill(); ctx.strokeStyle = C.paper; ctx.lineWidth = 1.2; ctx.stroke();
+      const f = ordered[i], [x, y] = project(f!.lng, f!.lat);
+      ctx.beginPath(); ctx.arc(x!, y!, all ? 3 : 5, 0, Math.PI * 2); ctx.fillStyle = GPS_COLOUR[f!.status]; ctx.fill(); ctx.strokeStyle = C.paper; ctx.lineWidth = 1.2; ctx.stroke();
       if (i % 350 === 0) await pause();
     }
-    ctx.restore(); ctx.strokeStyle = C.grey; ctx.lineWidth = 1; ctx.strokeRect(left, top, width, height);
+    ctx.restore(); ctx.strokeStyle = C.grey; ctx.lineWidth = 1; ctx.strokeRect(left!, top!, width!, height!);
   };
   await drawPanel([40, 110, 1050, 820], extent, false);
   ctx.fillStyle = C.ink; ctx.font = 'bold 19px Arial'; ctx.fillText('ALL FINDINGS / NIGERIA CONTEXT', 1130, 130);
   const global = [2.5, 4, 15, 14];
-  for (const f of report.findings) { global[0] = Math.min(global[0], f.lng); global[1] = Math.min(global[1], f.lat); global[2] = Math.max(global[2], f.lng); global[3] = Math.max(global[3], f.lat); }
+  for (const f of report.findings) { global[0] = Math.min(global[0]!, f.lng); global[1] = Math.min(global[1]!, f.lat); global[2] = Math.max(global[2]!, f.lng); global[3] = Math.max(global[3]!, f.lat); }
   await drawPanel([1130, 150, 430, 320], global, true);
   ctx.fillStyle = C.ink; ctx.font = 'bold 22px Arial'; ctx.fillText('LEGEND • FINDINGS ONLY', 1130, 515);
   let y = 555;

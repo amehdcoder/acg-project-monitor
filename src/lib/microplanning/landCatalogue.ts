@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { LandEvidence, ReferenceSettlement } from "./areaEvidence";
 
-export interface CatalogueFeature extends LandEvidence { kind: "grid3" | "osm"; ref: string; state?: string | null; lga?: string | null }
+export interface CatalogueFeature extends LandEvidence { kind: "grid3" | "osm"; ref: string; state?: string | null | undefined; lga?: string | null | undefined }
 
 const km = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
   const R = 6371, dLat = (b.lat - a.lat) * Math.PI / 180, dLng = (b.lng - a.lng) * Math.PI / 180;

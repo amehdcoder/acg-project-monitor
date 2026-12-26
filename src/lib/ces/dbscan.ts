@@ -46,7 +46,7 @@ export function dbscanGeo(points: GeoPoint[], eps: number, minPts: number): Clus
         neighbors.push(i);
         continue;
       }
-      const dist = getDistance(points[pointIndex].lat, points[pointIndex].lng, points[i].lat, points[i].lng);
+      const dist = getDistance(points[pointIndex]!.lat, points[pointIndex]!.lng, points[i]!.lat, points[i]!.lng);
       if (dist <= eps) {
         neighbors.push(i);
       }
@@ -66,12 +66,12 @@ export function dbscanGeo(points: GeoPoint[], eps: number, minPts: number): Clus
       let j = 0;
       while (j < neighbors.length) {
         const neighborIdx = neighbors[j];
-        if (labels[neighborIdx] === NOISE) {
-          labels[neighborIdx] = clusterId;
+        if (labels[neighborIdx!] === NOISE) {
+          labels[neighborIdx!] = clusterId;
         }
-        if (labels[neighborIdx] === UNCLASSIFIED) {
-          labels[neighborIdx] = clusterId;
-          const neighborNeighbors = regionQuery(neighborIdx);
+        if (labels[neighborIdx!] === UNCLASSIFIED) {
+          labels[neighborIdx!] = clusterId;
+          const neighborNeighbors = regionQuery(neighborIdx!);
           if (neighborNeighbors.length >= minPts) {
             // merge neighborNeighbors into neighbors
             for (const n of neighborNeighbors) {

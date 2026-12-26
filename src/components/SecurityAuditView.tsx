@@ -20,9 +20,9 @@ interface SecurityCheck {
   name: string;
   status: "pass" | "warn" | "fail" | "info";
   description: string;
-  recommendation?: string;
+  recommendation?: string | undefined;
   lastChecked: string;
-  affectedUsers?: { name: string; email: string; detail: string }[];
+  affectedUsers?: { name: string; email: string; detail: string }[] | undefined;
 }
 
 interface AuditReport {

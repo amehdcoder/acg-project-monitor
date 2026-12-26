@@ -848,9 +848,9 @@ function LocalTile({
   userName: string;
   isMuted: boolean;
   isVideoOff: boolean;
-  isScreenSharing?: boolean;
+  isScreenSharing?: boolean | undefined;
   isHandRaised: boolean;
-  compact?: boolean;
+  compact?: boolean | undefined;
 }) {
   return (
     <div className="relative rounded-lg overflow-hidden bg-muted border border-border w-full h-full transition-all duration-300 ease-out">
@@ -955,7 +955,7 @@ function VideoGrid({
   userName: string;
   isMuted: boolean;
   isVideoOff: boolean;
-  isScreenSharing?: boolean;
+  isScreenSharing?: boolean | undefined;
   isHost: boolean;
   isHandRaised: boolean;
   handRaisedUsers: Map<string, string>;
@@ -981,7 +981,7 @@ function VideoGrid({
     return (
       <div className="relative h-full w-full transition-all duration-300 ease-out">
         <RemoteTile
-          participant={remotes[0]}
+          participant={remotes[0]!}
           handRaisedUsers={handRaisedUsers}
           isHost={isHost}
           onGrantScreenShare={onGrantScreenShare}
@@ -1108,7 +1108,7 @@ function VoiceGrid({
 }
 
 /** Local video element (muted to avoid echo) */
-function LocalVideo({ stream, mirror = true }: { stream: MediaStream; mirror?: boolean }) {
+function LocalVideo({ stream, mirror = true }: { stream: MediaStream; mirror?: boolean | undefined }) {
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -1130,7 +1130,7 @@ function LocalVideo({ stream, mirror = true }: { stream: MediaStream; mirror?: b
 }
 
 /** Remote video/audio element */
-function RemoteVideo({ stream, contain = false }: { stream: MediaStream; contain?: boolean }) {
+function RemoteVideo({ stream, contain = false }: { stream: MediaStream; contain?: boolean | undefined }) {
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {

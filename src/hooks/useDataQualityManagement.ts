@@ -204,7 +204,7 @@ export function useDataQualityManagement() {
         };
 
         if (existing?.length) {
-          await supabase.from("data_quality_indicators").update(indicatorData).eq("id", existing[0].id);
+          await supabase.from("data_quality_indicators").update(indicatorData).eq("id", existing[0]!.id);
         } else {
           await supabase.from("data_quality_indicators").insert(indicatorData);
         }

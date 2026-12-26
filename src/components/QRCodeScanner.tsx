@@ -15,7 +15,7 @@ interface QRCodeScannerProps {
   onOpenChange: (open: boolean) => void;
   onFormReady: (form: any) => void;
   /** Called when scanner detects an external XLSForm URL (ODK/Kobo/CommCare or raw .xls/.xlsx). */
-  onExternalXlsform?: (url: string, source: "kobo" | "commcare" | "odk" | "xlsform") => void;
+  onExternalXlsform?: ((url: string, source: "kobo" | "commcare" | "odk" | "xlsform") => void) | undefined;
 }
 
 function detectExternalXlsform(rawUrl: string): { source: "kobo" | "commcare" | "odk" | "xlsform"; url: string } | null {

@@ -9,15 +9,15 @@
 
 export interface ChartSpec {
   type: "bar" | "line" | "pie" | "scatter" | "area";
-  title?: string;
+  title?: string | undefined;
   data: { name: string; value: number; [k: string]: unknown }[];
 }
 
 export interface AnalysisResult {
   ok: boolean;
   stdout: string;
-  error?: string;
-  chart?: ChartSpec;
+  error?: string | undefined;
+  chart?: ChartSpec | undefined;
   durationMs: number;
 }
 
@@ -29,7 +29,7 @@ let loaderPromise: Promise<any> | null = null;
 /** Extract the first fenced python block from a model answer. */
 export function extractPythonBlock(markdown: string): string | null {
   const m = /```(?:python|py)\s*\n([\s\S]*?)```/i.exec(markdown);
-  return m ? m[1].trim() : null;
+  return m ? m[1]!.trim() : null;
 }
 
 async function loadPyodide(onStatus?: (s: string) => void): Promise<any> {
@@ -137,8 +137,8 @@ function normaliseChart(chart: unknown): ChartSpec | undefined {
   const data = c.data
     .map((d) => {
       const row = d as Record<string, unknown>;
-      const name = String(row.name ?? row.label ?? row.category ?? "");
-      const value = Number(row.value ?? row.y ?? row.count ?? 0);
+      const name = String(row["name"] ?? row["label"] ?? row["category"] ?? "");
+      const value = Number(row["value"] ?? row["y"] ?? row["count"] ?? 0);
       return name && Number.isFinite(value) ? { ...row, name, value } : null;
     })
     .filter(Boolean) as ChartSpec["data"];

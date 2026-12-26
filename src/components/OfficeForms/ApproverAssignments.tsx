@@ -10,7 +10,7 @@ import { Trash2, UserPlus } from "lucide-react";
 import { APPROVER_ROLE_META, type ApproverRole } from "./approvals";
 
 interface Profile { user_id: string; first_name: string; last_name: string; email: string; }
-interface Assignment { id: string; user_id: string; approver_role: ApproverRole; profile?: Profile; }
+interface Assignment { id: string; user_id: string; approver_role: ApproverRole; profile?: Profile | undefined; }
 
 export default function ApproverAssignments({ open, onOpenChange }: { open: boolean; onOpenChange: (b: boolean) => void }) {
   const { user } = useAuth();

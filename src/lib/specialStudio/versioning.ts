@@ -28,13 +28,13 @@ export interface TemplateVersion {
 }
 
 export interface StudioSettings {
-  theme?: FormTheme;
-  studio?: boolean;
-  presetKey?: string;
-  dashboardEnabled?: boolean;
-  dashboardConfig?: DashboardConfig | null;
-  versions?: TemplateVersion[];
-  publishedVersion?: number | null;
+  theme?: FormTheme | undefined;
+  studio?: boolean | undefined;
+  presetKey?: string | undefined;
+  dashboardEnabled?: boolean | undefined;
+  dashboardConfig?: DashboardConfig | null | undefined;
+  versions?: TemplateVersion[] | undefined;
+  publishedVersion?: number | null | undefined;
   [key: string]: unknown;
 }
 
@@ -54,7 +54,7 @@ export function nextVersionNumber(versions: TemplateVersion[]): number {
 export function publishVersion(
   existing: TemplateVersion[],
   snapshot: TemplateSnapshot,
-  meta: { userId?: string | null; userName?: string | null; label?: string },
+  meta: { userId?: string | null | undefined; userName?: string | null | undefined; label?: string | undefined },
 ): { versions: TemplateVersion[]; publishedVersion: number } {
   const archived = existing.map((v) =>
     v.status === "published" ? { ...v, status: "archived" as const } : v,

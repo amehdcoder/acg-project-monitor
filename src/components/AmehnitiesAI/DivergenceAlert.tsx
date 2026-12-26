@@ -15,8 +15,8 @@ interface Props {
   alert: AlertType | null;
   onDismiss: () => void;
   onResume: () => void;
-  onRollback?: () => void;
-  canRollback?: boolean;
+  onRollback?: (() => void) | undefined;
+  canRollback?: boolean | undefined;
 }
 
 const REASON_LABEL: Record<string, string> = {

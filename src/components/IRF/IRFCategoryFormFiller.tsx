@@ -27,7 +27,7 @@ import { withNetworkRetry, compressImageFile, isTransientNetworkError } from "@/
 
 interface Props {
   form: IrfCategoryForm;
-  projectId?: string | null;
+  projectId?: string | null | undefined;
   onBack: () => void;
   onClose: () => void;
 }
@@ -203,7 +203,7 @@ export default function IRFCategoryFormFiller({ form, projectId, onBack, onClose
       } else if (unconsented.length) {
         toast.error("Please confirm INFORMED CONSENT for every activity picture.");
       } else {
-        toast.error(`Please complete: ${friendlyName(missing[0])}.`);
+        toast.error(`Please complete: ${friendlyName(missing[0]!)}.`);
       }
       scrollToFirstError(missing);
       return false;
@@ -428,7 +428,7 @@ export default function IRFCategoryFormFiller({ form, projectId, onBack, onClose
     <div className="dark fixed inset-0 z-40 isolate flex h-[100dvh] min-h-[100dvh] w-full flex-col overflow-hidden bg-background text-foreground">
       <IrfWatermark />
       {/* Header */}
-      <div className="relative z-20 flex shrink-0 items-center gap-3 border-b border-white/10 bg-gradient-to-r from-[#0c2340] to-[#1a4a6e] px-4 py-3 shadow-sm">
+      <div className="relative z-20 flex shrink-0 items-center gap-3 border-b border-white/10 bg-gradient-to-r from-[#0c2340] to-[#1a4a6e] px-4 py-3 shadow-xs">
         <Button variant="ghost" size="icon" aria-label="Back to forms" onClick={onBack} className="text-white hover:bg-white/10"><ArrowLeft className="h-5 w-5" /></Button>
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg" style={{ backgroundColor: `${form.color}33` }}>
@@ -501,7 +501,7 @@ export default function IRFCategoryFormFiller({ form, projectId, onBack, onClose
               </div>
               <div data-fkey="__state" className="space-y-1.5">
                 <Label>State *</Label>
-                <Select value={state || undefined} onValueChange={(v) => { setState(v); setLga(""); setWard(""); }}>
+                <Select value={(state || undefined)!} onValueChange={(v) => { setState(v); setLga(""); setWard(""); }}>
                   <SelectTrigger className={`h-12 ${errors.has("__state") ? "border-destructive" : ""}`}><SelectValue placeholder="Select state" /></SelectTrigger>
                   <SelectContent>{states.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
                 </Select>
@@ -510,14 +510,14 @@ export default function IRFCategoryFormFiller({ form, projectId, onBack, onClose
                 <>
                   <div data-fkey="__lga" className="space-y-1.5">
                     <Label>LGA *</Label>
-                    <Select value={lga || undefined} onValueChange={(v) => { setLga(v); setWard(""); }} disabled={!state}>
+                    <Select value={(lga || undefined)!} onValueChange={(v) => { setLga(v); setWard(""); }} disabled={!state}>
                       <SelectTrigger className={`h-12 ${errors.has("__lga") ? "border-destructive" : ""}`}><SelectValue placeholder="Select LGA" /></SelectTrigger>
                       <SelectContent>{lgas.map((l) => <SelectItem key={l} value={l}>{l}</SelectItem>)}</SelectContent>
                     </Select>
                   </div>
                   <div className="space-y-1.5">
                     <Label>Ward</Label>
-                    <Select value={ward || undefined} onValueChange={setWard} disabled={!lga}>
+                    <Select value={(ward || undefined)!} onValueChange={setWard} disabled={!lga}>
                       <SelectTrigger className="h-12"><SelectValue placeholder="Select ward" /></SelectTrigger>
                       <SelectContent>{wards.map((w) => <SelectItem key={w} value={w}>{w}</SelectItem>)}</SelectContent>
                     </Select>
@@ -534,7 +534,7 @@ export default function IRFCategoryFormFiller({ form, projectId, onBack, onClose
               <div data-fkey="__ministry" className="space-y-1.5">
                 <Label>Ministry / Department visited *</Label>
                 <p className="-mt-1 text-xs text-muted-foreground">Each visit is one ministry or department. Add another visit for the next one.</p>
-                <Select value={ministry || undefined} onValueChange={setMinistry}>
+                <Select value={(ministry || undefined)!} onValueChange={setMinistry}>
                   <SelectTrigger className={`h-12 ${errors.has("__ministry") ? "border-destructive" : ""}`}><SelectValue placeholder="Select ministry / department" /></SelectTrigger>
                   <SelectContent className="max-h-[50vh]">
                     {MINISTRY_DEPARTMENTS.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}
@@ -685,9 +685,9 @@ export default function IRFCategoryFormFiller({ form, projectId, onBack, onClose
                               ) : (
                                 <p className="mt-1.5 text-[11px] text-muted-foreground">Snap a new consent image, or upload an existing image/PDF from phone storage.</p>
                               )}
-                              <input ref={(el) => (consentCameraRefs.current[p.id] = el)} type="file" accept="image/*" capture="environment" className="hidden"
+                              <input ref={(el) => { consentCameraRefs.current[p.id] = el; }} type="file" accept="image/*" capture="environment" className="hidden"
                                 onChange={(e) => { attachConsent(p.id, e.target.files?.[0] ?? null); e.target.value = ""; }} />
-                              <input ref={(el) => (consentRefs.current[p.id] = el)} type="file" accept="image/*,application/pdf" className="hidden"
+                              <input ref={(el) => { consentRefs.current[p.id] = el; }} type="file" accept="image/*,application/pdf" className="hidden"
                                 onChange={(e) => { attachConsent(p.id, e.target.files?.[0] ?? null); e.target.value = ""; }} />
                             </div>
 

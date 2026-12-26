@@ -26,7 +26,7 @@ interface State {
  * error thrown above the router.
  */
 export default class RouteErrorBoundary extends Component<Props, State> {
-  state: State = { hasError: false, message: null, eventId: null };
+  override state: State = { hasError: false, message: null, eventId: null };
 
   static getDerivedStateFromError(error: Error): State {
     return {
@@ -36,7 +36,7 @@ export default class RouteErrorBoundary extends Component<Props, State> {
     };
   }
 
-  componentDidCatch(error: Error, info: ErrorInfo) {
+  override componentDidCatch(error: Error, info: ErrorInfo) {
     try {
       recordError("boundary", error, {
         message:
@@ -60,7 +60,7 @@ export default class RouteErrorBoundary extends Component<Props, State> {
     if (window.location.pathname !== "/") window.location.assign("/");
   };
 
-  render() {
+  override render() {
     if (!this.state.hasError) return this.props.children;
 
     return (

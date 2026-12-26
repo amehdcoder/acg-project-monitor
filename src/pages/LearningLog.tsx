@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "@/lib/router-compat";
 import {
   ArrowLeft, Search, BookOpen, CheckCircle2, AlertTriangle, Wrench, CircleDot, ClipboardList,
   Plus, FileSpreadsheet, FileText, Presentation, Trash2, Loader2, User as UserIcon,
@@ -39,8 +39,8 @@ const STATUS_ICON: Record<FeatureStatus, any> = {
 const STATUSES: FeatureStatus[] = ["Operational", "Monitoring", "Resolved", "In Progress"];
 
 interface DbEntry extends LearningLogEntry {
-  author?: string;
-  createdBy?: string;
+  author?: string | undefined;
+  createdBy?: string | undefined;
   source: "db";
 }
 interface CatalogEntry extends LearningLogEntry {
@@ -132,7 +132,7 @@ export default function LearningLog() {
 
   const counts = useMemo(() => {
     const c: Record<string, number> = { Operational: 0, Monitoring: 0, Resolved: 0, "In Progress": 0 };
-    merged.forEach((e) => { c[e.status] += 1; });
+    merged.forEach((e) => { c[e.status]! += 1; });
     return c;
   }, [merged]);
 

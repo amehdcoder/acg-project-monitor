@@ -41,7 +41,7 @@ interface LocationRiskScore {
   submissions: number;
   collectors: number;
   lastActivity: string;
-  weather?: WeatherData;
+  weather?: WeatherData | undefined;
 }
 
 const RiskScoreView = ({ projectId, formId }: Props) => {
@@ -281,7 +281,7 @@ const RiskScoreView = ({ projectId, formId }: Props) => {
       const weatherPromises = cellEntries.slice(0, 5).map(([, cell]) => fetchWeather(cell.lat, cell.lng));
       const weatherResults = await Promise.all(weatherPromises);
       const cellWeatherMap = new Map<string, WeatherData | null>();
-      cellEntries.slice(0, 5).forEach(([key], i) => cellWeatherMap.set(key, weatherResults[i]));
+      cellEntries.slice(0, 5).forEach(([key], i) => cellWeatherMap.set(key, weatherResults[i]!));
 
       cellMap.forEach((cell, cellKey) => {
         const totalSubs = cell.submissions.length;

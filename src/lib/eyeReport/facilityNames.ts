@@ -1,9 +1,9 @@
 /** Presentation-only facility identity: never rewrites source reports or access IDs. */
 export interface FacilityRecord {
-  project_id?: string; facility_id?: string | null; facility_name: string;
-  state?: string | null; lga?: string | null; id?: string; report_id?: string | null;
+  project_id?: string | undefined; facility_id?: string | null | undefined; facility_name: string;
+  state?: string | null | undefined; lga?: string | null | undefined; id?: string | undefined; report_id?: string | null | undefined;
 }
-export interface FacilityReference { id: string; name: string; state?: string | null; lga?: string | null }
+export interface FacilityReference { id: string; name: string; state?: string | null | undefined; lga?: string | null | undefined }
 const words = (value: string) => value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
 const compact = (value: string) => words(value).replace(/ /g, "");
 const title = (value: string) => words(value).split(" ").map(w => /^(phc|fmc|lga|ntd|csom)$/.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
@@ -49,10 +49,10 @@ function distance(a: string, b: string, max: number): number {
   let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i++) {
     const cur = [i]; let best = i;
-    for (let j = 1; j <= b.length; j++) { cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); best = Math.min(best, cur[j]); }
+    for (let j = 1; j <= b.length; j++) { cur[j] = Math.min(prev[j]! + 1, cur[j - 1]! + 1, prev[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1)); best = Math.min(best, cur[j]!); }
     if (best > max) return max + 1; prev = cur;
   }
-  return prev[b.length];
+  return prev[b.length]!;
 }
 const TYPE_WORDS = /^(general|genral|generl|gen|hospital|hospita|hosptal|hopital|hosp|primary|primery|health|helth|heath|centre|center|centr|clinic|clinc|comprehensive|federal|university|teaching|medical|specialist|eye|state)$/;
 /** Typo-tolerant match: locality/proper-name words must match exactly; only facility-type words may differ by small typos. */
@@ -101,11 +101,11 @@ export function createFacilityNormalizer(records: FacilityRecord[], registry: Fa
   const groups = new Map<string, { names: Map<string, number>; row: FacilityRecord; token: string }>();
   const aliases = new Map<string, Set<string>>();
   for (const r of all) {
-    const k = keyFor(r), c = canonical(r), group = groups.get(k) ?? { names: new Map<string, number>(), row: r, token: c.token };
-    group.names.set(c.name, (group.names.get(c.name) ?? 0) + 1); groups.set(k, group);
+    const k = keyFor(r), c = canonical(r), group = groups.get(k!) ?? { names: new Map<string, number>(), row: r, token: c.token };
+    group.names.set(c.name, (group.names.get(c.name) ?? 0) + 1); groups.set(k!, group);
     // Trajectory rows lack State: resolve only if project + LGA + alias is unique.
     const a = JSON.stringify([r.project_id ?? projectId, compact(r.lga ?? ""), c.token]);
-    const matches = aliases.get(a) ?? new Set<string>(); matches.add(k); aliases.set(a, matches);
+    const matches = aliases.get(a) ?? new Set<string>(); matches.add(k!); aliases.set(a, matches);
   }
   const labels = new Map<string, string>(), sameLabels = new Map<string, string[]>();
   for (const [k, g] of groups) {
@@ -126,11 +126,11 @@ export function createFacilityNormalizer(records: FacilityRecord[], registry: Fa
   return <T extends FacilityRecord>(row: T): T => {
     let key = keyFor(row);
     if (row.report_id && !row.facility_id) key = reportKeys.get(row.report_id) ?? key;
-    if (!groups.has(key) && !row.state && row.lga) {
+    if (!groups.has(key!) && !row.state && row.lga) {
       const matches = aliases.get(JSON.stringify([row.project_id ?? projectId, compact(row.lga), canonical(row).token]));
       if (matches?.size === 1) key = [...matches][0];
     }
-    const name = labels.get(key) ?? canonical(row).name;
+    const name = labels.get(key!) ?? canonical(row).name;
     return name === row.facility_name ? row : { ...row, facility_name: name };
   };
 }

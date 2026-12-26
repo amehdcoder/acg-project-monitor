@@ -17,8 +17,8 @@ describe("LQAS rules", () => {
     ];
     const plan = buildPlan(rows, "lga");
     expect(plan).toHaveLength(2);
-    expect(plan[0].sample).toHaveLength(19);
-    expect(plan[0].insecureCommunities).toBe(1);
+    expect(plan[0]!.sample).toHaveLength(19);
+    expect(plan[0]!.insecureCommunities).toBe(1);
   });
   it("aggregates coverage across lots", () => {
     const r = aggregateCoverage([{ eu_name: "a", eu_level: "lga", sampled: 19, covered: 19 }, { eu_name: "b", eu_level: "lga", sampled: 19, covered: 10 }], 0.8);
@@ -28,6 +28,6 @@ describe("LQAS rules", () => {
   });
   it("blocks PPS selection when recorded population weights are absent", () => {
     const p = buildPlan([{ state: "Jigawa", lga: "Dutse", ward: "A", flhf_name: "F", community_name: "C", number_of_households: 100 }], "lga");
-    expect(p[0].frameMissing).toBe(1); expect(p[0].sample).toHaveLength(0);
+    expect(p[0]!.frameMissing).toBe(1); expect(p[0]!.sample).toHaveLength(0);
   });
 });

@@ -15,16 +15,16 @@ const norm = (s: unknown) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g,
 const pct = (a: number, b: number) => (b > 0 ? (a / b) * 100 : 0);
 const fmt1 = (n: number) => (Number.isFinite(n) ? n.toFixed(1) : "—");
 
-interface PersonRow { offered?: string; swallowed?: string }
+interface PersonRow { offered?: string | undefined; swallowed?: string | undefined }
 interface HouseholdRecord {
-  anyone_treated?: string;
+  anyone_treated?: string | undefined;
   // Canonical validated keys + legacy *_count fallbacks.
-  eligible_persons?: number;
-  offered_drugs?: number;
-  actually_swallowed?: number;
-  offered_count?: number;
-  swallowed_count?: number;
-  people?: PersonRow[];
+  eligible_persons?: number | undefined;
+  offered_drugs?: number | undefined;
+  actually_swallowed?: number | undefined;
+  offered_count?: number | undefined;
+  swallowed_count?: number | undefined;
+  people?: PersonRow[] | undefined;
 }
 export interface CoverageExportRow {
   state: string | null;
@@ -52,7 +52,7 @@ interface WardRow {
 
 function ci(successes: number, total: number): [number, number] | null {
   if (total <= 0) return null;
-  return testAgainstBenchmark(Math.min(successes, total), total, 100).ci95;
+  return testAgainstBenchmark(Math.min(successes, total), total, 100)!.ci95;
 }
 
 function quality(txCov: number, target: number): string {

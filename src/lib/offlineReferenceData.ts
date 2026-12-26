@@ -20,19 +20,19 @@ export interface ReferenceLocation {
   id: string; // server uuid OR temp local uuid while draft
   entity_type: ReferenceEntityType;
   name: string;
-  state?: string | null;
-  lga?: string | null;
-  ward?: string | null;
-  latitude?: number | null;
-  longitude?: number | null;
-  parent_id?: string | null;
-  project_id?: string | null;
-  is_local_draft?: boolean;
+  state?: string | null | undefined;
+  lga?: string | null | undefined;
+  ward?: string | null | undefined;
+  latitude?: number | null | undefined;
+  longitude?: number | null | undefined;
+  parent_id?: string | null | undefined;
+  project_id?: string | null | undefined;
+  is_local_draft?: boolean | undefined;
   /** original local uuid — retained after promotion so payload references resolve */
-  local_ref?: string | null;
-  created_by?: string | null;
-  created_at?: string;
-  updated_at?: string;
+  local_ref?: string | null | undefined;
+  created_by?: string | null | undefined;
+  created_at?: string | undefined;
+  updated_at?: string | undefined;
 }
 
 const DB_NAME = "amehnities_reference_data";

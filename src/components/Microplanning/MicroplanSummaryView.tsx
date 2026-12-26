@@ -25,10 +25,10 @@ import { countGeography } from "@/lib/microplanning/geoCounts";
 
 interface Props {
   entries: any[];
-  readOnly?: boolean;
-  onRefresh?: () => void;
+  readOnly?: boolean | undefined;
+  onRefresh?: (() => void) | undefined;
   /** Trachoma projects show Trachoma age groups instead of standard ones. */
-  ageMode?: "standard" | "trachoma";
+  ageMode?: "standard" | "trachoma" | undefined;
 }
 
 interface Agg {
@@ -80,7 +80,7 @@ const accumulate = (a: Agg, e: any, trachoma = false) => {
 const n = (v: number) => v.toLocaleString();
 const pct = (part: number, total: number) => (total > 0 ? Math.round((part / total) * 100) : 0);
 
-const MetricPill = ({ icon: Icon, label, value, tone = "muted" }: { icon: any; label: string; value: string; tone?: string }) => (
+const MetricPill = ({ icon: Icon, label, value, tone = "muted" }: { icon: any; label: string; value: string; tone?: string | undefined }) => (
   <div className="flex items-center gap-1.5 rounded-md border border-border/50 bg-muted/30 px-2 py-1">
     <Icon className="h-3.5 w-3.5 text-muted-foreground" />
     <span className="text-[10px] text-muted-foreground">{label}</span>
@@ -420,7 +420,7 @@ const MicroplanSummaryView = ({ entries, readOnly = false, onRefresh, ageMode = 
                                     <div key={d.key} className="flex items-center gap-1 rounded-full border border-border/40 px-1.5 py-0.5">
                                       <d.icon className="h-3 w-3" style={{ color: d.color }} />
                                       <span className="text-[9px] text-muted-foreground">{d.label}</span>
-                                      <span className="text-[9px] font-bold tabular-nums text-foreground">{n(f.pwdByType[d.key])}</span>
+                                      <span className="text-[9px] font-bold tabular-nums text-foreground">{n(f.pwdByType[d.key]!)}</span>
                                     </div>
                                   ))}
                                   {f.hardToReach > 0 && (

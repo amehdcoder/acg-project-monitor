@@ -39,11 +39,11 @@ interface RouteEntry {
   community_distance_to_flhf_km: number | null;
   settlement_distance_to_flhf_km: number | null;
   accessibility: string | null;
-  security_clearance?: string | null;
+  security_clearance?: string | null | undefined;
   terrain_type: string | null;
-  community_lat_override?: number | null;
-  community_lng_override?: number | null;
-  number_of_households?: number | null;
+  community_lat_override?: number | null | undefined;
+  community_lng_override?: number | null | undefined;
+  number_of_households?: number | null | undefined;
   estimated_total_population: number | null;
   estimated_children_5_14: number | null;
   estimated_adults_15_plus: number | null;
@@ -74,10 +74,10 @@ interface LocationOption {
     state: string;
     lga: string;
     ward: string;
-    flhf_name?: string;
-    accessibility?: string;
-    terrain?: string;
-    population?: number;
+    flhf_name?: string | undefined;
+    accessibility?: string | undefined;
+    terrain?: string | undefined;
+    population?: number | undefined;
   };
 }
 
@@ -265,7 +265,7 @@ const TravelRouteMap = ({ entries }: TravelRouteMapProps) => {
     let total = 0;
     const legs = optimizedStops.slice(0, -1).map((from, i) => {
       const to = optimizedStops[i + 1];
-      const straight = haversine(from.lat, from.lng, to.lat, to.lng);
+      const straight = haversine(from.lat, from.lng, to!.lat, to!.lng);
       const roadDist = straight * 1.3;
       total += roadDist;
       return {
@@ -408,12 +408,12 @@ const TravelRouteMap = ({ entries }: TravelRouteMapProps) => {
 
       // Draw each leg as a Google-style blue route
       tripInfo.legs.forEach((leg) => {
-        const pts = generateRoutePath([leg.from.lat, leg.from.lng], [leg.to.lat, leg.to.lng]);
+        const pts = generateRoutePath([leg.from.lat, leg.from.lng], [leg.to!.lat, leg.to!.lng]);
         L.polyline(pts, { color: "#4285F4", weight: 10, opacity: 0.18, lineCap: "round", lineJoin: "round" }).addTo(layer);
         L.polyline(pts, { color: "#1a73e8", weight: 6, opacity: 0.5, lineCap: "round", lineJoin: "round" }).addTo(layer);
         L.polyline(pts, { color: "#4285F4", weight: 4, opacity: 1, lineCap: "round", lineJoin: "round" }).addTo(layer);
         const mid = pts[Math.floor(pts.length / 2)];
-        L.marker(mid, {
+        L.marker(mid!, {
           icon: L.divIcon({
             className: "",
             html: `<div style="background:#1a73e8;color:white;padding:3px 9px;border-radius:16px;font-size:11px;font-weight:700;font-family:system-ui;white-space:nowrap;box-shadow:0 2px 8px rgba(26,115,232,0.4);">${leg.distKm} km · ${formatDuration(leg.durationHrs)}</div>`,
@@ -567,7 +567,7 @@ const TravelRouteMap = ({ entries }: TravelRouteMapProps) => {
     // Distance label at midpoint
     if (routeInfo) {
       const mid = points[Math.floor(points.length / 2)];
-      L.marker(mid, {
+      L.marker(mid!, {
         icon: L.divIcon({
           className: "",
           html: `<div style="
@@ -595,7 +595,8 @@ const TravelRouteMap = ({ entries }: TravelRouteMapProps) => {
       [destination.lat, destination.lng],
     ];
     map.fitBounds(bounds, { padding: [80, 80], maxZoom: 14 });
-  }, [origin, destination, routeInfo, allLocations, optimizedStops, tripInfo]);
+  return undefined;
+}, [origin, destination, routeInfo, allLocations, optimizedStops, tripInfo]);
 
   // Generate a curved path between two points to simulate road routing
   const generateRoutePath = (
@@ -710,7 +711,7 @@ const TravelRouteMap = ({ entries }: TravelRouteMapProps) => {
             onChange={e => { setSearch(e.target.value); if (!focused) setFocused(true); }}
             onFocus={() => { setFocused(true); setSearch(""); }}
             placeholder={placeholder}
-            className="flex-1 bg-transparent outline-none text-sm font-medium placeholder:text-muted-foreground min-w-0"
+            className="flex-1 bg-transparent outline-hidden text-sm font-medium placeholder:text-muted-foreground min-w-0"
           />
           {value && !focused && (
             <button onClick={() => { onSelect(""); setSearch(""); }} className="text-muted-foreground hover:text-foreground shrink-0">
@@ -916,7 +917,7 @@ const TravelRouteMap = ({ entries }: TravelRouteMapProps) => {
             style={{ height: isFullscreen ? "calc(100vh - 200px)" : "480px", width: "100%" }}
           />
 
-          <div className="absolute left-3 top-3 z-[800] w-[min(17rem,calc(100%-4.5rem))] rounded-lg border border-border bg-card/95 p-3 text-card-foreground shadow-lg backdrop-blur-sm">
+          <div className="absolute left-3 top-3 z-[800] w-[min(17rem,calc(100%-4.5rem))] rounded-lg border border-border bg-card/95 p-3 text-card-foreground shadow-lg backdrop-blur-xs">
             <div className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide"><Flame className="h-3.5 w-3.5 text-primary" /> Continuous planning heat</div>
             <label className="sr-only" htmlFor="route-heatmap-theme">Route heatmap theme</label>
             <select id="route-heatmap-theme" value={heatTheme} onChange={(event) => setHeatTheme(event.target.value as HeatTheme)} className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs font-medium text-foreground">

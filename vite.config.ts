@@ -12,11 +12,11 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import type { Plugin } from "vite";
 
-const mode = process.env.NODE_ENV === "production" ? "production" : "development";
+const mode = process.env["NODE_ENV"] === "production" ? "production" : "development";
 
 const createBuildId = () => {
   const explicit =
-    process.env.VITE_APP_BUILD_ID || process.env.COMMIT_SHA || process.env.VERCEL_GIT_COMMIT_SHA;
+    process.env["VITE_APP_BUILD_ID"] || process.env["COMMIT_SHA"] || process.env["VERCEL_GIT_COMMIT_SHA"];
   if (explicit) return explicit.slice(0, 40);
   return `${mode}-${Date.now()}-${createHash("sha1").update(`${mode}-${Date.now()}`).digest("hex").slice(0, 10)}`;
 };
@@ -68,6 +68,12 @@ export default defineConfig({
         {
           find: /^@\/integrations\/supabase\/client$/,
           replacement: path.resolve(import.meta.dirname, "./src/integrations/backendClient.ts"),
+        },
+        // This unzip helper (used by shapefile import) only publishes node and browser builds,
+        // which the server bundle cannot resolve; it only ever runs in the browser.
+        {
+          find: /^but-unzip$/,
+          replacement: path.resolve(import.meta.dirname, "./node_modules/but-unzip/index.browser.min.mjs"),
         },
       ],
     },

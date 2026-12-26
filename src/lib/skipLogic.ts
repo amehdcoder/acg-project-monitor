@@ -13,7 +13,7 @@ export type NameToIdMap = Record<string, string>;
  * canonical question id, exactly like the FormFiller does.
  */
 export function buildNameToIdMap(
-  questions: Array<{ id: string; name?: string }>,
+  questions: Array<{ id: string; name?: string | undefined }>,
 ): NameToIdMap {
   const map: NameToIdMap = {};
   for (const q of questions) {
@@ -84,8 +84,8 @@ function evalSingleCondition(
   );
   if (notSelectedMatch) {
     const [, refName, expectedValue] = notSelectedMatch;
-    const qId = nameToIdMap[refName];
-    if (qId) return !tokenSelected(responses[qId], expectedValue);
+    const qId = nameToIdMap[refName!];
+    if (qId) return !tokenSelected(responses[qId], expectedValue!);
     return true;
   }
 
@@ -95,8 +95,8 @@ function evalSingleCondition(
   );
   if (selectedMatch) {
     const [, refName, expectedValue] = selectedMatch;
-    const qId = nameToIdMap[refName];
-    if (qId) return tokenSelected(responses[qId], expectedValue);
+    const qId = nameToIdMap[refName!];
+    if (qId) return tokenSelected(responses[qId], expectedValue!);
     return false;
   }
 
@@ -106,12 +106,12 @@ function evalSingleCondition(
   const eqMatch = trimmed.match(/\$\{(.+?)\}\s*(=|!=)\s*['"](.+?)['"]/);
   if (eqMatch) {
     const [, refName, operator, expectedValue] = eqMatch;
-    const qId = nameToIdMap[refName];
+    const qId = nameToIdMap[refName!];
     if (qId) {
       const tokens = valueTokens(responses[qId]);
       // Single-value answers compare exactly; multi-value answers use membership.
       const matches = tokens.length > 1
-        ? tokens.includes(expectedValue)
+        ? tokens.includes(expectedValue!)
         : (tokens[0] ?? "") === expectedValue;
       return operator === "=" ? matches : !matches;
     }
@@ -122,12 +122,12 @@ function evalSingleCondition(
   const numMatch = trimmed.match(/\$\{(.+?)\}\s*(>=?|<=?)\s*(-?\d+(?:\.\d+)?)/);
   if (numMatch) {
     const [, refName, operator, numStr] = numMatch;
-    const qId = nameToIdMap[refName];
+    const qId = nameToIdMap[refName!];
     if (qId) {
       const raw = responses[qId];
       if (raw === undefined || raw === null || raw === "") return false;
       const val = parseFloat(String(raw));
-      const num = parseFloat(numStr);
+      const num = parseFloat(numStr!);
       if (Number.isNaN(val)) return false;
       if (operator === ">") return val > num;
       if (operator === ">=") return val >= num;
@@ -140,7 +140,7 @@ function evalSingleCondition(
   // ${name} (truthy check)
   const truthyMatch = trimmed.match(/^\$\{(.+?)\}$/);
   if (truthyMatch) {
-    const qId = nameToIdMap[truthyMatch[1]];
+    const qId = nameToIdMap[truthyMatch[1]!];
     if (qId) {
       const val = responses[qId];
       if (val === false) return false;
@@ -203,7 +203,7 @@ export interface ConditionTrace {
   /** Whether this atomic condition currently evaluates true. */
   passed: boolean;
   /** Resolved answer value the condition compared against (for display). */
-  actualValue?: string;
+  actualValue?: string | undefined;
 }
 
 export interface RelevantExplanation {

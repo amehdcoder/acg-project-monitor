@@ -5,7 +5,7 @@ describe("livelihood service priority", () => {
   it("offers all 11 Graduation services before configured and existing services", () => {
     const services = servicesForComponent({
       key: "economic_empowerment",
-      services: ["Project-specific support", PRIORITY_LIVELIHOOD_SERVICES[4]],
+      services: ["Project-specific support", PRIORITY_LIVELIHOOD_SERVICES[4]!],
     });
     expect(PRIORITY_LIVELIHOOD_SERVICES).toHaveLength(11);
     expect(services.slice(0, 11)).toEqual(PRIORITY_LIVELIHOOD_SERVICES);

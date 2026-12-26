@@ -21,8 +21,8 @@ describe("lots one level below the evaluation unit", () => {
   });
   it("puts high-risk lots first with recorded flags", () => {
     const lots = buildLots([row("Buni", "C"), row("Katarko", "A", { security_clearance: "not_cleared", accessibility: "hard_to_reach" })], "lga", eu, new Set(["YOBE › GUJBA › KATARKO"]));
-    expect(lots[0].lot_name).toBe("KATARKO");
-    expect(lots[0].security_status).toBe("Red");
-    expect(lots[0].risk_flags).toEqual(["Previous FAIL", "Security Red", "Hard-to-Reach"]);
+    expect(lots[0]!.lot_name).toBe("KATARKO");
+    expect(lots[0]!.security_status).toBe("Red");
+    expect(lots[0]!.risk_flags).toEqual(["Previous FAIL", "Security Red", "Hard-to-Reach"]);
   });
 });

@@ -22,9 +22,9 @@ import { scrollToAppTop } from "@/lib/scrollToAppTop";
 
 interface Props {
   code: Extract<StandardFormCode, "hfat" | "lfat">;
-  projectId?: string | null;
+  projectId?: string | null | undefined;
   onClose: () => void;
-  onSubmitted?: () => void;
+  onSubmitted?: (() => void) | undefined;
 }
 
 interface Step {
@@ -68,11 +68,11 @@ const FacilityAssessmentFiller = ({ code, projectId, onClose, onSubmitted }: Pro
     const byDomain = new Map<string, SAQuestion[]>();
     allQuestions.forEach((q) => {
       const d = q.section ? domainOf(q.section) : "General";
-      if (!byDomain.has(d)) {
-        byDomain.set(d, []);
-        order.push(d);
+      if (!byDomain.has(d!)) {
+        byDomain.set(d!, []);
+        order.push(d!);
       }
-      byDomain.get(d)!.push(q);
+      byDomain.get(d!)!.push(q);
     });
     return order.map((d, i) => {
       const qs = byDomain.get(d)!;
@@ -98,7 +98,7 @@ const FacilityAssessmentFiller = ({ code, projectId, onClose, onSubmitted }: Pro
   const totalSteps = steps.length;
   const current = step >= 1 ? steps[step - 1] : null;
 
-  const ageVal = parseInt(responses.age ?? "", 10);
+  const ageVal = parseInt(responses["age"] ?? "", 10);
   const isVisible = (q: SAQuestion): boolean => {
     if (q.showIfMinAge != null && (isNaN(ageVal) || ageVal < q.showIfMinAge)) return false;
     return true;
@@ -171,7 +171,7 @@ const FacilityAssessmentFiller = ({ code, projectId, onClose, onSubmitted }: Pro
         form_code: code,
         project_id: projectId ?? null,
         data: responses,
-        demographics: { facility_name: responses.facility_name ?? responses.health_facility ?? null },
+        demographics: { facility_name: responses["facility_name"] ?? responses["health_facility"] ?? null },
         score: readiness.pct,
         severity: result.severity,
         disability_flags: null,
@@ -239,8 +239,8 @@ const FacilityAssessmentFiller = ({ code, projectId, onClose, onSubmitted }: Pro
                   onClick={() => set(q.id, o.value)}
                   className={cn(
                     "flex-1 h-11 rounded-xl border text-sm font-semibold flex items-center justify-center gap-1.5 transition-all",
-                    active && yes && "bg-emerald-600 border-emerald-600 text-white shadow-sm",
-                    active && !yes && "bg-slate-700 border-slate-700 text-white shadow-sm",
+                    active && yes && "bg-emerald-600 border-emerald-600 text-white shadow-xs",
+                    active && !yes && "bg-slate-700 border-slate-700 text-white shadow-xs",
                     !active && "bg-white border-slate-200 text-slate-600 hover:border-emerald-300",
                   )}
                 >
@@ -366,7 +366,7 @@ const FacilityAssessmentFiller = ({ code, projectId, onClose, onSubmitted }: Pro
         <Button variant="ghost" onClick={onClose} className="gap-2 mb-2 text-slate-600">
           <ArrowLeft className="h-4 w-4" /> Back to forms
         </Button>
-        <div className="rounded-3xl bg-white border border-slate-100 shadow-sm overflow-hidden">
+        <div className="rounded-3xl bg-white border border-slate-100 shadow-xs overflow-hidden">
           <div className="p-7 space-y-5">
             <div className="flex items-center gap-2 text-emerald-700">
               <ShieldCheck className="h-6 w-6" />
@@ -411,7 +411,7 @@ const FacilityAssessmentFiller = ({ code, projectId, onClose, onSubmitted }: Pro
         <span className="text-xs font-semibold text-emerald-700">Step {step} of {totalSteps}</span>
       </div>
 
-      <div className="rounded-3xl bg-white border border-slate-100 shadow-sm p-6 space-y-5">
+      <div className="rounded-3xl bg-white border border-slate-100 shadow-xs p-6 space-y-5">
         <div>
           <h2 className="text-xl font-bold text-slate-800">{current!.title.replace(/^Domain\s*\d+[a-z]?\s*-\s*/i, (m) => m)}</h2>
           <p className="text-sm text-slate-500">{current!.subtitle}</p>

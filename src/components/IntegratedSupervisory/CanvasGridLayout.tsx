@@ -23,7 +23,7 @@ interface Props {
   items: CanvasItem[];
   editMode: boolean;
   onLayoutChange: (layout: { i: string; x: number; y: number; w: number; h: number }[]) => void;
-  rowHeight?: number;
+  rowHeight?: number | undefined;
 }
 
 export default function CanvasGridLayout({ items, editMode, onLayoutChange, rowHeight = 140 }: Props) {

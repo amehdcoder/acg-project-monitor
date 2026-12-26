@@ -71,7 +71,7 @@ export function isPlaceName(value: unknown): boolean {
   if (!t.length || t.length > 6) return false;
   // a place name is not a yes/no or a sentence: reject when the majority of
   // tokens are generic response words, or when the first token is one.
-  if (SENTENCE_WORDS.has(t[0])) return false;
+  if (SENTENCE_WORDS.has(t[0]!)) return false;
   const generic = t.filter((x) => SENTENCE_WORDS.has(x)).length;
   if (generic / t.length >= 0.5) return false;
   return true;

@@ -24,8 +24,8 @@ interface Props {
   onClose: () => void;
 }
 
-const Kpi = ({ icon: Icon, label, value, sub, color }: { icon: any; label: string; value: string; sub?: string; color: string }) => (
-  <div className="rounded-2xl bg-white p-4 shadow-sm">
+const Kpi = ({ icon: Icon, label, value, sub, color }: { icon: any; label: string; value: string; sub?: string | undefined; color: string }) => (
+  <div className="rounded-2xl bg-white p-4 shadow-xs">
     <div className="flex items-center justify-between">
       <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</span>
       <span className="flex h-8 w-8 items-center justify-center rounded-full" style={{ background: `${color}1a`, color }}><Icon className="h-4 w-4" /></span>
@@ -36,7 +36,7 @@ const Kpi = ({ icon: Icon, label, value, sub, color }: { icon: any; label: strin
 );
 
 const Card = ({ title, icon: Icon, children }: { title: string; icon: any; children: React.ReactNode }) => (
-  <div className="rounded-2xl bg-white p-4 shadow-sm">
+  <div className="rounded-2xl bg-white p-4 shadow-xs">
     <div className="mb-3 flex items-center gap-2" style={{ color: BMZ_GREEN }}>
       <Icon className="h-4 w-4" /><h3 className="text-sm font-bold">{title}</h3>
     </div>
@@ -156,7 +156,7 @@ export default function BmzDashboard({ onClose }: Props) {
               totalCount={d.allRows.length}
               accent={BMZ_GREEN}
             />
-            <div className="flex flex-wrap items-end gap-2 rounded-2xl bg-white p-3 text-xs shadow-sm">
+            <div className="flex flex-wrap items-end gap-2 rounded-2xl bg-white p-3 text-xs shadow-xs">
               {([
                 ["cadre", "Cadre", CADRE_OPTIONS.map((o) => [o.value, o.label])],
                 ["sex", "Sex", SEX_OPTIONS.map((o) => [o.value, o.label])],
@@ -382,7 +382,7 @@ export default function BmzDashboard({ onClose }: Props) {
                       }
                     />
                     <ReferenceLine y={60} stroke="#94a3b8" strokeDasharray="4 4" label={{ value: "60% target", fontSize: 10, position: "right" }} />
-                    <ReferenceLine x={medianVisits} stroke="#94a3b8" strokeDasharray="4 4" label={{ value: "median coverage", fontSize: 10, position: "top" }} />
+                    <ReferenceLine x={medianVisits!} stroke="#94a3b8" strokeDasharray="4 4" label={{ value: "median coverage", fontSize: 10, position: "top" }} />
                     <Scatter data={lgaQuadrant}>
                       {lgaQuadrant.map((p) => <Cell key={p.name} fill={p.color} />)}
                       <LabelList dataKey="name" position="top" style={{ fontSize: 10, fill: BMZ_DARK, fontWeight: 600 }} />

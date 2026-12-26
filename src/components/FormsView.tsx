@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { motion } from "framer-motion";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "@/lib/router-compat";
 import acgLogo from "@/assets/acg-logo.png";
 import UserGeofenceManager from "@/components/FormBuilder/UserGeofenceManager";
 import FormAccessManager from "@/components/FormsView/FormAccessManager";
@@ -165,26 +165,26 @@ import { fetchAuthorizedForms } from "@/lib/authorizedForms";
 import { canOpenOfflineForm } from "@/lib/offlineFormAccess";
 
 interface FormSettings {
-  specialCollector?: string;
-  onlineRequired?: boolean;
-  requireLocation?: boolean;
-  allowAnonymous?: boolean;
-  offlineEnabled?: boolean;
-  autoSave?: boolean;
-  enforceGeofence?: boolean;
-  autoSaveInterval?: number;
+  specialCollector?: string | undefined;
+  onlineRequired?: boolean | undefined;
+  requireLocation?: boolean | undefined;
+  allowAnonymous?: boolean | undefined;
+  offlineEnabled?: boolean | undefined;
+  autoSave?: boolean | undefined;
+  enforceGeofence?: boolean | undefined;
+  autoSaveInterval?: number | undefined;
   caseManagement?: {
     enabled: boolean;
     action: "none" | "register" | "update" | "close";
-    caseType?: string;
-    caseTypeId?: string;
-    caseNameQuestion?: string;
+    caseType?: string | undefined;
+    caseTypeId?: string | undefined;
+    caseNameQuestion?: string | undefined;
     saveToProperties: { questionId: string; propertyName: string }[];
-    closeCondition?: string;
+    closeCondition?: string | undefined;
     loadFromProperties: { propertyName: string; questionId: string }[];
-  };
-  isMdaChecklist?: boolean;
-  coverageEvaluation?: boolean;
+  } | undefined;
+  isMdaChecklist?: boolean | undefined;
+  coverageEvaluation?: boolean | undefined;
 }
 
 interface Form {
@@ -199,7 +199,7 @@ interface Form {
   groups: FormGroup[];
   geofence: GeofenceArea | null;
   settings: FormSettings;
-  submissions_count?: number;
+  submissions_count?: number | undefined;
 }
 
 interface Project {
@@ -242,16 +242,16 @@ export const getProjectAccent = (
   projects: { id: string }[],
   fallbackIdx = 0,
 ): string => {
-  if (!projectId) return PROJECT_ACCENT_COLORS[fallbackIdx % PROJECT_ACCENT_COLORS.length];
+  if (!projectId) return PROJECT_ACCENT_COLORS[fallbackIdx % PROJECT_ACCENT_COLORS.length]!;
   const i = projects.findIndex((p) => p.id === projectId);
-  return PROJECT_ACCENT_COLORS[(i >= 0 ? i : fallbackIdx) % PROJECT_ACCENT_COLORS.length];
+  return PROJECT_ACCENT_COLORS[(i >= 0 ? i : fallbackIdx) % PROJECT_ACCENT_COLORS.length]!;
 };
 
 const SARMAAN_SUPERVISORY_FORM_NAME = "SARMAAN Supervisory Checklist";
 const SARMAAN_SUPERVISORY_DASH_NAME = "SARMAAN Supervision Dashboard";
 const SARMAAN_SUPERVISORY_DESC = "12-module supportive supervision checklist with GPS, evidence capture, scoring and learning actions.";
 const SARMAAN_DASH_DESC = "Executive supervision dashboard with live KPIs, learning funnels, quality bands and corrective-action insights.";
-const isSarmaanAcsmStoredForm = (form: { name?: string | null; settings?: any } | null | undefined) =>
+const isSarmaanAcsmStoredForm = (form: { name?: string | null | undefined; settings?: any } | null | undefined) =>
   !!form && (form.name === SARMAAN_ACSM_FORM_NAME || form.settings?.sarmaan_acsm === true);
 
 const withTimeout = <T,>(p: PromiseLike<T>, ms = 10000, label = "forms_request_timeout"): Promise<T> =>
@@ -277,7 +277,7 @@ const toRenderableForm = (form: any): Form => {
 };
 
 interface FormsViewProps {
-  selectedProjectId?: string | null;
+  selectedProjectId?: string | null | undefined;
 }
 
 const FormsView = ({ selectedProjectId }: FormsViewProps) => {
@@ -309,7 +309,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
   const [acsmAccessOpen, setAcsmAccessOpen] = useState(false);
   const [acsmDashOpen, setAcsmDashOpen] = useState(false);
   const [acsmDashAccessOpen, setAcsmDashAccessOpen] = useState(false);
-  const [templateForm, setTemplateForm] = useState<{ templateId: string; name: string; description: string; questions: Question[]; settings: any; geofence?: GeofenceArea } | null>(null);
+  const [templateForm, setTemplateForm] = useState<{ templateId: string; name: string; description: string; questions: Question[]; settings: any; geofence?: GeofenceArea | undefined } | null>(null);
   const [showTemplatePicker, setShowTemplatePicker] = useState(false);
   const [templates, setTemplates] = useState<{ id: string; name: string; description: string | null; questions: any[]; settings: any; category: string }[]>([]);
   const [loadingTemplates, setLoadingTemplates] = useState(false);
@@ -330,7 +330,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
   const [showMentalHealth, setShowMentalHealth] = useState(false);
   const [showUprp, setShowUprp] = useState(false);
   const [showUprpRecords, setShowUprpRecords] = useState(false);
-  const [officeFormsOpen, setOfficeFormsOpen] = useState<null | { codes?: ("srf" | "incident" | "leave" | "stationery")[]; title?: string }>(null);
+  const [officeFormsOpen, setOfficeFormsOpen] = useState<null | { codes?: ("srf" | "incident" | "leave" | "stationery")[] | undefined; title?: string | undefined }>(null);
   const [showActionTracker, setShowActionTracker] = useState(false);
   const [showWorkplan, setShowWorkplan] = useState(false);
   const [showBloombergForm, setShowBloombergForm] = useState(false);
@@ -373,7 +373,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
   const { user, profile, isAdmin, isSuperAdmin, isOwner, isOwnerLevel, role, isAdhoc, loading: authLoading } = useAuth();
   const { hasDashboardAccess } = useDashboardAccess();
   const projects = useMemo(() => projectSnapshot?.userId === user?.id
-    ? projectSnapshot.rows : readFormsMemberProjects(user?.id), [projectSnapshot, user?.id]);
+    ? projectSnapshot!.rows : readFormsMemberProjects(user?.id), [projectSnapshot, user?.id]);
   const memberProjectIds = useMemo(() => new Set(projects.map((p) => p.id)), [projects]);
   const activeProjectUserRef = useRef(user?.id);
   activeProjectUserRef.current = user?.id;
@@ -608,7 +608,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
           Icon: iconFor(f.code, f.group),
           status: (restricted ? "restricted" : "assigned") as "assigned" | "restricted",
           hasRequired: hasRequiredFor(f.code, f.group),
-          ...(irfStyle || palette[i % palette.length]),
+          ...(irfStyle || palette[i % palette.length]!),
         };
       });
   }, [assignedStandardCodes, disabledStandardCodes]);
@@ -652,7 +652,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
         onClick={() => launchStandardForm(c.code)}
         disabled={restricted}
         aria-disabled={restricted}
-        className={`group relative flex items-center gap-3.5 overflow-hidden rounded-2xl border bg-white p-4 text-left shadow-sm transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
+        className={`group relative flex items-center gap-3.5 overflow-hidden rounded-2xl border bg-white p-4 text-left shadow-xs transition-all focus:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2 ${
           restricted
             ? "border-red-200 opacity-70 cursor-not-allowed"
             : "border-border/60 hover:-translate-y-0.5 hover:shadow-md"
@@ -991,10 +991,10 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
   useEffect(() => {
     const handleOfflineLibraryUpdate = (event: Event) => {
       const detail = (event as CustomEvent<{
-        userId?: string;
-        added?: number;
-        updated?: number;
-        removed?: number;
+        userId?: string | undefined;
+        added?: number | undefined;
+        updated?: number | undefined;
+        removed?: number | undefined;
       }>).detail;
       if (!detail || detail.userId !== user?.id) return;
       void refreshOfflineForms();
@@ -1216,7 +1216,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
           synced_at: new Date().toISOString() 
         })
         .eq("form_id", formId)
-        .eq("user_id", user?.id)
+        .eq("user_id", user?.id!)
         .eq("status", "draft")
         .select();
 
@@ -1925,7 +1925,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
   return (
     <div className="relative min-h-full bg-[#F4F6F8] pb-24">
       {/* CommCare-style App Bar — Amehnities Forms */}
-      <div className="bg-[#2F6FE6] text-white shadow-sm">
+      <div className="bg-[#2F6FE6] text-white shadow-xs">
         <div className="flex items-center gap-3 px-4 py-3.5 sm:px-6">
           <Button
             variant="ghost"
@@ -1942,7 +1942,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
           </Button>
 
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white shadow-sm">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white shadow-xs">
               <img src={acgLogo} alt="Amehnities" className="h-7 w-7 object-contain" />
             </div>
             <div className="min-w-0">
@@ -2115,7 +2115,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
                 onValueChange={(val) => setCurrentProjectId(val === "all" ? null : val)}
               >
                 <SelectTrigger
-                  className="h-11 w-full rounded-xl border-2 bg-white text-sm font-semibold shadow-sm"
+                  className="h-11 w-full rounded-xl border-2 bg-white text-sm font-semibold shadow-xs"
                   style={{ borderColor: activeColor, color: activeColor }}
                 >
                   <FolderOpen className="mr-2 h-4 w-4" style={{ color: activeColor }} />
@@ -2169,7 +2169,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
           <div className="flex items-stretch gap-3">
             <button
               onClick={() => setShowFormsExplorer((v) => !v)}
-              className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#2F6FE6] px-5 py-4 text-base font-semibold text-white shadow-[0_4px_14px_rgba(47,111,230,0.3)] transition-colors hover:bg-[#1A5FD0] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2F6FE6]/50 focus-visible:ring-offset-2"
+              className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#2F6FE6] px-5 py-4 text-base font-semibold text-white shadow-[0_4px_14px_rgba(47,111,230,0.3)] transition-colors hover:bg-[#1A5FD0] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[#2F6FE6]/50 focus-visible:ring-offset-2"
             >
               {showFormsExplorer ? <FolderOpen className="h-6 w-6" /> : <Plus className="h-6 w-6" strokeWidth={2.5} />}
               {showFormsExplorer ? "Close" : "Open your form"}
@@ -2181,7 +2181,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
               deep (Open your form → Standard Forms), so admins couldn't find it.
               Now it's surfaced at the top of the Forms view for any admin. */}
           {isAdmin && !isAdhoc && !copyFeatureHidden && (
-            <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 via-emerald-50/70 to-transparent p-4 shadow-sm">
+            <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 via-emerald-50/70 to-transparent p-4 shadow-xs">
               <div className="flex items-start gap-3">
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-100">
                   <Copy className="h-5 w-5 text-emerald-700" />
@@ -2251,7 +2251,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
                 <div className="flex-1 min-w-0">
                 <Button
                   size="sm"
-                  className="w-full justify-center gap-1.5 whitespace-nowrap rounded-md border-none bg-blue-600 px-3 text-white shadow-sm hover:bg-blue-700"
+                  className="w-full justify-center gap-1.5 whitespace-nowrap rounded-md border-none bg-blue-600 px-3 text-white shadow-xs hover:bg-blue-700"
                   onClick={() => {
                     if (!currentProjectId) {
                       toast({ title: "Select a project", description: "Choose a destination project first.", variant: "destructive" });
@@ -2275,7 +2275,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
             {/* Eye Health daily reporting — always visible for the selected project, even with no custom forms */}
             <EyeReportLauncher projectId={currentProjectId} projects={projects} userId={user?.id} isAdmin={!!(isOwner || isAdmin || isSuperAdmin)} />
             {/* Folder 1 — My Forms (custom forms) */}
-            <div className="overflow-hidden rounded-2xl border border-border/60 bg-white shadow-sm">
+            <div className="overflow-hidden rounded-2xl border border-border/60 bg-white shadow-xs">
               <button
                 onClick={() => setOpenTopFolder((f) => (f === "custom" ? null : "custom"))}
                 className="flex w-full items-center gap-3 p-4 text-left hover:bg-[#F4F6F8]/70 transition-colors"
@@ -2339,7 +2339,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
                       <button
                         type="button"
                         onClick={() => setShowBmzForm(true)}
-                        className="group flex items-start gap-3 rounded-2xl border border-[#0f6b52]/20 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                        className="group flex items-start gap-3 rounded-2xl border border-[#0f6b52]/20 bg-white p-4 text-left shadow-xs transition hover:-translate-y-0.5 hover:shadow-md"
                       >
                         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#DCF1EA]">
                           <ClipboardCheck className="h-6 w-6 text-[#14b8a6]" strokeWidth={2.2} />
@@ -2353,7 +2353,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
                       <button
                         type="button"
                         onClick={() => setShowBmzDash(true)}
-                        className="group flex items-start gap-3 rounded-2xl border border-[#0f6b52]/20 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                        className="group flex items-start gap-3 rounded-2xl border border-[#0f6b52]/20 bg-white p-4 text-left shadow-xs transition hover:-translate-y-0.5 hover:shadow-md"
                       >
                         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#DCF1EA]">
                           <BarChart3 className="h-6 w-6 text-[#0f6b52]" strokeWidth={2.2} />
@@ -2376,7 +2376,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
                         <button
                           type="button"
                           onClick={() => setSarmaanLaunchForm(primarySarmaanSupervisoryForm)}
-                          className="group relative overflow-hidden rounded-2xl border p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                          className="group relative overflow-hidden rounded-2xl border p-4 text-left shadow-xs transition hover:-translate-y-0.5 hover:shadow-md"
                           style={{ borderColor: "#0A254033", background: "linear-gradient(135deg, #0A2540 0%, #123E68 58%, #12B5A5 140%)" }}
                         >
                           <div className="relative flex items-start gap-3">
@@ -2404,7 +2404,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
                             if (canSeeSarmaanDashboard) setSarmaanDashForm(primarySarmaanSupervisoryForm);
                             else toast({ title: "Dashboard locked", description: "You don't have access to this dashboard. Ask an Owner to grant access.", variant: "destructive" });
                           }}
-                          className="group relative overflow-hidden rounded-2xl border bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                          className="group relative overflow-hidden rounded-2xl border bg-white p-4 text-left shadow-xs transition hover:-translate-y-0.5 hover:shadow-md"
                           style={{ borderColor: "#12B5A54D" }}
                         >
                           <div className="flex items-start gap-3">
@@ -2454,7 +2454,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
                             const created = await createSarmaanSupervisoryTool();
                             if (created) setSarmaanLaunchForm(created);
                           }}
-                          className="group relative overflow-hidden rounded-2xl border border-dashed p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                          className="group relative overflow-hidden rounded-2xl border border-dashed p-4 text-left shadow-xs transition hover:-translate-y-0.5 hover:shadow-md"
                           style={{ borderColor: "#0A254066", background: "linear-gradient(135deg, #0A2540 0%, #123E68 58%, #12B5A5 140%)" }}
                         >
                           <div className="relative flex items-start gap-3">
@@ -2480,7 +2480,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
                             const created = await createSarmaanSupervisoryTool();
                             if (created) setSarmaanDashForm(created);
                           }}
-                          className="group relative overflow-hidden rounded-2xl border border-dashed bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                          className="group relative overflow-hidden rounded-2xl border border-dashed bg-white p-4 text-left shadow-xs transition hover:-translate-y-0.5 hover:shadow-md"
                           style={{ borderColor: "#12B5A566" }}
                         >
                           <div className="flex items-start gap-3">
@@ -2540,7 +2540,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
                               toast({ title: "Checklist locked", description: "Ask an Owner to grant you access.", variant: "destructive" });
                             }
                           }}
-                          className="group relative w-full overflow-hidden rounded-2xl border p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                          className="group relative w-full overflow-hidden rounded-2xl border p-4 text-left shadow-xs transition hover:-translate-y-0.5 hover:shadow-md"
                           style={{ borderColor: "#22A55A33", background: "linear-gradient(135deg,#0A2540 0%,#1B7A46 60%,#22A55A 140%)" }}
                         >
                           <div className="relative flex items-start gap-3">
@@ -2564,7 +2564,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
                             <button
                               type="button"
                               onClick={() => setAcsmDashOpen(true)}
-                              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:brightness-105"
+                              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:brightness-105"
                               style={{ background: "linear-gradient(135deg,#0B5E30,#1E9E52)" }}
                             >
                               <LayoutGrid className="h-3.5 w-3.5" /> View ACSM & MDA Supervision Dashboard
@@ -2586,7 +2586,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
                               type="button"
                               onClick={grantAcsmToAllMembers}
                               disabled={grantingAllAcsm}
-                              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:brightness-105 disabled:opacity-60"
+                              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:brightness-105 disabled:opacity-60"
                               style={{ background: "linear-gradient(135deg,#1B7A46,#22A55A)" }}
                             >
                               <ShieldCheck className="h-3.5 w-3.5" /> {grantingAllAcsm ? "Granting…" : "Grant access to all members"}
@@ -2630,7 +2630,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
                     { Icon: FileText,     bg: "bg-[#FCE9DA]", fg: "text-[#F08A2A]" },
                     { Icon: FileEdit,     bg: "bg-[#EDE7FE]", fg: "text-[#7C5CFF]" },
                   ];
-                  const { Icon: RowIcon, bg: rowBg, fg: rowFg } = rowIconSet[idx % rowIconSet.length];
+                  const { Icon: RowIcon, bg: rowBg, fg: rowFg } = rowIconSet[idx % rowIconSet.length]!;
                   const isFinalized = form.status === "active";
 
                   // Bloomberg markers launch their dedicated custom UI instead of the generic FormFiller.
@@ -2888,8 +2888,8 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
                         <button
                           onClick={() => (isDash ? setShowIrfDash(true) : setShowIrfForm(true))}
                           className={isDash
-                            ? "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-100 via-sky-100 to-indigo-100 shadow-sm ring-1 ring-sky-200/70"
-                            : "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-100 via-amber-50 to-emerald-100 shadow-sm ring-1 ring-rose-200/70"}
+                            ? "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-100 via-sky-100 to-indigo-100 shadow-xs ring-1 ring-sky-200/70"
+                            : "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-100 via-amber-50 to-emerald-100 shadow-xs ring-1 ring-rose-200/70"}
                           aria-label={`Open ${displayName}`}
                         >
                           <IrfIcon className="h-6 w-6" style={{ color: accent }} strokeWidth={2.2} />
@@ -3064,7 +3064,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
                         <span
                           title="Submissions on the server (visible to owners/admins only)"
                           className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${
-                            submissionCounts[form.id] > 0
+                            submissionCounts[form.id]! > 0
                               ? "bg-[#0d9488] text-white"
                               : "bg-muted text-muted-foreground"
                           }`}
@@ -3243,9 +3243,9 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
                 search, category filters and a grid/folder view toggle.
                 Shown to users who have specific standard forms assigned to them. */}
             {assignedFormCards.length > 0 && (
-              <div className="overflow-hidden rounded-2xl border border-border/60 bg-gradient-to-br from-[#F7F9FE] to-white shadow-sm">
+              <div className="overflow-hidden rounded-2xl border border-border/60 bg-gradient-to-br from-[#F7F9FE] to-white shadow-xs">
                 <div className="flex items-center gap-3 p-4 sm:p-5 border-b border-border/50">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#15803D] via-[#2F6FE6] to-[#7C5CFF] shadow-sm">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#15803D] via-[#2F6FE6] to-[#7C5CFF] shadow-xs">
                     <Sparkles className="h-5 w-5 text-white" />
                   </div>
                   <div className="min-w-0 flex-1">
@@ -3274,7 +3274,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
                       onClick={() => setYourFormsView("grid")}
                       aria-pressed={yourFormsView === "grid"}
                       className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                        yourFormsView === "grid" ? "bg-[#2F6FE6] text-white shadow-sm" : "text-muted-foreground hover:text-foreground"
+                        yourFormsView === "grid" ? "bg-[#2F6FE6] text-white shadow-xs" : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
                       <LayoutGrid className="h-4 w-4" /> Grid
@@ -3284,7 +3284,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
                       onClick={() => setYourFormsView("folders")}
                       aria-pressed={yourFormsView === "folders"}
                       className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                        yourFormsView === "folders" ? "bg-[#2F6FE6] text-white shadow-sm" : "text-muted-foreground hover:text-foreground"
+                        yourFormsView === "folders" ? "bg-[#2F6FE6] text-white shadow-xs" : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
                       <Rows3 className="h-4 w-4" /> Folders
@@ -3365,7 +3365,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
 
             {/* Folder 2 — Standard Forms (admins see the full folder explorer) */}
             {!isAdhoc && !standardRestricted && (
-            <div className="overflow-hidden rounded-2xl border border-border/60 bg-white shadow-sm">
+            <div className="overflow-hidden rounded-2xl border border-border/60 bg-white shadow-xs">
               <button
                 onClick={() => setOpenTopFolder((f) => (f === "standard" ? null : "standard"))}
                 className="flex w-full items-center gap-3 p-4 text-left hover:bg-[#F4F6F8]/70 transition-colors"
@@ -3438,7 +3438,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
                     </Button>
                     <Button
                       size="sm"
-                      className="w-full justify-center border-emerald-300 bg-emerald-600 text-white shadow-sm hover:bg-emerald-700"
+                      className="w-full justify-center border-emerald-300 bg-emerald-600 text-white shadow-xs hover:bg-emerald-700"
                       onClick={() => {
                         if (!currentProjectId) {
                           toast({ title: "Select a project", description: "Choose a destination project first.", variant: "destructive" });
@@ -3709,7 +3709,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
               <div className="px-3 sm:px-4 py-3 border-t border-border/60">
                 <div className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-gradient-to-r from-rose-50 via-amber-50 to-sky-50 p-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="rounded-2xl bg-gradient-to-br from-rose-100 via-amber-50 to-emerald-100 p-2.5 shadow-sm ring-1 ring-rose-200/70 shrink-0">
+                    <div className="rounded-2xl bg-gradient-to-br from-rose-100 via-amber-50 to-emerald-100 p-2.5 shadow-xs ring-1 ring-rose-200/70 shrink-0">
                       <ClipboardPenLine className="h-5 w-5 text-rose-600" />
                     </div>
                     <div className="min-w-0">
@@ -4044,7 +4044,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
                           title="Add to a project"
                           onClick={(e) => { e.stopPropagation(); setShowBmzAddDialog(true); }}
                           onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.stopPropagation(); setShowBmzAddDialog(true); } }}
-                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0f6b52] text-white shadow-sm transition-transform hover:scale-105"
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0f6b52] text-white shadow-xs transition-transform hover:scale-105"
                         >
                           <Plus className="h-4 w-4" />
                         </span>
@@ -4296,7 +4296,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
                             );
                           }
                           const code = it.code;
-                          const def = STANDARD_ASSESSMENTS[code];
+                          const def = STANDARD_ASSESSMENTS[code as StandardFormCode];
                           const isDisabled = disabledStandardCodes.has(code);
                           const Icon = it.icon;
                           return (
@@ -4407,7 +4407,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
           <>
           <button
             onClick={() => handleQuickAction("edit")}
-            className="flex w-full items-center gap-4 rounded-full bg-white px-5 py-4 text-left shadow-sm ring-1 ring-border/60 transition-colors hover:bg-[#F4F6F8]"
+            className="flex w-full items-center gap-4 rounded-full bg-white px-5 py-4 text-left shadow-xs ring-1 ring-border/60 transition-colors hover:bg-[#F4F6F8]"
           >
             <FileEdit className="h-6 w-6 shrink-0 text-[#0F172A]" strokeWidth={2} />
             <span className="flex-1 text-base font-semibold text-foreground">Drafts</span>
@@ -4415,7 +4415,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
           </button>
           <button
             onClick={() => handleQuickAction("send")}
-            className="flex w-full items-center gap-4 rounded-full bg-white px-5 py-4 text-left shadow-sm ring-1 ring-border/60 transition-colors hover:bg-[#F4F6F8]"
+            className="flex w-full items-center gap-4 rounded-full bg-white px-5 py-4 text-left shadow-xs ring-1 ring-border/60 transition-colors hover:bg-[#F4F6F8]"
           >
             <Send className="h-6 w-6 shrink-0 text-[#0F172A]" strokeWidth={2} />
             <span className="flex-1 text-base font-semibold text-foreground">Ready to send</span>
@@ -4423,7 +4423,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
           </button>
           <button
             onClick={() => handleQuickAction("view")}
-            className="flex w-full items-center gap-4 rounded-full bg-white px-5 py-4 text-left shadow-sm ring-1 ring-border/60 transition-colors hover:bg-[#F4F6F8]"
+            className="flex w-full items-center gap-4 rounded-full bg-white px-5 py-4 text-left shadow-xs ring-1 ring-border/60 transition-colors hover:bg-[#F4F6F8]"
           >
             <CheckCircle className="h-6 w-6 shrink-0 text-[#0F172A]" strokeWidth={2} />
             <span className="flex-1 text-base font-semibold text-foreground">Sent</span>
@@ -4432,7 +4432,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
           <Button
             variant="outline"
             onClick={() => setShowFormDownloads(true)}
-            className="h-auto w-full justify-start gap-4 rounded-full bg-background px-5 py-4 shadow-sm"
+            className="h-auto w-full justify-start gap-4 rounded-full bg-background px-5 py-4 shadow-xs"
           >
             <Download className="h-6 w-6 shrink-0 text-foreground" strokeWidth={2} />
             <span className="flex-1 text-left text-base font-semibold text-foreground">Download form</span>
@@ -4440,7 +4440,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
           </Button>
           <Button variant="outline"
             onClick={() => handleQuickAction("delete")}
-            className="h-auto w-full justify-start gap-4 rounded-full bg-background px-5 py-4 text-left shadow-sm"
+            className="h-auto w-full justify-start gap-4 rounded-full bg-background px-5 py-4 text-left shadow-xs"
           >
             <Trash2 className="h-6 w-6 shrink-0 text-foreground" strokeWidth={2} />
             <span className="flex-1 text-base font-semibold text-foreground">Delete form</span>
@@ -4464,7 +4464,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
                 }
                 setShowFormBuilder(true);
               }}
-              className="mt-1 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#2F6FE6] to-[#1A5FD0] px-5 py-4 text-base font-semibold text-white shadow-[0_4px_14px_rgba(47,111,230,0.35)] transition-all hover:shadow-[0_6px_20px_rgba(47,111,230,0.45)] hover:brightness-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2F6FE6]/50 focus-visible:ring-offset-2"
+              className="mt-1 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#2F6FE6] to-[#1A5FD0] px-5 py-4 text-base font-semibold text-white shadow-[0_4px_14px_rgba(47,111,230,0.35)] transition-all hover:shadow-[0_6px_20px_rgba(47,111,230,0.45)] hover:brightness-105 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[#2F6FE6]/50 focus-visible:ring-offset-2"
             >
               <Plus className="h-6 w-6" strokeWidth={2.5} />
               New Form
@@ -4483,7 +4483,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
                 }
                 setShowStudio(true);
               }}
-              className="mt-2 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-indigo-600 to-purple-700 px-5 py-4 text-base font-semibold text-white shadow-[0_4px_14px_rgba(99,102,241,0.35)] transition-all hover:shadow-[0_6px_20px_rgba(99,102,241,0.45)] hover:brightness-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50 focus-visible:ring-offset-2"
+              className="mt-2 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-indigo-600 to-purple-700 px-5 py-4 text-base font-semibold text-white shadow-[0_4px_14px_rgba(99,102,241,0.35)] transition-all hover:shadow-[0_6px_20px_rgba(99,102,241,0.45)] hover:brightness-105 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500/50 focus-visible:ring-offset-2"
             >
               <Plus className="h-6 w-6" strokeWidth={2.5} />
               Special Form Studio
@@ -4573,7 +4573,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
           <div className="bg-background rounded-xl shadow-xl border w-full max-w-md max-h-[80vh] overflow-hidden" onClick={(e) => e.stopPropagation()}>
             <div className="bg-gradient-to-br from-primary via-primary/90 to-primary/70 px-6 py-5 text-primary-foreground">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/20 backdrop-blur-xs">
                   <LayoutTemplate className="h-5 w-5" />
                 </div>
                 <div>
@@ -4592,7 +4592,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
                   onChange={(e) => {
                     const q = e.target.value.toLowerCase();
                     // filter is handled inline below
-                    e.target.dataset.search = q;
+                    e.target.dataset["search"] = q;
                     // force re-render via state
                     setTemplates((prev) => [...prev]);
                   }}
@@ -4749,7 +4749,7 @@ const FormsView = ({ selectedProjectId }: FormsViewProps) => {
         form={bulkForm as any}
         open={!!bulkForm}
         onOpenChange={(v) => { if (!v) setBulkForm(null); }}
-        onImported={() => fetchForms(currentProjectId)}
+        onImported={() => fetchForms(currentProjectId!)}
       />
 
       {/* Owner-only: manage who can bulk export/import */}

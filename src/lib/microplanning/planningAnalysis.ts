@@ -2,9 +2,9 @@ import { entryPoint, type HeatEntry } from "./heatmaps";
 import { haversineKm } from "./distance";
 
 export type AnalysisEntry = HeatEntry & {
-  id?: string; flhf_name?: string | null; settlement_name?: string | null;
-  cdd_names?: string | null; flhf_latitude?: number | null; flhf_longitude?: number | null;
-  community_distance_to_flhf_km?: number | null; settlement_distance_to_flhf_km?: number | null;
+  id?: string | undefined; flhf_name?: string | null | undefined; settlement_name?: string | null | undefined;
+  cdd_names?: string | null | undefined; flhf_latitude?: number | null | undefined; flhf_longitude?: number | null | undefined;
+  community_distance_to_flhf_km?: number | null | undefined; settlement_distance_to_flhf_km?: number | null | undefined;
   [key: string]: unknown;
 };
 export const ACCESS = ["accessible", "seasonal", "hard_to_reach", "inaccessible", "unknown"];
@@ -53,7 +53,7 @@ export function analysePlanning(rows: AnalysisEntry[], target: (row: AnalysisEnt
       if (hasName && hasPhone) c.both++; else if (hasName) c.nameOnly++; else if (hasPhone) c.phoneOnly++; else c.neither++;
       if (!hasName || !hasPhone) c.incompletePopulation += pop ?? 0;
     }
-    const source = String(e.population_source ?? "").trim() || "Not recorded", y = measuredNumber(e.year_of_microplanning);
+    const source = String(e["population_source"] ?? "").trim() || "Not recorded", y = measuredNumber(e["year_of_microplanning"]);
     const year = y != null && Number.isInteger(y) && y >= 1900 && y <= 2100 ? String(y) : "Not recorded";
     const provenanceKey = JSON.stringify([source.toUpperCase(), year]);
     const pr = provenance.get(provenanceKey) ?? { key: provenanceKey, source, year, records: 0, population: 0 };
@@ -68,10 +68,10 @@ export function analysePlanning(rows: AnalysisEntry[], target: (row: AnalysisEnt
     if (!name) unassigned++;
     if (!count) noRoster++;
     const d = planningDistance(e), bucket = distance[d == null ? 4 : d.km <= 5 ? 0 : d.km <= 10 ? 1 : d.km <= 15 ? 2 : 3];
-    bucket.records++; bucket.population += pop ?? 0; bucket.target += safeTarget; bucket.gps += d?.source === "GPS straight-line" ? 1 : 0;
+    bucket!.records++; bucket!.population += pop ?? 0; bucket!.target += safeTarget; bucket!.gps += d?.source === "GPS straight-line" ? 1 : 0;
     const geo = [e.state, e.lga, e.ward].map(v => String(v ?? "").trim());
     const key = JSON.stringify([...geo, name].map(v => v.toUpperCase()));
-    const f = facilities.get(key) ?? { key, state: geo[0], lga: geo[1], ward: geo[2], name: name || "Unassigned", records: 0, population: 0, target: 0, households: 0, rosterMentions: 0, noRoster: 0, exposed: 0, distanceTotal: 0, distanceCount: 0 };
+    const f = facilities.get(key) ?? { key, state: geo[0]!, lga: geo[1]!, ward: geo[2]!, name: name || "Unassigned", records: 0, population: 0, target: 0, households: 0, rosterMentions: 0, noRoster: 0, exposed: 0, distanceTotal: 0, distanceCount: 0 };
     f.records++; f.population += pop ?? 0; f.target += safeTarget; f.households += hh ?? 0; f.rosterMentions += count; f.noRoster += count ? 0 : 1; f.exposed += exposed ? 1 : 0;
     if (d) { f.distanceTotal += d.km; f.distanceCount++; } facilities.set(key, f);
     const reasons = [exposed ? "Access / security constraint" : "", a === "unknown" || s === "unknown" ? "Verify access / security" : "", !name ? "Assign FLHF" : "", !count ? "Confirm CDD roster" : "", !entryPoint(e) ? "Capture GPS" : "", pop == null ? "Confirm population" : "", hh == null ? "Confirm households" : ""].filter(Boolean);

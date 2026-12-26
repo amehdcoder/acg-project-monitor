@@ -30,8 +30,8 @@ export interface AllocationRow {
   settlement: string;
   medicineRequired: number;
   medicineUsed: number;
-  unallocated?: boolean;
-  savedAllocation?: boolean;
+  unallocated?: boolean | undefined;
+  savedAllocation?: boolean | undefined;
 }
 
 export interface MicroplanEntry {
@@ -42,19 +42,19 @@ export interface MicroplanEntry {
   flhf_name: string;
   community_name: string;
   settlement_name: string | null;
-  medicine_used?: number | null;
-  medicine_reversed_to?: string | null;
-  medicine_reversed_other?: string | null;
-  medicine_returns?: MedicineReturn[] | null;
+  medicine_used?: number | null | undefined;
+  medicine_reversed_to?: string | null | undefined;
+  medicine_reversed_other?: string | null | undefined;
+  medicine_returns?: MedicineReturn[] | null | undefined;
 }
 
 interface ReconciliationViewProps {
   entries: MicroplanEntry[];
   allocationRows: AllocationRow[];
   onRefresh: () => void;
-  projectId?: string | null;
-  readOnly?: boolean;
-  onSaved?: (id: string, patch: Record<string, unknown>) => void;
+  projectId?: string | null | undefined;
+  readOnly?: boolean | undefined;
+  onSaved?: ((id: string, patch: Record<string, unknown>) => void) | undefined;
 }
 
 const REVERSAL_OPTIONS = [
@@ -109,7 +109,7 @@ const ReconciliationView = ({ entries, allocationRows, onRefresh, projectId, rea
 
   const getUsedFor = (row: AllocationRow) => {
     const medicines = entryById.get(row.entryId)?.medicine_returns;
-    if (editedMedicines[row.entryId] && medicines) return medicines.reduce((sum, item, index) => sum + Number(editedMedicines[row.entryId][index] ?? item.used), 0);
+    if (editedMedicines[row.entryId] && medicines) return medicines.reduce((sum, item, index) => sum + Number(editedMedicines[row.entryId]![index] ?? item.used), 0);
     if (editedUsed[row.entryId] !== undefined) {
       const n = Number(editedUsed[row.entryId]);
       return Number.isFinite(n) ? n : 0;
@@ -144,29 +144,29 @@ const ReconciliationView = ({ entries, allocationRows, onRefresh, projectId, rea
 
   const handleSave = async (row: AllocationRow, confirmDefault = false) => {
     if (readOnly) return;
-    if (editedUsed[row.entryId] !== undefined && !validActualUsage(editedUsed[row.entryId])) {
+    if (editedUsed[row.entryId] !== undefined && !validActualUsage(editedUsed[row.entryId]!)) {
       toast({ title: "Enter a valid usage", description: "Actual usage must be a whole number of zero or more.", variant: "destructive" });
       return;
     }
     setSavingId(row.entryId);
     const patch: Record<string, any> = {};
-    if (confirmDefault) patch.medicine_used = getUsedFor(row);
+    if (confirmDefault) patch["medicine_used"] = getUsedFor(row);
     if (editedMedicines[row.entryId]) {
-      if (Object.values(editedMedicines[row.entryId]).some(value => !validActualUsage(value))) {
+      if (Object.values(editedMedicines[row.entryId]!).some(value => !validActualUsage(value))) {
         toast({ title: "Enter valid medicine quantities", description: "Each quantity must be a whole number of zero or more.", variant: "destructive" });
         setSavingId(null);
         return;
       }
       const medicines = entryById.get(row.entryId)?.medicine_returns ?? [];
-      patch.medicine_returns = medicines.map((item, index) => ({ ...item, used: Number(editedMedicines[row.entryId][index] ?? item.used) }));
-      patch.medicine_used = getUsedFor(row);
+      patch["medicine_returns"] = medicines.map((item, index) => ({ ...item, used: Number(editedMedicines[row.entryId]![index] ?? item.used) }));
+      patch["medicine_used"] = getUsedFor(row);
     }
     if (editedUsed[row.entryId] !== undefined) {
       const v = editedUsed[row.entryId];
-      patch.medicine_used = Number(v);
+      patch["medicine_used"] = Number(v);
       // Keep imported medicine detail consistent with the edited aggregate.
       const returns = entryById.get(row.entryId)?.medicine_returns;
-      if (returns?.length === 1) patch.medicine_returns = [{ ...returns[0], used: Number(v) }];
+      if (returns?.length === 1) patch["medicine_returns"] = [{ ...returns[0], used: Number(v) }];
       if (returns && returns.length > 1 && returns.reduce((sum, item) => sum + item.used, 0) !== Number(v)) {
         toast({ title: "Multiple medicines recorded", description: "Update the individual medicine quantities through Coverage Excel so their total matches actual usage.", variant: "destructive" });
         setSavingId(null);
@@ -174,10 +174,10 @@ const ReconciliationView = ({ entries, allocationRows, onRefresh, projectId, rea
       }
     }
     if (editedReversed[row.entryId] !== undefined) {
-      patch.medicine_reversed_to = editedReversed[row.entryId] || null;
+      patch["medicine_reversed_to"] = editedReversed[row.entryId] || null;
     }
     if (editedOther[row.entryId] !== undefined) {
-      patch.medicine_reversed_other = editedOther[row.entryId] || null;
+      patch["medicine_reversed_other"] = editedOther[row.entryId] || null;
     }
     try {
       const result = await offlineMutate({ table: "microplan_entries", action: "update", id: row.entryId, values: patch });
@@ -409,7 +409,7 @@ const ReconciliationView = ({ entries, allocationRows, onRefresh, projectId, rea
                       <td className="px-2 py-1 border-r border-border/20">
                         <Select
                           disabled={readOnly || savingId === row.entryId}
-                          value={reversed || undefined}
+                          value={(reversed || undefined)!}
                           onValueChange={(v) => setEditedReversed(prev => ({ ...prev, [row.entryId]: v }))}
                         >
                           <SelectTrigger className="h-7 text-xs w-full">

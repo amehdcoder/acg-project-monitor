@@ -143,8 +143,8 @@ export async function parseMedicineUploadFile(
 ): Promise<ParseResult> {
   const data = await file.arrayBuffer();
   const wb = XLSX.read(data, { dense: true });
-  const ws = wb.Sheets[wb.SheetNames[0]];
-  const rows: any[][] = XLSX.utils.sheet_to_json(ws, { header: 1, blankrows: false });
+  const ws = wb.Sheets[wb.SheetNames[0]!];
+  const rows: any[][] = XLSX.utils.sheet_to_json(ws!, { header: 1, blankrows: false });
 
   // Find header row: the first row (within the first 15) that contains a
   // "Total Population"-like column and at least one of State/LGA.
@@ -165,7 +165,7 @@ export async function parseMedicineUploadFile(
 
   const headerCells = rows[headerIdx];
   const colMap: Partial<Record<keyof typeof FIELD_KEYS, number>> = {};
-  headerCells.forEach((c, idx) => {
+  headerCells!.forEach((c, idx) => {
     const key = matchHeader(String(c));
     if (key && colMap[key] === undefined) colMap[key] = idx;
   });
@@ -409,8 +409,8 @@ export async function parseAllocationPlanFile(
 ): Promise<AllocationPlanResult> {
   const data = await file.arrayBuffer();
   const wb = XLSX.read(data, { dense: true });
-  const ws = wb.Sheets[wb.SheetNames[0]];
-  const rows: any[][] = XLSX.utils.sheet_to_json(ws, { header: 1, blankrows: false });
+  const ws = wb.Sheets[wb.SheetNames[0]!];
+  const rows: any[][] = XLSX.utils.sheet_to_json(ws!, { header: 1, blankrows: false });
 
   let headerIdx = -1;
   for (let i = 0; i < Math.min(rows.length, 15); i++) {

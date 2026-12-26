@@ -86,13 +86,13 @@ export function forecastCompletion(opts: {
   offeredRate: number;   // 0–1, share of respondents offered the medicine(s)
   haltedShare: number;   // 0–1, share of checklists reporting Halted / Not Started
   completedShare: number; // 0–1, share of checklists reporting Completed
-  halfLifeDays?: number;
+  halfLifeDays?: number | undefined;
 }): CompletionForecast | null {
   const { points, target, offeredRate, haltedShare, completedShare } = opts;
   const halfLife = opts.halfLifeDays ?? 7;
   if (points.length === 0) return null;
 
-  const covered = points[points.length - 1].cumulative;
+  const covered = points[points.length - 1]!.cumulative;
   const tgt = target && target > 0 ? target : 0;
   const coverage = tgt ? clamp01(covered / tgt) : 0;
 
@@ -107,8 +107,8 @@ export function forecastCompletion(opts: {
   if (!tgt) return { ...base, warning: "Set the total communities targeted to enable the forecast." };
   if (points.length < 3) return { ...base, warning: "At least 3 distinct submission days are required to fit the velocity model." };
 
-  const t0 = new Date(points[0].date + "T00:00:00Z").getTime();
-  const tEnd = new Date(points[points.length - 1].date + "T00:00:00Z").getTime();
+  const t0 = new Date(points[0]!.date + "T00:00:00Z").getTime();
+  const tEnd = new Date(points[points.length - 1]!.date + "T00:00:00Z").getTime();
   const xs = points.map((p) => (new Date(p.date + "T00:00:00Z").getTime() - t0) / 86_400_000);
   const ys = points.map((p) => p.cumulative);
   const ws = points.map((p) => {
@@ -117,12 +117,12 @@ export function forecastCompletion(opts: {
   });
 
   const W = ws.reduce((s, w) => s + w, 0);
-  const mx = xs.reduce((s, x, i) => s + ws[i] * x, 0) / W;
-  const my = ys.reduce((s, y, i) => s + ws[i] * y, 0) / W;
+  const mx = xs.reduce((s, x, i) => s + ws[i]! * x, 0) / W;
+  const my = ys.reduce((s, y, i) => s + ws[i]! * y, 0) / W;
   let sxx = 0, sxy = 0;
   for (let i = 0; i < xs.length; i++) {
-    sxx += ws[i] * (xs[i] - mx) ** 2;
-    sxy += ws[i] * (xs[i] - mx) * (ys[i] - my);
+    sxx += ws[i]! * (xs[i]! - mx) ** 2;
+    sxy += ws[i]! * (xs[i]! - mx) * (ys[i]! - my);
   }
   if (sxx <= 0) return { ...base, warning: "Submissions span a single day — no time variation to model." };
 
@@ -132,9 +132,9 @@ export function forecastCompletion(opts: {
   // Residual variance → standard error of the slope.
   let ssRes = 0, ssTot = 0;
   for (let i = 0; i < xs.length; i++) {
-    const fit = intercept + slope * xs[i];
-    ssRes += ws[i] * (ys[i] - fit) ** 2;
-    ssTot += ws[i] * (ys[i] - my) ** 2;
+    const fit = intercept + slope * xs[i]!;
+    ssRes += ws[i]! * (ys[i]! - fit) ** 2;
+    ssTot += ws[i]! * (ys[i]! - my) ** 2;
   }
   const df = xs.length - 2;
   const seSlope = df > 0 && sxx > 0 ? Math.sqrt(ssRes / df / sxx) : 0;
@@ -187,8 +187,8 @@ export interface PrevalenceUnit {
   /** "State" | "State|LGA" | "State|LGA|Ward" */
   key: string;
   state: string;
-  lga?: string;
-  ward?: string;
+  lga?: string | undefined;
+  ward?: string | undefined;
   disease: string;
   /** Respondents contributing to the estimate. */
   n: number;
@@ -263,7 +263,7 @@ function calibrationFactor(
  */
 export function buildCalibration(
   observations: ObservedRecord[],
-  rawByUnit: Map<string, { raw: number; n: number; state: string; lga?: string; ward?: string }>,
+  rawByUnit: Map<string, { raw: number; n: number; state: string; lga?: string | undefined; ward?: string | undefined }>,
 ): Map<string, { logSum: number; weight: number }> {
   const learned = new Map<string, { logSum: number; weight: number }>();
   const add = (id: string, ln: number, w: number) => {
@@ -309,7 +309,7 @@ export function estimatePrevalence(
   rows: PrevalenceInput[],
   observations: ObservedRecord[],
 ): PrevalenceUnit[] {
-  type Agg = { n: number; untreated: number; state: string; lga?: string; ward?: string; level: AdminLevel; disease: string };
+  type Agg = { n: number; untreated: number; state: string; lga?: string | undefined; ward?: string | undefined; level: AdminLevel; disease: string };
   const agg = new Map<string, Agg>();
 
   const bump = (disease: string, level: AdminLevel, key: string, meta: Omit<Agg, "n" | "untreated" | "level" | "disease">, untreated: boolean) => {
@@ -327,7 +327,7 @@ export function estimatePrevalence(
     if (r.lga && r.ward) bump(r.disease, "ward", `${r.state}|${r.lga}|${r.ward}`, { state: r.state, lga: r.lga, ward: r.ward }, r.untreated);
   }
 
-  const rawByUnit = new Map<string, { raw: number; n: number; state: string; lga?: string; ward?: string }>();
+  const rawByUnit = new Map<string, { raw: number; n: number; state: string; lga?: string | undefined; ward?: string | undefined }>();
   for (const [id, a] of agg) {
     const prior = DISEASE_PRIORS[a.disease] ?? DEFAULT_PRIOR;
     const untreatedRate = a.n ? a.untreated / a.n : 0;
@@ -343,7 +343,7 @@ export function estimatePrevalence(
     const key = id.split("::")[1];
     const raw = rawByUnit.get(id)!.raw;
     const chain: string[] = [];
-    const parts = key.split("|");
+    const parts = key!.split("|");
     for (let i = parts.length; i >= 1; i--) chain.push(parts.slice(0, i).join("|"));
     const factor = calibrationFactor(a.disease, chain, learned);
     const predicted = clamp01(raw * factor);
@@ -355,7 +355,7 @@ export function estimatePrevalence(
     const obs = obsById.get(id) ?? null;
 
     out.push({
-      level: a.level, key, state: a.state, lga: a.lga, ward: a.ward,
+      level: a.level, key: key!, state: a.state, lga: a.lga, ward: a.ward,
       disease: a.disease, n: a.n, untreated: a.untreated,
       predicted, low: toP(w.low), high: toP(w.high), raw, factor,
       observed: obs ? obs.value : null,

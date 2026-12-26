@@ -86,7 +86,7 @@ const DataQualityView = () => {
       if (formsData) {
         setFormNames(Object.fromEntries(formsData.map(f => [f.id, f.name])));
         setForms(formsData.map(f => ({ id: f.id, name: f.name })));
-        if (!aiFormId && formsData.length > 0) setAiFormId(formsData[0].id);
+        if (!aiFormId && formsData.length > 0) setAiFormId(formsData[0]!.id);
       }
       if (projects) setProjectNames(Object.fromEntries(projects.map(p => [p.id, p.name])));
     };
@@ -291,7 +291,7 @@ const DataQualityView = () => {
           ) : (
             <div className="space-y-2">
               {filteredIssues.map(issue => {
-                const config = SEVERITY_CONFIG[issue.severity] || SEVERITY_CONFIG.info;
+                const config = SEVERITY_CONFIG[issue.severity] || SEVERITY_CONFIG["info"];
                 const Icon = ISSUE_TYPE_ICONS[issue.issue_type] || AlertTriangle;
                 const cleanActions = CLEANING_ACTIONS[issue.issue_type] || [];
 
@@ -299,13 +299,13 @@ const DataQualityView = () => {
                   <Card key={issue.id} className={`border-0 shadow-card ${issue.status !== "open" ? "opacity-60" : ""}`}>
                     <CardContent className="p-4">
                       <div className="flex items-start gap-3">
-                        <div className={`p-2 rounded-lg ${config.bg} shrink-0`}>
-                          <Icon className={`h-4 w-4 ${config.color}`} />
+                        <div className={`p-2 rounded-lg ${config!.bg} shrink-0`}>
+                          <Icon className={`h-4 w-4 ${config!.color}`} />
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap mb-1">
                             <span className="text-sm font-medium text-foreground">{issue.title}</span>
-                            <Badge variant={config.badgeVariant} className="text-[10px] h-4">
+                            <Badge variant={config!.badgeVariant} className="text-[10px] h-4">
                               {issue.severity}
                             </Badge>
                             <Badge variant="outline" className="text-[10px] h-4">
@@ -517,19 +517,19 @@ const DataQualityView = () => {
                   {aiSuggestions.findings?.length > 0 ? (
                     <div className="space-y-2">
                       {aiSuggestions.findings.map((finding: any, idx: number) => {
-                        const config = SEVERITY_CONFIG[finding.severity] || SEVERITY_CONFIG.info;
-                        const SevIcon = config.icon;
+                        const config = SEVERITY_CONFIG[finding.severity] || SEVERITY_CONFIG["info"];
+                        const SevIcon = config!.icon;
                         return (
                           <Card key={finding.id || idx} className="border-0 shadow-card">
                             <CardContent className="p-4">
                               <div className="flex items-start gap-3">
-                                <div className={`p-2 rounded-lg ${config.bg} shrink-0`}>
-                                  <SevIcon className={`h-4 w-4 ${config.color}`} />
+                                <div className={`p-2 rounded-lg ${config!.bg} shrink-0`}>
+                                  <SevIcon className={`h-4 w-4 ${config!.color}`} />
                                 </div>
                                 <div className="flex-1 min-w-0">
                                   <div className="flex items-center gap-2 flex-wrap mb-1">
                                     <span className="text-sm font-medium text-foreground">{finding.title}</span>
-                                    <Badge variant={config.badgeVariant} className="text-[10px] h-4">
+                                    <Badge variant={config!.badgeVariant} className="text-[10px] h-4">
                                       {finding.severity}
                                     </Badge>
                                     <Badge variant="outline" className="text-[10px] h-4">
@@ -612,7 +612,7 @@ const DataQualityView = () => {
           </DialogHeader>
           <div className="space-y-3">
             {cleaningDialog && (CLEANING_ACTIONS[cleaningDialog.issue_type] || []).map(action => (
-              <Card key={action.action} className="border shadow-sm cursor-pointer hover:bg-muted/50 transition-colors"
+              <Card key={action.action} className="border shadow-xs cursor-pointer hover:bg-muted/50 transition-colors"
                 onClick={() => {
                   if (cleaningDialog) {
                     triggerDataCleaning(cleaningDialog.id, action.action);

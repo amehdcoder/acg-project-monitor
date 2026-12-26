@@ -21,7 +21,7 @@ import {
 const ACSM_FORM_ID = "acsm-indicator-reporting-form";
 
 interface Props {
-  projectId?: string | null;
+  projectId?: string | null | undefined;
   onClose: () => void;
 }
 
@@ -50,18 +50,18 @@ const CAT_ACCENT: Record<AcsmCategory, string> = {
   stakeholder_engagement: "#22d3ee",
 };
 
-const Label = ({ children, required }: { children: React.ReactNode; required?: boolean }) => (
+const Label = ({ children, required }: { children: React.ReactNode; required?: boolean | undefined }) => (
   <label className="mb-1.5 block text-[13px] font-medium" style={{ color: C.sub }}>
     {children} {required && <span style={{ color: "#f87171" }}>*</span>}
   </label>
 );
 
-const inputCls = "w-full rounded-lg px-3 py-2.5 text-[14px] outline-none transition-colors focus:ring-2";
+const inputCls = "w-full rounded-lg px-3 py-2.5 text-[14px] outline-hidden transition-colors focus:ring-2";
 const inputStyle: React.CSSProperties = { background: C.panel2, border: `1px solid ${C.border}`, color: C.text };
 
 const Sel = ({
   value, onChange, children, placeholder,
-}: { value: string; onChange: (v: string) => void; children: React.ReactNode; placeholder?: string }) => (
+}: { value: string; onChange: (v: string) => void; children: React.ReactNode; placeholder?: string | undefined }) => (
   <select value={value} onChange={(e) => onChange(e.target.value)} className={inputCls} style={inputStyle}>
     {placeholder && <option value="" disabled>{placeholder}</option>}
     {children}
@@ -70,7 +70,7 @@ const Sel = ({
 
 const SectionCard = ({
   icon: Icon, num, title, subtitle, accent = C.primary, children,
-}: { icon: any; num: number; title: string; subtitle?: string; accent?: string; children: React.ReactNode }) => (
+}: { icon: any; num: number; title: string; subtitle?: string | undefined; accent?: string | undefined; children: React.ReactNode }) => (
   <div className="rounded-2xl p-4 sm:p-5" style={{ background: C.panel, border: `1px solid ${C.borderSoft}` }}>
     <div className="mb-4 flex items-start gap-3">
       <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg" style={{ background: `${accent}1f`, color: accent }}>
@@ -153,7 +153,7 @@ export default function ACSMFormFiller({ projectId, onClose }: Props) {
   // Keep indicator valid when thematic area changes
   useEffect(() => {
     if (!indicators.find((i) => i.value === indicator)) {
-      applyIndicator(indicators[0].value);
+      applyIndicator(indicators[0]!.value);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [category]);
@@ -220,11 +220,11 @@ export default function ACSMFormFiller({ projectId, onClose }: Props) {
     target_value: targetN, actual_achieved: actualN, achievement_pct: achievement, status,
     responsible_officer: officer, data_source: dataSource, date_reported: dateReported || null,
     // legacy disaggregation columns (kept populated for the dashboard)
-    female_count: Number(genderVals.female) || 0,
-    male_count: Number(genderVals.male) || 0,
-    age_under18: Number(ageVals.under18) || 0,
-    age_18_35: Number(ageVals.a18_35) || 0,
-    age_35_plus: Number(ageVals.a35plus) || 0,
+    female_count: Number(genderVals["female"]) || 0,
+    male_count: Number(genderVals["male"]) || 0,
+    age_under18: Number(ageVals["under18"]) || 0,
+    age_18_35: Number(ageVals["a18_35"]) || 0,
+    age_35_plus: Number(ageVals["a35plus"]) || 0,
     // flexible disaggregation breakdown
     disaggregation: { targetGroup, dimensions: disagg } as any,
     narrative_progress: narrative, contribution_story: story,

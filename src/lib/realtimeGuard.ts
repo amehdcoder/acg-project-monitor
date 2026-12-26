@@ -81,10 +81,10 @@ export async function logReferralAccess(
   try {
     await supabase.rpc("log_access_attempt", {
       _resource_type: "patient_referral",
-      _resource_id: referralId ?? null,
+      _resource_id: (referralId ?? null)!,
       _action: action,
       _decision: decision,
-      _reason: reason ?? null,
+      _reason: (reason ?? null)!,
       _metadata: {},
     });
   } catch (e) {

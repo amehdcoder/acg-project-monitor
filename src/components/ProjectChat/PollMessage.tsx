@@ -17,11 +17,11 @@ interface Vote {
 interface PollMessageProps {
   messageId: string;
   poll: PollPayload;
-  currentUserId?: string;
+  currentUserId?: string | undefined;
   isOwn: boolean;
   nameFor: (uid: string) => string;
   /** Poll-votes table to use. Defaults to group-chat poll votes. */
-  votesTable?: string;
+  votesTable?: string | undefined;
 }
 
 /** Data-for-Progress inspired palette (navy, gray, red, yellow, sage…) */
@@ -162,7 +162,7 @@ export function PollMessage({
                 title={`${opt}: ${pct}%`}
               >
                 {pct >= 10 && (
-                  <span className="text-[11px] font-bold text-white drop-shadow-sm">
+                  <span className="text-[11px] font-bold text-white drop-shadow-xs">
                     {pct}%
                   </span>
                 )}

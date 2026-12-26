@@ -8,24 +8,24 @@ import { useAuth } from "@/hooks/useAuth";
 interface UseFormTTSOptions {
   enabled: boolean;
   /** Called when TTS finishes reading a question and is waiting for user confirmation */
-  onAwaitingConfirmation?: (questionId: string) => void;
+  onAwaitingConfirmation?: ((questionId: string) => void) | undefined;
   /** Called when TTS moves to next question */
-  onQuestionAdvanced?: (questionId: string) => void;
+  onQuestionAdvanced?: ((questionId: string) => void) | undefined;
   /** Check if a question has been answered */
-  getResponse?: (questionId: string) => any;
+  getResponse?: ((questionId: string) => any) | undefined;
   /**
    * Optional form-version token (e.g. updated_at timestamp). Participates in
    * the TTS cache key so a form edit invalidates stale audio automatically.
    */
-  formVersion?: string | number;
+  formVersion?: string | number | undefined;
 }
 
 export interface QuestionInfo {
   id: string;
   label: string;
   type: string;
-  options?: string[];
-  required?: boolean;
+  options?: string[] | undefined;
+  required?: boolean | undefined;
 }
 
 export const useFormTTS = ({ enabled, onAwaitingConfirmation, onQuestionAdvanced, getResponse, formVersion }: UseFormTTSOptions) => {
@@ -106,9 +106,9 @@ export const useFormTTS = ({ enabled, onAwaitingConfirmation, onQuestionAdvanced
     type: string,
     options?: string[],
     required?: boolean,
-  ): Array<{ text: string; pauseMsAfter?: number }> => {
+  ): Array<{ text: string; pauseMsAfter?: number | undefined }> => {
     const cleanLabel = label.replace(/<[^>]*>/g, "").trim();
-    const chunks: Array<{ text: string; pauseMsAfter?: number }> = [];
+    const chunks: Array<{ text: string; pauseMsAfter?: number | undefined }> = [];
     chunks.push({ text: cleanLabel + ".", pauseMsAfter: 350 });
     chunks.push({
       text: required ? "This question is mandatory." : "This question is optional.",
@@ -197,7 +197,7 @@ export const useFormTTS = ({ enabled, onAwaitingConfirmation, onQuestionAdvanced
 
   /** Same per-user/cloned-voice options as speakText, but as a sequence of chunks. */
   const speakChunksText = useCallback((
-    chunks: Array<{ text: string; pauseMsAfter?: number }>,
+    chunks: Array<{ text: string; pauseMsAfter?: number | undefined }>,
     onEnd?: () => void,
   ) => {
     if (!enabled || !tts.isSupported()) { onEnd?.(); return; }
@@ -260,7 +260,7 @@ export const useFormTTS = ({ enabled, onAwaitingConfirmation, onQuestionAdvanced
       if (prefetchedRef.current.has(idx)) continue;
       prefetchedRef.current.add(idx);
       const q = queue[idx];
-      const chunks = buildQuestionChunks(q.label, q.type, q.options, q.required);
+      const chunks = buildQuestionChunks(q!.label, q!.type, q!.options, q!.required);
       runOnIdle(() => {
         void tts.prefetchChunks(chunks, { lang: locale, cacheVersion: formVersion });
       });
@@ -281,7 +281,7 @@ export const useFormTTS = ({ enabled, onAwaitingConfirmation, onQuestionAdvanced
       return;
     }
     const q = queue[idx];
-    const chunks = buildQuestionChunks(q.label, q.type, q.options, q.required);
+    const chunks = buildQuestionChunks(q!.label, q!.type, q!.options, q!.required);
 
     // After reading the question text, wait a couple of seconds so the
     // user has clear space to compose an answer before we prompt them
@@ -290,7 +290,7 @@ export const useFormTTS = ({ enabled, onAwaitingConfirmation, onQuestionAdvanced
       if (!isReadingSequenceRef.current) return;
       setTimeout(() => {
         if (!isReadingSequenceRef.current) return;
-        enterConfirmationMode(q.id);
+        enterConfirmationMode(q!.id);
         const promptText = "Take your time. When you're ready, say your answer, or say 'next' to continue.";
         speakText(promptText);
       }, 2000);
@@ -348,8 +348,8 @@ export const useFormTTS = ({ enabled, onAwaitingConfirmation, onQuestionAdvanced
     const idx = currentIndexRef.current;
     const queue = queueRef.current;
     if (idx < queue.length) {
-      onQuestionAdvanced?.(queue[idx].id);
-      setCurrentQuestionId(queue[idx].id);
+      onQuestionAdvanced?.(queue[idx]!.id);
+      setCurrentQuestionId(queue[idx]!.id);
       readCurrentQuestion();
     } else {
       // Done
@@ -419,8 +419,8 @@ export const useFormTTS = ({ enabled, onAwaitingConfirmation, onQuestionAdvanced
     prefetchedRef.current = new Set();
     setAwaitingConfirmation(false);
     if (questions.length > 0 && startIndex < questions.length) {
-      setCurrentQuestionId(questions[startIndex].id);
-      onQuestionAdvanced?.(questions[startIndex].id);
+      setCurrentQuestionId(questions[startIndex]!.id);
+      onQuestionAdvanced?.(questions[startIndex]!.id);
     }
     // Warm-cache the first 3 questions in idle so playback is instant.
     prefetchUpcomingRef.current?.(startIndex, 3);

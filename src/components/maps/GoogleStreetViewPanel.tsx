@@ -17,8 +17,8 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   lat: number | null;
   lng: number | null;
-  accuracy?: number | null;
-  title?: string;
+  accuracy?: number | null | undefined;
+  title?: string | undefined;
 }
 
 /**
@@ -247,7 +247,8 @@ export default function GoogleStreetViewPanel({
       }, 320);
       return()=>clearTimeout(timer);
     }
-  }, [isFullscreen]);
+  return undefined;
+}, [isFullscreen]);
 
   // Reset fullscreen on close.
   useEffect(() => { if (!open) setIsFullscreen(false); }, [open]);
@@ -279,7 +280,7 @@ export default function GoogleStreetViewPanel({
     : "#";
 
   return createPortal(
-    <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-background/90 backdrop-blur-sm p-0 sm:p-4 animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-background/90 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in duration-200">
       <div
         className={`flex flex-col overflow-hidden bg-background shadow-2xl ring-1 ring-border ${
           isFullscreen ? "fixed inset-0 rounded-none" : "h-full w-full sm:h-[88vh] sm:max-w-4xl sm:rounded-lg"

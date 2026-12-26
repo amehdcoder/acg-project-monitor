@@ -11,9 +11,9 @@ interface BottomNavBarProps {
   activeTab: string;
   onTabChange: (tab: string) => void;
   onMenuClick: () => void;
-  isAdmin?: boolean;
-  isAdhoc?: boolean;
-  lensEnabled?: boolean;
+  isAdmin?: boolean | undefined;
+  isAdhoc?: boolean | undefined;
+  lensEnabled?: boolean | undefined;
 }
 
 const BottomNavBar = ({ activeTab, onTabChange, onMenuClick, isAdmin, isAdhoc, lensEnabled }: BottomNavBarProps) => {
@@ -53,15 +53,15 @@ const BottomNavBar = ({ activeTab, onTabChange, onMenuClick, isAdmin, isAdhoc, l
     const handleTouchStart = (e: TouchEvent) => {
       const touch = e.touches[0];
       // Only track swipes in bottom 80px of screen
-      if (touch.clientY < window.innerHeight - 80) return;
-      touchStartRef.current = { x: touch.clientX, y: touch.clientY, time: Date.now() };
+      if (touch!.clientY < window.innerHeight - 80) return;
+      touchStartRef.current = { x: touch!.clientX, y: touch!.clientY, time: Date.now() };
     };
 
     const handleTouchEnd = (e: TouchEvent) => {
       if (!touchStartRef.current) return;
       const touch = e.changedTouches[0];
-      const dx = touch.clientX - touchStartRef.current.x;
-      const dy = touch.clientY - touchStartRef.current.y;
+      const dx = touch!.clientX - touchStartRef.current.x;
+      const dy = touch!.clientY - touchStartRef.current.y;
       const elapsed = Date.now() - touchStartRef.current.time;
 
       // Quick horizontal swipe
@@ -69,14 +69,14 @@ const BottomNavBar = ({ activeTab, onTabChange, onMenuClick, isAdmin, isAdhoc, l
         if (dx < 0 && currentTabIndex < navItems.length - 1) {
           // Swipe left → next tab
           const nextTab = navItems[currentTabIndex + 1];
-          onTabChange(nextTab.id);
+          onTabChange(nextTab!.id);
           playSwipe();
           setSwipeIndicator("left");
           navigator.vibrate?.(15);
         } else if (dx > 0 && currentTabIndex > 0) {
           // Swipe right → prev tab
           const prevTab = navItems[currentTabIndex - 1];
-          onTabChange(prevTab.id);
+          onTabChange(prevTab!.id);
           playSwipe();
           setSwipeIndicator("right");
           navigator.vibrate?.(15);
@@ -112,16 +112,16 @@ const BottomNavBar = ({ activeTab, onTabChange, onMenuClick, isAdmin, isAdhoc, l
     };
     const newBouncing = new Set<string>();
     for (const key of Object.keys(newCounts)) {
-      if ((prevCounts.current[key] ?? 0) < newCounts[key]) newBouncing.add(key);
+      if ((prevCounts.current[key] ?? 0) < newCounts[key]!) newBouncing.add(key);
     }
     if (newBouncing.size > 0) {
       setBouncingIds(newBouncing);
       setTimeout(() => setBouncingIds(new Set()), 500);
     }
     prevCounts.current = newCounts;
-    setUnreadNotifications(newCounts.dashboard);
-    setPendingForms(newCounts.forms);
-    setOpenCases(newCounts.cases);
+    setUnreadNotifications(newCounts["dashboard"]!);
+    setPendingForms(newCounts["forms"]!);
+    setOpenCases(newCounts["cases"]!);
   }, [user?.id]);
 
   useEffect(() => { fetchBadgeCounts(); }, [fetchBadgeCounts]);

@@ -13,7 +13,7 @@ import jsPDF from "jspdf";
 
 interface DashboardExportProps {
   dashboardName: string;
-  containerRef: React.RefObject<HTMLDivElement>;
+  containerRef: React.RefObject<HTMLDivElement | null>;
 }
 
 const DashboardExport = ({ dashboardName, containerRef }: DashboardExportProps) => {

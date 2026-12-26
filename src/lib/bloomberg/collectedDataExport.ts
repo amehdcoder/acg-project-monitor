@@ -84,7 +84,7 @@ export async function exportCollectedData(): Promise<number> {
   });
 
   // ---- Column plan ----
-  type Col = { header: string; width: number; group: string; tone?: string };
+  type Col = { header: string; width: number; group: string; tone?: string | undefined };
   const cols: Col[] = [
     { header: "#", width: 5, group: "Record" },
     { header: "Status", width: 12, group: "Record" },
@@ -154,9 +154,9 @@ export async function exportCollectedData(): Promise<number> {
   // Row 2: Group band
   let ci = 1;
   while (ci <= totalCols) {
-    const g = cols[ci - 1].group;
+    const g = cols[ci - 1]!.group;
     let span = 1;
-    while (ci + span <= totalCols && cols[ci - 1 + span].group === g) span++;
+    while (ci + span <= totalCols && cols[ci - 1 + span]!.group === g) span++;
     if (span > 1) ws.mergeCells(2, ci, 2, ci + span - 1);
     const cell = ws.getCell(2, ci);
     cell.value = g;
@@ -202,7 +202,7 @@ export async function exportCollectedData(): Promise<number> {
 
     const specifiedSummary = Object.entries(spec)
       .filter(([, val]) => val && String(val).trim())
-      .map(([k, val]) => `${k[0].toUpperCase()}${k.slice(1)}: ${val}`)
+      .map(([k, val]) => `${k[0]!.toUpperCase()}${k.slice(1)}: ${val}`)
       .join("; ");
 
     const validatedTotal = num(v.grand_total) ?? 0;
@@ -257,8 +257,8 @@ export async function exportCollectedData(): Promise<number> {
     // Status pill color
     const statusCell = row.getCell(2);
     if (STATUS_FILL[v.status]) {
-      statusCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: STATUS_FILL[v.status] } };
-      statusCell.font = { size: 9, bold: true, color: { argb: STATUS_FG[v.status] } };
+      statusCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: STATUS_FILL[v.status]! } };
+      statusCell.font = { size: 9, bold: true, color: { argb: STATUS_FG[v.status]! } };
     }
 
     // Highlight specified location cells (amber) so corrections stand out.

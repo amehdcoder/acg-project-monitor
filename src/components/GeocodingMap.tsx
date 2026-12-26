@@ -12,8 +12,8 @@ export interface GeoPoint {
   address: string;
   lat: number;
   lng: number;
-  resolved?: string | null;
-  source?: string | null;
+  resolved?: string | null | undefined;
+  source?: string | null | undefined;
 }
 
 const SAT_URL =
@@ -31,7 +31,7 @@ const PALETTE = [
 
 function sourceColorMap(sources: string[]): Record<string, string> {
   const map: Record<string, string> = {};
-  sources.forEach((s, i) => { map[s] = PALETTE[i % PALETTE.length]; });
+  sources.forEach((s, i) => { map[s] = PALETTE[i % PALETTE.length]!; });
   return map;
 }
 
@@ -133,7 +133,7 @@ export default function GeocodingMap({ points }: { points: GeoPoint[] }) {
             </Badge>
           )}
           {points.length === 0 && (
-            <div className="absolute inset-0 z-[1000] flex items-center justify-center bg-background/70 backdrop-blur-sm">
+            <div className="absolute inset-0 z-[1000] flex items-center justify-center bg-background/70 backdrop-blur-xs">
               <p className="text-sm text-muted-foreground">Geocode some addresses to plot them here.</p>
             </div>
           )}

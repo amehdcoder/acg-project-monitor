@@ -12,12 +12,12 @@ export interface DisaggDimension {
   label: string;
   kind: DisaggKind;
   /** For kind "location": deepest level this dimension captures. */
-  level?: "state" | "lga" | "ward";
+  level?: "state" | "lga" | "ward" | undefined;
   /** Option groups for kind "options". */
-  groups?: { title: string; options: string[] }[];
+  groups?: { title: string; options: string[] }[] | undefined;
   /** Allow a free-text "Other" option. */
-  allowOther?: boolean;
-  hint?: string;
+  allowOther?: boolean | undefined;
+  hint?: string | undefined;
 }
 
 export const SEX_OPTIONS = ["Male", "Female"];

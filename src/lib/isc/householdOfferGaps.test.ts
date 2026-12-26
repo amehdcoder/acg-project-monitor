@@ -4,7 +4,7 @@ const row = (answer: string, patch = {}) => ({State:'Kano', LGA:'Dala', Ward:'A'
 describe('household medicine offer gaps', () => {
   it('counts explicit not-offered interviews only, not partial offers or missing answers', () => {
     const g=buildHouseholdOfferGaps([row('Not_offered_any_required_1'),row('Offered_(but_not_all_required)'),row('Offered_all_required_1'),row(''),row('unexpected')])[0];
-    expect(g.rows).toHaveLength(1); expect(g.total).toBe(5); expect(g.answered).toBe(3); expect(g.unknown).toBe(2); expect(g.percent).toBeCloseTo(100/3);
+    expect(g!.rows).toHaveLength(1); expect(g!.total).toBe(5); expect(g!.answered).toBe(3); expect(g!.unknown).toBe(2); expect(g!.percent).toBeCloseTo(100/3);
   });
   it('keeps identical community names in different administrative areas/facilities separate', () => {
     const rows=[row('Not_offered_any_required_1'),...['State','LGA','Ward','FLHF'].map(k=>row('Not_offered_any_required_1',{[k]:'Other'}))];
@@ -12,10 +12,10 @@ describe('household medicine offer gaps', () => {
   });
   it('shows missing geography explicitly and omits communities without not-offered evidence', () => {
     const g=buildHouseholdOfferGaps([row('Not offered any required',{Ward:''}),row('Offered all required',{COMMUNITIES:'Other'})]);
-    expect(g).toHaveLength(1); expect(g[0].scope[2]).toBe('Not recorded'); expect(g[0].percent).toBe(100);
+    expect(g).toHaveLength(1); expect(g[0]!.scope[2]).toBe('Not recorded'); expect(g[0]!.percent).toBe(100);
   });
   it('does not merge repeated interviews into invented unique households', () => {
-    expect(buildHouseholdOfferGaps([row('Not offered any required'),row('Not offered any required')])[0].rows).toHaveLength(2);
+    expect(buildHouseholdOfferGaps([row('Not offered any required'),row('Not offered any required')])[0]!.rows).toHaveLength(2);
     expect(offerStatus('no')).toBe('unknown');
   });
   it('places communities with the highest not-offered count first, not the highest percentage', () => {

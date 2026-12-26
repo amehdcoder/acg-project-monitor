@@ -16,8 +16,8 @@ export const INSECURE_CLEARANCE = new Set(["not_cleared", "partial", "unknown"])
 
 export interface PlanEntry {
   state: string; lga: string; ward: string; flhf_name: string; community_name: string;
-  estimated_total_population?: number | null; number_of_households?: number | null;
-  security_clearance?: string | null;
+  estimated_total_population?: number | null | undefined; number_of_households?: number | null | undefined;
+  security_clearance?: string | null | undefined;
 }
 
 function logChoose(n: number, k: number) {
@@ -101,13 +101,13 @@ export function buildPlan(entries: PlanEntry[], level: EuLevel, n = DEFAULT_SAMP
     let cum = 0, idx = 0;
     for (let i = 0; i < n && !frameMissing && total > 0; i++) {
       const target = start + i * interval;
-      while (idx < sorted.length - 1 && cum + weight(sorted[idx]) <= target) { cum += weight(sorted[idx]); idx++; }
+      while (idx < sorted.length - 1 && cum + weight(sorted[idx]!) <= target) { cum += weight(sorted[idx]!); idx++; }
       const r = sorted[idx];
-      sample.push({ slot: i + 1, community: r.community_name, ward: r.ward, flhf: r.flhf_name, insecure: INSECURE_CLEARANCE.has(String(r.security_clearance || "")) });
+      sample.push({ slot: i + 1, community: r!.community_name, ward: r!.ward, flhf: r!.flhf_name, insecure: INSECURE_CLEARANCE.has(String(r!.security_clearance || "")) });
     }
     const insecure = rows.filter((r) => INSECURE_CLEARANCE.has(String(r.security_clearance || ""))).length;
     plans.push({
-      key, name: euName(key), level, state: rows[0].state, lga: rows[0].lga,
+      key, name: euName(key), level, state: rows[0]!.state, lga: rows[0]!.lga,
       population: rows.reduce((s, r) => s + (Number(r.estimated_total_population) || 0), 0),
       households: rows.reduce((s, r) => s + (Number(r.number_of_households) || 0), 0),
       communities: rows.length, insecureCommunities: insecure,
@@ -117,7 +117,7 @@ export function buildPlan(entries: PlanEntry[], level: EuLevel, n = DEFAULT_SAMP
   return plans.sort((a, b) => a.key.localeCompare(b.key));
 }
 
-export interface LotResult { eu_name: string; eu_level: string; state?: string | null; lga?: string | null; sampled: number; covered: number; population?: number }
+export interface LotResult { eu_name: string; eu_level: string; state?: string | null | undefined; lga?: string | null | undefined; sampled: number; covered: number; population?: number | undefined }
 export interface RegionCoverage { coverage: number; lower: number; upper: number; lots: number; passed: number; mopUp: number }
 
 /** Population-weighted coverage across lots (stratified estimator) with a
@@ -128,7 +128,7 @@ export function aggregateCoverage(lots: LotResult[], target: number): RegionCove
   const W = w.reduce((a, b) => a + b, 0);
   let p = 0, v = 0;
   lots.forEach((l, i) => {
-    const pi = l.covered / l.sampled, wi = w[i] / W;
+    const pi = l.covered / l.sampled, wi = w[i]! / W;
     p += wi * pi;
     v += wi * wi * (pi * (1 - pi)) / Math.max(1, l.sampled - 1);
   });

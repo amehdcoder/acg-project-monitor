@@ -9,8 +9,8 @@ import { dhis2Login, type Dhis2LoginResult, type ExchangeConnection } from "@/li
 
 interface Props {
   projectId: string;
-  existing?: ExchangeConnection | null;
-  onSignedIn?: (result: Dhis2LoginResult) => void;
+  existing?: ExchangeConnection | null | undefined;
+  onSignedIn?: ((result: Dhis2LoginResult) => void) | undefined;
 }
 
 export default function Dhis2LoginPanel({ projectId, existing, onSignedIn }: Props) {

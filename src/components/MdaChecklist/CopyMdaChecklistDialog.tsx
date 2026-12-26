@@ -58,8 +58,8 @@ interface Props {
   /** Whether the destination already has an MDA checklist. */
   destinationHasChecklist: boolean;
   /** Names of forms already in the destination project (for conflict handling). */
-  existingFormNames?: string[];
-  userId?: string;
+  existingFormNames?: string[] | undefined;
+  userId?: string | undefined;
   onCopied: () => void;
 }
 

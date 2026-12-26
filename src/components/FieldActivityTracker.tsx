@@ -44,10 +44,10 @@ interface SubmissionEntry {
   created_at: string;
   data: Record<string, any>;
   location: { lat: number; lng: number } | null;
-  submission_type?: string;
-  user?: SubmissionUser;
-  form_name?: string;
-  project_name?: string;
+  submission_type?: string | undefined;
+  user?: SubmissionUser | undefined;
+  form_name?: string | undefined;
+  project_name?: string | undefined;
 }
 
 interface DesignationGroup {
@@ -107,14 +107,14 @@ const FionetKPIBlock = ({
 }: {
   label: string; value: string | number; color: string;
 }) => (
-  <div className={`rounded-lg p-2.5 text-white text-center ${color} shadow-sm`}>
+  <div className={`rounded-lg p-2.5 text-white text-center ${color} shadow-xs`}>
     <p className="text-[8px] sm:text-[9px] font-semibold leading-tight uppercase tracking-wider opacity-90">{label}</p>
     <p className="text-base sm:text-lg font-bold">{typeof value === "number" ? value.toLocaleString() : value}</p>
   </div>
 );
 
 interface FieldActivityTrackerProps {
-  selectedProjectId?: string | null;
+  selectedProjectId?: string | null | undefined;
 }
 
 const FieldActivityTracker = ({ selectedProjectId }: FieldActivityTrackerProps) => {

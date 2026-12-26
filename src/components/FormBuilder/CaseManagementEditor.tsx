@@ -69,16 +69,16 @@ export interface CaseProperty {
   id: string;
   name: string;
   label: string;
-  questionId?: string;
-  defaultValue?: string;
-  description?: string;
+  questionId?: string | undefined;
+  defaultValue?: string | undefined;
+  description?: string | undefined;
 }
 
 export interface CaseType {
   id: string;
   name: string;
   label: string;
-  description?: string;
+  description?: string | undefined;
   properties: CaseProperty[];
   projectId: string;
 }
@@ -86,36 +86,36 @@ export interface CaseType {
 export interface CaseManagementSettings {
   enabled: boolean;
   action: CaseManagementAction;
-  caseType?: string;
-  caseTypeId?: string;
-  caseNameQuestion?: string;
+  caseType?: string | undefined;
+  caseTypeId?: string | undefined;
+  caseNameQuestion?: string | undefined;
   saveToProperties: { questionId: string; propertyName: string }[];
-  closeCondition?: string;
+  closeCondition?: string | undefined;
   loadFromProperties: { propertyName: string; questionId: string }[];
   referralMapping?: {
-    typeQuestion?: string;
-    destinationQuestion?: string;
-    reasonQuestion?: string;
-    priorityQuestion?: string;
-  };
-  noteQuestion?: string;
+    typeQuestion?: string | undefined;
+    destinationQuestion?: string | undefined;
+    reasonQuestion?: string | undefined;
+    priorityQuestion?: string | undefined;
+  } | undefined;
+  noteQuestion?: string | undefined;
   followUpMapping?: {
-    titleQuestion?: string;
-    descriptionQuestion?: string;
-    dueDateQuestion?: string;
-  };
-  caseTriggers?: CaseTrigger[];
-  triggerLogic?: CaseTriggerLogic;
+    titleQuestion?: string | undefined;
+    descriptionQuestion?: string | undefined;
+    dueDateQuestion?: string | undefined;
+  } | undefined;
+  caseTriggers?: CaseTrigger[] | undefined;
+  triggerLogic?: CaseTriggerLogic | undefined;
 }
 
 interface CaseManagementEditorProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   questions: Question[];
-  groups?: { id: string; label?: string; name?: string; repeat?: boolean; questions: Question[] }[];
+  groups?: { id: string; label?: string | undefined; name?: string | undefined; repeat?: boolean | undefined; questions: Question[] }[] | undefined;
   settings: CaseManagementSettings;
   onSave: (settings: CaseManagementSettings) => void;
-  projectId?: string;
+  projectId?: string | undefined;
 }
 
 const CaseManagementEditor = ({
@@ -129,7 +129,7 @@ const CaseManagementEditor = ({
 }: CaseManagementEditorProps) => {
   // Flatten top-level questions AND questions nested inside normal/repeat
   // groups so case name & property mapping can reference any field (CommCare-style).
-  const allQuestions: { id: string; label: string; type: string; options?: { value: string; label: string }[] }[] = [
+  const allQuestions: { id: string; label: string; type: string; options?: { value: string; label: string }[] | undefined }[] = [
     ...questions.map((q) => ({ id: q.id, label: q.label, type: q.type as string, options: q.options?.map((o) => ({ value: o.value, label: o.label })) })),
     ...groups.flatMap((g) =>
       (g.questions || []).map((q) => ({
@@ -150,9 +150,9 @@ const CaseManagementEditor = ({
         "id" in prop &&
         "name" in prop &&
         "label" in prop &&
-        typeof (prop as Record<string, unknown>).id === "string" &&
-        typeof (prop as Record<string, unknown>).name === "string" &&
-        typeof (prop as Record<string, unknown>).label === "string"
+        typeof (prop as Record<string, unknown>)["id"] === "string" &&
+        typeof (prop as Record<string, unknown>)["name"] === "string" &&
+        typeof (prop as Record<string, unknown>)["label"] === "string"
       );
     });
   };

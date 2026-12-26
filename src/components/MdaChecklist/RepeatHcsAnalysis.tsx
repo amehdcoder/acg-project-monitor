@@ -41,27 +41,27 @@ const norm = (s: unknown) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g,
 const pct = (a: number, b: number) => (b > 0 ? (a / b) * 100 : 0);
 
 /* ─────────────────────────── record shape ─────────────────────────── */
-interface PersonRow { offered?: string; swallowed?: string }
+interface PersonRow { offered?: string | undefined; swallowed?: string | undefined }
 interface HouseholdRecord {
-  cdd_came?: string;
-  anyone_treated?: string;
+  cdd_came?: string | undefined;
+  anyone_treated?: string | undefined;
   // New validated numeric keys from the Repeat Household Coverage Survey form.
-  eligible_persons?: number;
-  offered_drugs?: number;
-  actually_swallowed?: number;
+  eligible_persons?: number | undefined;
+  offered_drugs?: number | undefined;
+  actually_swallowed?: number | undefined;
   // Legacy keys (kept for backward compatibility with older submissions).
-  eligible_count?: number;
-  offered_count?: number;
-  swallowed_count?: number;
-  people?: PersonRow[];
-  side_effects?: string;
-  side_effects_detail?: string;
-  ae_reported?: boolean;
-  f1_asked_height?: string;
-  f3_satisfied?: string;
-  f4_why?: string;
-  suggestions?: string;
-  gps?: { lat: number; lng: number } | null;
+  eligible_count?: number | undefined;
+  offered_count?: number | undefined;
+  swallowed_count?: number | undefined;
+  people?: PersonRow[] | undefined;
+  side_effects?: string | undefined;
+  side_effects_detail?: string | undefined;
+  ae_reported?: boolean | undefined;
+  f1_asked_height?: string | undefined;
+  f3_satisfied?: string | undefined;
+  f4_why?: string | undefined;
+  suggestions?: string | undefined;
+  gps?: { lat: number; lng: number } | null | undefined;
 }
 interface SurveyRow {
   id: string;
@@ -214,7 +214,7 @@ function analyzeText(texts: string[]) {
 
 /* ─────────────────────────── UI helpers ─────────────────────────── */
 function Section({ title, icon: Icon, tint, defaultOpen = true, badge, children }: {
-  title: string; icon: any; tint: string; defaultOpen?: boolean; badge?: string; children: React.ReactNode;
+  title: string; icon: any; tint: string; defaultOpen?: boolean | undefined; badge?: string | undefined; children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
@@ -251,7 +251,7 @@ function Verdict({ test }: { test: BenchmarkTest | null }) {
   );
 }
 
-function Kpi({ label, value, sub, icon: Icon, tint }: { label: string; value: string; sub?: string; icon: any; tint: string }) {
+function Kpi({ label, value, sub, icon: Icon, tint }: { label: string; value: string; sub?: string | undefined; icon: any; tint: string }) {
   return (
     <div className="rounded-xl border border-border p-3" style={{ background: `linear-gradient(135deg, ${tint}12, transparent 70%)` }}>
       <p className="flex items-center gap-1 text-[10px] uppercase tracking-wide text-muted-foreground"><Icon className="h-3 w-3" />{label}</p>
@@ -294,10 +294,10 @@ function DistBar({ title, icon: Icon, tint, data }: {
 
 /* ─────────────────────────── component ─────────────────────────── */
 interface Props {
-  projectId?: string | null;
-  stateFilter?: string | null;
-  dateFrom?: string | null;
-  dateTo?: string | null;
+  projectId?: string | null | undefined;
+  stateFilter?: string | null | undefined;
+  dateFrom?: string | null | undefined;
+  dateTo?: string | null | undefined;
 }
 
 export default function RepeatHcsAnalysis({ projectId, stateFilter, dateFrom, dateTo }: Props) {
@@ -566,7 +566,7 @@ export default function RepeatHcsAnalysis({ projectId, stateFilter, dateFrom, da
           </ResponsiveContainer>
           </div>
         </div>
-        <div className="mt-3 max-h-[360px] overflow-auto rounded-lg border border-border/60 shadow-sm">
+        <div className="mt-3 max-h-[360px] overflow-auto rounded-lg border border-border/60 shadow-xs">
           <table className="w-full text-xs">
             <thead className="sticky top-0 z-10" style={{ background: `linear-gradient(135deg, ${NAVY}, ${NAVY_SOFT})` }}>
               <tr className="text-left text-[11px] font-semibold uppercase tracking-wide text-white">

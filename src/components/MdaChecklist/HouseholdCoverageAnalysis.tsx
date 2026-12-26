@@ -109,13 +109,13 @@ function analyzeNotes(notes: string[]) {
 
 interface Props {
   points: HCAPoint[];
-  loading?: boolean;
-  error?: string | null;
-  onRetry?: () => void;
+  loading?: boolean | undefined;
+  error?: string | null | undefined;
+  onRetry?: (() => void) | undefined;
 }
 
 function Section({ title, icon: Icon, tint, defaultOpen = true, badge, children }: {
-  title: string; icon: any; tint: string; defaultOpen?: boolean; badge?: string; children: React.ReactNode;
+  title: string; icon: any; tint: string; defaultOpen?: boolean | undefined; badge?: string | undefined; children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
@@ -560,7 +560,7 @@ export default function HouseholdCoverageAnalysis({ points, loading, error, onRe
   return (
     <div className="space-y-4">
       {/* ── Header / programme summary ── */}
-      <div className="overflow-hidden rounded-2xl text-white shadow-sm" style={{ background: "linear-gradient(160deg,#0c2340,#14b8a6)" }}>
+      <div className="overflow-hidden rounded-2xl text-white shadow-xs" style={{ background: "linear-gradient(160deg,#0c2340,#14b8a6)" }}>
         <div className="flex items-center gap-3 p-4">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10"><Sigma className="h-6 w-6" /></span>
           <div>

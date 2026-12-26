@@ -26,10 +26,10 @@ const C = {
 const YN_COLORS = { Yes: C.green, No: C.red, Partly: C.amber, "N/A": "#CBD5E1" } as const;
 
 function Panel({ title, icon, children, right, accent = C.green }: {
-  title: React.ReactNode; icon?: React.ReactNode; children: React.ReactNode; right?: React.ReactNode; accent?: string;
+  title: React.ReactNode; icon?: React.ReactNode | undefined; children: React.ReactNode; right?: React.ReactNode | undefined; accent?: string | undefined;
 }) {
   return (
-    <div className="rounded-xl border bg-white p-5 shadow-sm" style={{ borderColor: C.line }}>
+    <div className="rounded-xl border bg-white p-5 shadow-xs" style={{ borderColor: C.line }}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b pb-3" style={{ borderColor: C.line }}>
         <div className="flex items-center gap-2 text-sm font-extrabold uppercase tracking-wide" style={{ color: accent }}>
           {icon} {title}
@@ -59,7 +59,7 @@ function QuestionChart({ q }: { q: ReturnType<typeof buildQuestionByLga>[number]
               <Tooltip contentStyle={{ fontSize: 11, borderRadius: 8, borderColor: C.line }} />
               <RLegend wrapperStyle={{ fontSize: 10 }} />
               {(["Yes", "No", "Partly", "N/A"] as const).map((k) => (
-                <Bar key={k} dataKey={k} stackId="a" fill={YN_COLORS[k]} radius={k === "N/A" ? [0, 4, 4, 0] : undefined} />
+                <Bar key={k} dataKey={k} stackId="a" fill={YN_COLORS[k]} radius={(k === "N/A" ? [0, 4, 4, 0] : undefined)!} />
               ))}
             </BarChart>
           </ResponsiveContainer>
@@ -86,7 +86,7 @@ function QuestionSection({ title, icon, subs, maps, items, accent }: {
 
 /* Reusable community listing table with the standard location columns. */
 function CommunityTable({ rows, extraCols, empty }: {
-  rows: CommunityRow[]; extraCols: { key: string; label: string; render?: (r: CommunityRow) => React.ReactNode }[]; empty: string;
+  rows: CommunityRow[]; extraCols: { key: string; label: string; render?: ((r: CommunityRow) => React.ReactNode) | undefined }[]; empty: string;
 }) {
   if (rows.length === 0) return <p className="py-8 text-center text-sm" style={{ color: C.sub }}>{empty}</p>;
   return (

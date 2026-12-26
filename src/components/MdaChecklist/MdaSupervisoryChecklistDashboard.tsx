@@ -70,28 +70,28 @@ import {
 } from "@/components/ui/pagination";
 
 // ───────────────────────── Types ─────────────────────────
-interface QOption { id?: string; label: string; value: string; }
+interface QOption { id?: string | undefined; label: string; value: string; }
 interface FormQuestion {
-  id: string; name?: string; label?: string; type?: string;
-  options?: QOption[]; questions?: FormQuestion[];
+  id: string; name?: string | undefined; label?: string | undefined; type?: string | undefined;
+  options?: QOption[] | undefined; questions?: FormQuestion[] | undefined;
 }
 interface MdaSubmission {
-  id: string; projectId?: string | null;
-  state?: string | null; lga?: string | null; ward?: string | null;
-  submitter?: string | null; submittedAt?: string | null; status?: string | null;
-  location?: { latitude?: number; longitude?: number } | null;
-  data?: Record<string, any>;
+  id: string; projectId?: string | null | undefined;
+  state?: string | null | undefined; lga?: string | null | undefined; ward?: string | null | undefined;
+  submitter?: string | null | undefined; submittedAt?: string | null | undefined; status?: string | null | undefined;
+  location?: { latitude?: number | undefined; longitude?: number | undefined } | null | undefined;
+  data?: Record<string, any> | undefined;
 }
 interface Props {
   submissions: MdaSubmission[];
   questions: FormQuestion[];
-  formName?: string;
-  projectName?: string;
-  projectId?: string | null;
+  formName?: string | undefined;
+  projectName?: string | undefined;
+  projectId?: string | null | undefined;
   /** When true, data is served from the offline cache. */
-  offline?: boolean;
+  offline?: boolean | undefined;
   /** Called after an admin edits a submission so live data can refresh. */
-  onDataChanged?: () => void;
+  onDataChanged?: (() => void) | undefined;
 }
 
 // ───────────────────────── Palette ─────────────────────────
@@ -132,22 +132,22 @@ const FU_TINTS: Record<string, string> = {
 
 function pickGeo(s: MdaSubmission, kind: "state" | "lga" | "ward" | "flhf" | "community" | "settlement"): string {
   const d = s.data || {};
-  if (kind === "state") return stripTags(s.state || d.state || d.state_name) || "";
-  if (kind === "lga") return stripTags(s.lga || d.lga || d.LGA || d.local_government || d.local_government_area) || "";
-  if (kind === "ward") return stripTags(s.ward || d.ward || d.ward_name) || "";
-  if (kind === "flhf") return stripTags(d.flhf_name || d.flhf || d.health_facility || d.facility || d.facility_name) || "";
-  if (kind === "settlement") return stripTags(d.settlement_name || d.settlement) || "";
-  return stripTags(d.community || d.community_name || d.settlement_name || d.settlement) || "";
+  if (kind === "state") return stripTags(s.state || d["state"] || d["state_name"]) || "";
+  if (kind === "lga") return stripTags(s.lga || d["lga"] || d["LGA"] || d["local_government"] || d["local_government_area"]) || "";
+  if (kind === "ward") return stripTags(s.ward || d["ward"] || d["ward_name"]) || "";
+  if (kind === "flhf") return stripTags(d["flhf_name"] || d["flhf"] || d["health_facility"] || d["facility"] || d["facility_name"]) || "";
+  if (kind === "settlement") return stripTags(d["settlement_name"] || d["settlement"]) || "";
+  return stripTags(d["community"] || d["community_name"] || d["settlement_name"] || d["settlement"]) || "";
 }
 /** Supervisor / submitter display name for a submission. */
 function pickSubmitter(s: MdaSubmission): string {
-  return stripTags(s.submitter || s.data?.supervisor_name || s.data?.submitted_by) || "";
+  return stripTags(s.submitter || s.data?.["supervisor_name"] || s.data?.["submitted_by"]) || "";
 }
 
 // ───────────────────────── Small UI atoms ─────────────────────────
 function Kpi({ icon: Icon, label, value, sub, tint, bar, onExport, exporting }: {
-  icon: any; label: string; value: string | number; sub?: string; tint: string; bar?: number;
-  onExport?: () => void; exporting?: boolean;
+  icon: any; label: string; value: string | number; sub?: string | undefined; tint: string; bar?: number | undefined;
+  onExport?: (() => void) | undefined; exporting?: boolean | undefined;
 }) {
   const clickable = !!onExport;
   return (
@@ -158,7 +158,7 @@ function Kpi({ icon: Icon, label, value, sub, tint, bar, onExport, exporting }: 
       onKeyDown={clickable ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onExport?.(); } } : undefined}
       title={clickable ? `Download the submissions behind “${label}” as Excel` : undefined}
       aria-label={clickable ? `Download ${label} KPI data as Excel` : undefined}
-      className={`group relative overflow-hidden rounded-xl border border-border bg-card p-4 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md ${clickable ? "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1" : ""}`}
+      className={`group relative overflow-hidden rounded-xl border border-border bg-card p-4 shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md ${clickable ? "cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1" : ""}`}
       style={{ background: `linear-gradient(135deg, ${tint}0d, transparent 70%)` }}
     >
       <span className="absolute inset-y-0 left-0 w-1" style={{ background: tint }} aria-hidden />
@@ -205,8 +205,8 @@ function hexToRgb(hex: string) {
   return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16) };
 }
 function HeatmapPanel({ title, subtitle, icon: Icon, tint, baseTint, heat, empty, onCell }: {
-  title: string; subtitle?: string; icon: any; tint: string; baseTint: string; heat: KHeatmap; empty: string;
-  onCell?: (category: string, lga: string | null) => void;
+  title: string; subtitle?: string | undefined; icon: any; tint: string; baseTint: string; heat: KHeatmap; empty: string;
+  onCell?: ((category: string, lga: string | null) => void) | undefined;
 }) {
   const max = Math.max(1, ...heat.rows.flatMap((r) => heat.categories.map((c) => r.cells[c]?.value || 0)));
   const { r, g, b } = hexToRgb(baseTint);
@@ -223,13 +223,13 @@ function HeatmapPanel({ title, subtitle, icon: Icon, tint, baseTint, heat, empty
     const cells: HTMLButtonElement[] = Array.from(gridRef.current?.querySelectorAll<HTMLButtonElement>("button[data-r]") ?? []);
     if (cells.length === 0) return;
     const active = document.activeElement as HTMLButtonElement | null;
-    const cur = active && active.dataset.r !== undefined
-      ? { r: Number(active.dataset.r), c: Number(active.dataset.c) }
+    const cur = active && active.dataset["r"] !== undefined
+      ? { r: Number(active.dataset["r"]), c: Number(active.dataset["c"]) }
       : { r: 0, c: -1 };
     e.preventDefault();
-    const at = (r: number, c: number) => cells.find((el) => Number(el.dataset.r) === r && Number(el.dataset.c) === c);
-    const maxR = Math.max(...cells.map((el) => Number(el.dataset.r)));
-    const maxC = Math.max(...cells.map((el) => Number(el.dataset.c)));
+    const at = (r: number, c: number) => cells.find((el) => Number(el.dataset["r"]) === r && Number(el.dataset["c"]) === c);
+    const maxR = Math.max(...cells.map((el) => Number(el.dataset["r"])));
+    const maxC = Math.max(...cells.map((el) => Number(el.dataset["c"])));
     let { r: nr, c: nc } = cur;
     if (e.key === "ArrowRight") nc = Math.min(maxC, nc + 1);
     else if (e.key === "ArrowLeft") nc = Math.max(0, nc - 1);
@@ -240,14 +240,14 @@ function HeatmapPanel({ title, subtitle, icon: Icon, tint, baseTint, heat, empty
     // Find the nearest existing cell on the target row (cells with 0 value are not focusable).
     let target = at(nr, nc);
     if (!target) {
-      const rowCells = cells.filter((el) => Number(el.dataset.r) === nr).sort((a, b) => Number(a.dataset.c) - Number(b.dataset.c));
-      target = rowCells.find((el) => Number(el.dataset.c) >= nc) || rowCells[rowCells.length - 1] || cells[0];
+      const rowCells = cells.filter((el) => Number(el.dataset["r"]) === nr).sort((a, b) => Number(a.dataset["c"]) - Number(b.dataset["c"]));
+      target = rowCells.find((el) => Number(el.dataset["c"]) >= nc) || rowCells[rowCells.length - 1] || cells[0];
     }
     target?.focus();
   };
 
 
-  const Cell = ({ cell, lga, category, isTotal, rowIdx, colIdx }: { cell: KHeatmap["colTotals"][string]; lga: string | null; category: string; isTotal?: boolean; rowIdx: number; colIdx: number }) => {
+  const Cell = ({ cell, lga, category, isTotal, rowIdx, colIdx }: { cell: KHeatmap["colTotals"][string]; lga: string | null; category: string; isTotal?: boolean | undefined; rowIdx: number; colIdx: number }) => {
     const value = cell?.value || 0;
     const followed = cell?.followed || 0;
     const fpct = value ? Math.round((followed / value) * 100) : 0;
@@ -279,7 +279,7 @@ function HeatmapPanel({ title, subtitle, icon: Icon, tint, baseTint, heat, empty
           onClick={() => onCell!(category, isTotal ? null : lga)}
           title={tip}
           aria-label={ariaLabel}
-          className={`w-full rounded-md px-1 py-1.5 transition-all hover:ring-2 hover:ring-offset-1 hover:ring-offset-card focus:outline-none focus:ring-2 focus:ring-ring cursor-pointer ${isTotal ? "bg-muted/60 text-foreground" : ""}`}
+          className={`w-full rounded-md px-1 py-1.5 transition-all hover:ring-2 hover:ring-offset-1 hover:ring-offset-card focus:outline-hidden focus:ring-2 focus:ring-ring cursor-pointer ${isTotal ? "bg-muted/60 text-foreground" : ""}`}
           style={{ ...(style || {}), ...(isTotal ? {} : {}) }}
         >
           {inner}
@@ -662,7 +662,7 @@ export default function MdaSupervisoryChecklistDashboard({ submissions: rawSubmi
         state: pickGeo(s, "state") || null,
         lga: pickGeo(s, "lga") || null,
         ward: pickGeo(s, "ward") || null,
-        submitter_name: stripTags(s.submitter || s.data?.supervisor_name) || null,
+        submitter_name: stripTags(s.submitter || s.data?.["supervisor_name"]) || null,
         submitted_at: s.submittedAt || null,
         data: cov
           ? {
@@ -708,7 +708,7 @@ export default function MdaSupervisoryChecklistDashboard({ submissions: rawSubmi
     return {
       commodityAvailable: qi.find([/commodit(y|ies).*(availab|sufficient)/i, /(medicine|commodit).*now\s*availab/i, /availab.*commodit/i]),
       commodityInadequate: qi.find([/commodit(y|ies).*(inadequate|insufficient|short)/i, /(stock|medicine).*out/i]),
-      adverseManaged: mdaModel.dq.managed,
+      adverseManaged: mdaModel.dq["managed"],
     };
   }, [mdaModel]);
 
@@ -927,17 +927,17 @@ export default function MdaSupervisoryChecklistDashboard({ submissions: rawSubmi
       const adverseSub = inner?.get(MDA_FOLLOWUP_ADVERSE)?.[0];
       const mdaStatus =
         authoritativeStatusByCom.get(ck) ||
-        statusLabel(completionSub?.data?.status_of_mda ?? s.data?.status_of_mda);
+        statusLabel(completionSub?.data?.["status_of_mda"] ?? s.data?.["status_of_mda"]);
       return {
         id: s.id,
         community: pickGeo(s, "community") || "Unspecified",
         ward: pickGeo(s, "ward") || "—",
         lga: pickGeo(s, "lga") || "—",
         state: pickGeo(s, "state") || "—",
-        supervisor: stripTags(s.submitter || s.data?.supervisor_name) || "—",
+        supervisor: stripTags(s.submitter || s.data?.["supervisor_name"]) || "—",
         visitDate: s.submittedAt ? new Date(s.submittedAt).toLocaleDateString() : "—",
         visitTs: s.submittedAt ? new Date(s.submittedAt).getTime() : 0,
-        risk: stripTags(s.data?.risk_category) || "",
+        risk: stripTags(s.data?.["risk_category"]) || "",
         mdaStatus,
         hasCompletion: !!completionSub,
         hasCommodities: !!commoditySub,
@@ -945,15 +945,15 @@ export default function MdaSupervisoryChecklistDashboard({ submissions: rawSubmi
         commodityIssue: commoditySub
           ? (fuKeys.commodityAvailable
               ? mdaModel.isNo(fuKeys.commodityAvailable, commoditySub.data?.[fuKeys.commodityAvailable.key])
-              : !POSITIVE.has(norm(commoditySub.data?.commodities_available ?? "yes"))) ||
+              : !POSITIVE.has(norm(commoditySub.data?.["commodities_available"] ?? "yes"))) ||
             (fuKeys.commodityInadequate
               ? mdaModel.isYes(fuKeys.commodityInadequate, commoditySub.data?.[fuKeys.commodityInadequate.key])
-              : !!commoditySub.data?.commodity_inadequate)
+              : !!commoditySub.data?.["commodity_inadequate"])
           : false,
         adverseManaged: adverseSub
           ? (fuKeys.adverseManaged
               ? mdaModel.isYes(fuKeys.adverseManaged, adverseSub.data?.[fuKeys.adverseManaged.key])
-              : POSITIVE.has(norm(adverseSub.data?.ae_been_managed)))
+              : POSITIVE.has(norm(adverseSub.data?.["ae_been_managed"])))
           : null,
       };
     });
@@ -1012,7 +1012,7 @@ export default function MdaSupervisoryChecklistDashboard({ submissions: rawSubmi
       communities: Set<string>; days: Set<string>; last: number;
     }>();
     const tally = (s: typeof checklist[number], isFollowUp: boolean) => {
-      const name = stripTags(s.submitter || s.data?.supervisor_name) || "Unknown";
+      const name = stripTags(s.submitter || s.data?.["supervisor_name"]) || "Unknown";
       const rec = map.get(name) || {
         name, checklist: 0, followups: 0,
         communities: new Set<string>(), days: new Set<string>(), last: 0,
@@ -1065,7 +1065,7 @@ export default function MdaSupervisoryChecklistDashboard({ submissions: rawSubmi
       id: s.id, state: s.state, lga: s.lga, submitter: s.submitter,
       submittedAt: s.submittedAt, status: s.status,
       location: s.location || (() => {
-        const g = s.data?.community_gps || s.data?.geolocation || s.data?.geopoint || s.data?.gps;
+        const g = s.data?.["community_gps"] || s.data?.["geolocation"] || s.data?.["geopoint"] || s.data?.["gps"];
         if (g && typeof g === "object") {
           const lat = Number((g as any).latitude ?? (g as any).lat);
           const lng = Number((g as any).longitude ?? (g as any).lng ?? (g as any).lon);
@@ -1073,14 +1073,14 @@ export default function MdaSupervisoryChecklistDashboard({ submissions: rawSubmi
             return { latitude: lat, longitude: lng };
           }
         }
-        const latS = Number(s.data?.community_latitude ?? s.data?.latitude);
-        const lngS = Number(s.data?.community_longitude ?? s.data?.longitude);
+        const latS = Number(s.data?.["community_latitude"] ?? s.data?.["latitude"]);
+        const lngS = Number(s.data?.["community_longitude"] ?? s.data?.["longitude"]);
         if (Number.isFinite(latS) && Number.isFinite(lngS) && !(latS === 0 && lngS === 0)) {
           return { latitude: latS, longitude: lngS };
         }
         if (typeof g === "string") {
           const m = g.match(/(-?\d{1,3}(?:\.\d+)?)\s+(-?\d{1,3}(?:\.\d+)?)/);
-          if (m) return { latitude: parseFloat(m[1]), longitude: parseFloat(m[2]) };
+          if (m) return { latitude: parseFloat(m[1]!), longitude: parseFloat(m[2]!) };
         }
         return null;
       })(),
@@ -1158,7 +1158,7 @@ export default function MdaSupervisoryChecklistDashboard({ submissions: rawSubmi
     <div ref={dashboardRef} className="space-y-4">
 
       {/* ── Navy report header ── */}
-      <div className="overflow-hidden rounded-2xl text-white shadow-sm" style={{ background: `linear-gradient(160deg, ${NAVY}, #163a63)` }}>
+      <div className="overflow-hidden rounded-2xl text-white shadow-xs" style={{ background: `linear-gradient(160deg, ${NAVY}, #163a63)` }}>
         <div className="flex flex-wrap items-start justify-between gap-4 p-5">
           <div className="flex items-center gap-3">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/10">

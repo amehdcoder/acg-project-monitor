@@ -44,25 +44,25 @@ export function twoProportionZTest(a: ProportionPoint, b: ProportionPoint): ZTes
 export type GeoLevel = "settlement" | "community" | "flhf" | "ward" | "lga" | "state";
 
 export interface CESVisitRow {
-  state?: string | null;
-  lga?: string | null;
-  ward?: string | null;
-  flhf_name?: string | null;
-  community_name?: string | null;
-  settlement_name?: string | null;
-  eligible_persons?: number | null;
-  treated_persons?: number | null;
+  state?: string | null | undefined;
+  lga?: string | null | undefined;
+  ward?: string | null | undefined;
+  flhf_name?: string | null | undefined;
+  community_name?: string | null | undefined;
+  settlement_name?: string | null | undefined;
+  eligible_persons?: number | null | undefined;
+  treated_persons?: number | null | undefined;
 }
 
 export interface CESSegmentRow {
-  state?: string | null;
-  lga?: string | null;
-  ward?: string | null;
-  flhf_name?: string | null;
-  community_name?: string | null;
-  settlement_name?: string | null;
-  total_hh_in_segment?: number | null;
-  hh_treated_in_segment?: number | null;
+  state?: string | null | undefined;
+  lga?: string | null | undefined;
+  ward?: string | null | undefined;
+  flhf_name?: string | null | undefined;
+  community_name?: string | null | undefined;
+  settlement_name?: string | null | undefined;
+  total_hh_in_segment?: number | null | undefined;
+  hh_treated_in_segment?: number | null | undefined;
 }
 
 export interface MicroplanRow {
@@ -71,23 +71,23 @@ export interface MicroplanRow {
   ward: string;
   flhf_name: string;
   community_name: string;
-  settlement_name?: string | null;
-  estimated_total_population?: number | null;
-  estimated_children_5_14?: number | null;
-  estimated_adults_15_plus?: number | null;
-  total_treated?: number | null;
-  number_of_households?: number | null;
-  households_treated?: number | null;
+  settlement_name?: string | null | undefined;
+  estimated_total_population?: number | null | undefined;
+  estimated_children_5_14?: number | null | undefined;
+  estimated_adults_15_plus?: number | null | undefined;
+  total_treated?: number | null | undefined;
+  number_of_households?: number | null | undefined;
+  households_treated?: number | null | undefined;
 }
 
 export interface CoverageRollup {
   key: string;
-  state?: string;
-  lga?: string;
-  ward?: string;
-  flhf_name?: string;
-  community_name?: string;
-  settlement_name?: string;
+  state?: string | undefined;
+  lga?: string | undefined;
+  ward?: string | undefined;
+  flhf_name?: string | undefined;
+  community_name?: string | undefined;
+  settlement_name?: string | undefined;
   // Therapeutic (persons)
   eligible_persons: number;
   treated_persons: number;
@@ -220,11 +220,11 @@ export function findOpsDiscrepancies(
 
 export interface GeoDiscrepancy {
   level: GeoLevel;
-  community_name?: string;
-  settlement_name?: string;
-  ward?: string;
-  lga?: string;
-  state?: string;
+  community_name?: string | undefined;
+  settlement_name?: string | undefined;
+  ward?: string | undefined;
+  lga?: string | undefined;
+  state?: string | undefined;
   microplanGeoPct: number;
   cesGeoPct: number;
   z: number;

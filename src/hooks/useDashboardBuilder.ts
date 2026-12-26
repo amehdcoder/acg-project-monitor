@@ -5,16 +5,16 @@ import { toast } from "sonner";
 import type { Json } from "@/integrations/supabase/types";
 
 export interface WidgetConfig {
-  questionId?: string;
-  aggregation?: "count" | "sum" | "avg" | "min" | "max";
-  groupBy?: string;
-  filters?: Record<string, unknown>;
-  colors?: string[];
-  showLegend?: boolean;
-  showLabels?: boolean;
-  textContent?: string;
-  kpiLabel?: string;
-  kpiValue?: string;
+  questionId?: string | undefined;
+  aggregation?: "count" | "sum" | "avg" | "min" | "max" | undefined;
+  groupBy?: string | undefined;
+  filters?: Record<string, unknown> | undefined;
+  colors?: string[] | undefined;
+  showLegend?: boolean | undefined;
+  showLabels?: boolean | undefined;
+  textContent?: string | undefined;
+  kpiLabel?: string | undefined;
+  kpiValue?: string | undefined;
 }
 
 export interface DashboardWidget {
@@ -44,7 +44,7 @@ export interface FormQuestion {
   id: string;
   label: string;
   type: string;
-  options?: { label: string; value: string }[];
+  options?: { label: string; value: string }[] | undefined;
 }
 
 export const useDashboardBuilder = (formId?: string) => {
@@ -111,7 +111,7 @@ export const useDashboardBuilder = (formId?: string) => {
           name,
           description: description || null,
           created_by: user.id,
-          layout: [] as Json,
+          layout: [] as NonNullable<Json>,
         }])
         .select()
         .single();
@@ -196,8 +196,8 @@ export const useDashboardBuilder = (formId?: string) => {
           dashboard_id: dashboardId,
           widget_type: widgetType,
           title,
-          config: config as unknown as Json,
-          position: defaultPosition as unknown as Json,
+          config: config as unknown as NonNullable<Json>,
+          position: defaultPosition as unknown as NonNullable<Json>,
         }])
         .select()
         .single();
@@ -226,10 +226,10 @@ export const useDashboardBuilder = (formId?: string) => {
     setSaving(true);
     try {
       const dbUpdates: Record<string, unknown> = {};
-      if (updates.widget_type) dbUpdates.widget_type = updates.widget_type;
-      if (updates.title) dbUpdates.title = updates.title;
-      if (updates.config) dbUpdates.config = updates.config as unknown as Json;
-      if (updates.position) dbUpdates.position = updates.position as unknown as Json;
+      if (updates.widget_type) dbUpdates["widget_type"] = updates.widget_type;
+      if (updates.title) dbUpdates["title"] = updates.title;
+      if (updates.config) dbUpdates["config"] = updates.config as unknown as Json;
+      if (updates.position) dbUpdates["position"] = updates.position as unknown as Json;
       
       const { error } = await supabase
         .from("dashboard_widgets")

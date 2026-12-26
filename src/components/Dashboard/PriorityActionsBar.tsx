@@ -10,8 +10,8 @@ interface PriorityAction {
   message: string;
   severity: "critical" | "warning" | "info";
   details: string[];
-  projectName?: string;
-  formName?: string;
+  projectName?: string | undefined;
+  formName?: string | undefined;
 }
 
 interface ProjectFormGroup {
@@ -37,7 +37,7 @@ const severityIcon = (type: PriorityAction["type"]) => {
 };
 
 interface PriorityActionsBarProps {
-  selectedProjectId?: string | null;
+  selectedProjectId?: string | null | undefined;
 }
 
 const PriorityActionsBar = ({ selectedProjectId }: PriorityActionsBarProps) => {
@@ -119,7 +119,7 @@ const PriorityActionsBar = ({ selectedProjectId }: PriorityActionsBarProps) => {
       const formSubs: Record<string, any[]> = {};
       submissions.forEach(s => {
         if (!formSubs[s.form_id]) formSubs[s.form_id] = [];
-        formSubs[s.form_id].push(s);
+        formSubs[s.form_id]!.push(s);
       });
 
       const now = new Date();
@@ -201,9 +201,9 @@ const PriorityActionsBar = ({ selectedProjectId }: PriorityActionsBarProps) => {
           if (!formTargetGaps[t.form_id]) {
             formTargetGaps[t.form_id] = { behind: [], total: 0, formName: fi.name, projectName: projectMap.get(fi.projectId) || "Unknown" };
           }
-          formTargetGaps[t.form_id].total++;
+          formTargetGaps[t.form_id]!.total++;
           if (pct < 50) {
-            formTargetGaps[t.form_id].behind.push(`${getName(t.user_id)} (${achieved}/${t.daily_target})`);
+            formTargetGaps[t.form_id]!.behind.push(`${getName(t.user_id)} (${achieved}/${t.daily_target})`);
           }
         });
 

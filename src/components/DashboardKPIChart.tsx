@@ -50,8 +50,8 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 };
 
 interface DashboardKPIChartProps {
-  onProjectClick?: (projectId: string | null, projectName?: string | null) => void;
-  selectedProjectId?: string | null;
+  onProjectClick?: ((projectId: string | null, projectName?: string | null) => void) | undefined;
+  selectedProjectId?: string | null | undefined;
 }
 
 const DashboardKPIChart = ({ onProjectClick, selectedProjectId }: DashboardKPIChartProps) => {

@@ -25,7 +25,7 @@ const maybe = pyxformAvailable ? describe : describe.skip;
 
 function ensureChoiceStubs(wb: XLSX.WorkBook, lists: string[]) {
   const sheet = wb.Sheets["choices"];
-  const rows = XLSX.utils.sheet_to_json<string[]>(sheet, { header: 1, defval: "" }) as string[][];
+  const rows = XLSX.utils.sheet_to_json<string[]>(sheet!, { header: 1, defval: "" }) as string[][];
   const header = rows[0] ?? ["list_name", "name", "label"];
   const listIdx = header.indexOf("list_name");
   const present = new Set(rows.slice(1).map((r) => String(r[listIdx] ?? "")));

@@ -17,7 +17,7 @@ function timeAgo(d: Date | null): string {
 }
 
 interface Props {
-  formTitle?: string | null;
+  formTitle?: string | null | undefined;
   loading: boolean;
   live: boolean;
   error: string | null;

@@ -1,6 +1,6 @@
 // Fuzzy Excel → microplan field matching and record matching for uploads.
 export type ImportFieldKind = "text" | "number" | "boolean";
-export interface ImportField { field: string; label: string; kind: ImportFieldKind; group: string; required?: boolean; aliases: string[] }
+export interface ImportField { field: string; label: string; kind: ImportFieldKind; group: string; required?: boolean | undefined; aliases: string[] }
 
 const f = (field: string, label: string, kind: ImportFieldKind, group: string, aliases: string[] = [], required = false): ImportField =>
   ({ field, label, kind, group, aliases, required });
@@ -85,7 +85,7 @@ export function suggestColumnMapping(headers: string[], minScore = 0.62): Column
   const out: ColumnSuggestion[] = headers.map((h, i) => ({ header: String(h ?? ""), index: i, field: null, score: 0 }));
   for (const c of cands) {
     if (usedI.has(c.i) || usedF.has(c.field)) continue;
-    usedI.add(c.i); usedF.add(c.field); out[c.i].field = c.field; out[c.i].score = c.score;
+    usedI.add(c.i); usedF.add(c.field); out[c.i]!.field = c.field; out[c.i]!.score = c.score;
   }
   return out;
 }
@@ -127,15 +127,15 @@ export function parseRows(rows: unknown[][], headerRow: number, mapping: Record<
     }
     for (const fd of IMPORT_FIELDS) if (fd.required && !data[fd.field]) errors.push(`Missing ${fd.label}`);
     for (const [la, lo] of [["community_latitude", "community_longitude"], ["flhf_latitude", "flhf_longitude"], ["settlement_latitude", "settlement_longitude"]]) {
-      const a = data[la], o = data[lo];
-      if (a != null && (a < 2 || a > 15)) { warnings.push(`${la.replace(/_/g, " ")} outside Nigeria — ignored`); delete data[la]; delete data[lo]; }
-      else if (o != null && (o < 2 || o > 15.5)) { warnings.push(`${lo.replace(/_/g, " ")} outside Nigeria — ignored`); delete data[la]; delete data[lo]; }
+      const a = data[la!], o = data[lo!];
+      if (a != null && (a < 2 || a > 15)) { warnings.push(`${la!.replace(/_/g, " ")} outside Nigeria — ignored`); delete data[la!]; delete data[lo!]; }
+      else if (o != null && (o < 2 || o > 15.5)) { warnings.push(`${lo!.replace(/_/g, " ")} outside Nigeria — ignored`); delete data[la!]; delete data[lo!]; }
     }
-    if (data.estimated_total_population == null) {
+    if (data["estimated_total_population"] == null) {
       const t = ["trachoma_0_5_months", "trachoma_6m_6y", "trachoma_7_14y", "trachoma_15_plus"].map((k) => data[k]);
       const s = ["estimated_children_0_4", "estimated_children_5_14", "estimated_adults_15_plus"].map((k) => data[k]);
-      if (t.some((v) => v != null)) data.estimated_total_population = t.reduce((a, v) => a + (v || 0), 0);
-      else if (s.some((v) => v != null)) data.estimated_total_population = s.reduce((a, v) => a + (v || 0), 0);
+      if (t.some((v) => v != null)) data["estimated_total_population"] = t.reduce((a, v) => a + (v || 0), 0);
+      else if (s.some((v) => v != null)) data["estimated_total_population"] = s.reduce((a, v) => a + (v || 0), 0);
     }
     out.push({ rowNumber: r + 1, data, errors, warnings });
   }
@@ -162,17 +162,17 @@ export function matchExisting(data: Record<string, any>, existing: any[], index?
   const free = (e: any) => !claimed?.has(e.id);
   const exact = (index ? index.get(`k|${placeKey(data)}`) ?? [] : existing.filter((e) => placeKey(e) === placeKey(data))).find(free);
   if (exact) return { existingId: exact.id, score: 1 };
-  const pool = index?.get(`w|${placeNorm(data.ward)}`) ?? index?.get(`l|${placeNorm(data.lga)}`) ?? existing;
-  const commNum = placeNumbers(data.community_name), settNum = placeNumbers(data.settlement_name);
+  const pool = index?.get(`w|${placeNorm(data["ward"])}`) ?? index?.get(`l|${placeNorm(data["lga"])}`) ?? existing;
+  const commNum = placeNumbers(data["community_name"]), settNum = placeNumbers(data["settlement_name"]);
   let best: RecordMatch = { existingId: null, score: 0 };
   for (const e of pool) {
     if (!free(e) || placeNumbers(e.community_name) !== commNum || placeNumbers(e.settlement_name) !== settNum) continue;
-    const geo = similarity(placeNorm(e.lga), placeNorm(data.lga)) * similarity(placeNorm(e.ward), placeNorm(data.ward));
+    const geo = similarity(placeNorm(e.lga), placeNorm(data["lga"])) * similarity(placeNorm(e.ward), placeNorm(data["ward"]));
     if (geo < 0.7) continue;
-    const comm = similarity(placeNorm(e.community_name), placeNorm(data.community_name));
-    const sa = placeNorm(e.settlement_name), sb = placeNorm(data.settlement_name);
+    const comm = similarity(placeNorm(e.community_name), placeNorm(data["community_name"]));
+    const sa = placeNorm(e.settlement_name), sb = placeNorm(data["settlement_name"]);
     const sett = !sa && !sb ? 1 : !sa || !sb ? 0 : similarity(sa, sb);
-    const fac = similarity(placeNorm(e.flhf_name), placeNorm(data.flhf_name));
+    const fac = similarity(placeNorm(e.flhf_name), placeNorm(data["flhf_name"]));
     const score = geo * (0.5 * comm + 0.35 * sett + 0.15 * fac);
     if (comm >= 0.75 && sett >= 0.8 && score > best.score) best = { existingId: e.id, score };
   }
@@ -239,7 +239,7 @@ export function buildImportReview(
         if (data[key] == null && previous?.[key] != null) data[key] = previous[key];
       }
     }
-    if (data.notes == null && previous?.notes) data.notes = previous.notes;
+    if (data["notes"] == null && previous?.notes) data["notes"] = previous.notes;
     return {
       ...row,
       data,

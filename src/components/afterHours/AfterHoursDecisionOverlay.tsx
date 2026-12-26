@@ -113,7 +113,7 @@ export default function AfterHoursDecisionOverlay() {
   const approved = decision.status === "approved";
 
   return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in">
+    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs animate-in fade-in">
       <div className="w-full max-w-md overflow-hidden rounded-2xl border-0 bg-card shadow-2xl animate-in zoom-in-95">
         <div
           className={

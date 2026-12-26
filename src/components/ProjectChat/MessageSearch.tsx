@@ -59,19 +59,19 @@ export function MessageSearch({
       newIndex = currentIndex < results.length - 1 ? currentIndex + 1 : 0;
     }
     setCurrentIndex(newIndex);
-    onNavigateToMessage(results[newIndex].id);
+    onNavigateToMessage(results[newIndex]!.id);
   };
 
   const handleSelectResult = (index: number) => {
     setCurrentIndex(index);
-    onNavigateToMessage(results[index].id);
+    onNavigateToMessage(results[index]!.id);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter") {
       e.preventDefault();
       if (results.length > 0) {
-        onNavigateToMessage(results[currentIndex].id);
+        onNavigateToMessage(results[currentIndex]!.id);
       }
     } else if (e.key === "Escape") {
       onClose();

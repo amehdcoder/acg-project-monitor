@@ -35,7 +35,7 @@ interface MapControlsProps {
   onZoomIn: () => void;
   onZoomOut: () => void;
   onResetView: () => void;
-  onLocateUser?: () => void;
+  onLocateUser?: (() => void) | undefined;
 }
 
 const MapControls = ({
@@ -150,7 +150,7 @@ interface ZoomControlsProps {
   onZoomIn: () => void;
   onZoomOut: () => void;
   onResetView: () => void;
-  onLocateUser?: () => void;
+  onLocateUser?: (() => void) | undefined;
 }
 
 export const ZoomControls = ({

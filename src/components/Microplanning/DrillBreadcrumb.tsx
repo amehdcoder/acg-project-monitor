@@ -5,15 +5,15 @@ export interface DrillCrumb {
   label: string;
   value: string;
   /** Clears this level (and everything below it). */
-  onClear?: () => void;
+  onClear?: (() => void) | undefined;
 }
 
 interface Props {
   crumbs: DrillCrumb[];
   /** Which disaggregation the current drill-through came from. */
-  origin?: "disability" | "accessibility" | "security" | "terrain" | "keyRatio" | "summary" | null;
-  onBack?: () => void;
-  onReset?: () => void;
+  origin?: "disability" | "accessibility" | "security" | "terrain" | "keyRatio" | "summary" | null | undefined;
+  onBack?: (() => void) | undefined;
+  onReset?: (() => void) | undefined;
 }
 
 const ORIGIN_LABEL: Record<string, string> = {

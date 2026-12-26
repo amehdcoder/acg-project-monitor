@@ -31,9 +31,9 @@ export interface PublicShare {
   access_type: ShareAccessType;
   label: string | null;
   expires_at: string | null;
-  form_id?: string | null;
-  form_name?: string | null;
-  form_snapshot?: unknown | null;
+  form_id?: string | null | undefined;
+  form_name?: string | null | undefined;
+  form_snapshot?: unknown | null | undefined;
 }
 
 export type ResolveStatus =
@@ -46,8 +46,8 @@ export type ResolveStatus =
 
 export interface ResolveResult {
   status: ResolveStatus;
-  share?: PublicShare;
-  sessionToken?: string;
+  share?: PublicShare | undefined;
+  sessionToken?: string | undefined;
 }
 
 const sessionKey = (token: string) => `dash-share-session-${token}`;
@@ -102,7 +102,7 @@ export async function verifyShareOtp(
   token: string,
   email: string,
   code: string,
-): Promise<{ status: string; sessionToken?: string; share?: PublicShare }> {
+): Promise<{ status: string; sessionToken?: string | undefined; share?: PublicShare | undefined }> {
   const res = await callShareFn({ action: "verify-otp", token, email, code });
   if (res?.status === "granted" && res?.sessionToken) storeSession(token, res.sessionToken);
   return res;
@@ -133,15 +133,15 @@ export async function listShares(dashboardId: string, projectId?: string | null)
 
 export interface CreateShareInput {
   dashboard_id: string;
-  project_id?: string | null;
+  project_id?: string | null | undefined;
   access_type: ShareAccessType;
-  allowed_emails?: string[];
-  allowed_roles?: string[];
-  label?: string | null;
-  expires_at?: string | null;
-  form_id?: string | null;
-  form_name?: string | null;
-  form_snapshot?: unknown | null;
+  allowed_emails?: string[] | undefined;
+  allowed_roles?: string[] | undefined;
+  label?: string | null | undefined;
+  expires_at?: string | null | undefined;
+  form_id?: string | null | undefined;
+  form_name?: string | null | undefined;
+  form_snapshot?: unknown | null | undefined;
 }
 
 export async function createShare(input: CreateShareInput): Promise<DashboardShare> {
@@ -169,7 +169,7 @@ export async function createShare(input: CreateShareInput): Promise<DashboardSha
   return data as unknown as DashboardShare;
 }
 
-export async function updateShare(id: string, patch: Partial<CreateShareInput> & { is_active?: boolean }): Promise<void> {
+export async function updateShare(id: string, patch: Partial<CreateShareInput> & { is_active?: boolean | undefined }): Promise<void> {
   const { error } = await supabase.from("dashboard_shares" as any).update(patch).eq("id", id);
   if (error) throw error;
 }

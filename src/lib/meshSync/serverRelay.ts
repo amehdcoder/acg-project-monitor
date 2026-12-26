@@ -10,10 +10,10 @@ import { RELAY_CHUNK_BYTES } from "./transportManager";
 export interface RelayPayload {
   recordId: string;
   body: unknown;
-  meta?: Record<string, unknown>;
+  meta?: Record<string, unknown> | undefined;
 }
 
-export async function pushViaRelay(payload: RelayPayload): Promise<{ ok: boolean; error?: string }> {
+export async function pushViaRelay(payload: RelayPayload): Promise<{ ok: boolean; error?: string | undefined }> {
   try {
     const json = JSON.stringify(payload.body);
     const blob = new TextEncoder().encode(json);

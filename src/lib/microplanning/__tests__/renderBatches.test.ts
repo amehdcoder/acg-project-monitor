@@ -14,7 +14,7 @@ describe("cancellable map rendering", () => {
     expect(draw.mock.calls.length).toBeLessThanOrEqual(20);
     vi.runAllTimers();
     expect(draw).toHaveBeenCalledTimes(1000);
-    expect(draw.mock.calls[999][0]).toBe(999);
+    expect(draw.mock.calls[999]![0]).toBe(999);
     expect(done).toHaveBeenCalledTimes(1);
   });
   it("never draws into a removed map or completes a cancelled render", () => {

@@ -50,10 +50,10 @@ interface MicroplanEntry {
   flhf_latitude: number | null;
   flhf_longitude: number | null;
   estimated_total_population: number | null;
-  estimated_children_0_4?: number | null;
-  estimated_children_5_14?: number | null;
-  estimated_adults_15_plus?: number | null;
-  number_of_households?: number | null;
+  estimated_children_0_4?: number | null | undefined;
+  estimated_children_5_14?: number | null | undefined;
+  estimated_adults_15_plus?: number | null | undefined;
+  number_of_households?: number | null | undefined;
   accessibility: string | null;
   terrain_type: string | null;
   security_clearance: string | null;
@@ -63,14 +63,14 @@ interface MicroplanEntry {
   cdd_names: string | null;
   cdd_details?: unknown;
   extra_metadata?: unknown;
-  year_of_microplanning?: number | null;
-  campaign_type?: string | null;
+  year_of_microplanning?: number | null | undefined;
+  campaign_type?: string | null | undefined;
 }
 
 interface MicroplanMapProps {
   entries: MicroplanEntry[];
-  onEntryClick?: (id: string) => void;
-  projectName?: string | null;
+  onEntryClick?: ((id: string) => void) | undefined;
+  projectName?: string | null | undefined;
 }
 
 type ThematicLayer = "none" | "flhf_catchment" | "distance" | "accessibility" | "security" | "terrain" | "cdd_origin" | "population" | "pop_density" | "distance_choropleth" | "coverage_gap" | "catchment_buffers";
@@ -168,7 +168,7 @@ const MultiSelectDropdown = ({ values, onChange, options, placeholder, disabled 
   onChange: (v: string[]) => void;
   options: string[];
   placeholder: string;
-  disabled?: boolean;
+  disabled?: boolean | undefined;
 }) => {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -351,28 +351,28 @@ const MicroplanMap = ({ entries, onEntryClick, projectName }: MicroplanMapProps)
           name: key, ward: e.ward, lga: e.lga, state: e.state,
           lat: e.flhf_latitude || 0, lng: e.flhf_longitude || 0,
           totalPop: 0, targetPop: 0, communities: [], count: 0, avgDist: 0,
-          points: [], color: FLHF_COLORS[idx % FLHF_COLORS.length],
+          points: [], color: FLHF_COLORS[idx % FLHF_COLORS.length]!,
           households: 0, accessible: 0, hardToReach: 0,
         };
       }
       const a = agg[key];
-      a.totalPop += e.estimated_total_population || 0;
-      a.targetPop += calcTargetPop(e);
-      a.households += (e as any).number_of_households || 0;
-      a.avgDist += e.community_distance_to_flhf_km || 0;
-      a.count++;
+      a!.totalPop += e.estimated_total_population || 0;
+      a!.targetPop += calcTargetPop(e);
+      a!.households += (e as any).number_of_households || 0;
+      a!.avgDist += e.community_distance_to_flhf_km || 0;
+      a!.count++;
       let communities = communitySets.get(key);
       if (!communities) { communities = new Set(); communitySets.set(key, communities); }
-      if (!communities.has(e.community_name)) { communities.add(e.community_name); a.communities.push(e.community_name); }
+      if (!communities.has(e.community_name)) { communities.add(e.community_name); a!.communities.push(e.community_name); }
       if (e.community_latitude && e.community_longitude) {
-        a.points.push([e.community_latitude, e.community_longitude]);
+        a!.points.push([e.community_latitude, e.community_longitude]);
       }
       if (e.flhf_latitude && e.flhf_longitude) {
-        a.lat = e.flhf_latitude;
-        a.lng = e.flhf_longitude;
+        a!.lat = e.flhf_latitude;
+        a!.lng = e.flhf_longitude;
       }
-      if (e.accessibility === "accessible") a.accessible++;
-      if (e.accessibility === "hard_to_reach" || e.accessibility === "inaccessible") a.hardToReach++;
+      if (e.accessibility === "accessible") a!.accessible++;
+      if (e.accessibility === "hard_to_reach" || e.accessibility === "inaccessible") a!.hardToReach++;
     });
     Object.values(agg).forEach(a => { a.avgDist = a.count ? a.avgDist / a.count : 0; });
     return agg;
@@ -384,12 +384,12 @@ const MicroplanMap = ({ entries, onEntryClick, projectName }: MicroplanMapProps)
     cascadedEntries.forEach(e => {
       if (!agg[e.ward]) agg[e.ward] = { totalPop: 0, avgDist: 0, count: 0, points: [], gapScore: 0, htr: 0, nc: 0 };
       const w = agg[e.ward];
-      w.totalPop += e.estimated_total_population || 0;
-      w.avgDist += e.community_distance_to_flhf_km || 0;
-      w.count++;
-      if (e.accessibility === "hard_to_reach" || e.accessibility === "inaccessible") w.htr++;
-      if (e.security_clearance === "not_cleared" || e.security_clearance === "partial") w.nc++;
-      if (e.community_latitude && e.community_longitude) w.points.push([e.community_latitude, e.community_longitude]);
+      w!.totalPop += e.estimated_total_population || 0;
+      w!.avgDist += e.community_distance_to_flhf_km || 0;
+      w!.count++;
+      if (e.accessibility === "hard_to_reach" || e.accessibility === "inaccessible") w!.htr++;
+      if (e.security_clearance === "not_cleared" || e.security_clearance === "partial") w!.nc++;
+      if (e.community_latitude && e.community_longitude) w!.points.push([e.community_latitude, e.community_longitude]);
     });
     Object.entries(agg).forEach(([ward, w]) => {
       w.avgDist = w.count ? w.avgDist / w.count : 0;
@@ -418,13 +418,13 @@ const MicroplanMap = ({ entries, onEntryClick, projectName }: MicroplanMapProps)
     cascadedEntries.forEach(e => {
       if (!agg[e.state]) agg[e.state] = { totalPop: 0, targetPop: 0, communities: 0, flhfs: new Set(), avgDist: 0, distCount: 0 };
       const s = agg[e.state];
-      s.totalPop += e.estimated_total_population || 0;
-      s.targetPop += calcTargetPop(e);
-      s.communities++;
-      s.flhfs.add(e.flhf_name);
+      s!.totalPop += e.estimated_total_population || 0;
+      s!.targetPop += calcTargetPop(e);
+      s!.communities++;
+      s!.flhfs.add(e.flhf_name);
       if (e.community_distance_to_flhf_km != null) {
-        s.avgDist += e.community_distance_to_flhf_km;
-        s.distCount++;
+        s!.avgDist += e.community_distance_to_flhf_km;
+        s!.distCount++;
       }
     });
     return Object.entries(agg).map(([state, s]) => ({
@@ -947,7 +947,7 @@ const MicroplanMap = ({ entries, onEntryClick, projectName }: MicroplanMapProps)
         pdf.setTextColor(107, 114, 128);
         pdf.setFontSize(7);
         pdf.text(kpi.label, x + 3, y + 5);
-        pdf.setTextColor(kpi.color[0], kpi.color[1], kpi.color[2]);
+        pdf.setTextColor(kpi.color[0]!, kpi.color[1]!, kpi.color[2]!);
         pdf.setFontSize(12);
         pdf.setFont("helvetica", "bold");
         pdf.text(kpi.value, x + 3, y + 12);
@@ -1024,7 +1024,7 @@ const MicroplanMap = ({ entries, onEntryClick, projectName }: MicroplanMapProps)
         cx = tableX;
         rowData.forEach((val, ci) => {
           pdf.text(val, cx + (ci === 0 ? 5 : 1.5), y + 4);
-          cx += cols[ci].width;
+          cx += cols[ci]!.width;
         });
         y += 5.5; rowCount++;
       });
@@ -1035,7 +1035,7 @@ const MicroplanMap = ({ entries, onEntryClick, projectName }: MicroplanMapProps)
       pdf.setTextColor(15, 23, 42);
       cx = tableX;
       const totals = ["TOTAL", "", "", "", String(summaryTotals.communities), summaryTotals.pop.toLocaleString(), summaryTotals.target.toLocaleString(), String(summaryTotals.hh), "", ""];
-      totals.forEach((val, ci) => { pdf.text(val, cx + (ci === 0 ? 5 : 1.5), y + 4.5); cx += cols[ci].width; });
+      totals.forEach((val, ci) => { pdf.text(val, cx + (ci === 0 ? 5 : 1.5), y + 4.5); cx += cols[ci]!.width; });
 
       // ─── PAGE 3: State-Level Summary ───
       if (selStates.length !== 1 && stateAggregates.length > 1) {
@@ -1079,7 +1079,7 @@ const MicroplanMap = ({ entries, onEntryClick, projectName }: MicroplanMapProps)
           pdf.setTextColor(30, 41, 59);
           cx = tableX;
           const sRow = [sa.state, String(sa.flhfs), String(sa.communities), sa.totalPop.toLocaleString(), sa.targetPop.toLocaleString(), sa.avgDist.toFixed(1)];
-          sRow.forEach((val, ci) => { pdf.text(val, cx + 2, y + 4); cx += stateCols[ci].width; });
+          sRow.forEach((val, ci) => { pdf.text(val, cx + 2, y + 4); cx += stateCols[ci]!.width; });
           y += 5.5;
         });
 
@@ -1089,7 +1089,7 @@ const MicroplanMap = ({ entries, onEntryClick, projectName }: MicroplanMapProps)
         pdf.setTextColor(15, 23, 42);
         cx = tableX;
         const grandTotals = ["TOTAL", String(stateAggregates.reduce((s, a) => s + a.flhfs, 0)), String(stateAggregates.reduce((s, a) => s + a.communities, 0)), stateAggregates.reduce((s, a) => s + a.totalPop, 0).toLocaleString(), stateAggregates.reduce((s, a) => s + a.targetPop, 0).toLocaleString(), ""];
-        grandTotals.forEach((val, ci) => { pdf.text(val, cx + 2, y + 4.5); cx += stateCols[ci].width; });
+        grandTotals.forEach((val, ci) => { pdf.text(val, cx + 2, y + 4.5); cx += stateCols[ci]!.width; });
       }
 
       pdf.save(`Microplan-Report-${new Date().toISOString().slice(0, 10)}.pdf`);
@@ -1413,7 +1413,7 @@ const MicroplanMap = ({ entries, onEntryClick, projectName }: MicroplanMapProps)
         {/* Dynamic Legend */}
         <div className="flex items-center gap-2.5 px-3 py-1.5 text-[9px] text-muted-foreground flex-wrap border-t border-border/30 bg-muted/10">
           <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 bg-blue-600 inline-block border border-white" style={{ borderRadius: "2px", transform: "rotate(45deg)" }} /> Community</span>
-          <span className="flex items-center gap-1"><span className="w-3.5 h-3.5 rounded bg-red-700 inline-block text-center leading-[14px] text-[9px] text-white font-bold border-2 border-white shadow-sm">🏥</span> FLHF</span>
+          <span className="flex items-center gap-1"><span className="w-3.5 h-3.5 rounded bg-red-700 inline-block text-center leading-[14px] text-[9px] text-white font-bold border-2 border-white shadow-xs">🏥</span> FLHF</span>
           <span className="flex items-center gap-1"><span className="geo-settlement-swatch" /> Settlement · {settlementLayer.pins.length.toLocaleString()}</span>
           <span className="border-l border-border/50 pl-2 ml-0.5" />
 
@@ -1455,9 +1455,9 @@ const MicroplanMap = ({ entries, onEntryClick, projectName }: MicroplanMapProps)
 function hexToRgb(hex: string) {
   const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
   return result ? {
-    r: parseInt(result[1], 16),
-    g: parseInt(result[2], 16),
-    b: parseInt(result[3], 16),
+    r: parseInt(result[1]!, 16),
+    g: parseInt(result[2]!, 16),
+    b: parseInt(result[3]!, 16),
   } : { r: 0, g: 0, b: 0 };
 }
 

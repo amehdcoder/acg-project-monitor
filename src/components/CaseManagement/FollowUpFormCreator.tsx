@@ -79,10 +79,10 @@ interface CaseTypeInfo {
   id: string;
   name: string;
   label: string;
-  description?: string;
+  description?: string | undefined;
   properties: { id: string; name: string; label: string }[];
   projectId: string;
-  projectName?: string;
+  projectName?: string | undefined;
 }
 
 interface QuestionDraft {
@@ -90,9 +90,9 @@ interface QuestionDraft {
   type: string;
   label: string;
   required: boolean;
-  hint?: string;
-  options?: { id: string; label: string; value: string }[];
-  linkedProperty?: string; // maps to case property
+  hint?: string | undefined;
+  options?: { id: string; label: string; value: string }[] | undefined;
+  linkedProperty?: string | undefined; // maps to case property
 }
 
 const QUESTION_TYPE_ICONS: Record<string, React.ReactNode> = {
@@ -182,7 +182,7 @@ const FollowUpFormCreator = ({
 
   // Template state
   const [showTemplatePicker, setShowTemplatePicker] = useState(false);
-  const [templateForms, setTemplateForms] = useState<{ id: string; name: string; description: string | null; questions: any[]; settings: any; project_name?: string }[]>([]);
+  const [templateForms, setTemplateForms] = useState<{ id: string; name: string; description: string | null; questions: any[]; settings: any; project_name?: string | undefined }[]>([]);
   const [loadingTemplates, setLoadingTemplates] = useState(false);
   const [templateSearch, setTemplateSearch] = useState("");
 
@@ -435,8 +435,8 @@ const FollowUpFormCreator = ({
       const { error } = await supabase.from("forms").insert({
         name: formName,
         description: formDescription,
-        questions: formQuestions as unknown as Json,
-        settings: settings as unknown as Json,
+        questions: formQuestions as unknown as NonNullable<Json>,
+        settings: settings as unknown as NonNullable<Json>,
         project_id: caseType.projectId,
         created_by: profile.user_id,
         status: autoPublish ? "active" : "draft",
@@ -471,7 +471,7 @@ const FollowUpFormCreator = ({
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(255,255,255,0.15),_transparent_60%)]" />
           <div className="relative">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/20 backdrop-blur-xs">
                 <ClipboardList className="h-5 w-5" />
               </div>
               <div>
@@ -700,7 +700,7 @@ const FollowUpFormCreator = ({
                     >
                   {questions.map((q, idx) => (
                     <SortableQuestionCard key={q.id} id={q.id}>
-                    <Card className="border shadow-sm group relative overflow-hidden">
+                    <Card className="border shadow-xs group relative overflow-hidden">
                       <div className="absolute left-0 top-0 bottom-0 w-1 bg-primary/20 group-hover:bg-primary transition-colors" />
                       <CardContent className="p-3 pl-8">
                         <div className="flex items-start gap-2">

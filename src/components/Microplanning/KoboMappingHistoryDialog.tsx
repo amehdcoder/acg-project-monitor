@@ -19,8 +19,8 @@ interface Props {
   open: boolean;
   onClose: () => void;
   configId: string | null;
-  formTitle?: string | null;
-  onRolledBack?: () => void;
+  formTitle?: string | null | undefined;
+  onRolledBack?: (() => void) | undefined;
 }
 
 interface Version {

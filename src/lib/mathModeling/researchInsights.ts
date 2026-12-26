@@ -46,7 +46,7 @@ export interface RunOptions {
   /** Horizon in years (converted to days internally — model rates are per-day) */
   horizonYears: number;
   /** Integration step (days). 1 day default for fast & stable runs. */
-  stepDays?: number;
+  stepDays?: number | undefined;
 }
 
 export interface SimResult {
@@ -66,8 +66,8 @@ const ADULT_TOTAL_KEYS = ["Shan", "Ehan", "Ihan", "Shae", "Ehae", "Ihae", "Thae"
  * point, as `[t_days, prevalence]` tuples. Empty array if compartments missing.
  */
 export function sacPrevalenceSeries(sim: SimResult): [number, number][] {
-  const ihce = sim.time_series.Ihce ?? [];
-  const ihcn = sim.time_series.Ihcn ?? [];
+  const ihce = sim.time_series["Ihce"] ?? [];
+  const ihcn = sim.time_series["Ihcn"] ?? [];
   if (ihce.length === 0 && ihcn.length === 0) return [];
   const len = Math.min(...[ihce, ihcn].filter((s) => s.length > 0).map((s) => s.length));
   const out: [number, number][] = [];
@@ -77,7 +77,7 @@ export function sacPrevalenceSeries(sim: SimResult): [number, number][] {
     for (const k of SAC_TOTAL_KEYS) {
       const series = sim.time_series[k];
       if (series && series[i]) {
-        const v = Math.max(0, series[i].value);
+        const v = Math.max(0, series[i]!.value);
         total += v;
         if (k === "Ihce" || k === "Ihcn") inf += v;
       }
@@ -89,8 +89,8 @@ export function sacPrevalenceSeries(sim: SimResult): [number, number][] {
 }
 
 export function adultInfectedSeries(sim: SimResult): [number, number][] {
-  const ihae = sim.time_series.Ihae ?? [];
-  const ihan = sim.time_series.Ihan ?? [];
+  const ihae = sim.time_series["Ihae"] ?? [];
+  const ihan = sim.time_series["Ihan"] ?? [];
   const len = Math.min(...[ihae, ihan].filter((s) => s.length > 0).map((s) => s.length));
   if (!isFinite(len) || len <= 0) return [];
   const out: [number, number][] = [];
@@ -105,8 +105,8 @@ export function adultInfectedSeries(sim: SimResult): [number, number][] {
 /** Linear-interpolated time (days) at which prevalence first dips below threshold. NaN if never. */
 export function timeBelow(series: [number, number][], threshold: number): number {
   for (let i = 1; i < series.length; i++) {
-    const [t0, v0] = series[i - 1];
-    const [t1, v1] = series[i];
+    const [t0, v0] = series[i - 1]!;
+    const [t1, v1] = series[i]!;
     if (v0 >= threshold && v1 < threshold) {
       const frac = (v0 - threshold) / Math.max(1e-12, v0 - v1);
       return t0 + frac * (t1 - t0);
@@ -126,22 +126,22 @@ export function applyMDAToParams(
   const intensity = 1 + reach * program.roundsPerYear * MDA_GAIN;
 
   // SAC-eligible re-treatment rates
-  params.theta_sac = (base.theta_sac ?? 0.05) * intensity;
-  params.pi_sac = (base.pi_sac ?? 0.04) * intensity;
+  params["theta_sac"] = (base["theta_sac"] ?? 0.05) * intensity;
+  params["pi_sac"] = (base["pi_sac"] ?? 0.04) * intensity;
   // SAC never-treated → treated transitions (uptake of new MDA rounds)
-  params.a_sac = (base.a_sac ?? 0.01) * intensity;
-  params.b_sac = (base.b_sac ?? 0.02) * intensity;
-  params.d_sac = (base.d_sac ?? 0.03) * intensity;
+  params["a_sac"] = (base["a_sac"] ?? 0.01) * intensity;
+  params["b_sac"] = (base["b_sac"] ?? 0.02) * intensity;
+  params["d_sac"] = (base["d_sac"] ?? 0.03) * intensity;
   // Treatment efficacy on actively infected SAC (drug efficacy * coverage)
-  params.tau_sac = Math.min(0.95, (base.tau_sac ?? 0.5) * (1 + reach));
+  params["tau_sac"] = Math.min(0.95, (base["tau_sac"] ?? 0.5) * (1 + reach));
 
   if (program.target === "community") {
-    params.theta_adult = (base.theta_adult ?? 0.05) * intensity;
-    params.pi_adult = (base.pi_adult ?? 0.04) * intensity;
-    params.a_adult = (base.a_adult ?? 0.01) * intensity;
-    params.b_adult = (base.b_adult ?? 0.02) * intensity;
-    params.d_adult = (base.d_adult ?? 0.03) * intensity;
-    params.tau_adult = Math.min(0.95, (base.tau_adult ?? 0.5) * (1 + reach));
+    params["theta_adult"] = (base["theta_adult"] ?? 0.05) * intensity;
+    params["pi_adult"] = (base["pi_adult"] ?? 0.04) * intensity;
+    params["a_adult"] = (base["a_adult"] ?? 0.01) * intensity;
+    params["b_adult"] = (base["b_adult"] ?? 0.02) * intensity;
+    params["d_adult"] = (base["d_adult"] ?? 0.03) * intensity;
+    params["tau_adult"] = Math.min(0.95, (base["tau_adult"] ?? 0.5) * (1 + reach));
   }
   return params;
 }
@@ -155,12 +155,12 @@ export function applyNeverTreatedFraction(
   const iv = { ...base };
   // Shift fraction of S-eligible into S-never compartments to grow the
   // never-treated reservoir.
-  const moveSAC = (iv.Shce ?? 0) * frac;
-  iv.Shce = (iv.Shce ?? 0) - moveSAC;
-  iv.Shcn = (iv.Shcn ?? 0) + moveSAC;
-  const moveAdult = (iv.Shae ?? 0) * frac;
-  iv.Shae = (iv.Shae ?? 0) - moveAdult;
-  iv.Shan = (iv.Shan ?? 0) + moveAdult;
+  const moveSAC = (iv["Shce"] ?? 0) * frac;
+  iv["Shce"] = (iv["Shce"] ?? 0) - moveSAC;
+  iv["Shcn"] = (iv["Shcn"] ?? 0) + moveSAC;
+  const moveAdult = (iv["Shae"] ?? 0) * frac;
+  iv["Shae"] = (iv["Shae"] ?? 0) - moveAdult;
+  iv["Shan"] = (iv["Shan"] ?? 0) + moveAdult;
   return iv;
 }
 
@@ -285,14 +285,14 @@ export function runExposureHeterogeneitySweep(
   ratios: number[] = [1, 2, 4, 8],
   targets: ("sac-only" | "community")[] = ["sac-only", "community"],
 ): ExposureRun[] {
-  const baseAdult = preset.parameters.beta_adult ?? 0.0003;
+  const baseAdult = preset.parameters["beta_adult"] ?? 0.0003;
   const out: ExposureRun[] = [];
   for (const ratio of ratios) {
     for (const target of targets) {
       const prog = { ...program, target };
       const params = applyMDAToParams(preset.parameters, prog);
-      params.beta_adult = baseAdult;
-      params.beta_sac = baseAdult * ratio;
+      params["beta_adult"] = baseAdult;
+      params["beta_sac"] = baseAdult * ratio;
       const sim = runOnce(preset, params, preset.initialValues, opts);
       const sac = sacPrevalenceSeries(sim);
       const adult = adultInfectedSeries(sim);
@@ -386,16 +386,16 @@ export function runSnailDynamicsComparison(
       const params = applyMDAToParams(preset.parameters, program);
       // "Frozen" run: zero environment dynamics so Fc/Fm stay near initial
       if (!dyn) {
-        params.gamma_env = 0;
-        params.zeta = 0;
-        params.eta_s = 0;
-        params.beta_s = 0;
+        params["gamma_env"] = 0;
+        params["zeta"] = 0;
+        params["eta_s"] = 0;
+        params["beta_s"] = 0;
       }
       // Inject a deterministic seasonal modulation on β_sac via param trick:
       // the local simulator allows `t` in expressions, but our equations are
       // fixed; instead approximate by averaging the year-mean amplitude as a
       // perturbation factor — increases mean transmission slightly.
-      params.beta_sac = (preset.parameters.beta_sac ?? 0.0005) * (1 + amp * 0.2);
+      params["beta_sac"] = (preset.parameters["beta_sac"] ?? 0.0005) * (1 + amp * 0.2);
       const sim = runOnce(preset, params, preset.initialValues, opts);
       const sac = sacPrevalenceSeries(sim);
       const stride = Math.max(1, Math.floor(sac.length / 60));

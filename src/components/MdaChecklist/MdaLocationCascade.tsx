@@ -78,27 +78,27 @@ interface Props {
    * checklist to. When set, ONLY microplan geography in these states is
    * selectable, and the off-microplan State picker is limited to them too.
    */
-  stateScope?: string[];
+  stateScope?: string[] | undefined;
   /**
    * When true, the component runs as a plain State → LGA → Ward → FLHF →
    * Community → Settlement geography cascade with NO microplan sourcing,
    * toggle, or copy. Used by forms (e.g. the SARMAAN Supervisory Checklist)
    * that must not be tied to microplanning data at all.
    */
-  disableMicroplan?: boolean;
+  disableMicroplan?: boolean | undefined;
   /**
    * Restrict which cascade levels are shown. When set, only these levels are
    * rendered (e.g. ["state","lga","ward"] for the SARMAAN checklist which drops
    * FLHF / Community / Settlement). Defaults to all six levels.
    */
-  visibleLevels?: Array<keyof GeoRow>;
+  visibleLevels?: Array<keyof GeoRow> | undefined;
   /**
    * Levels that should NOT be marked required (no red asterisk, not enforced).
    * Merged with the built-in optional set (Settlement).
    */
-  optionalLevels?: Array<keyof GeoRow>;
+  optionalLevels?: Array<keyof GeoRow> | undefined;
   /** Bigger, Kobo/CommCare-style labels & inputs for Android field use. */
-  big?: boolean;
+  big?: boolean | undefined;
 }
 
 // Maps a cascade level to the FormFiller question `name` it should populate.
@@ -111,7 +111,7 @@ const QUESTION_NAME: Record<keyof GeoRow, string> = {
   settlement_name: "settlement_name",
 };
 
-const LEVELS: { key: keyof GeoRow; label: string; optional?: boolean }[] = [
+const LEVELS: { key: keyof GeoRow; label: string; optional?: boolean | undefined }[] = [
   { key: "state", label: "State" },
   { key: "lga", label: "LGA" },
   { key: "ward", label: "Ward" },
@@ -363,20 +363,20 @@ export default function MdaLocationCascade({ projectId, responses, nameToId, onS
     };
     for (let i = 0; i < scopedRows.length; i++) {
       const r = scopedRows[i];
-      const rowState = canonicalStateName(r.state);
-      const rowLga = canonicalLgaName(rowState, r.lga);
-      const rowWard = canonicalWardName(rowState, rowLga, r.ward);
+      const rowState = canonicalStateName(r!.state);
+      const rowLga = canonicalLgaName(rowState, r!.lga);
+      const rowWard = canonicalWardName(rowState, rowLga, r!.ward);
       if (rowState) sets.state.add(rowState);
       if (sel.state && !sameGeo(rowState, sel.state)) continue;
       if (rowLga) sets.lga.add(rowLga);
       if (sel.lga && !sameGeo(rowLga, sel.lga)) continue;
       if (rowWard) sets.ward.add(rowWard);
       if (sel.ward && !sameGeo(rowWard, sel.ward)) continue;
-      if (r.flhf_name) sets.flhf_name.add(r.flhf_name);
-      if (sel.flhf_name && r.flhf_name !== sel.flhf_name) continue;
-      if (r.community_name) sets.community_name.add(r.community_name);
-      if (sel.community_name && r.community_name !== sel.community_name) continue;
-      if (r.settlement_name) sets.settlement_name.add(r.settlement_name);
+      if (r!.flhf_name) sets.flhf_name.add(r!.flhf_name);
+      if (sel.flhf_name && r!.flhf_name !== sel.flhf_name) continue;
+      if (r!.community_name) sets.community_name.add(r!.community_name);
+      if (sel.community_name && r!.community_name !== sel.community_name) continue;
+      if (r!.settlement_name) sets.settlement_name.add(r!.settlement_name);
     }
     const out = {} as Record<keyof GeoRow, string[]>;
     (Object.keys(sets) as (keyof GeoRow)[]).forEach((k) => {
@@ -472,14 +472,14 @@ export default function MdaLocationCascade({ projectId, responses, nameToId, onS
   // ── Instant, environment-agnostic GPS for the supervision point ────────
   // Tier-3 fallback = geographic center of the selected Community/Settlement.
   const geoCenter = useMemo(() => {
-    const g = responses.community_gps;
+    const g = responses["community_gps"];
     if (g && Number.isFinite(g.lat) && Number.isFinite(g.lng)) {
       return { lat: g.lat as number, lng: g.lng as number };
     }
     const coords = sel.community_name ? grid3SettlementCoords.get(normGeo(sel.community_name)) : null;
     return coords ?? null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [responses.community_gps, sel.community_name, grid3SettlementCoords]);
+  }, [responses["community_gps"], sel.community_name, grid3SettlementCoords]);
 
   const instantGps = useInstantLocation({ geoCenter });
 
@@ -636,7 +636,7 @@ export default function MdaLocationCascade({ projectId, responses, nameToId, onS
     const list = Array.from(allowedStates);
     if (list.length === 1) {
       didAutoselectRef.current = true;
-      setLevel("state", list[0]);
+      setLevel("state", list[0]!);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading, scope.loading, useAdminHierarchy, sel.state, allowedStates.size]);
@@ -666,7 +666,7 @@ export default function MdaLocationCascade({ projectId, responses, nameToId, onS
     }
     for (let i = 0; i < idx; i++) {
       const anc = LEVEL_ORDER[i];
-      if (options(anc).length > 0 && !sel[anc]) return false;
+      if (options(anc!).length > 0 && !sel[anc!]) return false;
     }
     return true;
   };
@@ -689,8 +689,8 @@ export default function MdaLocationCascade({ projectId, responses, nameToId, onS
     const saved = new Set(savedStates);
     for (let i = 0; i < prefetchableStates.length; i++) {
       try {
-        await prefetchGrid3State(prefetchableStates[i]);
-        saved.add(prefetchableStates[i]);
+        await prefetchGrid3State(prefetchableStates[i]!);
+        saved.add(prefetchableStates[i]!);
         setSavedStates(new Set(saved));
       } catch { /* keep going; offline shards stay whatever is cached */ }
       setPrefetchProgress({ done: i + 1, total: prefetchableStates.length });
@@ -809,7 +809,7 @@ export default function MdaLocationCascade({ projectId, responses, nameToId, onS
               <div className="flex min-w-0 items-start gap-3">
                 <span
                   className={cn(
-                    "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white shadow-sm",
+                    "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white shadow-xs",
                     notInMicroplan
                       ? "bg-gradient-to-br from-amber-500 to-rose-500"
                       : "bg-gradient-to-br from-violet-500 to-fuchsia-500",
@@ -828,7 +828,7 @@ export default function MdaLocationCascade({ projectId, responses, nameToId, onS
                   )}
                 </div>
               </div>
-              <div className="flex shrink-0 items-center gap-3 self-start rounded-full border border-border/70 bg-background/80 px-3 py-2 shadow-sm sm:self-center">
+              <div className="flex shrink-0 items-center gap-3 self-start rounded-full border border-border/70 bg-background/80 px-3 py-2 shadow-xs sm:self-center">
                 <span className={cn("min-w-8 whitespace-nowrap text-center text-xs font-bold", notInMicroplan ? "text-primary" : "text-muted-foreground")}>
                   {notInMicroplan ? "Yes" : "No"}
                 </span>
@@ -849,7 +849,7 @@ export default function MdaLocationCascade({ projectId, responses, nameToId, onS
             <div className="overflow-hidden rounded-2xl border border-sky-300/70 bg-gradient-to-br from-sky-50 via-cyan-50 to-emerald-50 dark:border-sky-500/40 dark:from-sky-950/40 dark:via-cyan-950/30 dark:to-emerald-950/20">
               <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-start gap-3">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-emerald-500 text-white shadow-sm">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-emerald-500 text-white shadow-xs">
                     {isOffline ? <WifiOff className="h-5 w-5" /> : <DownloadCloud className="h-5 w-5" />}
                   </span>
                   <div>

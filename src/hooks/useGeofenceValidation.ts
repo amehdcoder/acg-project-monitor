@@ -67,8 +67,8 @@ const isPointInPolygon = (
   let inside = false;
 
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-    const [lat1, lng1] = polygon[i];
-    const [lat2, lng2] = polygon[j];
+    const [lat1, lng1] = polygon[i]!;
+    const [lat2, lng2] = polygon[j]!;
 
     if (
       lng1 > lng !== lng2 > lng &&
@@ -110,7 +110,7 @@ const distanceToPolygon = (
   const [lat, lng] = point;
 
   for (let i = 0; i < polygon.length; i++) {
-    const [lat1, lng1] = polygon[i];
+    const [lat1, lng1] = polygon[i]!;
     const distance = calculateDistance(lat, lng, lat1, lng1);
     minDistance = Math.min(minDistance, distance);
   }

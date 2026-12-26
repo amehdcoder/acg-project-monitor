@@ -62,22 +62,22 @@ export function buildCommunityVisits(
 ): CommunityVisitRow[] {
   const rows: CommunityVisitRow[] = [];
   parents.forEach((p, i) => {
-    const community = txt(resolveChecklistValue("COMMUNITIES", p.COMMUNITIES) || p.COMMUNITIES);
+    const community = txt(resolveChecklistValue("COMMUNITIES", p["COMMUNITIES"]) || p["COMMUNITIES"]);
     if (!community) return;
-    const start = txt(p._start) || txt(p._submission_time);
-    const end = txt(p._end) || txt(p._submission_time);
+    const start = txt(p["_start"]) || txt(p["_submission_time"]);
+    const end = txt(p["_end"]) || txt(p["_submission_time"]);
     rows.push({
-      key: `${txt(p._uuid) || txt(p._id) || i}`,
+      key: `${txt(p["_uuid"]) || txt(p["_id"]) || i}`,
       community,
-      state: txt(resolveChecklistValue("State", p.State) || p.State),
-      lga: txt(resolveChecklistValue("LGA", p.LGA) || p.LGA),
-      ward: txt(resolveChecklistValue("Ward", p.Ward) || p.Ward),
-      flhf: txt(p.FLHF),
+      state: txt(resolveChecklistValue("State", p["State"]) || p["State"]),
+      lga: txt(resolveChecklistValue("LGA", p["LGA"]) || p["LGA"]),
+      ward: txt(resolveChecklistValue("Ward", p["Ward"]) || p["Ward"]),
+      flhf: txt(p["FLHF"]),
       person: resolvePerson(p),
       start,
       end,
       duration: durationOf(start, end),
-      respondents: Number(p.respondent_count) || 0,
+      respondents: Number(p["respondent_count"]) || 0,
     });
   });
   return rows.sort((a, b) => (b.start || "").localeCompare(a.start || ""));
@@ -95,7 +95,7 @@ export default function CommunityVisitedTable({
     const k = selected.trim().toLowerCase();
     return rows.filter((r) => r.person.trim().toLowerCase() === k);
   }, [rows, selected]);
-  const sort = useTableSort(filtered, ['community','state','lga','ward','flhf','person','start','end','respondents'].map(key=>({key,label:({community:'Community',state:'State',lga:'LGA',ward:'Ward',flhf:'FLHF',person:'Monitor / Supervisor',start:'Start time',end:'End time',respondents:'Respondents'})[key],value:(r:CommunityVisitRow)=>r[key]})), 'community-visits');
+  const sort = useTableSort(filtered, ['community','state','lga','ward','flhf','person','start','end','respondents'].map(key=>({key,label:({community:'Community',state:'State',lga:'LGA',ward:'Ward',flhf:'FLHF',person:'Monitor / Supervisor',start:'Start time',end:'End time',respondents:'Respondents'})[key]!,value:(r:CommunityVisitRow)=>(r as Record<string, any>)[key]}))!, 'community-visits');
   const pager = usePagedRows(sort.rows);
 
   return (

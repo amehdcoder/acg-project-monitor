@@ -22,7 +22,7 @@ export async function loadProjectLogframe(projectId: string): Promise<ProjectLog
     }
     return lf;
   }
-  const { data: project } = await cachedRead<{ data: { name?: string } | null }>(`logframe-project:${projectId}`, () => db.from("projects").select("name").eq("id", projectId).maybeSingle());
+  const { data: project } = await cachedRead<{ data: { name?: string | undefined } | null }>(`logframe-project:${projectId}`, () => db.from("projects").select("name").eq("id", projectId).maybeSingle());
   // Preserve the historic starter only for its intended programme.
   if (/ciskula|ci[sš]kula/i.test(project?.data?.name ?? "")) return defaultLogframe();
   return blankLogframe({ name: project?.data?.name ?? "", id: projectId });

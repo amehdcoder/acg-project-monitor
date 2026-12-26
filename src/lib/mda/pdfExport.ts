@@ -9,16 +9,16 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 
-interface PdfOption { id?: string; label?: string; value?: string }
+interface PdfOption { id?: string | undefined; label?: string | undefined; value?: string | undefined }
 interface PdfQuestion {
-  id: string; name?: string; label?: string; type?: string;
-  options?: PdfOption[]; questions?: PdfQuestion[];
+  id: string; name?: string | undefined; label?: string | undefined; type?: string | undefined;
+  options?: PdfOption[] | undefined; questions?: PdfQuestion[] | undefined;
 }
 export interface PdfRow {
   id: string;
-  state?: string | null; lga?: string | null; ward?: string | null;
-  submitter?: string | null; submittedAt?: string | null; status?: string | null;
-  data?: Record<string, any>;
+  state?: string | null | undefined; lga?: string | null | undefined; ward?: string | null | undefined;
+  submitter?: string | null | undefined; submittedAt?: string | null | undefined; status?: string | null | undefined;
+  data?: Record<string, any> | undefined;
 }
 
 const stripTags = (s?: any) => String(s ?? "").replace(/<[^>]*>/g, "").trim();
@@ -53,7 +53,7 @@ function displayValue(q: PdfQuestion, raw: any): string {
 
 function communityOf(r: PdfRow): string {
   const d = r.data || {};
-  return stripTags(d.community_name ?? d.community ?? d.settlement_name ?? d.settlement) || "—";
+  return stripTags(d["community_name"] ?? d["community"] ?? d["settlement_name"] ?? d["settlement"]) || "—";
 }
 
 const NAVY: [number, number, number] = [12, 35, 64];
@@ -87,9 +87,9 @@ export function exportDrilldownPdf(
     head: [["#", "State", "LGA", "Ward", "Community", "Supervisor", "Submitted", "Status"]],
     body: rows.map((r, i) => [
       String(i + 1),
-      stripTags(r.state ?? r.data?.state) || "—",
-      stripTags(r.lga ?? r.data?.lga) || "—",
-      stripTags(r.ward ?? r.data?.ward) || "—",
+      stripTags(r.state ?? r.data?.["state"]) || "—",
+      stripTags(r.lga ?? r.data?.["lga"]) || "—",
+      stripTags(r.ward ?? r.data?.["ward"]) || "—",
       communityOf(r),
       stripTags(r.submitter) || "—",
       r.submittedAt ? new Date(r.submittedAt).toLocaleString() : "—",
@@ -117,7 +117,7 @@ export function exportDrilldownPdf(
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
     doc.text(
-      `${[stripTags(r.state ?? r.data?.state), stripTags(r.lga ?? r.data?.lga), stripTags(r.ward ?? r.data?.ward)].filter(Boolean).join(" › ")}  •  ID ${r.id}`,
+      `${[stripTags(r.state ?? r.data?.["state"]), stripTags(r.lga ?? r.data?.["lga"]), stripTags(r.ward ?? r.data?.["ward"])].filter(Boolean).join(" › ")}  •  ID ${r.id}`,
       32, 33,
     );
     autoTable(doc, {

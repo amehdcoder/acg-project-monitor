@@ -9,9 +9,9 @@ import type { BeneficiaryReferralRow, BeneficiaryRow } from "@/lib/programmeModu
 import { useFacilities } from "@/lib/programmeModule/facilities";
 
 interface Props {
-  projectId?: string;
-  allowedFacilityIds?: string[] | null;
-  onOpenBeneficiary?: (b: BeneficiaryRow) => void;
+  projectId?: string | undefined;
+  allowedFacilityIds?: string[] | null | undefined;
+  onOpenBeneficiary?: ((b: BeneficiaryRow) => void) | undefined;
 }
 
 const dayDiff = (iso: string) =>
@@ -109,8 +109,8 @@ const FollowUpsPanel = ({ projectId, allowedFacilityIds = null, onOpenBeneficiar
               </div>
               <p className="mt-2 text-xs text-muted-foreground">
                 {b.next_follow_up_date}
-                {facilityName((b as unknown as { facility_id?: string }).facility_id)
-                  ? ` · ${facilityName((b as unknown as { facility_id?: string }).facility_id)}`
+                {facilityName((b as unknown as { facility_id?: string | undefined }).facility_id)
+                  ? ` · ${facilityName((b as unknown as { facility_id?: string | undefined }).facility_id)}`
                   : ""}
               </p>
             </Card>

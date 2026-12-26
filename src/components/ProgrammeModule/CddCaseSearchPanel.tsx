@@ -47,26 +47,26 @@ import { pointsByCase, useCddPointsLedger } from "@/lib/programmeModule/cddRewar
 
 interface Props {
   projectId: string;
-  moduleId?: string;
+  moduleId?: string | undefined;
   /** Administrators and facility staff with recording rights. */
-  canRecord?: boolean;
+  canRecord?: boolean | undefined;
   /** Designated clinicians who may review, stage and confirm cases. */
-  canConfirm?: boolean;
+  canConfirm?: boolean | undefined;
   /** Empty for administrators — otherwise the facilities the user belongs to. */
-  allowedFacilityIds?: string[] | null;
-  onBeneficiaryRegistered?: () => void;
+  allowedFacilityIds?: string[] | null | undefined;
+  onBeneficiaryRegistered?: (() => void) | undefined;
   /**
    * Hands the freshly created record — pre-filled with everything the case
    * search already knows — to the workspace so the remaining registration
    * questions can be completed straight away.
    */
-  onCompleteRecord?: (row: BeneficiaryRow) => void;
+  onCompleteRecord?: ((row: BeneficiaryRow) => void) | undefined;
 }
 
 const fmtDate = (d?: string | null) =>
   d ? new Date(d).toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" }) : "—";
 
-const Metric = ({ label, value, hint }: { label: string; value: number | string; hint?: string }) => (
+const Metric = ({ label, value, hint }: { label: string; value: number | string; hint?: string | undefined }) => (
   <Card className="p-4">
     <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
     <p className="mt-1 text-2xl font-semibold text-foreground">{value}</p>
@@ -165,7 +165,7 @@ const CddCaseSearchPanel = ({
     if (!onCompleteRecord) return;
     const row = await fetchBeneficiary(beneficiaryId);
     if (!row) return;
-    const profile = { ...(row.profile as Record<string, unknown> || {}) };
+    const profile = { ...(row["profile"] as Record<string, unknown> || {}) };
     for (const [k, v] of Object.entries(caseProfileSeed(c))) {
       const cur = profile[k];
       if (cur === undefined || cur === null || cur === "") profile[k] = v;

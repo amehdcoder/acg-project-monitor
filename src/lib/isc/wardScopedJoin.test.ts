@@ -64,9 +64,9 @@ describe("forward ↔ reverse joining at ward scope", () => {
   it("nets returns against forward movement inside the same ward", () => {
     const groups = joinLogisticsByWard(ds({ cddIssues: [cdd({ qtyIssued: 100 })], returns: [ret({ qtyReturned: 30 })] }));
     expect(groups).toHaveLength(1);
-    expect(groups[0].forwardQty).toBe(100);
-    expect(groups[0].returnedQty).toBe(30);
-    expect(groups[0].netQty).toBe(70);
+    expect(groups[0]!.forwardQty).toBe(100);
+    expect(groups[0]!.returnedQty).toBe(30);
+    expect(groups[0]!.netQty).toBe(70);
   });
 
   it("never nets a return recorded in a different ward", () => {
@@ -91,9 +91,9 @@ describe("forward ↔ reverse joining at ward scope", () => {
     }));
     expect(groups).toHaveLength(3);
     const byScope = Object.fromEntries(groups.map((g) => [g.scope, g]));
-    expect(byScope[txWardScope({ state: "Kano", lga: "Dala", ward: "Central" })].returnedQty).toBe(0);
-    expect(byScope[txWardScope({ state: "Kano", lga: "Gwale", ward: "Central" })].returnedQty).toBe(15);
-    expect(byScope[txWardScope({ state: "Jigawa", lga: "Dala", ward: "Central" })].returnedQty).toBe(0);
+    expect(byScope[txWardScope({ state: "Kano", lga: "Dala", ward: "Central" })]!.returnedQty).toBe(0);
+    expect(byScope[txWardScope({ state: "Kano", lga: "Gwale", ward: "Central" })]!.returnedQty).toBe(15);
+    expect(byScope[txWardScope({ state: "Jigawa", lga: "Dala", ward: "Central" })]!.returnedQty).toBe(0);
   });
 
   it("counts records without a full ward chain as unscoped instead of guessing", () => {
@@ -102,9 +102,9 @@ describe("forward ↔ reverse joining at ward scope", () => {
       returns: [ret({ lga: "" })],
     }));
     expect(groups).toHaveLength(1);
-    expect(groups[0].forwardQty).toBe(100);
-    expect(groups[0].unscopedForward).toBe(1);
-    expect(groups[0].unscopedReturns).toBe(1);
+    expect(groups[0]!.forwardQty).toBe(100);
+    expect(groups[0]!.unscopedForward).toBe(1);
+    expect(groups[0]!.unscopedReturns).toBe(1);
   });
 
   it("aggregates every forward level of the cascade", () => {
@@ -114,8 +114,8 @@ describe("forward ↔ reverse joining at ward scope", () => {
       issues: [{ ...(base() as any), level: "level_2", qtyIssued: 300 } as any],
       cddIssues: [cdd({ qtyIssued: 100 })],
     }));
-    expect(groups[0].forwardQty).toBe(1380);
-    expect(groups[0].forward).toHaveLength(4);
+    expect(groups[0]!.forwardQty).toBe(1380);
+    expect(groups[0]!.forward).toHaveLength(4);
   });
 
   it("handles a null dataset", () => {

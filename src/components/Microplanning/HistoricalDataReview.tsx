@@ -26,16 +26,16 @@ const PLAN_YEARS = [2026, 2027, 2028, 2029, 2030];
 
 type Entry = {
   id: string;
-  state?: string | null;
-  lga?: string | null;
-  ward?: string | null;
-  community_name?: string | null;
-  settlement_name?: string | null;
-  estimated_total_population?: number | null;
-  year_of_microplanning?: number | null;
+  state?: string | null | undefined;
+  lga?: string | null | undefined;
+  ward?: string | null | undefined;
+  community_name?: string | null | undefined;
+  settlement_name?: string | null | undefined;
+  estimated_total_population?: number | null | undefined;
+  year_of_microplanning?: number | null | undefined;
 };
 
-interface Baseline { worldpop?: number | null; grid3?: number | null }
+interface Baseline { worldpop?: number | null | undefined; grid3?: number | null | undefined }
 const BASELINE_KEY = "microplan_historical_baselines_v1";
 
 function loadBaselines(): Record<string, Baseline> {
@@ -49,7 +49,7 @@ function median(nums: number[]): number {
   const s = [...nums].sort((a, b) => a - b);
   if (!s.length) return 0;
   const m = Math.floor(s.length / 2);
-  return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2);
+  return s.length % 2 ? s[m]! : Math.round((s[m - 1]! + s[m]!) / 2);
 }
 
 function locKey(e: Entry): string {
@@ -58,8 +58,8 @@ function locKey(e: Entry): string {
 
 interface RowData {
   key: string;
-  state?: string | null; lga?: string | null; ward?: string | null;
-  community?: string | null; settlement?: string | null;
+  state?: string | null | undefined; lga?: string | null | undefined; ward?: string | null | undefined;
+  community?: string | null | undefined; settlement?: string | null | undefined;
   yearMap: Record<number, number>;
   currentYear: number;
   previousYear: number | null;
@@ -139,7 +139,7 @@ const HistoricalDataReview = ({ entries }: { entries: Entry[] }) => {
           const texts: string[] = [];
           let m: RegExpExecArray | null;
           const r = new RegExp(tRegex);
-          while ((m = r.exec(tc)) !== null) texts.push(m[1]);
+          while ((m = r.exec(tc)) !== null) texts.push(m[1]!);
           return texts.join("").trim();
         });
         if (row.some((c) => c)) rows.push(row);
@@ -158,14 +158,14 @@ const HistoricalDataReview = ({ entries }: { entries: Entry[] }) => {
       } else {
         const buf = await file.arrayBuffer();
         const wb = XLSX.read(buf, { type: "array" });
-        const ws = wb.Sheets[wb.SheetNames[0]];
-        rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" }) as string[][];
+        const ws = wb.Sheets[wb.SheetNames[0]!];
+        rows = XLSX.utils.sheet_to_json(ws!, { header: 1, defval: "" }) as string[][];
       }
       if (!rows.length) {
         toast({ title: "Import failed", description: "No tabular data found in file.", variant: "destructive" });
         return;
       }
-      const headers = rows[0].map((h) => String(h ?? ""));
+      const headers = rows[0]!.map((h) => String(h ?? ""));
       const cols = detectColumns(headers);
       if (cols.locationIdx < 0 || (cols.worldpopIdx < 0 && cols.grid3Idx < 0)) {
         toast({
@@ -263,14 +263,14 @@ const HistoricalDataReview = ({ entries }: { entries: Entry[] }) => {
       if (!years.length) return;
       const currentYear = years[0];
       const previousYear = years[1] ?? null;
-      const current = yearMap[currentYear];
+      const current = yearMap[currentYear!];
       const previous = previousYear != null ? yearMap[previousYear] : null;
-      const pctChange = previous && previous > 0 ? ((current - previous) / previous) * 100 : null;
+      const pctChange = previous && previous > 0 ? ((current! - previous) / previous) * 100 : null;
       const sample = list[0];
       out.push({
-        key, state: sample.state, lga: sample.lga, ward: sample.ward,
-        community: sample.community_name, settlement: sample.settlement_name,
-        yearMap, currentYear, previousYear, current, previous, pctChange,
+        key, state: sample!.state, lga: sample!.lga, ward: sample!.ward,
+        community: sample!.community_name, settlement: sample!.settlement_name,
+        yearMap, currentYear: currentYear!, previousYear, current: current!, previous: previous!, pctChange,
       });
     });
     return out.sort((a, b) => (Math.abs(b.pctChange ?? 0) - Math.abs(a.pctChange ?? 0)));

@@ -80,19 +80,19 @@ export interface DashboardWidget {
   id: string;
   kind: WidgetKind;
   /** Question `name` this widget reads. Optional for count-of-submissions cards. */
-  field?: string;
+  field?: string | undefined;
   agg: WidgetAgg;
   title: string;
-  color?: string;
+  color?: string | undefined;
   /** Grid span (1 = half width, 2 = full width). */
-  span?: 1 | 2;
+  span?: 1 | 2 | undefined;
 }
 
 export interface DashboardLayout {
   accent: string;
-  background?: string;
-  columns?: number;
-  density?: "compact" | "comfortable";
+  background?: string | undefined;
+  columns?: number | undefined;
+  density?: "compact" | "comfortable" | undefined;
 }
 
 export interface DashboardConfig {
@@ -100,14 +100,14 @@ export interface DashboardConfig {
   /** Primary metric fields (question names) surfaced as KPI cards. Legacy. */
   kpiFields: string[];
   /** Field used for status/completion breakdown, if any. Legacy. */
-  statusField?: string;
+  statusField?: string | undefined;
   /** Field used for geography/location grouping, if any. Legacy. */
-  geoField?: string;
+  geoField?: string | undefined;
   accent: string;
   /** Drag-and-drop widget layout. Supersedes legacy fields when present. */
-  widgets?: DashboardWidget[];
+  widgets?: DashboardWidget[] | undefined;
   /** Saved dashboard theming/layout. */
-  layout?: DashboardLayout;
+  layout?: DashboardLayout | undefined;
 }
 
 

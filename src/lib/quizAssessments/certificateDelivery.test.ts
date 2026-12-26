@@ -40,10 +40,10 @@ describe('Certificate delivery requests', () => {
     const invoke = vi.mocked(supabase.functions.invoke);
     invoke.mockReset(); invoke.mockResolvedValue({ data: { outcomes: [] }, error: null } as any);
     const ids = Array.from({ length: 21 }, (_, i) => `result-${i}`);
-    await requestCertificateDelivery('quiz', [...ids, ids[0]]);
+    await requestCertificateDelivery('quiz', [...ids!, ids[0]!]);
     expect(invoke).toHaveBeenCalledTimes(2);
-    expect(invoke.mock.calls[0][1]?.body).toEqual({ quiz_id: 'quiz', result_ids: ids.slice(0, 20) });
-    expect(invoke.mock.calls[1][1]?.body).toEqual({ quiz_id: 'quiz', result_ids: ids.slice(20) });
+    expect(invoke.mock.calls[0]![1]?.body).toEqual({ quiz_id: 'quiz', result_ids: ids.slice(0, 20) });
+    expect(invoke.mock.calls[1]![1]?.body).toEqual({ quiz_id: 'quiz', result_ids: ids.slice(20) });
   });
   it('stops further batches when sender verification or rate limits block delivery', async () => {
     const invoke = vi.mocked(supabase.functions.invoke);

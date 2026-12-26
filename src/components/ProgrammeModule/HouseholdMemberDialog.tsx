@@ -21,8 +21,8 @@ import {
 interface Props {
   open: boolean;
   onOpenChange: (v: boolean) => void;
-  member?: HouseholdMemberRow | null;
-  saving?: boolean;
+  member?: HouseholdMemberRow | null | undefined;
+  saving?: boolean | undefined;
   onSave: (draft: Partial<HouseholdMemberRow>) => Promise<void> | void;
 }
 

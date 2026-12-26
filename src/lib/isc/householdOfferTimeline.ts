@@ -5,7 +5,7 @@ export type GapLevel = 'LGA' | 'Ward' | 'FLHF';
 export interface TimeGap {key: string; period: string; scope: string[]; total: number; answered: number; notOffered: number; unknown: number; percent: number|null; previousPercent: number|null; change: number|null}
 export function interviewDate(row: HouseholdRow): string|null {
   // Submission date is inherited by all household interviews; never invent interview dates.
-  const raw=String(row._submission_time ?? '').trim();
+  const raw=String(row["_submission_time"] ?? '').trim();
   if (!/^\d{4}-\d{2}-\d{2}(?:$|T)/.test(raw)) return null;
   const date=raw.slice(0,10), d=new Date(`${date}T00:00:00Z`);
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0,10)===date ? date : null;
@@ -24,7 +24,7 @@ export function buildOfferTimeline(rows: HouseholdRow[], unit: GapPeriod, level:
     const scope=keys.map(k=>String(r[k]??'').trim()||'Not recorded');
     const key=JSON.stringify([period,...scope.map(s=>s.toLowerCase())]);
     let g=map.get(key); if(!g){g={key,period,scope,total:0,answered:0,notOffered:0,unknown:0,percent:null,previousPercent:null,change:null};map.set(key,g);}
-    g.total++; const s=offerStatus(r.Were_you_OFFERED_the_medicine_s);
+    g.total++; const s=offerStatus(r["Were_you_OFFERED_the_medicine_s"]);
     if(s==='unknown')g.unknown++; else g.answered++;
     if(s==='not-offered')g.notOffered++;
   }
@@ -53,7 +53,7 @@ export function dailyLgaSeries(rows: TimeGap[]) {
   }
   return [...groups.values()].map(group => {
     const ordered = [...group.rows].sort((a, b) => a.period.localeCompare(b.period));
-    const points: { timestamp: number; count: number | null; evidence?: TimeGap }[] = [];
+    const points: { timestamp: number; count: number | null; evidence?: TimeGap | undefined }[] = [];
     for (const row of ordered) {
       const timestamp = Date.parse(`${row.period}T00:00:00Z`);
       const last = points[points.length - 1];

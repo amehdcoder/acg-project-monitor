@@ -37,7 +37,7 @@ export default function ExcelGpsReview({ rows, disabled, onApplied, onBusy }: Pr
   const [filter, setFilter] = useState("all");
   const [page, setPage] = useState(0);
   const [manual, setManual] = useState<Record<string, boolean>>({});
-  const controller = useRef<AbortController>();
+  const controller = useRef<AbortController | undefined>(undefined);
   useEffect(() => () => controller.current?.abort(), []);
   const initial = useMemo(() => gpsTargets(rows), [rows]);
   const targets = review?.targets ?? initial;

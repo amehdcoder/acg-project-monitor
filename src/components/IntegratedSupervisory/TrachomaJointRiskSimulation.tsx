@@ -9,7 +9,7 @@ import { Slider } from "@/components/ui/slider";
 
 const number = (v: number, digits = 1) => v.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
-function ResultTile({ label, value, sub, testId }: { label: string; value: string; sub: string; testId?: string }) {
+function ResultTile({ label, value, sub, testId }: { label: string; value: string; sub: string; testId?: string | undefined }) {
   return (
     <div className="rounded-lg border bg-background/80 p-3">
       <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
@@ -78,7 +78,7 @@ export default function TrachomaJointRiskSimulation({ associations, riskHousehol
                   <label htmlFor="joint-risk-reach" className="text-xs font-medium">Combined-package reach among exposed households</label>
                   <output htmlFor="joint-risk-reach" className="rounded-md bg-primary/10 px-2 py-0.5 text-xs font-bold tabular-nums text-primary">{reach}%</output>
                 </div>
-                <Slider id="joint-risk-reach" aria-label="Combined intervention reach" min={0} max={100} step={5} value={[reach]} onValueChange={([v]) => setReach(v)} />
+                <Slider id="joint-risk-reach" aria-label="Combined intervention reach" min={0} max={100} step={5} value={[reach]} onValueChange={([v]) => setReach(v!)} />
                 <div className="mt-1 flex justify-between text-[9px] text-muted-foreground"><span>No households reached</span><span>All exposed households reached</span></div>
               </div>
             </div>

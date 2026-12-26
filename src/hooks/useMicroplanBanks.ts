@@ -15,7 +15,7 @@ function readLocalBanks(key: string): string[] {
 export function useMicroplanBanks(projectId: string, userId?: string, deviceId?: string) {
   const key = `microplan:banks:${deviceId ? `device:${deviceId}` : `user:${userId || 'signed-out'}`}:${projectId}`;
   const [local, setLocal] = useState(() => ({ key, names: readLocalBanks(key) }));
-  const [shared, setShared] = useState<{ userId?: string; names: string[] }>({ names: [] });
+  const [shared, setShared] = useState<{ userId?: string | undefined; names: string[] }>({ names: [] });
 
   useEffect(() => { setLocal({ key, names: readLocalBanks(key) }); }, [key]);
   useEffect(() => {

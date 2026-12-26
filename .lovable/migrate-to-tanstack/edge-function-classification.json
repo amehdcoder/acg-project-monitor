@@ -1,0 +1,526 @@
+{
+ "functions": [
+  {
+   "name": "account-retry-worker",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "action-point-reminders",
+   "classification": "unknown",
+   "signal": "no call sites under src/",
+   "outcome": "left"
+  },
+  {
+   "name": "admin-create-user",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "admin-delete-user",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "ai-geofence",
+   "classification": "unknown",
+   "signal": "no call sites under src/",
+   "outcome": "left"
+  },
+  {
+   "name": "ai-media-generate",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "ai-memory",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "ai-web-stream",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "analyze-iteration-reasons",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address; imports Deno-only modules",
+   "outcome": "left"
+  },
+  {
+   "name": "analyze-media",
+   "classification": "external caller",
+   "signal": "3 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "auth-email-hook",
+   "classification": "webhook receiver",
+   "signal": "fixed address registered with an outside service",
+   "outcome": "left"
+  },
+  {
+   "name": "auth-precheck",
+   "classification": "external caller",
+   "signal": "2 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "auto-data-quality",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "brain-train",
+   "classification": "unknown",
+   "signal": "no call sites under src/",
+   "outcome": "left"
+  },
+  {
+   "name": "calibrate-model",
+   "classification": "unknown",
+   "signal": "no call sites under src/",
+   "outcome": "left"
+  },
+  {
+   "name": "ces-rooftop-count",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "chat-app-data",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "chat-feedback",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "check-follow-up-reminders",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "check-geofence-compliance",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "checklist-feed",
+   "classification": "external caller",
+   "signal": "4 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address; imports Deno-only modules",
+   "outcome": "left"
+  },
+  {
+   "name": "daily-briefing",
+   "classification": "unknown",
+   "signal": "no call sites under src/",
+   "outcome": "left"
+  },
+  {
+   "name": "dashboard-fetch-source",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "dashboard-share",
+   "classification": "external caller",
+   "signal": "2 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "data-quality-check",
+   "classification": "unknown",
+   "signal": "no call sites under src/",
+   "outcome": "left"
+  },
+  {
+   "name": "detect-similar-entries",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "external-api",
+   "classification": "external caller",
+   "signal": "4 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address; imports Deno-only modules",
+   "outcome": "left"
+  },
+  {
+   "name": "external-quiz-sync",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address; imports Deno-only modules",
+   "outcome": "left"
+  },
+  {
+   "name": "eye-photo-migrate",
+   "classification": "unknown",
+   "signal": "no call sites under src/",
+   "outcome": "left"
+  },
+  {
+   "name": "generate-sign-image",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address; imports Deno-only modules",
+   "outcome": "left"
+  },
+  {
+   "name": "geo-tools",
+   "classification": "external caller",
+   "signal": "2 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "get-client-ip",
+   "classification": "external caller",
+   "signal": "2 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address; imports Deno-only modules",
+   "outcome": "left"
+  },
+  {
+   "name": "google-maps-key",
+   "classification": "unknown",
+   "signal": "no call sites under src/",
+   "outcome": "left"
+  },
+  {
+   "name": "google-oauth-callback",
+   "classification": "webhook receiver",
+   "signal": "fixed address registered with an outside service; also 1 src/ call site(s)",
+   "outcome": "left"
+  },
+  {
+   "name": "google-oauth-initiate",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address; imports Deno-only modules",
+   "outcome": "left"
+  },
+  {
+   "name": "google-oauth-status",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address; imports Deno-only modules",
+   "outcome": "left"
+  },
+  {
+   "name": "health-exchange",
+   "classification": "external caller",
+   "signal": "5 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "impersonate-user",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "kobo-form-manager",
+   "classification": "external caller",
+   "signal": "12 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address; imports Deno-only modules",
+   "outcome": "left"
+  },
+  {
+   "name": "kobo-microplan-webhook",
+   "classification": "webhook receiver",
+   "signal": "fixed address registered with an outside service; also 1 src/ call site(s)",
+   "outcome": "left"
+  },
+  {
+   "name": "kobo-quiz-webhook",
+   "classification": "webhook receiver",
+   "signal": "fixed address registered with an outside service; also 4 src/ call site(s)",
+   "outcome": "left"
+  },
+  {
+   "name": "kobo-webhook",
+   "classification": "webhook receiver",
+   "signal": "fixed address registered with an outside service; also 4 src/ call site(s)",
+   "outcome": "left"
+  },
+  {
+   "name": "math-model",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address; imports Deno-only modules",
+   "outcome": "left"
+  },
+  {
+   "name": "mda-lens-export",
+   "classification": "unknown",
+   "signal": "no call sites under src/",
+   "outcome": "left"
+  },
+  {
+   "name": "meeting-summary",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address; imports Deno-only modules",
+   "outcome": "left"
+  },
+  {
+   "name": "midday-target-reminder",
+   "classification": "unknown",
+   "signal": "no call sites under src/",
+   "outcome": "left"
+  },
+  {
+   "name": "ml-predict",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address; imports Deno-only modules",
+   "outcome": "left"
+  },
+  {
+   "name": "monthly-activity-summary",
+   "classification": "unknown",
+   "signal": "no call sites under src/",
+   "outcome": "left"
+  },
+  {
+   "name": "night-submission-alert",
+   "classification": "cron target",
+   "signal": "named in a database migration (scheduled job or database trigger), no call sites under src/",
+   "outcome": "left"
+  },
+  {
+   "name": "notify-assignment",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "notify-form-submission",
+   "classification": "unknown",
+   "signal": "no call sites under src/",
+   "outcome": "left"
+  },
+  {
+   "name": "osiris-context",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "paystack-resolve-account",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "preview-transactional-email",
+   "classification": "unknown",
+   "signal": "no call sites under src/",
+   "outcome": "left"
+  },
+  {
+   "name": "project-access-admin",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "project-collect",
+   "classification": "external caller",
+   "signal": "2 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "project-enroll",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "quiz-certificate-email",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "quiz-certificates",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "quiz-submit",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "release-quiz-results",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "repair-orphaned-accounts",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "resolve-looker-url",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address; imports Deno-only modules",
+   "outcome": "left"
+  },
+  {
+   "name": "route-optimizer",
+   "classification": "external caller",
+   "signal": "2 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address; imports Deno-only modules",
+   "outcome": "left"
+  },
+  {
+   "name": "satellite-sync",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "scribe-token",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "scribe-transcribe",
+   "classification": "external caller",
+   "signal": "2 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "seeclear-schema-sync",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "send-after-hours-decision",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "send-email-smtp",
+   "classification": "external caller",
+   "signal": "4 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "send-password-reset",
+   "classification": "external caller",
+   "signal": "3 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "send-push",
+   "classification": "cron target",
+   "signal": "named in a database migration (scheduled job or database trigger), no call sites under src/",
+   "outcome": "left"
+  },
+  {
+   "name": "send-sms-reminders",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "send-welcome-email",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "send-whatsapp-reminders",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "snap-to-form",
+   "classification": "unknown",
+   "signal": "no call sites under src/",
+   "outcome": "left"
+  },
+  {
+   "name": "snap-to-form-ai",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "spatial-analysis",
+   "classification": "external caller",
+   "signal": "4 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address; also named in a database migration; imports Deno-only modules",
+   "outcome": "left"
+  },
+  {
+   "name": "special-form-export",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "statistical-analysis",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address; imports Deno-only modules",
+   "outcome": "left"
+  },
+  {
+   "name": "submit-feedback",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "sync-google-sheets",
+   "classification": "external caller",
+   "signal": "5 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address; imports Deno-only modules",
+   "outcome": "left"
+  },
+  {
+   "name": "thematic-analysis",
+   "classification": "external caller",
+   "signal": "2 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "transcribe-chat-media",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "tts-elevenlabs",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "validate-protected-membership",
+   "classification": "external caller",
+   "signal": "1 src/ call site(s), but the same browser code ships in the Android apps and the self-hosted static build, which have no app server and reach this function at its fixed address",
+   "outcome": "left"
+  },
+  {
+   "name": "webhook-dispatch",
+   "classification": "webhook receiver",
+   "signal": "fixed address registered with an outside service; also 3 src/ call site(s)",
+   "outcome": "left"
+  }
+ ]
+}

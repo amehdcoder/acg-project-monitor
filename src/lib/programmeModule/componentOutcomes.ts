@@ -114,7 +114,7 @@ const mergeUnique = (a: string[], b: string[]) => {
   return [...a, ...b.filter((s) => !seen.has(s.toLowerCase()))];
 };
 
-export const servicesForComponent = (c: { key: string; label?: string; services?: string[] }) => {
+export const servicesForComponent = (c: { key: string; label?: string | undefined; services?: string[] | undefined }) => {
   const kind = componentKind(c.key, c.label);
   const services = mergeUnique(c.services || [], KIND_SERVICES[kind]);
   // Priority services must precede even the project's configured options.
@@ -123,7 +123,7 @@ export const servicesForComponent = (c: { key: string; label?: string; services?
     : services;
 };
 
-export const outcomesForComponent = (c: { key: string; label?: string }) =>
+export const outcomesForComponent = (c: { key: string; label?: string | undefined }) =>
   KIND_OUTCOMES[componentKind(c.key, c.label)];
 
 // ============= Component service lifecycle (Complete / Suspend / Exit) =============
@@ -254,7 +254,7 @@ const EXITED_OUTCOMES: Record<Kind, string[]> = {
 };
 
 export const finalOutcomesFor = (
-  c: { key: string; label?: string },
+  c: { key: string; label?: string | undefined },
   action: ServiceLifecycleAction,
 ): string[] => {
   const kind = componentKind(c.key, c.label);

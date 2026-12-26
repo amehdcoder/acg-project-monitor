@@ -153,7 +153,7 @@ export function useDashboardSources() {
 export async function previewExternalSource(
   kind: "google_sheet" | "rest_api",
   config: DataSourceConfig,
-): Promise<{ columns: SourceField[]; rows: Record<string, unknown>[]; error?: string }> {
+): Promise<{ columns: SourceField[]; rows: Record<string, unknown>[]; error?: string | undefined }> {
   const { data, error } = await supabase.functions.invoke("dashboard-fetch-source", {
     body: { kind, config },
   });

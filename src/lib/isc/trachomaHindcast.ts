@@ -144,7 +144,7 @@ function seeded(text: string): () => number {
   return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 const normal = (rng: () => number) => Math.sqrt(-2 * Math.log(Math.max(1e-12, rng()))) * Math.cos(2 * Math.PI * rng());
-const quantile = (sorted: number[], q: number) => { const pos = (sorted.length - 1) * q, lo = Math.floor(pos), hi = Math.ceil(pos); return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo); };
+const quantile = (sorted: number[], q: number) => { const pos = (sorted.length - 1) * q, lo = Math.floor(pos), hi = Math.ceil(pos); return sorted[lo]! + (sorted[hi]! - sorted[lo]!) * (pos - lo); };
 
 const run = (s: Setup, weeks: number, k: number, uptake: number, efficacy: number) => tfAtWeek(s.start, s.beta, roundSchedule(weeks, k), uptake / 100, efficacy, weeks);
 
@@ -178,18 +178,18 @@ function runVariant(id: VariantId, previousTf: number, firstTf: number, weeks: n
   const high = run(upper, weeks, 0, 0, MODEL.efficacy);
   const low = run(lower, weeks, maxRounds, HINDCAST.uptakeRange[1], MODEL.efficacyRange[1]);
   let impliedRounds = 0;
-  byRounds.forEach((v, k) => { if (Math.abs(v - observed) < Math.abs(byRounds[impliedRounds] - observed)) impliedRounds = k; });
+  byRounds.forEach((v, k) => { if (Math.abs(v - observed) < Math.abs(byRounds[impliedRounds]! - observed)) impliedRounds = k; });
   let predicted: number | null = null;
-  if (rounds != null) predicted = id === "open" && pi ? pi.q50 : rounds <= maxRounds ? byRounds[rounds] : run(central, weeks, rounds, HINDCAST.uptake, MODEL.efficacy);
+  if (rounds != null) predicted = (id === "open" && pi ? pi.q50 : rounds <= maxRounds ? byRounds[rounds] : run(central, weeks, rounds, HINDCAST.uptake, MODEL.efficacy))!;
   return {
-    central, upper, lower, low, high, predicted, pi: rounds == null ? null : pi, impliedRounds, impliedTf: byRounds[impliedRounds],
+    central, upper, lower, low, high, predicted, pi: rounds == null ? null : pi, impliedRounds, impliedTf: byRounds[impliedRounds]!,
     consistent: rounds != null && pi ? observed >= pi.q025 && observed <= pi.q975 : obs[1] >= low && obs[0] <= high,
     error: predicted == null ? null : predicted - observed,
     thresholdAgree: predicted == null ? null : predicted < TF_THRESHOLD === observed < TF_THRESHOLD,
   };
 }
 
-interface Pair { key: string; predicted: number; observed: number; naive: number; agree: boolean; consistent: boolean; pi?: Interval95 | null }
+interface Pair { key: string; predicted: number; observed: number; naive: number; agree: boolean; consistent: boolean; pi?: Interval95 | null | undefined }
 
 const maeOf = (pairs: Pair[], f: (p: Pair) => number) => pairs.reduce((s, p) => s + Math.abs(f(p) - p.observed), 0) / pairs.length;
 
@@ -200,7 +200,7 @@ function resample(pairs: Pair[]): { maeCi: [number, number]; vsNoChange: Range }
   const maes: number[] = [], diffs: number[] = [];
   for (let b = 0; b < HINDCAST.resamples; b++) {
     const sample: Pair[] = [];
-    for (let g = 0; g < groups.length; g++) sample.push(...groups[Math.floor(rng() * groups.length)]);
+    for (let g = 0; g < groups.length; g++) sample.push(...groups[Math.floor(rng() * groups.length)]!);
     const m = maeOf(sample, (p) => p.predicted);
     maes.push(m); diffs.push(m - maeOf(sample, (p) => p.naive));
   }
@@ -266,31 +266,31 @@ export function runHindcast(lgas: LgaFindings[]): Hindcast {
   for (const l of lgas) {
     const tf = l.surveys.filter((x) => x.tf_prevalence != null).sort((a, b) => a.survey_year - b.survey_year);
     for (let j = 1; j < tf.length; j++) {
-      const from = tf[j - 1], to = tf[j], years = to.survey_year - from.survey_year;
+      const from = tf[j - 1], to = tf[j], years = to!.survey_year - from!.survey_year;
       if (years <= 0) continue;
-      const recorded = to.mda_rounds_since ?? null;
-      const tier: Tier = recorded != null ? "recorded" : /surveillance/i.test(to.survey_type) ? "surveillance" : "unknown";
+      const recorded = to!.mda_rounds_since ?? null;
+      const tier: Tier = recorded != null ? "recorded" : /surveillance/i.test(to!.survey_type) ? "surveillance" : "unknown";
       const rounds = tier === "recorded" ? recorded : tier === "surveillance" ? 0 : null;
-      const weeks = years * 52, maxRounds = years, observed = to.tf_prevalence!, obs = observedRange(to), firstTf = tf[0].tf_prevalence!;
-      const id = `${l.key}|${from.survey_year}|${to.survey_year}`;
-      const pi = rounds == null ? null : predictionIntervals(id, from, to, firstTf, weeks, rounds);
+      const weeks = years * 52, maxRounds = years, observed = to!.tf_prevalence!, obs = observedRange(to!), firstTf = tf[0]!.tf_prevalence!;
+      const id = `${l.key}|${from!.survey_year}|${to!.survey_year}`;
+      const pi = rounds == null ? null : predictionIntervals(id, from!, to!, firstTf, weeks, rounds);
       const before = tf[j - 2];
-      trendOf.set(id, before && before.tf_prevalence! > 0 && from.tf_prevalence! > 0 && from.survey_year > before.survey_year
-        ? Math.min(100, from.tf_prevalence! * Math.pow(from.tf_prevalence! / before.tf_prevalence!, years / (from.survey_year - before.survey_year))) : null);
+      trendOf.set(id, before && before.tf_prevalence! > 0 && from!.tf_prevalence! > 0 && from!.survey_year > before.survey_year
+        ? Math.min(100, from!.tf_prevalence! * Math.pow(from!.tf_prevalence! / before.tf_prevalence!, years / (from!.survey_year - before.survey_year))) : null);
       withIntervals.add(l.key);
       intervals.push({
-        id, key: l.key, state: l.state, lga: l.lga, from, to, firstTf, years, weeks, tier, recorded, rounds, maxRounds,
-        whoReference: Math.max(0, Math.min(whoRounds(from.tf_prevalence!), years)),
+        id, key: l.key, state: l.state, lga: l.lga, from: from!, to: to!, firstTf, years, weeks, tier, recorded, rounds, maxRounds,
+        whoReference: Math.max(0, Math.min(whoRounds(from!.tf_prevalence!), years)),
         observed, obsLow: obs[0], obsHigh: obs[1],
-        variants: Object.fromEntries(VARIANTS.map((v) => [v, runVariant(v, from.tf_prevalence!, firstTf, weeks, maxRounds, rounds, observed, obs, pi ? pi[v] : null)])) as Record<VariantId, VariantResult>,
+        variants: Object.fromEntries(VARIANTS.map((v) => [v, runVariant(v, from!.tf_prevalence!, firstTf, weeks, maxRounds, rounds, observed, obs, pi ? pi[v] : null)])) as Record<VariantId, VariantResult>,
       });
     }
     const tt = l.surveys.filter((x) => x.tt_prevalence != null).sort((a, b) => a.survey_year - b.survey_year);
     for (let j = 1; j < tt.length; j++) {
-      if (tt[j].survey_year <= tt[j - 1].survey_year) continue;
-      const f = ttForecastFor(tt.slice(0, j), tt[j].survey_year);
+      if (tt[j]!.survey_year <= tt[j - 1]!.survey_year) continue;
+      const f = ttForecastFor(tt.slice(0, j), tt[j]!.survey_year);
       if (!f) continue;
-      checks.push({ id: `${l.key}|tt|${tt[j].survey_year}`, key: l.key, state: l.state, lga: l.lga, year: tt[j].survey_year, observed: tt[j].tt_prevalence!, predicted: f.value, previous: tt[j - 1].tt_prevalence!, rule: f.basis.startsWith("Log-linear") ? "trend" : "carried", priorSurveys: j });
+      checks.push({ id: `${l.key}|tt|${tt[j]!.survey_year}`, key: l.key, state: l.state, lga: l.lga, year: tt[j]!.survey_year, observed: tt[j]!.tt_prevalence!, predicted: f.value, previous: tt[j - 1]!.tt_prevalence!, rule: f.basis.startsWith("Log-linear") ? "trend" : "carried", priorSurveys: j });
     }
   }
   const per = <T,>(f: (v: VariantId) => T) => Object.fromEntries(VARIANTS.map((v) => [v, f(v)])) as Record<VariantId, T>;

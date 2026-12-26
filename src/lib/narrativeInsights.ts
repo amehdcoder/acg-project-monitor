@@ -17,30 +17,30 @@
 
 export interface NarrativeQuestion {
   id: string;
-  name?: string;
-  label?: string;
-  type?: string;
-  options?: { label?: string; value?: string }[];
-  questions?: NarrativeQuestion[]; // when this node is a group
+  name?: string | undefined;
+  label?: string | undefined;
+  type?: string | undefined;
+  options?: { label?: string | undefined; value?: string | undefined }[] | undefined;
+  questions?: NarrativeQuestion[] | undefined; // when this node is a group
 }
 
 export interface NarrativeSubmission {
   id: string;
-  state?: string | null;
-  lga?: string | null;
-  ward?: string | null;
-  submitter_name?: string | null;
-  submitted_at?: string | null;
+  state?: string | null | undefined;
+  lga?: string | null | undefined;
+  ward?: string | null | undefined;
+  submitter_name?: string | null | undefined;
+  submitted_at?: string | null | undefined;
   data: Record<string, any>;
 }
 
 export interface NarrativeConfig {
   /** Human name of the form/programme, e.g. "Integrated MDA Supervisory Checklist". */
-  formName?: string;
+  formName?: string | undefined;
   /** Optional short description if the form carries one. */
-  formDescription?: string;
+  formDescription?: string | undefined;
   /** Optional explicit domain label to bias purpose derivation. */
-  domainHint?: string;
+  domainHint?: string | undefined;
 }
 
 export type Tone = "positive" | "warning" | "critical" | "neutral";
@@ -54,9 +54,9 @@ export interface NarrativeActionList {
   /** IDs of the exact submissions backing this list — used to build a
    *  form-scoped Excel export whose columns are the ACTUAL form questions
    *  (never leaked from another form). */
-  submissionIds?: string[];
+  submissionIds?: string[] | undefined;
   /** The question id this list was flagged on (highlighted in the export). */
-  flaggedQuestionId?: string;
+  flaggedQuestionId?: string | undefined;
 }
 
 
@@ -64,7 +64,7 @@ export interface NarrativeItem {
   tone: Tone;
   text: string;
   /** id of an action list users can download for supporting detail. */
-  listId?: string;
+  listId?: string | undefined;
 }
 
 export interface NarrativeResult {

@@ -132,7 +132,7 @@ const hostname = typeof window === "undefined" ? "" : window.location.hostname.t
 const firstLabel = hostname.split('.')[0];
 export const isPreviewHost = hostname === "localhost" || hostname === "127.0.0.1" ||
   /(?:^|\.)(?:lovableproject\.com|lovableproject-dev\.com|beta\.lovable\.dev)$/.test(hostname) ||
-  ((hostname.endsWith('.lovable.app') || hostname.endsWith('.gpt-eng.com') || hostname.endsWith('.gptengineer.run')) && /^(?:(?:id-preview|preview)(?:-[a-z0-9]+)?--.+|project--.+-dev)$/.test(firstLabel)) ||
+  ((hostname.endsWith('.lovable.app') || hostname.endsWith('.gpt-eng.com') || hostname.endsWith('.gptengineer.run')) && /^(?:(?:id-preview|preview)(?:-[a-z0-9]+)?--.+|project--.+-dev)$/.test(firstLabel!)) ||
   hostname.includes("internal-preview--") || hostname.includes("amehnities-preview.internal");
 export const shouldSkipServiceWorker = !import.meta.env.PROD || isInIframe || isPreviewHost || (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('sw') === 'off');
 
@@ -180,9 +180,9 @@ const htmlBuildId = (html: string): string | null => {
   // Only compiled app assets are evidence of a release; icons, metadata and
   // development/HMR scripts must never create a false update notification.
   const scripts = Array.from(html.matchAll(/<script[^>]+src=["']([^"']+)["']/gi))
-    .map(m => m[1]).filter(src => /\/assets\/.*\.js(?:\?|$)/.test(src)).sort();
+    .map(m => m[1]).filter(src => /\/assets\/.*\.js(?:\?|$)/.test(src!)).sort();
   const styles = Array.from(html.matchAll(/<link[^>]+href=["']([^"']+)["']/gi))
-    .map(m => m[1]).filter(src => /\/assets\/.*\.css(?:\?|$)/.test(src)).sort();
+    .map(m => m[1]).filter(src => /\/assets\/.*\.css(?:\?|$)/.test(src!)).sort();
   return scripts.length ? textHash(`${scripts.join(",")}|${styles.join(",")}`) : null;
 };
 
@@ -216,14 +216,14 @@ export const registerServiceWorkerUpdater = (fn: (signal: AbortSignal) => Promis
   swUpdater = fn;
 };
 
-export const checkForAppUpdate = (opts: { force?: boolean; source?: "version" | "html" } = {}): Promise<AppUpdateState> => {
+export const checkForAppUpdate = (opts: { force?: boolean | undefined; source?: "version" | "html" | undefined } = {}): Promise<AppUpdateState> => {
   if (applyPromise) return Promise.resolve(state);
   if (checkPromise) return checkPromise;
   checkPromise = runUpdateCheck(opts).finally(() => { checkPromise = null; });
   return checkPromise;
 };
 
-const runUpdateCheck = async (opts: { force?: boolean; source?: "version" | "html" }) => {
+const runUpdateCheck = async (opts: { force?: boolean | undefined; source?: "version" | "html" | undefined }) => {
   if (!opts.force && !isAutoUpdateEnabled()) return state;
   if (!opts.force && isPreviewHost) return state;
   const generation = operationGeneration;
@@ -336,7 +336,7 @@ try {
   }
 } catch {}
 
-export const hardReloadToLatest = (_opts: { force?: boolean } = {}): Promise<boolean> => {
+export const hardReloadToLatest = (_opts: { force?: boolean | undefined } = {}): Promise<boolean> => {
   if (applyPromise) return applyPromise;
   applyPromise = applyLatest().finally(() => { applyPromise = null; });
   return applyPromise;

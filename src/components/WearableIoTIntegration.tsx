@@ -18,8 +18,8 @@ interface ConnectedDevice {
   type: "wearable" | "iot";
   category: string;
   status: "connected" | "disconnected" | "pairing";
-  battery?: number;
-  lastReading?: string;
+  battery?: number | undefined;
+  lastReading?: string | undefined;
   data: Record<string, string | number>;
 }
 
@@ -109,16 +109,16 @@ const WearableIoTIntegration = () => {
       },
     };
 
-    const template = templates[type] || templates.temperature;
+    const template = templates[type] || templates["temperature"];
     const device: ConnectedDevice = {
       id: crypto.randomUUID(),
       type: "iot",
       status: "connected",
       battery: Math.floor(Math.random() * 40) + 60,
       lastReading: new Date().toISOString(),
-      name: template.name || "IoT Device",
-      category: template.category || "Sensor",
-      data: template.data as Record<string, string | number> || {},
+      name: template!.name || "IoT Device",
+      category: template!.category || "Sensor",
+      data: template!.data as Record<string, string | number> || {},
     };
 
     setDevices(prev => [device, ...prev]);

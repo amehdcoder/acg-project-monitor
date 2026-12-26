@@ -4,7 +4,7 @@ export type Analytics = {
   rows: string[][];
   items: Record<string, string>;
   dimensions: Record<string, string[]>;
-  organisationUnits?: { id: string; name: string; level?: number; path?: string; ancestors?: { id: string; name: string; level?: number }[] }[];
+  organisationUnits?: { id: string; name: string; level?: number | undefined; path?: string | undefined; ancestors?: { id: string; name: string; level?: number | undefined }[] | undefined }[] | undefined;
 };
 
 export const DIM_LABEL: Record<string, string> = { dx: "Data", pe: "Period", ou: "Org unit", co: "Disaggregation" };
@@ -17,9 +17,9 @@ export function dataDims(a: Analytics) {
 
 /** Ordered unique ids for a dimension, following DHIS2 metadata order. */
 function orderOf(a: Analytics, dim: string, idx: number) {
-  const present = new Set(a.rows.map((r) => r[idx]));
+  const present = new Set(a.rows.map((r) => r[idx]!));
   const meta = (a.dimensions[dim] ?? []).filter((id) => present.has(id));
-  const rest = [...present].filter((id) => !meta.includes(id));
+  const rest = [...present].filter((id) => !meta.includes(id!));
   return [...meta, ...rest];
 }
 

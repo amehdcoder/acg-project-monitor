@@ -16,7 +16,7 @@ import { Badge } from "@/components/ui/badge";
 export interface ColumnDef {
   key: string;
   label: string;
-  isMeta?: boolean;
+  isMeta?: boolean | undefined;
 }
 
 interface ExportColumnPickerProps {

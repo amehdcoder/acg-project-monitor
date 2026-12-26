@@ -26,11 +26,11 @@ export interface KoboIntegrationDialogProps {
   /** Human readable checklist name shown in the dialog. */
   formTitle: string;
   /** Optional extra sentence describing the checklist. */
-  description?: string;
+  description?: string | undefined;
   /** Only admins may reveal the shared secret. */
-  canViewSecret?: boolean;
+  canViewSecret?: boolean | undefined;
   /** Optional XLSForm builder — renders the download card when provided. */
-  onDownloadXlsForm?: () => void;
+  onDownloadXlsForm?: (() => void) | undefined;
 }
 
 interface EventRow {

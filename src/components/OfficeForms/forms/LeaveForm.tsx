@@ -32,10 +32,10 @@ export default function LeaveForm({ projectId, onBack }: BaseFormProps) {
     handover_to: "", handover_notes: "",
   });
   const set = (k: string, v: any) => setF(p => ({ ...p, [k]: v }));
-  const days = workingDays(f.start_date, f.end_date);
+  const days = workingDays(f["start_date"], f["end_date"]);
 
   async function submit() {
-    if (!f.staff_name.trim() || !f.start_date || !f.end_date) {
+    if (!f["staff_name"].trim() || !f["start_date"] || !f["end_date"]) {
       toast({ title: "Staff name, start and end date are required", variant: "destructive" }); return;
     }
     setSaving(true);
@@ -56,16 +56,16 @@ export default function LeaveForm({ projectId, onBack }: BaseFormProps) {
       </div>
 
       <FormSection title="Staff Information" accent={ACCENT}>
-        <Field label="Staff Name" required><Input value={f.staff_name} onChange={e => set("staff_name", e.target.value)} /></Field>
-        <Field label="Staff ID"><Input value={f.staff_id} onChange={e => set("staff_id", e.target.value)} placeholder="HANDS-EMP-01245" /></Field>
-        <Field label="Department / Unit"><Input value={f.department} onChange={e => set("department", e.target.value)} /></Field>
-        <Field label="Duty Station / State"><Input value={f.duty_station} onChange={e => set("duty_station", e.target.value)} /></Field>
-        <Field label="Supervisor" colSpan={2}><Input value={f.supervisor} onChange={e => set("supervisor", e.target.value)} /></Field>
+        <Field label="Staff Name" required><Input value={f["staff_name"]} onChange={e => set("staff_name", e.target.value)} /></Field>
+        <Field label="Staff ID"><Input value={f["staff_id"]} onChange={e => set("staff_id", e.target.value)} placeholder="HANDS-EMP-01245" /></Field>
+        <Field label="Department / Unit"><Input value={f["department"]} onChange={e => set("department", e.target.value)} /></Field>
+        <Field label="Duty Station / State"><Input value={f["duty_station"]} onChange={e => set("duty_station", e.target.value)} /></Field>
+        <Field label="Supervisor" colSpan={2}><Input value={f["supervisor"]} onChange={e => set("supervisor", e.target.value)} /></Field>
       </FormSection>
 
       <FormSection title="Leave Details" accent={ACCENT}>
         <Field label="Leave Type" required>
-          <Select value={f.leave_type} onValueChange={v => set("leave_type", v)}>
+          <Select value={f["leave_type"]} onValueChange={v => set("leave_type", v)}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="annual">Annual Leave</SelectItem>
@@ -78,15 +78,15 @@ export default function LeaveForm({ projectId, onBack }: BaseFormProps) {
           </Select>
         </Field>
         <Field label="Total Working Days"><Input value={`${days} day${days === 1 ? "" : "s"}`} readOnly className="bg-muted/40" /></Field>
-        <Field label="Start Date" required><Input type="date" value={f.start_date} onChange={e => set("start_date", e.target.value)} /></Field>
-        <Field label="End Date" required><Input type="date" value={f.end_date} onChange={e => set("end_date", e.target.value)} /></Field>
-        <Field label="Reason for Leave" colSpan={2}><Textarea rows={3} value={f.reason} onChange={e => set("reason", e.target.value)} /></Field>
-        <Field label="Contact During Leave" colSpan={2}><Input value={f.contact_during_leave} onChange={e => set("contact_during_leave", e.target.value)} placeholder="Enter phone number or email" /></Field>
+        <Field label="Start Date" required><Input type="date" value={f["start_date"]} onChange={e => set("start_date", e.target.value)} /></Field>
+        <Field label="End Date" required><Input type="date" value={f["end_date"]} onChange={e => set("end_date", e.target.value)} /></Field>
+        <Field label="Reason for Leave" colSpan={2}><Textarea rows={3} value={f["reason"]} onChange={e => set("reason", e.target.value)} /></Field>
+        <Field label="Contact During Leave" colSpan={2}><Input value={f["contact_during_leave"]} onChange={e => set("contact_during_leave", e.target.value)} placeholder="Enter phone number or email" /></Field>
       </FormSection>
 
       <FormSection title="Handover / Cover" accent={ACCENT}>
-        <Field label="Handover To"><Input value={f.handover_to} onChange={e => set("handover_to", e.target.value)} /></Field>
-        <Field label="Handover Notes" colSpan={2}><Textarea rows={3} value={f.handover_notes} onChange={e => set("handover_notes", e.target.value)} /></Field>
+        <Field label="Handover To"><Input value={f["handover_to"]} onChange={e => set("handover_to", e.target.value)} /></Field>
+        <Field label="Handover Notes" colSpan={2}><Textarea rows={3} value={f["handover_notes"]} onChange={e => set("handover_notes", e.target.value)} /></Field>
       </FormSection>
 
       <p className="text-xs text-muted-foreground italic">Leave is subject to organisational policy and operational needs.</p>

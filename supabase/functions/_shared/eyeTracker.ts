@@ -12,7 +12,7 @@ const date = (raw: unknown) => {
 export async function opaqueUid(input: string) {
   const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input)));
   const alphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-  return String.fromCharCode(65 + bytes[0] % 26) + Array.from(bytes.slice(1,11), (b) => alphabet[b % alphabet.length]).join("");
+  return String.fromCharCode(65 + bytes[0]! % 26) + Array.from(bytes.slice(1,11), (b) => alphabet[b % alphabet.length]).join("");
 }
 /** Explicit milestone data elements contain measured logMAR, never aggregate outcomes. */
 export async function trackerEpisodes(events: any[], config: TrackerConfig, connectionId: string, units: Map<string, { name: string; lga: string }>) {

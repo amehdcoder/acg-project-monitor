@@ -48,7 +48,7 @@ export interface BuildingFeature {
   /** Approx area in m². */
   areaM2: number;
   /** Optional `name` / `addr:housename` from OSM. */
-  name?: string;
+  name?: string | undefined;
   /** Unsupervised size-class label: 'small' | 'medium' | 'large'. */
   sizeClass: "small" | "medium" | "large";
   /** True when classified by ML rather than from an explicit OSM tag. */
@@ -60,8 +60,8 @@ export interface BuildingFeature {
 export interface RoadFeature {
   id: string;
   points: LatLng[];
-  name?: string;       // e.g. "Yakubu Gowon Way", "Aminu Kano Road"
-  ref?: string;        // e.g. "A2"
+  name?: string | undefined;       // e.g. "Yakubu Gowon Way", "Aminu Kano Road"
+  ref?: string | undefined;        // e.g. "A2"
   cls: RoadClass;
   bufferM: number;
   inferred: boolean;
@@ -71,12 +71,12 @@ export interface RoadFeature {
 export interface WaterwayFeature {
   id: string;
   points: LatLng[];
-  name?: string;
+  name?: string | undefined;
   cls: WaterClass;
   bufferM: number;
   /** True for closed water polygons (lakes, ponds). */
   isPolygon: boolean;
-  inferred?: boolean;
+  inferred?: boolean | undefined;
   confidence: number;
 }
 
@@ -241,8 +241,8 @@ export function pointInPolygon(pt: LatLng, polygon: LatLng[]): boolean {
   if (polygon.length < 3) return true;
   let inside = false;
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-    const xi = polygon[i].lng, yi = polygon[i].lat;
-    const xj = polygon[j].lng, yj = polygon[j].lat;
+    const xi = polygon[i]!.lng, yi = polygon[i]!.lat;
+    const xj = polygon[j]!.lng, yj = polygon[j]!.lat;
     const intersect = (yi > pt.lat) !== (yj > pt.lat) &&
       pt.lng < ((xj - xi) * (pt.lat - yi)) / (yj - yi + 1e-12) + xi;
     if (intersect) inside = !inside;
@@ -257,10 +257,10 @@ export function polygonAreaM2(polygon: LatLng[]): number {
   const mPerDegLng = 111320 * Math.cos(latRef * Math.PI / 180);
   let area = 0;
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-    const xi = polygon[i].lng * mPerDegLng;
-    const yi = polygon[i].lat * mPerDegLat;
-    const xj = polygon[j].lng * mPerDegLng;
-    const yj = polygon[j].lat * mPerDegLat;
+    const xi = polygon[i]!.lng * mPerDegLng;
+    const yi = polygon[i]!.lat * mPerDegLat;
+    const xj = polygon[j]!.lng * mPerDegLng;
+    const yj = polygon[j]!.lat * mPerDegLat;
     area += xj * yi - xi * yj;
   }
   return Math.abs(area / 2);
@@ -268,14 +268,14 @@ export function polygonAreaM2(polygon: LatLng[]): number {
 
 function polylineLengthM(pts: LatLng[]): number {
   let len = 0;
-  for (let i = 1; i < pts.length; i++) len += haversineM(pts[i - 1], pts[i]);
+  for (let i = 1; i < pts.length; i++) len += haversineM(pts[i - 1]!, pts[i]!);
   return len;
 }
 
 function ringIsClosed(pts: LatLng[]): boolean {
   if (pts.length < 4) return false;
   const a = pts[0], b = pts[pts.length - 1];
-  return Math.abs(a.lat - b.lat) < 1e-7 && Math.abs(a.lng - b.lng) < 1e-7;
+  return Math.abs(a!.lat - b!.lat) < 1e-7 && Math.abs(a!.lng - b!.lng) < 1e-7;
 }
 
 function ringCentroid(pts: LatLng[]): LatLng {
@@ -328,7 +328,7 @@ function kmeans1D(values: number[], k = 3, iters = 20): number[] {
   const sorted = [...values].sort((a, b) => a - b);
   const centroids: number[] = [];
   for (let i = 0; i < k; i++) {
-    centroids.push(sorted[Math.floor((i + 0.5) * sorted.length / k)] ?? sorted[0]);
+    centroids.push((sorted[Math.floor((i + 0.5) * sorted.length / k)] ?? sorted[0])!);
   }
   const labels = new Array(values.length).fill(0);
   for (let it = 0; it < iters; it++) {
@@ -336,7 +336,7 @@ function kmeans1D(values: number[], k = 3, iters = 20): number[] {
     for (let i = 0; i < values.length; i++) {
       let best = 0, bestD = Infinity;
       for (let c = 0; c < k; c++) {
-        const d = Math.abs(values[i] - centroids[c]);
+        const d = Math.abs(values[i]! - centroids[c]!);
         if (d < bestD) { bestD = d; best = c; }
       }
       if (labels[i] !== best) { labels[i] = best; changed = true; }
@@ -383,7 +383,7 @@ function classifyUntaggedOpenWay(pts: LatLng[]): RoadClass | null {
   if (pts.length < 2) return null;
   const len = polylineLengthM(pts);
   if (len < 15) return null;
-  const straight = haversineM(pts[0], pts[pts.length - 1]) || 1;
+  const straight = haversineM(pts[0]!, pts[pts.length - 1]!) || 1;
   const sinuosity = len / straight;
   if (sinuosity > 4) return null; // too jagged to be a road
   if (len > 400) return "tertiary";
@@ -408,12 +408,12 @@ function classify(elements: any[]): { result: ResidentialMaskResult; featureGeom
 
     if (tags.building) {
       // Treat ALL buildings uniformly (no residential/non-residential split).
-      const closed = ringIsClosed(ring) ? ring : [...ring, ring[0]];
-      const area = polygonAreaM2(closed);
+      const closed = ringIsClosed(ring) ? ring : [...ring, ring[0]!];
+      const area = polygonAreaM2(closed!);
       buildings.push({
-        id: stableFeatureId("building", closed, tags.name ?? tags["addr:housename"] ?? "tagged"),
-        ring: closed,
-        center: ringCentroid(closed),
+        id: stableFeatureId("building", closed!, tags.name ?? tags["addr:housename"] ?? "tagged"),
+        ring: closed!,
+        center: ringCentroid(closed!),
         areaM2: area,
         name: tags.name ?? tags["addr:housename"] ?? undefined,
         sizeClass: "medium", // filled in by k-means below
@@ -447,8 +447,8 @@ function classify(elements: any[]): { result: ResidentialMaskResult; featureGeom
     }
 
     if (tags.natural === "water") {
-      const closed = ringIsClosed(ring) ? ring : [...ring, ring[0]];
-      waterways.push({ id: stableFeatureId("waterway", closed, tags.name ?? "natural-water"), points: closed, name: tags.name ?? undefined, cls: "water", bufferM: 20, isPolygon: true, inferred: false, confidence: tags.name ? 0.93 : 0.86 });
+      const closed = ringIsClosed(ring) ? ring : [...ring, ring[0]!];
+      waterways.push({ id: stableFeatureId("waterway", closed!, tags.name ?? "natural-water"), points: closed!, name: tags.name ?? undefined, cls: "water", bufferM: 20, isPolygon: true, inferred: false, confidence: tags.name ? 0.93 : 0.86 });
       continue;
     }
 
@@ -465,21 +465,21 @@ function classify(elements: any[]): { result: ResidentialMaskResult; featureGeom
     if (!geom || geom.length < 2) continue;
     const ring: LatLng[] = geom.map((g) => ({ lat: g.lat, lng: g.lon }));
 
-    if (ringIsClosed(ring) || (ring.length > 3 && haversineM(ring[0], ring[ring.length - 1]) < 8)) {
-      const closed = ringIsClosed(ring) ? ring : [...ring, ring[0]];
-      const guess = classifyUntaggedClosedWay(closed);
+    if (ringIsClosed(ring) || (ring.length > 3 && haversineM(ring[0]!, ring[ring.length - 1]!) < 8)) {
+      const closed = ringIsClosed(ring) ? ring : [...ring, ring[0]!];
+      const guess = classifyUntaggedClosedWay(closed!);
       if (guess === "building") {
         buildings.push({
-          id: stableFeatureId("building", closed, "inferred"),
-          ring: closed,
-          center: ringCentroid(closed),
-          areaM2: polygonAreaM2(closed),
+          id: stableFeatureId("building", closed!, "inferred"),
+          ring: closed!,
+          center: ringCentroid(closed!),
+          areaM2: polygonAreaM2(closed!),
           sizeClass: "medium",
           inferred: true,
           confidence: 0.58,
         });
       } else if (guess === "water") {
-        waterways.push({ id: stableFeatureId("waterway", closed, "inferred-water"), points: closed, cls: "water", bufferM: 15, isPolygon: true, inferred: true, confidence: 0.56 });
+        waterways.push({ id: stableFeatureId("waterway", closed!, "inferred-water"), points: closed!, cls: "water", bufferM: 15, isPolygon: true, inferred: true, confidence: 0.56 });
       }
     } else {
       const cls = classifyUntaggedOpenWay(ring);
@@ -500,7 +500,7 @@ function classify(elements: any[]): { result: ResidentialMaskResult; featureGeom
   if (buildings.length > 0) {
     const labels = kmeans1D(buildings.map((b) => Math.log(Math.max(b.areaM2, 1))), 3);
     const sizeMap: Array<"small" | "medium" | "large"> = ["small", "medium", "large"];
-    buildings.forEach((b, i) => { b.sizeClass = sizeMap[labels[i] ?? 1]; });
+    buildings.forEach((b, i) => { b.sizeClass = sizeMap[labels[i] ?? 1]!; });
   }
 
   // ----- Build legacy point-buffer arrays for the existing exclusion API -----
@@ -529,7 +529,7 @@ function classify(elements: any[]): { result: ResidentialMaskResult; featureGeom
  */
 export async function getResidentialMask(
   perimeter: LatLng[],
-  opts?: { signal?: AbortSignal },
+  opts?: { signal?: AbortSignal | undefined },
 ): Promise<ResidentialMaskResult> {
   if (perimeter.length < 3) {
     return {

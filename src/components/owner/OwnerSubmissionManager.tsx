@@ -41,10 +41,10 @@ export type OwnerDataMutation = {
   type: "ids" | "bulk";
   mode: "archive" | "permanent";
   deleted: number;
-  ids?: string[];
-  from?: string | null;
-  to?: string | null;
-  filter?: { column: string; value: string } | null;
+  ids?: string[] | undefined;
+  from?: string | null | undefined;
+  to?: string | null | undefined;
+  filter?: { column: string; value: string } | null | undefined;
 };
 
 /**
@@ -56,17 +56,17 @@ export interface OwnerSubmissionManagerProps {
   /** Underlying data source (must be whitelisted in owner_delete_records). */
   table: string;
   /** Friendly label for the dashboard / dataset. */
-  title?: string;
+  title?: string | undefined;
   /** Columns used to render a readable row label. */
-  labelColumns?: string[];
+  labelColumns?: string[] | undefined;
   /** Optional scoping filter applied to listing + bulk delete. */
-  filter?: { column: string; value: string } | null;
+  filter?: { column: string; value: string } | null | undefined;
   /** Optional callback after any successful mutation. */
-  onChanged?: () => void | Promise<void>;
-  onMutation?: (mutation: OwnerDataMutation) => void | Promise<void>;
+  onChanged?: (() => void | Promise<void>) | undefined;
+  onMutation?: ((mutation: OwnerDataMutation) => void | Promise<void>) | undefined;
   /** Compact trigger (icon only) for tight dashboard headers. */
-  compact?: boolean;
-  className?: string;
+  compact?: boolean | undefined;
+  className?: string | undefined;
 }
 
 interface Row {
@@ -141,7 +141,7 @@ const OwnerSubmissionManager = ({
     const cols = new Set(["id", "created_at"]);
     for (const column of labelColumns || []) {
       const topLevel = column.split(".")[0];
-      if (/^[a-z_][a-z0-9_]*$/.test(topLevel)) cols.add(topLevel);
+      if (/^[a-z_][a-z0-9_]*$/.test(topLevel!)) cols.add(topLevel!);
     }
     return Array.from(cols).join(", ");
   }, [labelColumns]);

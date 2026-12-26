@@ -105,7 +105,7 @@ import { isSensitiveQuestion } from "@/lib/speech/piiRouter";
 import { recordUtterance } from "@/lib/speech/telemetry";
 import { DeafAccessibleFormFiller } from "@/components/InclusiveCommunication";
 import ThankYouDialog from "@/components/ThankYouDialog";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "@/lib/router-compat";
 import fgnEmblem from "@/assets/fgn-emblem.png";
 import {
   MdaChecklistSidebar,
@@ -183,32 +183,32 @@ const parseSingleRelevantCondition = (expr: string): ParsedCondition => {
     /not\s*\(\s*selected\s*\(\s*\$\{(.+?)\}\s*,\s*['"](.+?)['"]\s*\)\s*\)/,
   );
   if (notSelectedMatch) {
-    return { kind: "selected", ref: notSelectedMatch[1], value: notSelectedMatch[2], negate: true };
+    return { kind: "selected", ref: notSelectedMatch[1]!, value: notSelectedMatch[2]!, negate: true };
   }
 
   const selectedMatch = trimmed.match(/selected\s*\(\s*\$\{(.+?)\}\s*,\s*['"](.+?)['"]\s*\)/);
   if (selectedMatch) {
-    return { kind: "selected", ref: selectedMatch[1], value: selectedMatch[2], negate: false };
+    return { kind: "selected", ref: selectedMatch[1]!, value: selectedMatch[2]!, negate: false };
   }
 
   const eqMatch = trimmed.match(/\$\{(.+?)\}\s*(=|!=)\s*['"](.+?)['"]/);
   if (eqMatch) {
-    return { kind: "eq", ref: eqMatch[1], op: eqMatch[2] as "=" | "!=", value: eqMatch[3] };
+    return { kind: "eq", ref: eqMatch[1]!, op: eqMatch[2] as "=" | "!=", value: eqMatch[3]! };
   }
 
   const numMatch = trimmed.match(/\$\{(.+?)\}\s*(>=?|<=?)\s*(-?\d+(?:\.\d+)?)/);
   if (numMatch) {
     return {
       kind: "num",
-      ref: numMatch[1],
+      ref: numMatch[1]!,
       op: numMatch[2] as ">" | ">=" | "<" | "<=",
-      num: parseFloat(numMatch[3]),
+      num: parseFloat(numMatch[3]!),
     };
   }
 
   const truthyMatch = trimmed.match(/^\$\{(.+?)\}$/);
   if (truthyMatch) {
-    return { kind: "truthy", ref: truthyMatch[1] };
+    return { kind: "truthy", ref: truthyMatch[1]! };
   }
 
   return { kind: "passthrough" };
@@ -241,34 +241,34 @@ const parseRelevant = (relevant: string): ParsedRelevant => {
 };
 
 interface FormSettings {
-  allowAnonymous?: boolean;
-  requireLocation?: boolean;
-  offlineEnabled?: boolean;
-  autoSave?: boolean;
-  enforceGeofence?: boolean;
-  autoSaveInterval?: number;
+  allowAnonymous?: boolean | undefined;
+  requireLocation?: boolean | undefined;
+  offlineEnabled?: boolean | undefined;
+  autoSave?: boolean | undefined;
+  enforceGeofence?: boolean | undefined;
+  autoSaveInterval?: number | undefined;
   /** Admin opted-in to in-app SLM conversational voice mode for this form. */
-  conversationalVoice?: boolean;
-  caseManagement?: CaseManagementSettings;
+  conversationalVoice?: boolean | undefined;
+  caseManagement?: CaseManagementSettings | undefined;
   /** Per-form GPS accuracy warning threshold (metres). Warning-only — never blocks submission. */
-  gpsAccuracyWarningM?: number;
+  gpsAccuracyWarningM?: number | undefined;
   /** Flags this form as the Integrated MDA Supervisory Checklist (FGN-branded experience). */
-  isMdaChecklist?: boolean;
+  isMdaChecklist?: boolean | undefined;
   /** When true, offer the linked Coverage Evaluation Survey (3D) after submission. */
-  coverageEvaluation?: boolean;
+  coverageEvaluation?: boolean | undefined;
   /** When true, launch the Repeat Household Coverage Survey after an MDA checklist is submitted. */
-  householdSurvey?: boolean;
+  householdSurvey?: boolean | undefined;
   /** Admin-set number of households the field user must sample & interview. */
-  householdSampleSize?: number;
+  householdSampleSize?: number | undefined;
   /**
    * When true, the State → LGA → Ward → FLHF → Community → Settlement geography
    * questions are driven by the microplan via <MdaLocationCascade>, including
    * the "received medicine but not in the microplan" provision. Used by the
    * Treatment Data Reporting Tools (Community Summary Form & Treatment Register).
    */
-  microplanLocationCascade?: boolean;
+  microplanLocationCascade?: boolean | undefined;
   /** Optional admin-defined state scope for the microplan cascade. */
-  mdaStateScope?: string[];
+  mdaStateScope?: string[] | undefined;
 }
 
 interface FormFillerProps {
@@ -276,46 +276,46 @@ interface FormFillerProps {
   formName: string;
   formDescription: string;
   questions: Question[];
-  groups?: FormGroup[];
-  geofence?: GeofenceArea;
+  groups?: FormGroup[] | undefined;
+  geofence?: GeofenceArea | undefined;
   userId: string;
   projectId: string;
-  requireLocation?: boolean;
-  settings?: FormSettings;
-  initialCase?: { id: string; name: string; properties: Record<string, unknown> };
+  requireLocation?: boolean | undefined;
+  settings?: FormSettings | undefined;
+  initialCase?: { id: string; name: string; properties: Record<string, unknown> } | undefined;
   onClose: () => void;
-  onSubmitSuccess?: (submissionId: string) => void;
+  onSubmitSuccess?: ((submissionId: string) => void) | undefined;
   /**
    * When true, the bottom of the form shows "Save Form As Draft" and
    * "Finalize Form" buttons that persist the entry locally (draft -> finalized)
    * instead of submitting directly to the server. Sending happens later from
    * the "Send Finalized" quick action.
    */
-  localWorkflow?: boolean;
+  localWorkflow?: boolean | undefined;
   /** An existing locally-saved entry being edited (Edit Saved Forms flow). */
-  savedEntry?: SavedFormEntry | null;
+  savedEntry?: SavedFormEntry | null | undefined;
   /** Called after a local draft/finalize save so the caller can close/refresh. */
-  onSavedLocally?: () => void;
+  onSavedLocally?: (() => void) | undefined;
   /**
    * Preview mode (Form Builder). Renders the form with full ODK/Kobo fidelity
    * (groups, repeats, skip logic, validation, calculations, every question
    * type) but performs NO side effects: no database writes, no location
    * enforcement, no tracking. Submitting validates and shows a preview toast.
    */
-  previewMode?: boolean;
+  previewMode?: boolean | undefined;
   /**
    * When provided, only the form groups whose `name` is included here are
    * rendered. Used by the MDA Checklist landing page to open a single
    * follow-up sub-form (e.g. "Follow-up on MDA Completion") while keeping the
    * fields permanently part of the same "Community Checklist" form schema.
    */
-  focusGroupNames?: string[];
+  focusGroupNames?: string[] | undefined;
   /**
    * Seed values applied once on mount (e.g. locked location prefilled from a
    * selected community on the MDA Checklist follow-up flows). User edits still
    * override these afterwards.
    */
-  initialResponses?: Record<string, any>;
+  initialResponses?: Record<string, any> | undefined;
 }
 
 const FormFiller = ({
@@ -504,8 +504,8 @@ const FormFiller = ({
   const [householdSurveyCtx, setHouseholdSurveyCtx] = useState<null | {
     submissionId: string | null;
     target: number;
-    location: { state?: string; lga?: string; ward?: string; flhf_name?: string; community_name?: string; settlement_name?: string };
-    gps: { lat: number; lng: number; accuracy?: number } | null;
+    location: { state?: string | undefined; lga?: string | undefined; ward?: string | undefined; flhf_name?: string | undefined; community_name?: string | undefined; settlement_name?: string | undefined };
+    gps: { lat: number; lng: number; accuracy?: number | undefined } | null;
   }>(null);
   // Disclaimer gate shown immediately after the final checklist question.
   const [showSurveyDisclaimer, setShowSurveyDisclaimer] = useState(false);
@@ -574,7 +574,7 @@ const FormFiller = ({
   // numeric fields to keep the summary insightful.
   const mdaFields = useMemo(() => {
     const out: { name: string; label: string; type: string }[] = [];
-    const push = (qq: { name?: string; label?: string; type?: string }) => {
+    const push = (qq: { name?: string | undefined; label?: string | undefined; type?: string | undefined }) => {
       if (qq.name) out.push({ name: qq.name, label: qq.label || qq.name, type: String(qq.type || "") });
     };
     groups.forEach((g) => g.questions.forEach(push));
@@ -854,20 +854,20 @@ const FormFiller = ({
       if (!question.relevant) return true;
       const expr = question.relevant;
       const selM = expr.match(/selected\s*\(\s*\$\{(.+?)\}\s*,\s*['"](.+?)['"]\s*\)/);
-      if (selM) { const qId = localNameToId[selM[1]]; if (qId) { const v = responses[qId]; return Array.isArray(v) ? v.includes(selM[2]) : String(v || "") === selM[2]; } return false; }
+      if (selM) { const qId = localNameToId[selM[1]!]; if (qId) { const v = responses[qId]; return Array.isArray(v) ? v.includes(selM[2]) : String(v || "") === selM[2]; } return false; }
       const eqM = expr.match(/\$\{(.+?)\}\s*(=|!=)\s*['"](.+?)['"]/);
-      if (eqM) { const qId = localNameToId[eqM[1]]; if (qId) { const raw = responses[qId]; const matches = Array.isArray(raw) ? raw.map(String).includes(eqM[3]) : String(raw ?? "") === eqM[3]; return eqM[2] === "=" ? matches : !matches; } return eqM[2] === "!="; }
+      if (eqM) { const qId = localNameToId[eqM[1]!]; if (qId) { const raw = responses[qId]; const matches = Array.isArray(raw) ? raw.map(String).includes(eqM[3]!) : String(raw ?? "") === eqM[3]; return eqM[2] === "=" ? matches : !matches; } return eqM[2] === "!="; }
       const numM = expr.match(/\$\{(.+?)\}\s*(>=?|<=?)\s*(-?\d+(?:\.\d+)?)/);
-      if (numM) { const qId = localNameToId[numM[1]]; if (qId) { const v = parseFloat(String(responses[qId] || "0")); const n = parseFloat(numM[3]); if (numM[2] === ">") return v > n; if (numM[2] === ">=") return v >= n; if (numM[2] === "<") return v < n; return v <= n; } return false; }
+      if (numM) { const qId = localNameToId[numM[1]!]; if (qId) { const v = parseFloat(String(responses[qId] || "0")); const n = parseFloat(numM[3]!); if (numM[2] === ">") return v > n; if (numM[2] === ">=") return v >= n; if (numM[2] === "<") return v < n; return v <= n; } return false; }
       const tM = expr.match(/^\$\{(.+?)\}$/);
-      if (tM) { const qId = localNameToId[tM[1]]; if (qId) { const v = responses[qId]; return v !== undefined && v !== null && v !== "" && v !== false; } return false; }
+      if (tM) { const qId = localNameToId[tM[1]!]; if (qId) { const v = responses[qId]; return v !== undefined && v !== null && v !== "" && v !== false; } return false; }
       return true;
     };
 
     const vqs: VoiceQuestion[] = [];
     // Helper: extract numeric min/max from a Question (validation rules + ODK constraint)
-    const numericRange = (q: Question): { min?: number; max?: number } => {
-      const out: { min?: number; max?: number } = {};
+    const numericRange = (q: Question): { min?: number | undefined; max?: number | undefined } => {
+      const out: { min?: number | undefined; max?: number | undefined } = {};
       if (typeof q.validation?.min === "number") out.min = q.validation.min;
       if (typeof q.validation?.max === "number") out.max = q.validation.max;
       // ODK constraint like ". >= 0 and . <= 120"
@@ -876,10 +876,10 @@ const FormFiller = ({
         const gt = q.constraint.match(/\.\s*>\s*(-?\d+(?:\.\d+)?)/);
         const le = q.constraint.match(/\.\s*<=\s*(-?\d+(?:\.\d+)?)/);
         const lt = q.constraint.match(/\.\s*<\s*(-?\d+(?:\.\d+)?)/);
-        if (ge && out.min === undefined) out.min = parseFloat(ge[1]);
-        if (gt && out.min === undefined) out.min = parseFloat(gt[1]) + Number.EPSILON;
-        if (le && out.max === undefined) out.max = parseFloat(le[1]);
-        if (lt && out.max === undefined) out.max = parseFloat(lt[1]) - Number.EPSILON;
+        if (ge && out.min === undefined) out.min = parseFloat(ge[1]!);
+        if (gt && out.min === undefined) out.min = parseFloat(gt[1]!) + Number.EPSILON;
+        if (le && out.max === undefined) out.max = parseFloat(le[1]!);
+        if (lt && out.max === undefined) out.max = parseFloat(lt[1]!) - Number.EPSILON;
       }
       return out;
     };
@@ -1177,7 +1177,8 @@ const FormFiller = ({
       return () => clearTimeout(timer);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [awaitingConfirmation, ttsEnabled, voiceEngine.isActive]);
+  return undefined;
+}, [awaitingConfirmation, ttsEnabled, voiceEngine.isActive]);
 
   // Auto-start background audio recording when form opens
   useEffect(() => {
@@ -1499,7 +1500,8 @@ const FormFiller = ({
       return () => clearTimeout(t);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ttsEnabled, voiceFormQuestions.length]);
+  return undefined;
+}, [ttsEnabled, voiceFormQuestions.length]);
 
   const updateResponse = (questionId: string, value: any) => {
     markUserInput();
@@ -1720,7 +1722,7 @@ const FormFiller = ({
   const shouldShowQuestion = useCallback(
     (question: Question): boolean => {
       if (!question.relevant) return true;
-      if (question.id in visibilityMap) return visibilityMap[question.id];
+      if (question.id in visibilityMap) return visibilityMap[question.id]!;
       // Fallback for questions outside allFormQuestions (e.g. transient refs).
       return evalRelevantExpr(question.relevant.trim());
     },
@@ -2229,7 +2231,7 @@ const FormFiller = ({
   };
 
 
-  const doSubmit = async (opts?: { deferHouseholdSurvey?: boolean }): Promise<string | null> => {
+  const doSubmit = async (opts?: { deferHouseholdSurvey?: boolean | undefined }): Promise<string | null> => {
     setIsSubmitting(true);
     setShowIncompleteConfirm(false);
 
@@ -2480,7 +2482,7 @@ const FormFiller = ({
 
     // Build visible questions list for sequential TTS
     const getVisibleQuestionInfos = () => {
-      const infos: { id: string; label: string; type: string; options?: string[]; required?: boolean }[] = [];
+      const infos: { id: string; label: string; type: string; options?: string[] | undefined; required?: boolean | undefined }[] = [];
       groups.forEach(g => {
         g.questions.filter(q => shouldShowQuestion(q) && q.type !== "calculate").forEach(q => {
           infos.push({ id: q.id, label: q.label, type: q.type, options: q.options?.map(o => o.label), required: q.required });
@@ -3482,7 +3484,7 @@ const FormFiller = ({
               const isLast = idx === total - 1;
               const isFirst = idx === 0;
 
-              const visibleGroupQuestions = group.questions.filter(shouldShowQuestion);
+              const visibleGroupQuestions = group!.questions.filter(shouldShowQuestion);
               const visibleNonCalcRaw = visibleGroupQuestions.filter(q => q.type !== "calculate");
               // The General Information section drives its location fields from
               // the microplan via <MdaLocationCascade>; suppress the raw
@@ -3497,7 +3499,7 @@ const FormFiller = ({
               let mdaCounter = 0;
 
               const progressPct = Math.round(((idx + 1) / total) * 100);
-              const sectionTitle = group.label.replace(/^\s*\d+\.\s*/, "");
+              const sectionTitle = group!.label.replace(/^\s*\d+\.\s*/, "");
               return (
                   <div className="space-y-5">
                   {/* Progress header — single professional command band for exit, status and section tracking */}
@@ -3508,7 +3510,7 @@ const FormFiller = ({
                           <button
                             type="button"
                             onClick={handleMdaExit}
-                            className="mda-command-exit inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                            className="mda-command-exit inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold shadow-xs transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                             aria-label="Exit checklist"
                           >
                             <ArrowLeft className="h-4 w-4" />
@@ -3572,7 +3574,7 @@ const FormFiller = ({
 
                   {/* Instruction banner — slate/amber accent for clarity */}
                   <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900/40">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-sm">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-xs">
                       <ClipboardCheck className="h-5 w-5" />
                     </span>
                     <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
@@ -3583,7 +3585,7 @@ const FormFiller = ({
                   </div>
 
                   {/* Active section card */}
-                  <Card className="overflow-hidden border border-slate-200 shadow-sm dark:border-slate-800">
+                  <Card className="overflow-hidden border border-slate-200 shadow-xs dark:border-slate-800">
                     <div className="flex items-center justify-between gap-3 border-b border-slate-200 bg-gradient-to-r from-indigo-50 via-blue-50 to-transparent px-5 py-4 dark:border-slate-800 dark:from-indigo-950/40 dark:via-blue-950/20">
                       <div className="flex items-center gap-3">
                         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-blue-700 text-sm font-bold text-white shadow-md shadow-indigo-900/20">
@@ -3985,7 +3987,7 @@ const FormFiller = ({
             // Auto-read all questions from the beginning when TTS is enabled
             if (enabled) {
               setTimeout(() => {
-                const infos: { id: string; label: string; type: string; options?: string[]; required?: boolean }[] = [];
+                const infos: { id: string; label: string; type: string; options?: string[] | undefined; required?: boolean | undefined }[] = [];
                 groups.forEach(g => {
                   g.questions.filter(q => shouldShowQuestion(q) && q.type !== "calculate").forEach(q => {
                     infos.push({ id: q.id, label: q.label, type: q.type, options: q.options?.map(o => o.label), required: q.required });

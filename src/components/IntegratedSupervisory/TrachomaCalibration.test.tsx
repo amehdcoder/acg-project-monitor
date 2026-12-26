@@ -15,7 +15,7 @@ describe("TrachomaCalibration", () => {
       area("Yusufari", [sv("Yusufari", 2022, 10.55)]),
     ];
     const onSelect = vi.fn();
-    render(<TrachomaCalibration lgas={lgas} selected={lgas[0]} onSelect={onSelect} />);
+    render(<TrachomaCalibration lgas={lgas} selected={lgas[0]!} onSelect={onSelect} />);
     const status = await screen.findByRole("status", { name: "Result of the calibration" });
     expect(status).toHaveTextContent("The fitted model passes through every recorded TF survey");
     expect(status).toHaveTextContent("5 intervals between surveys in 3 LGAs were fitted");
@@ -33,19 +33,19 @@ describe("TrachomaCalibration", () => {
     expect(within(table).getByText("2 rounds recorded, applied at 80% uptake")).toBeInTheDocument();
     expect(within(table).getByText(/None; later survey is a surveillance survey/)).toBeInTheDocument();
     expect(within(table).getAllByText("Carried into the projection")).toHaveLength(2);
-    fireEvent.click(within(table).getAllByText("Bade", { selector: "span" })[0].closest("tr")!);
+    fireEvent.click(within(table).getAllByText("Bade", { selector: "span" })[0]!.closest("tr")!);
     expect(onSelect).toHaveBeenCalledWith("yobe|Bade");
   });
 
   it("says when the selected LGA has too few surveys to fit", async () => {
     const lgas = [area("Bade", [sv("Bade", 2017, 10.84), sv("Bade", 2021, 4.1)]), area("Yusufari", [sv("Yusufari", 2022, 10.55)])];
-    render(<TrachomaCalibration lgas={lgas} selected={lgas[1]} onSelect={() => {}} />);
+    render(<TrachomaCalibration lgas={lgas} selected={lgas[1]!} onSelect={() => {}} />);
     expect(await screen.findByText(/Yusufari has fewer than two TF surveys/)).toBeInTheDocument();
   });
 
   it("explains what is needed when no area has two TF surveys", async () => {
     const lgas = [area("Bade", [sv("Bade", 2017, 10.84)])];
-    render(<TrachomaCalibration lgas={lgas} selected={lgas[0]} onSelect={() => {}} />);
+    render(<TrachomaCalibration lgas={lgas} selected={lgas[0]!} onSelect={() => {}} />);
     expect(await screen.findByText(/needs at least two TF surveys in the same LGA/)).toBeInTheDocument();
   });
 });

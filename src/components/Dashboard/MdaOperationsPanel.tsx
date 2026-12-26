@@ -12,10 +12,10 @@ import { supabase } from "@/integrations/supabase/client";
 import fgnEmblem from "@/assets/fgn-emblem.png";
 
 interface MdaOperationsPanelProps {
-  selectedProjectId?: string | null;
+  selectedProjectId?: string | null | undefined;
   filters: { state: string; lga: string; ward: string; community: string };
   /** CES + microplanning coverage already computed by the Operations dashboard, keyed by community name. */
-  cesByCommunity?: Record<string, { cesTherapeutic: number; microTherapeutic: number; microPresent: boolean }>;
+  cesByCommunity?: Record<string, { cesTherapeutic: number; microTherapeutic: number; microPresent: boolean }> | undefined;
 }
 
 const RISK_COLORS: Record<string, string> = { Low: "#16a34a", Medium: "#eab308", High: "#dc2626" };
@@ -138,25 +138,25 @@ export default function MdaOperationsPanel({ selectedProjectId, filters, cesByCo
 
       const mapped = all.map((s: any) => {
         const d = byName(s.data || {}, idNameByForm[s.form_id] || {}, optionLabelsByForm[s.form_id] || {});
-        const personsEligible = toNum(d.persons_eligible);
-        const personsTreatedRaw = toNum(d.persons_treated);
-        const hhVisited = toNum(d.hh_visited);
-        const hhTreatedRaw = toNum(d.hh_with_member_treated);
+        const personsEligible = toNum(d["persons_eligible"]);
+        const personsTreatedRaw = toNum(d["persons_treated"]);
+        const hhVisited = toNum(d["hh_visited"]);
+        const hhTreatedRaw = toNum(d["hh_with_member_treated"]);
         const personsTreated = personsTreatedRaw == null ? null : Math.max(0, Math.min(personsTreatedRaw, personsEligible ?? personsTreatedRaw));
         const hhTreated = hhTreatedRaw == null ? null : Math.max(0, Math.min(hhTreatedRaw, hhVisited ?? hhTreatedRaw));
         return {
           id: s.id,
           created_at: s.created_at,
-          state: d.state || "",
-          lga: d.lga || "",
-          ward: d.ward || "",
-          community: d.community || "",
+          state: d["state"] || "",
+          lga: d["lga"] || "",
+          ward: d["ward"] || "",
+          community: d["community"] || "",
           mdaTherap: boundedPct(personsTreated, personsEligible),
           mdaGeo: boundedPct(hhTreated, hhVisited),
-          implementation: toNum(d.implementation_score),
-          risk: d.risk_category || "",
-          stockout: norm(d.stockout_observed) === "yes",
-          refusals: toNum(d.refusals_reported) ?? 0,
+          implementation: toNum(d["implementation_score"]),
+          risk: d["risk_category"] || "",
+          stockout: norm(d["stockout_observed"]) === "yes",
+          refusals: toNum(d["refusals_reported"]) ?? 0,
           personsTreated: personsTreated ?? 0,
           personsEligible: personsEligible ?? 0,
           hhTreated: hhTreated ?? 0,
@@ -187,42 +187,42 @@ export default function MdaOperationsPanel({ selectedProjectId, filters, cesByCo
   }, [fetchData]);
 
   const filtered = useMemo(() => rows.filter((r) => {
-    if (filters.state !== "All" && norm(r.state) !== norm(filters.state)) return false;
-    if (filters.lga !== "All" && norm(r.lga) !== norm(filters.lga)) return false;
-    if (filters.ward !== "All" && norm(r.ward) !== norm(filters.ward)) return false;
-    if (filters.community !== "All" && norm(r.community) !== norm(filters.community)) return false;
+    if (filters.state !== "All" && norm(r["state"]) !== norm(filters.state)) return false;
+    if (filters.lga !== "All" && norm(r["lga"]) !== norm(filters.lga)) return false;
+    if (filters.ward !== "All" && norm(r["ward"]) !== norm(filters.ward)) return false;
+    if (filters.community !== "All" && norm(r["community"]) !== norm(filters.community)) return false;
     return true;
   }), [rows, filters]);
 
   const stats = useMemo(() => {
     const n = filtered.length;
-    const impl = filtered.map((r) => r.implementation).filter((v): v is number => v != null);
+    const impl = filtered.map((r) => r["implementation"]).filter((v): v is number => v != null);
     const avg = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
     // WHO-standard coverage is population-weighted (ratio of sums), NOT the
     // unweighted mean of each submission's percentage — otherwise a tiny site
     // and a large site count equally and bias the aggregate.
-    const sumPTreated = filtered.reduce((s, r) => s + (r.personsTreated || 0), 0);
-    const sumPElig = filtered.reduce((s, r) => s + (r.personsEligible || 0), 0);
-    const sumHHTreated = filtered.reduce((s, r) => s + (r.hhTreated || 0), 0);
-    const sumHHVisited = filtered.reduce((s, r) => s + (r.hhVisited || 0), 0);
+    const sumPTreated = filtered.reduce((s, r) => s + (r["personsTreated"] || 0), 0);
+    const sumPElig = filtered.reduce((s, r) => s + (r["personsEligible"] || 0), 0);
+    const sumHHTreated = filtered.reduce((s, r) => s + (r["hhTreated"] || 0), 0);
+    const sumHHVisited = filtered.reduce((s, r) => s + (r["hhVisited"] || 0), 0);
     return {
       total: n,
       avgImpl: avg(impl),
       avgTreatment: boundedPct(sumPTreated, sumPElig) ?? 0,
       avgHousehold: boundedPct(sumHHTreated, sumHHVisited) ?? 0,
-      highRisk: filtered.filter((r) => norm(r.risk) === "high").length,
-      stockouts: filtered.filter((r) => r.stockout).length,
-      refusals: filtered.reduce((s, r) => s + (r.refusals || 0), 0),
+      highRisk: filtered.filter((r) => norm(r["risk"]) === "high").length,
+      stockouts: filtered.filter((r) => r["stockout"]).length,
+      refusals: filtered.reduce((s, r) => s + (r["refusals"] || 0), 0),
     };
   }, [filtered]);
 
   const implByLga = useMemo(() => {
     const m: Record<string, { sum: number; count: number }> = {};
     filtered.forEach((r) => {
-      if (r.implementation == null) return;
-      const key = r.lga || "Unspecified";
+      if (r["implementation"] == null) return;
+      const key = r["lga"] || "Unspecified";
       if (!m[key]) m[key] = { sum: 0, count: 0 };
-      m[key].sum += r.implementation; m[key].count++;
+      m[key].sum += r["implementation"]; m[key].count++;
     });
     return Object.entries(m)
       .map(([lga, v]) => ({ lga, score: Math.round(v.sum / v.count) }))
@@ -233,8 +233,8 @@ export default function MdaOperationsPanel({ selectedProjectId, filters, cesByCo
   const riskDist = useMemo(() => {
     const m: Record<string, number> = { Low: 0, Medium: 0, High: 0 };
     filtered.forEach((r) => {
-      const key = r.risk ? r.risk.charAt(0).toUpperCase() + r.risk.slice(1).toLowerCase() : null;
-      if (key && key in m) m[key]++;
+      const key = r["risk"] ? r["risk"].charAt(0).toUpperCase() + r["risk"].slice(1).toLowerCase() : null;
+      if (key && key in m) m[key]!++;
     });
     return Object.entries(m).filter(([, v]) => v > 0).map(([name, value]) => ({ name, value }));
   }, [filtered]);
@@ -243,12 +243,12 @@ export default function MdaOperationsPanel({ selectedProjectId, filters, cesByCo
   const triangulation = useMemo(() => {
     const m: Record<string, { community: string; lga: string; treated: number; eligible: number; pctSum: number; pctN: number }> = {};
     filtered.forEach((r) => {
-      if (!r.community || r.mdaTherap == null) return;
-      const key = norm(r.community);
-      if (!m[key]) m[key] = { community: r.community, lga: r.lga, treated: 0, eligible: 0, pctSum: 0, pctN: 0 };
-      m[key].treated += r.personsTreated || 0;
-      m[key].eligible += r.personsEligible || 0;
-      m[key].pctSum += r.mdaTherap; m[key].pctN++;
+      if (!r["community"] || r["mdaTherap"] == null) return;
+      const key = norm(r["community"]);
+      if (!m[key]) m[key] = { community: r["community"], lga: r["lga"], treated: 0, eligible: 0, pctSum: 0, pctN: 0 };
+      m[key].treated += r["personsTreated"] || 0;
+      m[key].eligible += r["personsEligible"] || 0;
+      m[key].pctSum += r["mdaTherap"]; m[key].pctN++;
     });
     return Object.values(m).map((c) => {
       // Population-weighted MDA treatment coverage (ratio of sums); fall back to

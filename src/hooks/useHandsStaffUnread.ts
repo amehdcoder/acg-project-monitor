@@ -59,7 +59,7 @@ export function useHandsStaffUnread(anyProjectId: string | null | undefined) {
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "chat_messages" },
         (payload) => {
-          const row = payload.new as { chat_group_id?: string; sender_id?: string };
+          const row = payload.new as { chat_group_id?: string | undefined; sender_id?: string | undefined };
           if (
             row?.chat_group_id &&
             row.chat_group_id === groupIdRef.current &&

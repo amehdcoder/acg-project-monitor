@@ -18,10 +18,10 @@ export interface ErrorReport {
   ts: number;
   kind: "error" | "unhandledrejection" | "boundary" | "manual";
   message: string;
-  stack?: string;
-  source?: string;
-  line?: number;
-  col?: number;
+  stack?: string | undefined;
+  source?: string | undefined;
+  line?: number | undefined;
+  col?: number | undefined;
   url: string;
   route: string;
   buildId: string;
@@ -74,7 +74,7 @@ const buildId = (): string => {
 export const recordError = (
   kind: ErrorReport["kind"],
   err: unknown,
-  extra?: { source?: string; line?: number; col?: number; message?: string },
+  extra?: { source?: string | undefined; line?: number | undefined; col?: number | undefined; message?: string | undefined },
 ): ErrorReport => {
   const e = err as Error | undefined;
   const report: ErrorReport = {

@@ -25,15 +25,15 @@ import type {
 
 export interface BriefingScope {
   /** Human label for what this brief covers, e.g. "All Projects" or a project name. */
-  label?: string;
+  label?: string | undefined;
   /** Restrict reasoning to these project ids (already-scoped data still passes through). */
-  projectIds?: string[];
+  projectIds?: string[] | undefined;
 }
 
 export interface BriefingInsight {
   cat: Category;
   text: string;
-  action?: string;
+  action?: string | undefined;
   /** ranking score at generation time (higher = surfaced first) */
   score: number;
 }
@@ -161,8 +161,8 @@ function classifyTrend(byHour: { hour: number; count: number }[]): {
   let num = 0;
   let den = 0;
   for (let i = 0; i < xs.length; i++) {
-    num += (xs[i] - mx) * (ys[i] - my);
-    den += (xs[i] - mx) ** 2;
+    num += (xs[i]! - mx) * (ys[i]! - my);
+    den += (xs[i]! - mx) ** 2;
   }
   const slope = den ? num / den : 0;
   const label =
@@ -174,7 +174,7 @@ export interface SmartBriefingInput {
   users: UserStatus[];
   dailySummary: DailyActivitySummary | null;
   projectSummaries: ProjectSummary[];
-  scope?: BriefingScope;
+  scope?: BriefingScope | undefined;
 }
 
 export function generateSmartBriefing(input: SmartBriefingInput): SmartBriefingResult {
@@ -244,7 +244,7 @@ export function generateSmartBriefing(input: SmartBriefingInput): SmartBriefingR
     cat: Category;
     score: number;
     text: string;
-    action?: string;
+    action?: string | undefined;
   }
   const insights: Insight[] = [];
 

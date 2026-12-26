@@ -7,7 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import TravelRouteMap from "@/components/Microplanning/TravelRouteMap";
 
 interface DashboardRouteMapProps {
-  selectedProjectId?: string | null;
+  selectedProjectId?: string | null | undefined;
 }
 
 const DashboardRouteMap = ({ selectedProjectId }: DashboardRouteMapProps) => {

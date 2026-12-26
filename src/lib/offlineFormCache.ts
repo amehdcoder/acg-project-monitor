@@ -56,7 +56,7 @@ const readAllForms = async (db: IDBDatabase): Promise<Record<string, any>[]> => 
 
 export async function readDownloadedForm(userId: string, collector: string): Promise<Record<string, any> | null> {
   const db = await openDB();
-  try { return visibleOfflineForms((await readAllForms(db)) as Array<Record<string, any> & { id: string; project_id: string }>, userId).find(form => form.settings?.specialCollector === collector) || null; }
+  try { return visibleOfflineForms((await readAllForms(db)) as Array<Record<string, any> & { id: string; project_id: string }>, userId).find(form => form["settings"]?.specialCollector === collector) || null; }
   finally { db.close(); }
 }
 
@@ -66,11 +66,11 @@ export async function deleteDownloadedForms(userId: string, ids: string[], isCur
   const db = await openDB();
   try {
     const selected = new Set(ids);
-    const rows = (await readAllForms(db)).filter(row => row.owner_user_id === userId && selected.has(row.form_id));
+    const rows = (await readAllForms(db)).filter(row => row["owner_user_id"] === userId && selected.has(row["form_id"]));
     if (!isCurrentAccount()) throw new Error("Your account changed. Select forms again.");
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(FORMS_STORE, "readwrite");
-      for (const row of rows) tx.objectStore(FORMS_STORE).delete(offlineFormKey(userId, row.form_id));
+      for (const row of rows) tx.objectStore(FORMS_STORE).delete(offlineFormKey(userId, row["form_id"]));
       tx.oncomplete = () => resolve(); tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error);
     });
     window.dispatchEvent(new CustomEvent(OFFLINE_FORMS_UPDATED_EVENT, { detail: { userId } }));
@@ -86,7 +86,7 @@ export async function listLocalAnswerRows(userId: string): Promise<{ pending: Re
         const req = db.transaction(store).objectStore(store).getAll();
         req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error);
       });
-      return (await unsealAll<Record<string, any>>(rows)).filter(row => row.user_id === userId);
+      return (await unsealAll<Record<string, any>>(rows)).filter(row => row["user_id"] === userId);
     };
     const [pending, drafts] = await Promise.all([read(PENDING_STORE), read("autosave_drafts")]);
     return { pending, drafts };
@@ -100,8 +100,8 @@ export async function deleteLocalAnswerRows(userId: string, pendingIds: string[]
   try {
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction([PENDING_STORE, "autosave_drafts"], "readwrite");
-      owned.pending.filter(row => pendingIds.includes(row.id)).forEach(row => tx.objectStore(PENDING_STORE).delete(row.id));
-      owned.drafts.filter(row => draftIds.includes(row.id)).forEach(row => tx.objectStore("autosave_drafts").delete(row.id));
+      owned.pending.filter(row => pendingIds.includes(row["id"])).forEach(row => tx.objectStore(PENDING_STORE).delete(row["id"]));
+      owned.drafts.filter(row => draftIds.includes(row["id"])).forEach(row => tx.objectStore("autosave_drafts").delete(row["id"]));
       tx.oncomplete = () => resolve(); tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error);
     });
   } finally { db.close(); }
@@ -113,7 +113,7 @@ const applyPlan = async (
   isCurrentAccount: () => boolean,
 ): Promise<void> => {
   if (!plan.puts.length && !plan.removeKeys.length) return;
-  const sealed = [];
+  const sealed: Awaited<ReturnType<typeof sealRecord>>[] = [];
   for (const form of plan.puts) {
     sealed.push(await sealRecord(form, ["id", "project_id", "downloaded_at"]));
   }
@@ -142,7 +142,7 @@ export async function downloadSelectedUserForms(
   const chosen = authorized.filter(form => ids.has(form.id));
   if (chosen.length !== ids.size) throw new Error("Your form access has changed. Refresh the list and select again.");
   if (!isCurrentAccount()) throw new Error("Your account changed. Select forms again.");
-  if (chosen.some(form => form.settings?.specialCollector === "bloomberg_form")) {
+  if (chosen.some(form => form["settings"]?.specialCollector === "bloomberg_form")) {
     const { prewarmBloombergOffline } = await import("./bloomberg/offlineSchoolCache");
     if (await prewarmBloombergOffline(userId) === 0) throw new Error("The school register could not be saved. Reconnect and try downloading again.");
   }

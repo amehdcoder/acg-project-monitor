@@ -35,10 +35,10 @@ const findFieldValue = (data: Record<string, any>, patterns: string[]): string |
 
 const extractLocation = (submission: any): { location: string; state: string | null } => {
   const formData = (submission.data || {}) as Record<string, any>;
-  const state = findFieldValue(formData, ADMIN_UNIT_PATTERNS.state);
-  const lga = findFieldValue(formData, ADMIN_UNIT_PATTERNS.lga);
-  const ward = findFieldValue(formData, ADMIN_UNIT_PATTERNS.ward);
-  const community = findFieldValue(formData, ADMIN_UNIT_PATTERNS.community);
+  const state = findFieldValue(formData, ADMIN_UNIT_PATTERNS["state"]!);
+  const lga = findFieldValue(formData, ADMIN_UNIT_PATTERNS["lga"]!);
+  const ward = findFieldValue(formData, ADMIN_UNIT_PATTERNS["ward"]!);
+  const community = findFieldValue(formData, ADMIN_UNIT_PATTERNS["community"]!);
   const parts = [state, lga, ward, community].filter(Boolean);
   if (parts.length > 0) return { location: parts.join(", "), state: state || null };
 
@@ -193,8 +193,8 @@ const FormSubmissionsAccordion = ({ form, profiles }: FormSubmissionsAccordionPr
         const iterMatch = key.match(/^(.+)__(\d+)$/);
         let label: string;
         if (iterMatch) {
-          const baseLabel = questionLabels[iterMatch[1]] || cleanFieldKey(iterMatch[1]);
-          label = `${baseLabel} [Iteration ${parseInt(iterMatch[2]) + 1}]`;
+          const baseLabel = questionLabels[iterMatch[1]!] || cleanFieldKey(iterMatch[1]!);
+          label = `${baseLabel} [Iteration ${parseInt(iterMatch[2]!) + 1}]`;
         } else {
           label = questionLabels[key] || cleanFieldKey(key);
         }
@@ -247,7 +247,7 @@ const FormSubmissionsAccordion = ({ form, profiles }: FormSubmissionsAccordionPr
   }, [submissions, questionLabels, form.name]);
 
   return (
-    <Card className="border shadow-sm">
+    <Card className="border shadow-xs">
       <button
         className="w-full flex items-center justify-between p-4 hover:bg-muted/30 transition-colors text-left"
         onClick={() => setExpanded((prev) => !prev)}

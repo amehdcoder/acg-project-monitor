@@ -22,7 +22,7 @@ export const useSpatialAudio = () => {
 
   /** Play a spatial tone mapped to a data point's quality score and position */
   const playDataTone = useCallback(
-    (opts: { score: number; x?: number; y?: number; z?: number; duration?: number }) => {
+    (opts: { score: number; x?: number | undefined; y?: number | undefined; z?: number | undefined; duration?: number | undefined }) => {
       try {
         const ctx = getContext();
         if (!gainRef.current) return;
@@ -71,7 +71,7 @@ export const useSpatialAudio = () => {
 
   /** Play a sweep of data points as a spatial sonification */
   const playSonification = useCallback(
-    (dataPoints: { score: number; x?: number; y?: number }[], intervalMs = 120) => {
+    (dataPoints: { score: number; x?: number | undefined; y?: number | undefined }[], intervalMs = 120) => {
       let i = 0;
       const id = setInterval(() => {
         if (i >= dataPoints.length) {
@@ -81,7 +81,7 @@ export const useSpatialAudio = () => {
         const dp = dataPoints[i];
         // Spread points across stereo field
         const normX = dataPoints.length > 1 ? ((i / (dataPoints.length - 1)) * 6 - 3) : 0;
-        playDataTone({ score: dp.score, x: dp.x ?? normX, y: dp.y ?? 0, duration: 0.2 });
+        playDataTone({ score: dp!.score, x: dp!.x ?? normX, y: dp!.y ?? 0, duration: 0.2 });
         i++;
       }, intervalMs);
       return () => clearInterval(id);

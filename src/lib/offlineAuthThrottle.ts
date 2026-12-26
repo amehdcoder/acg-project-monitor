@@ -99,7 +99,7 @@ const lockDelayFor = (failures: number): number => {
   const over = failures - FREE_ATTEMPTS;
   if (over <= 0) return 0;
   const idx = Math.min(over - 1, LOCK_SCHEDULE_MS.length - 1);
-  return LOCK_SCHEDULE_MS[idx];
+  return LOCK_SCHEDULE_MS[idx]!;
 };
 
 const humanizeMs = (ms: number): string => {
@@ -114,7 +114,7 @@ const humanizeMs = (ms: number): string => {
 export interface LockStatus {
   locked: boolean;
   remainingMs: number;
-  message?: string;
+  message?: string | undefined;
 }
 
 /** Check whether offline sign-in is currently locked for this account. */

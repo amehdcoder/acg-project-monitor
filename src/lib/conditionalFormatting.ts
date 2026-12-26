@@ -19,7 +19,7 @@ export const TONE_COLORS: Record<Tone, { fg: string; bg: string; solid: string }
  */
 export const pctTone = (
   v: number | null | undefined,
-  t: { good?: number; ok?: number; warn?: number } = {},
+  t: { good?: number | undefined; ok?: number | undefined; warn?: number | undefined } = {},
 ): Tone => {
   if (v == null || Number.isNaN(v)) return "neutral";
   const good = t.good ?? 80;
@@ -37,7 +37,7 @@ export const pctTone = (
  */
 export const varianceTone = (
   pct: number | null | undefined,
-  t: { ok?: number; warn?: number } = {},
+  t: { ok?: number | undefined; warn?: number | undefined } = {},
 ): Tone => {
   if (pct == null || Number.isNaN(pct)) return "neutral";
   const a = Math.abs(pct);

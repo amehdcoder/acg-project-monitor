@@ -89,7 +89,7 @@ export default function MicroplanMoveEntriesDialog({ open, onOpenChange }: Props
         // Move: reassign to first target, then copy to any extras
         const [first, ...extras] = targets;
         const { error: upErr } = await supabase.from("microplan_entries")
-          .update({ project_id: first, updated_at: new Date().toISOString() })
+          .update({ project_id: first!, updated_at: new Date().toISOString() })
           .in("id", ids);
         if (upErr) throw upErr;
         if (extras.length) await copyRows(ids, extras);

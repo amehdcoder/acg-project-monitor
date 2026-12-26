@@ -15,11 +15,11 @@ export interface LocationPoint {
   user_id: string;
   latitude: number;
   longitude: number;
-  accuracy?: number | null;
-  speed?: number | null;
-  heading?: number | null;
-  altitude?: number | null;
-  battery_level?: number | null;
+  accuracy?: number | null | undefined;
+  speed?: number | null | undefined;
+  heading?: number | null | undefined;
+  altitude?: number | null | undefined;
+  battery_level?: number | null | undefined;
   recorded_at: string; // ISO timestamp
 }
 

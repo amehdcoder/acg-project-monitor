@@ -14,7 +14,7 @@ export function analyzeSettlementDuplicates(rows: SettlementDuplicateRow[]) {
   for (const row of rows) {
     if (!row.id || seen.has(row.id) || !identity.every(f => norm(row[f]))) continue;
     seen.add(row.id);
-    const key = JSON.stringify([row.project_id, row.year_of_microplanning, row.campaign_type,
+    const key = JSON.stringify([row["project_id"], row["year_of_microplanning"], row["campaign_type"],
       ...['state', 'lga', 'ward', 'flhf_name', 'settlement_name'].map(f => norm(row[f]))]);
     const group = facilityGroups.get(key) ?? [];
     group.push(row); facilityGroups.set(key, group);

@@ -126,7 +126,7 @@ export function treat(c: Compartments, coverage: number, efficacy: number): Comp
 
 export interface Point { week: number; tf: number; infection: number; s: number; i: number; a: number; d: number }
 
-export interface SimulationSpec { start: Compartments; beta: number; weeks: number; roundWeeks: number[]; coverage: number; efficacy: number; sampleEvery?: number }
+export interface SimulationSpec { start: Compartments; beta: number; weeks: number; roundWeeks: number[]; coverage: number; efficacy: number; sampleEvery?: number | undefined }
 
 export function simulate(spec: SimulationSpec): Point[] {
   const every = spec.sampleEvery ?? 2;
@@ -264,7 +264,7 @@ export function fitHistory(surveys: TrachomaSurvey[]): HistoryFit {
 
   const betaMax = HISTORY.maxR0 / infectiousWeeks;
   const plan = tf.slice(1).map((to, j) => {
-    const from = tf[j], years = to.survey_year - from.survey_year, weeks = years * 52;
+    const from = tf[j]!, years = to.survey_year - from.survey_year, weeks = years * 52;
     const recorded = to.mda_rounds_since ?? null;
     const treatment: HistoryTreatment = recorded != null ? "recorded" : /surveillance/i.test(to.survey_type) ? "surveillance" : "unknown";
     const rounds = treatment === "recorded" ? Math.max(0, Math.round(recorded!)) : 0;
@@ -279,7 +279,7 @@ export function fitHistory(surveys: TrachomaSurvey[]): HistoryFit {
     }
     return c;
   };
-  const firstState = tf.length ? stateAt(calibrate(tf[0].tf_prevalence!).state, tf[0].tf_prevalence!) : null;
+  const firstState = tf.length ? stateAt(calibrate(tf[0]!.tf_prevalence!).state, tf[0]!.tf_prevalence!) : null;
 
   const intervals: FittedInterval[] = [];
   let start = firstState;
@@ -307,20 +307,20 @@ export function fitHistory(surveys: TrachomaSurvey[]): HistoryFit {
   let constant: ConstantFit | null = null;
   if (tf.length >= 3 && firstState) {
     const trace = (beta: number) => { let c = firstState; return plan.map((p) => { c = advance(c, beta, p); return tfOf(c); }); };
-    const loss = (beta: number) => trace(beta).reduce((s, v, k) => s + Math.log((v + 0.1) / (plan[k].to.tf_prevalence! + 0.1)) ** 2, 0);
+    const loss = (beta: number) => trace(beta).reduce((s, v, k) => s + Math.log((v + 0.1) / (plan[k]!.to.tf_prevalence! + 0.1)) ** 2, 0);
     const grid = Array.from({ length: 25 }, (_, k) => (betaMax / 3) * (k / 24) ** 2);
     let best = 0;
     const costs = grid.map(loss);
-    costs.forEach((c, k) => { if (c < costs[best]) best = k; });
+    costs.forEach((c, k) => { if (c < costs[best]!) best = k; });
     let lo = grid[Math.max(0, best - 1)], hi = grid[Math.min(grid.length - 1, best + 1)];
     const g = (Math.sqrt(5) - 1) / 2;
-    let x1 = hi - g * (hi - lo), x2 = lo + g * (hi - lo), f1 = loss(x1), f2 = loss(x2);
+    let x1 = hi! - g * (hi! - lo!), x2 = lo! + g * (hi! - lo!), f1 = loss(x1), f2 = loss(x2);
     for (let k = 0; k < 22; k++) {
-      if (f1 < f2) { hi = x2; x2 = x1; f2 = f1; x1 = hi - g * (hi - lo); f1 = loss(x1); }
-      else { lo = x1; x1 = x2; f1 = f2; x2 = lo + g * (hi - lo); f2 = loss(x2); }
+      if (f1 < f2) { hi = x2; x2 = x1; f2 = f1; x1 = hi - g * (hi - lo!); f1 = loss(x1); }
+      else { lo = x1; x1 = x2; f1 = f2; x2 = lo + g * (hi! - lo); f2 = loss(x2); }
     }
-    const beta = (lo + hi) / 2, modelTf = trace(beta);
-    constant = { beta, r0: r0Of(beta), sustainedTf: equilibriumTf(beta), modelTf, rmse: Math.sqrt(modelTf.reduce((s, v, k) => s + (v - plan[k].to.tf_prevalence!) ** 2, 0) / modelTf.length) };
+    const beta = (lo! + hi!) / 2, modelTf = trace(beta);
+    constant = { beta, r0: r0Of(beta), sustainedTf: equilibriumTf(beta), modelTf, rmse: Math.sqrt(modelTf.reduce((s, v, k) => s + (v - plan[k]!.to.tf_prevalence!) ** 2, 0) / modelTf.length) };
   }
 
   const fit: HistoryFit = { surveys: tf, intervals, reproduced: intervals.filter((x) => x.reproduced).length, maxAbsDifference: intervals.reduce((m, x) => Math.max(m, Math.abs(x.difference)), 0), constant };
@@ -373,14 +373,14 @@ const at = (points: Point[], week: number) => {
 
 function summarise(id: ScenarioId, label: string, coverage: number, betaRatio: number, points: Point[], impactWeek: number, lastRound: number | null): Scenario {
   const below = points.find((p) => p.tf < TF_THRESHOLD);
-  const rebound = lastRound == null ? null : points.find((p, k) => p.week > lastRound && p.tf >= TF_THRESHOLD && k > 0 && points[k - 1].tf < TF_THRESHOLD);
+  const rebound = lastRound == null ? null : points.find((p, k) => p.week > lastRound && p.tf >= TF_THRESHOLD && k > 0 && points[k - 1]!.tf < TF_THRESHOLD);
   return {
     id, label, coverage, betaRatio, points,
     tfAt: [12, 24, 36].map((m) => ({ months: m, tf: at(points, Math.round((m / 12) * 52)) })),
     tfAtImpact: at(points, impactWeek),
     weeksBelowThreshold: below ? below.week : null,
     reboundWeek: rebound ? rebound.week : null,
-    tfEnd: points[points.length - 1].tf,
+    tfEnd: points[points.length - 1]!.tf,
   };
 }
 
@@ -431,22 +431,22 @@ function compute(l: LgaFindings): TransmissionResult {
   const rounds = Math.max(1, whoRounds(inputs.tf));
   const roundWeeks = Array.from({ length: rounds }, (_, k) => k * 52);
   const lastRound = roundWeeks[roundWeeks.length - 1];
-  const impactWeek = lastRound + MODEL.impactLagWeeks;
-  const horizonWeeks = Math.max(156, lastRound + 104);
+  const impactWeek = lastRound! + MODEL.impactLagWeeks;
+  const horizonWeeks = Math.max(156, lastRound! + 104);
   const run = (coveragePct: number, betaRatio: number, efficacy = MODEL.efficacy, weeks = horizonWeeks, withRounds = true) =>
     simulate({ start: calibration.state, beta: calibration.beta * betaRatio, weeks, roundWeeks: withRounds ? roundWeeks : [], coverage: coveragePct / 100, efficacy });
 
   const targetCov = Math.max(inputs.coverage, COVERAGE_TARGET);
   const scenarios: Scenario[] = [
     summarise("none", "No further treatment", 0, 1, run(0, 1, MODEL.efficacy, horizonWeeks, false), impactWeek, null),
-    summarise("observed", inputs.coverageBasis === "observed" ? "Scheduled rounds at observed uptake" : "Scheduled rounds at 80% uptake (none observed)", inputs.coverage, 1, run(inputs.coverage, 1), impactWeek, lastRound),
-    summarise("target", "Scheduled rounds at ≥ 80% uptake with F&E targets met", targetCov, betaRatioTarget, run(targetCov, betaRatioTarget), impactWeek, lastRound),
+    summarise("observed", inputs.coverageBasis === "observed" ? "Scheduled rounds at observed uptake" : "Scheduled rounds at 80% uptake (none observed)", inputs.coverage, 1, run(inputs.coverage, 1), impactWeek, lastRound!),
+    summarise("target", "Scheduled rounds at ≥ 80% uptake with F&E targets met", targetCov, betaRatioTarget, run(targetCov, betaRatioTarget), impactWeek, lastRound!),
   ];
 
   // Sensitivity band on the observed-uptake scenario: uptake confidence limits × efficacy range.
   const best = run(Math.min(100, inputs.coverageHigh), 1, MODEL.efficacyRange[1]);
   const worst = run(Math.max(0, inputs.coverageLow), 1, MODEL.efficacyRange[0]);
-  const band = best.map((p, k) => ({ week: p.week, low: p.tf, high: worst[k].tf }));
+  const band = best.map((p, k) => ({ week: p.week, low: p.tf, high: worst[k]!.tf }));
 
   // Lowest uptake that brings TF under 5% at the impact survey (bisection on a monotone response).
   const impactTf = (cov: number) => tfAtWeek(calibration.state, calibration.beta, roundWeeks, cov / 100, MODEL.efficacy, impactWeek);

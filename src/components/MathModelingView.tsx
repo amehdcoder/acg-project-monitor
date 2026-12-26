@@ -359,9 +359,9 @@ const MathModelingView = () => {
     // Update existing pulse events to use valid compartments from new model
     setPulseEvents(prev => prev.map(pe => ({
       ...pe,
-      targetCompartments: pe.targetCompartments.filter(tc => preset.compartments.includes(tc)).length > 0
+      targetCompartments: (pe.targetCompartments.filter(tc => preset.compartments.includes(tc)).length > 0
         ? pe.targetCompartments.filter(tc => preset.compartments.includes(tc))
-        : preset.compartments.length > 0 ? [preset.compartments[0]] : [],
+        : preset.compartments.length > 0 ? [preset.compartments[0]!] : []),
     })));
     toast({ title: `${preset.name} loaded`, description: "Model equations and parameters have been set." });
   };
@@ -369,7 +369,7 @@ const MathModelingView = () => {
   const addPulseEvent = () => {
     // Auto-detect treatment compartments from model (e.g., Thce, Thae for SEITF)
     const treatmentComps = compartments.filter(c => /^T/i.test(c));
-    const defaultTargets = treatmentComps.length > 0 ? treatmentComps : compartments.length > 0 ? [compartments[0]] : [];
+    const defaultTargets = treatmentComps.length > 0 ? treatmentComps : compartments.length > 0 ? [compartments[0]!] : [];
     setPulseEvents(prev => [...prev, {
       name: `MDA Round ${prev.length + 1}`,
       targetCompartments: defaultTargets,
@@ -393,7 +393,7 @@ const MathModelingView = () => {
           "10d_annually": 10, "12d_annually": 12, "14d_annually": 14,
           "10d_biannually": 10, "12d_biannually": 12, "14d_biannually": 14,
         };
-        if (durMap[value]) next[index].duration = durMap[value];
+        if (durMap[value]) next[index]!.duration = durMap[value];
       }
       return next;
     });
@@ -607,7 +607,7 @@ const MathModelingView = () => {
 
         wb.SheetNames.forEach(sheetName => {
           const ws = wb.Sheets[sheetName];
-          const jsonData = XLSX.utils.sheet_to_json(ws);
+          const jsonData = XLSX.utils.sheet_to_json(ws!);
           if (jsonData.length > 0) {
             allSheets.push({ name: sheetName, data: jsonData as any[] });
             allRows = allRows.concat(jsonData);
@@ -646,7 +646,7 @@ const MathModelingView = () => {
         return { t: i, ...d };
       });
       setFittingData(rows);
-      setFittingColumns(Object.keys(rows[0]));
+      setFittingColumns(Object.keys(rows[0]!));
       setFittingSheets([{ name: "Form Submissions", data: rows }]);
       toast({ title: "Form data loaded", description: `${rows.length} submissions loaded` });
     }
@@ -1116,7 +1116,7 @@ print(f"Calibrated simulation complete. {len(df)} time points saved.")
     const colX = [margin, margin + 30, margin + 100, margin + 130, margin + 160];
     pdf.setFontSize(10);
     pdf.setFont("helvetica", "bold");
-    cols.forEach((col, i) => pdf.text(col, colX[i], y));
+    cols.forEach((col, i) => pdf.text(col, colX[i]!, y));
     y += 2;
     pdf.line(margin, y, 280, y);
     y += 5;
@@ -1124,12 +1124,12 @@ print(f"Calibrated simulation complete. {len(df)} time points saved.")
     pdf.setFontSize(8);
     fittingResults.parameter_table.forEach((p: any) => {
       if (y > 190) { pdf.addPage(); y = margin; }
-      pdf.text(String(p.name || ""), colX[0], y);
-      pdf.text(String(p.description || "").substring(0, 40), colX[1], y);
-      pdf.text(typeof p.value === 'number' ? p.value.toPrecision(4) : String(p.value), colX[2], y);
-      pdf.text(String(p.source || ""), colX[3], y);
+      pdf.text(String(p.name || ""), colX[0]!, y);
+      pdf.text(String(p.description || "").substring(0, 40), colX[1]!, y);
+      pdf.text(typeof p.value === 'number' ? p.value.toPrecision(4) : String(p.value), colX[2]!, y);
+      pdf.text(String(p.source || ""), colX[3]!, y);
       const cite = p.source === "Literature" && p.citation ? p.citation : p.notes || "";
-      pdf.text(String(cite).substring(0, 50), colX[4], y);
+      pdf.text(String(cite).substring(0, 50), colX[4]!, y);
       y += 5;
     });
     pdf.save("parameter_table.pdf");
@@ -1176,7 +1176,7 @@ print(f"Calibrated simulation complete. {len(df)} time points saved.")
     if (format === "csv" || format === "xlsx") {
       // State values sheet
       const stateRows = chartData.map(row => {
-        const out: Record<string, number> = { Time: row.t };
+        const out: Record<string, number> = { Time: row["t"]! };
         keys.forEach(k => { out[k] = row[k] ?? 0; });
         return out;
       });
@@ -1245,7 +1245,7 @@ print(f"Calibrated simulation complete. {len(df)} time points saved.")
       summaryRows.forEach(row => {
         if (y > 190) { doc.addPage(); y = 15; }
         headerCols.forEach((h, i) => {
-          const val = h === "Time" ? row.t : (row[h] ?? 0);
+          const val = h === "Time" ? row["t"] : (row[h] ?? 0);
           doc.text(typeof val === "number" ? val.toPrecision(5) : String(val), 14 + i * 25, y);
         });
         y += 3.5;
@@ -1294,7 +1294,7 @@ print(f"Calibrated simulation complete. {len(df)} time points saved.")
       return text.replace(/_([A-Za-z0-9]+)/g, (_, sub) => toUnicodeSub(sub));
     }
     const m = text.match(/^([A-Z])([a-z]{2,})$/);
-    if (m) return m[1] + toUnicodeSub(m[2]);
+    if (m) return m[1] + toUnicodeSub(m[2]!);
     return text;
   };
 
@@ -1309,7 +1309,7 @@ print(f"Calibrated simulation complete. {len(df)} time points saved.")
     const sNodes = source.querySelectorAll<Element>("*");
     const tNodes = target.querySelectorAll<Element>("*");
     for (let i = 0; i < sNodes.length && i < tNodes.length; i++) {
-      const cs = window.getComputedStyle(sNodes[i]);
+      const cs = window.getComputedStyle(sNodes[i]!);
       const tEl = tNodes[i] as SVGElement;
       STYLE_PROPS.forEach((p) => {
         const v = cs.getPropertyValue(p);
@@ -1433,7 +1433,7 @@ print(f"Calibrated simulation complete. {len(df)} time points saved.")
         toast({ title: `Exported ${captures.length} chart(s) as ZIP` });
       } else if (format === "pdf") {
         // Multi-page PDF — one chart per page
-        const first = captures[0].canvas;
+        const first = captures[0]!.canvas;
         const pdf = new jsPDF({
           orientation: first.width > first.height ? "landscape" : "portrait",
           unit: "px",
@@ -1473,7 +1473,7 @@ print(f"Calibrated simulation complete. {len(df)} time points saved.")
         if (i < arr.length) {
           const point = arr[i];
           if (typeof point === 'object' && point !== null) {
-            row.t = point.t ?? point.time ?? i;
+            row["t"] = point.t ?? point.time ?? i;
             row[key] = point.value ?? point.y ?? 0;
           } else if (typeof point === 'number') {
             row[key] = point;
@@ -1482,7 +1482,7 @@ print(f"Calibrated simulation complete. {len(df)} time points saved.")
       });
       // Apply time range filter
       if (range) {
-        if (row.t < range.start || row.t > range.end) continue;
+        if (row["t"]! < range.start || row["t"]! > range.end) continue;
       }
       chartData.push(row);
     }
@@ -1619,8 +1619,8 @@ print(f"Calibrated simulation complete. {len(df)} time points saved.")
                   const wasCalibrated = origVal !== undefined && origVal !== p.value;
                   return (
                     <div key={i} className={`flex gap-2 items-center rounded-md px-1 -mx-1 ${wasCalibrated ? 'bg-primary/10 ring-1 ring-primary/30' : ''}`}>
-                      <Input value={p.name} onChange={e => { const next = [...parameters]; next[i].name = e.target.value; setParameters(next); }} placeholder="Name" className="w-24 font-mono text-sm" />
-                      <Input type="number" value={p.value} onChange={e => { const next = [...parameters]; next[i].value = Number(e.target.value); setParameters(next); }} step="any" className={`font-mono text-sm ${wasCalibrated ? 'border-primary/50 font-semibold' : ''}`} />
+                      <Input value={p.name} onChange={e => { const next = [...parameters]; next[i]!.name = e.target.value; setParameters(next); }} placeholder="Name" className="w-24 font-mono text-sm" />
+                      <Input type="number" value={p.value} onChange={e => { const next = [...parameters]; next[i]!.value = Number(e.target.value); setParameters(next); }} step="any" className={`font-mono text-sm ${wasCalibrated ? 'border-primary/50 font-semibold' : ''}`} />
                       {wasCalibrated && (
                         <>
                           <span className="text-xs text-muted-foreground whitespace-nowrap shrink-0" title={`Original: ${origVal}`}>
@@ -1633,7 +1633,7 @@ print(f"Calibrated simulation complete. {len(df)} time points saved.")
                             title="Reset to original"
                             onClick={() => {
                               const next = [...parameters];
-                              next[i].value = origVal;
+                              next[i]!.value = origVal;
                               setParameters(next);
                               toast({ title: "Parameter reset", description: `${p.name} reverted to ${origVal.toPrecision(4)}` });
                             }}
@@ -1679,8 +1679,8 @@ print(f"Calibrated simulation complete. {len(df)} time points saved.")
               <CardContent className="space-y-2">
                 {initialValues.map((v, i) => (
                   <div key={i} className="flex gap-2">
-                    <Input value={v.name} onChange={e => { const next = [...initialValues]; next[i].name = e.target.value; setInitialValues(next); }} placeholder="Var" className="w-24 font-mono text-sm" />
-                    <Input type="number" value={v.value} onChange={e => { const next = [...initialValues]; next[i].value = Number(e.target.value); setInitialValues(next); }} step="any" className="font-mono text-sm" />
+                    <Input value={v.name} onChange={e => { const next = [...initialValues]; next[i]!.name = e.target.value; setInitialValues(next); }} placeholder="Var" className="w-24 font-mono text-sm" />
+                    <Input type="number" value={v.value} onChange={e => { const next = [...initialValues]; next[i]!.value = Number(e.target.value); setInitialValues(next); }} step="any" className="font-mono text-sm" />
                     <Button variant="ghost" size="icon" onClick={() => setInitialValues(initialValues.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>
                   </div>
                 ))}
@@ -2274,8 +2274,8 @@ print(f"Calibrated simulation complete. {len(df)} time points saved.")
                           if (Number.isFinite(tNum)) {
                             tIdx = chartData.findIndex((d: any) => Number(d.t) === tNum);
                           }
-                          const prevT = tIdx > 0 ? chartData[tIdx - 1]?.t : null;
-                          const nextT = tIdx >= 0 && tIdx < chartData.length - 1 ? chartData[tIdx + 1]?.t : null;
+                          const prevT = tIdx > 0 ? chartData[tIdx - 1]?.["t"] : null;
+                          const nextT = tIdx >= 0 && tIdx < chartData.length - 1 ? chartData[tIdx + 1]?.["t"] : null;
                           const rangePart =
                             prevT != null && nextT != null
                               ? `between ${xLabel} ${prevT} and ${xLabel} ${nextT}`
@@ -2337,19 +2337,19 @@ print(f"Calibrated simulation complete. {len(df)} time points saved.")
                             e.preventDefault();
                             setFocusedCompartmentIdx(next);
                             const nk = visibleKeys[next];
-                            const nxLabel = (individualXLabels[nk] ?? "").trim() || "Time";
-                            const nySymbol = (individualYSymbols[nk] ?? "").trim() || individualTitles[nk] || nk;
-                            const nData = getSimChartData({ [nk]: simulationData.time_series[nk] });
-                            const tStart = nData[0]?.t;
-                            const tEnd = nData[nData.length - 1]?.t;
-                            const vStart = nData[0]?.[nk];
-                            const vEnd = nData[nData.length - 1]?.[nk];
+                            const nxLabel = (individualXLabels[nk!] ?? "").trim() || "Time";
+                            const nySymbol = (individualYSymbols[nk!] ?? "").trim() || individualTitles[nk!] || nk;
+                            const nData = getSimChartData({ [nk!]: simulationData.time_series[nk!] });
+                            const tStart = nData[0]?.["t"];
+                            const tEnd = nData[nData.length - 1]?.["t"];
+                            const vStart = nData[0]?.[nk!];
+                            const vEnd = nData[nData.length - 1]?.[nk!];
                             const fmt = (x: any) => typeof x === "number" ? x.toLocaleString(undefined, { maximumFractionDigits: 4 }) : x;
                             logAnnouncement(
-                              nk,
-                              `${nk} chart focused. ${nxLabel} on X-axis, ${formatLabelForChart(nySymbol)} on Y-axis. ${nData.length} data points from ${nxLabel} ${tStart} to ${nxLabel} ${tEnd}. Compartment ${nySymbol} starts at ${fmt(vStart)} and ends at ${fmt(vEnd)}.`
+                              nk!,
+                              `${nk} chart focused. ${nxLabel} on X-axis, ${formatLabelForChart(nySymbol!)} on Y-axis. ${nData.length} data points from ${nxLabel} ${tStart} to ${nxLabel} ${tEnd}. Compartment ${nySymbol} starts at ${fmt(vStart)} and ends at ${fmt(vEnd)}.`
                             );
-                            individualChartRefs.current[nk]?.focus();
+                            individualChartRefs.current[nk!]?.focus();
                           }
                         };
 
@@ -2365,7 +2365,7 @@ print(f"Calibrated simulation complete. {len(df)} time points saved.")
                             aria-describedby={`comp-desc-${key}`}
                             onFocus={() => setFocusedCompartmentIdx(i)}
                             onKeyDown={handleKeyDown}
-                            className={`border rounded-lg p-3 bg-card hover:shadow-md transition-all outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${isSelected ? "border-primary ring-1 ring-primary/30" : "hover:border-primary/50"} ${isFocused ? "border-primary" : ""}`}
+                            className={`border rounded-lg p-3 bg-card hover:shadow-md transition-all outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${isSelected ? "border-primary ring-1 ring-primary/30" : "hover:border-primary/50"} ${isFocused ? "border-primary" : ""}`}
                           >
                             <span id={`comp-desc-${key}`} className="sr-only">{ariaDesc}</span>
                             <div className="flex items-center justify-between gap-2 mb-2">
@@ -2556,7 +2556,7 @@ print(f"Calibrated simulation complete. {len(df)} time points saved.")
                                 const wb = XLSX.utils.book_new();
                                 // State values sheet
                                 const stateRows = chartData.map(row => {
-                                  const out: Record<string, number> = { Time: row.t };
+                                  const out: Record<string, number> = { Time: row["t"]! };
                                   selectedKeys.forEach(k => { out[k] = row[k] ?? 0; });
                                   return out;
                                 });
@@ -2587,7 +2587,7 @@ print(f"Calibrated simulation complete. {len(df)} time points saved.")
                                 <span className="font-medium text-foreground">{k}</span>
                                 <span>Min: {min.toFixed(2)}</span>
                                 <span>Max: {max.toFixed(2)}</span>
-                                <span>Final: {final2.toFixed(2)}</span>
+                                <span>Final: {final2!.toFixed(2)}</span>
                               </div>
                             );
                           })}
@@ -2900,11 +2900,11 @@ print(f"Calibrated simulation complete. {len(df)} time points saved.")
                       scenarioResults.scenarios.forEach((s: any) => {
                         const ts = s.time_series?.[comp];
                         if (ts && ts[i]) {
-                          row.t = ts[i].t;
+                          row["t"] = ts[i].t;
                           row[s.name] = ts[i].value;
                         }
                       });
-                      if (row.t !== undefined) chartData.push(row);
+                      if (row["t"] !== undefined) chartData.push(row);
                     }
                     if (chartData.length === 0) return null;
                     return (
@@ -3389,12 +3389,12 @@ print(f"Calibrated simulation complete. {len(df)} time points saved.")
                       );
                       const maxLen = Math.max(observedPoints.length, simChart.length);
                       for (let i = 0; i < maxLen; i++) {
-                        const row: Record<string, number> = { t: simChart[i]?.t ?? observedPoints[i]?.t ?? i };
+                        const row: Record<string, number> = { t: simChart[i]?.["t"] ?? observedPoints[i]?.["t"] ?? i };
                         if (i < simChart.length) {
-                          simKeys.forEach(k => { if (simChart[i][k] !== undefined) row[`Fitted ${k}`] = simChart[i][k]; });
+                          simKeys.forEach(k => { if (simChart[i]![k] !== undefined) row[`Fitted ${k}`] = simChart[i]![k]!; });
                         }
                         if (i < observedPoints.length) {
-                          observedKeys.forEach(k => { if (observedPoints[i][k] !== undefined) row[k] = observedPoints[i][k]; });
+                          observedKeys.forEach(k => { if (observedPoints[i]![k] !== undefined) row[k] = observedPoints[i]![k]!; });
                         }
                         chartData.push(row);
                       }
@@ -3408,12 +3408,12 @@ print(f"Calibrated simulation complete. {len(df)} time points saved.")
                         const aiChart = getSimChartData(fittingResults.fitted_curves);
                         const maxLen = Math.max(observedPoints.length, aiChart.length);
                         for (let i = 0; i < maxLen; i++) {
-                          const row: Record<string, number> = { t: aiChart[i]?.t ?? observedPoints[i]?.t ?? i };
+                          const row: Record<string, number> = { t: aiChart[i]?.["t"] ?? observedPoints[i]?.["t"] ?? i };
                           if (i < aiChart.length) {
-                            keys.forEach(k => { if (aiChart[i][k] !== undefined) row[`Fitted ${k}`] = aiChart[i][k]; });
+                            keys.forEach(k => { if (aiChart[i]![k] !== undefined) row[`Fitted ${k}`] = aiChart[i]![k]!; });
                           }
                           if (i < observedPoints.length) {
-                            observedKeys.forEach(k => { if (observedPoints[i][k] !== undefined) row[k] = observedPoints[i][k]; });
+                            observedKeys.forEach(k => { if (observedPoints[i]![k] !== undefined) row[k] = observedPoints[i]![k]!; });
                           }
                           chartData.push(row);
                         }
@@ -3447,7 +3447,7 @@ print(f"Calibrated simulation complete. {len(df)} time points saved.")
                     const paired: Record<string, { obs: number[]; fit: number[] }> = {};
                     if (fittedKeys.length > 0 && observedKeys.length > 0) {
                       chartData.forEach((row) => {
-                        const rRow: Record<string, number> = { t: row.t };
+                        const rRow: Record<string, number> = { t: row["t"]! };
                         let hasResidual = false;
                         observedKeys.forEach(obsKey => {
                           const compName = obsKey.replace("Observed ", "");
@@ -3468,9 +3468,9 @@ print(f"Calibrated simulation complete. {len(df)} time points saved.")
                         const meanObs = obs.reduce((a, b) => a + b, 0) / n;
                         let ssTot = 0, ssRes = 0, sumAbsErr = 0;
                         for (let i = 0; i < n; i++) {
-                          const diff = fit[i] - obs[i];
+                          const diff = fit[i]! - obs[i]!;
                           ssRes += diff * diff;
-                          ssTot += (obs[i] - meanObs) ** 2;
+                          ssTot += (obs[i]! - meanObs) ** 2;
                           sumAbsErr += Math.abs(diff);
                         }
                         gofStats[comp] = {
@@ -3636,17 +3636,17 @@ print(f"Calibrated simulation complete. {len(df)} time points saved.")
                             let q: number, r: number;
                             if (p < pLow) {
                               q = Math.sqrt(-2 * Math.log(p));
-                              return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) /
-                                     ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);
+                              return (((((c[0]!*q+c[1]!)*q+c[2]!)*q+c[3]!)*q+c[4]!)*q+c[5]!) /
+                                     ((((d[0]!*q+d[1]!)*q+d[2]!)*q+d[3]!)*q+1);
                             } else if (p <= pHigh) {
                               q = p - 0.5;
                               r = q * q;
-                              return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q /
-                                     (((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);
+                              return (((((a[0]!*r+a[1]!)*r+a[2]!)*r+a[3]!)*r+a[4]!)*r+a[5]!)*q /
+                                     (((((b[0]!*r+b[1]!)*r+b[2]!)*r+b[3]!)*r+b[4]!)*r+1);
                             } else {
                               q = Math.sqrt(-2 * Math.log(1 - p));
-                              return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) /
-                                      ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);
+                              return -(((((c[0]!*q+c[1]!)*q+c[2]!)*q+c[3]!)*q+c[4]!)*q+c[5]!) /
+                                      ((((d[0]!*q+d[1]!)*q+d[2]!)*q+d[3]!)*q+1);
                             }
                           };
 
@@ -3662,7 +3662,7 @@ print(f"Calibrated simulation complete. {len(df)} time points saved.")
                             const mSS = m.reduce((s, v) => s + v * v, 0);
                             const aCoeff = m.map(v => v / Math.sqrt(mSS));
                             let numerator = 0;
-                            for (let i = 0; i < n; i++) numerator += aCoeff[i] * sorted[i];
+                            for (let i = 0; i < n; i++) numerator += aCoeff[i]! * sorted[i]!;
                             const W = (numerator * numerator) / ss;
                             const logN = Math.log(n);
                             const mu = -1.2725 + 1.0521 * logN;
@@ -3706,7 +3706,7 @@ print(f"Calibrated simulation complete. {len(df)} time points saved.")
                           let allTheo: number[] = [];
                           let allSamp: number[] = [];
                           qqComps.forEach(c => {
-                            qqDataByComp[c].forEach(d => {
+                            qqDataByComp[c]!.forEach(d => {
                               allTheo.push(d.theoretical);
                               allSamp.push(d.sample);
                             });
@@ -3936,7 +3936,7 @@ print(f"Calibrated simulation complete. {len(df)} time points saved.")
                                 ["R_hae", "Recovered ever-treated adults"],
                               ].map(([v, d]) => (
                                 <tr key={v} className="hover:bg-muted/30 transition-colors">
-                                  <td className="p-4 font-mono font-bold text-primary">{renderWithSubscript(v)}</td>
+                                  <td className="p-4 font-mono font-bold text-primary">{renderWithSubscript(v!)}</td>
                                   <td className="p-4 text-muted-foreground">{d}</td>
                                 </tr>
                               ))}
@@ -3976,7 +3976,7 @@ print(f"Calibrated simulation complete. {len(df)} time points saved.")
                                 ["θ", "Relative exposure of adults compared to children"],
                               ].map(([v, d]) => (
                                 <tr key={v} className="hover:bg-muted/30 transition-colors">
-                                  <td className="p-4 font-mono font-bold text-primary">{renderWithSubscript(v)}</td>
+                                  <td className="p-4 font-mono font-bold text-primary">{renderWithSubscript(v!)}</td>
                                   <td className="p-4 text-muted-foreground">{d}</td>
                                 </tr>
                               ))}
@@ -4136,7 +4136,7 @@ print(f"Calibrated simulation complete. {len(df)} time points saved.")
 
       {/* Loading overlay */}
       {isLoading && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-xs">
           <Card className="w-80">
             <CardContent className="pt-6 text-center space-y-4">
               <Loader2 className="h-10 w-10 animate-spin text-primary mx-auto" />

@@ -25,7 +25,7 @@ interface VersionEntry {
   change_type: string;
   change_summary: string | null;
   changed_at: string;
-  changer_name?: string;
+  changer_name?: string | undefined;
 }
 
 interface SubmissionWithVersions {

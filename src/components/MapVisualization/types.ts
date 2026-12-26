@@ -5,18 +5,18 @@ export interface MapMarker {
   lat: number;
   lng: number;
   title: string;
-  description?: string;
-  state?: string | null;
-  lga?: string | null;
-  ward?: string | null;
-  community?: string | null;
-  facility?: string | null;
-  submittedAt?: string;
-  submitterName?: string;
-  formName?: string;
+  description?: string | undefined;
+  state?: string | null | undefined;
+  lga?: string | null | undefined;
+  ward?: string | null | undefined;
+  community?: string | null | undefined;
+  facility?: string | null | undefined;
+  submittedAt?: string | undefined;
+  submitterName?: string | undefined;
+  formName?: string | undefined;
   /** Explicit marker colour (overrides GPS-source colour). */
-  markerColor?: string;
-  data?: Record<string, any>;
+  markerColor?: string | undefined;
+  data?: Record<string, any> | undefined;
 }
 
 export type MapViewLevel = "nigeria" | "africa" | "world";
@@ -77,7 +77,7 @@ export const MAP_LAYERS: Record<MapLayerType, MapLayerConfig> = {
 };
 
 export interface MapFilters {
-  dateRange?: { start: Date; end: Date };
-  state?: string;
-  formId?: string;
+  dateRange?: { start: Date; end: Date } | undefined;
+  state?: string | undefined;
+  formId?: string | undefined;
 }

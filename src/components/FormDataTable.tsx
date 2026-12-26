@@ -33,28 +33,28 @@ export interface FieldDescriptor {
   key: string;
   label: string;
   /** When set, the value lives in this top-level table column (not the JSON blob). */
-  column?: string;
-  type?: "text" | "number" | "boolean" | "select" | "date" | "longtext";
-  options?: string[];
+  column?: string | undefined;
+  type?: "text" | "number" | "boolean" | "select" | "date" | "longtext" | undefined;
+  options?: string[] | undefined;
 }
 
 interface FormDataTableProps {
   data: Record<string, any>;
   submissionId: string;
-  isPending?: boolean;
-  readOnly?: boolean;
-  questionLabels?: QuestionLabelMap;
-  onDataUpdate?: (updatedData: Record<string, any>) => void;
+  isPending?: boolean | undefined;
+  readOnly?: boolean | undefined;
+  questionLabels?: QuestionLabelMap | undefined;
+  onDataUpdate?: ((updatedData: Record<string, any>) => void) | undefined;
   /** Called with updated top-level column values after a save. */
-  onColumnsUpdate?: (updatedColumns: Record<string, any>) => void;
+  onColumnsUpdate?: ((updatedColumns: Record<string, any>) => void) | undefined;
   /** Source table to persist edits to (defaults to form_submissions). */
-  table?: string;
+  table?: string | undefined;
   /** JSON column that stores the answers on the table (defaults to "data"). */
-  dataColumn?: string;
+  dataColumn?: string | undefined;
   /** Ordered list of every field in the form; drives complete-field rendering. */
-  fieldSpec?: FieldDescriptor[];
+  fieldSpec?: FieldDescriptor[] | undefined;
   /** Current values for column-mapped fields (keyed by column name). */
-  columnData?: Record<string, any>;
+  columnData?: Record<string, any> | undefined;
 }
 
 // Format a value for display
@@ -124,7 +124,7 @@ const FormDataTable = ({
     value: any;
     isGPS: boolean;
     isEditable: boolean;
-    descriptor?: FieldDescriptor;
+    descriptor?: FieldDescriptor | undefined;
   };
 
   const entries: Entry[] = fieldSpec

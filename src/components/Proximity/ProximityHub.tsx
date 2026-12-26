@@ -98,7 +98,7 @@ const ChatDialog: React.FC = () => {
                   className={`flex ${mine ? "justify-end" : "justify-start"}`}
                 >
                   <div
-                    className={`max-w-[75%] rounded-2xl px-3 py-2 text-sm shadow-sm ${
+                    className={`max-w-[75%] rounded-2xl px-3 py-2 text-sm shadow-xs ${
                       mine
                         ? "bg-primary text-primary-foreground rounded-br-sm"
                         : "bg-card text-card-foreground border rounded-bl-sm"
@@ -122,7 +122,7 @@ const ChatDialog: React.FC = () => {
             })}
             {otherTyping && (
               <div className="flex justify-start">
-                <div className="bg-card text-card-foreground border rounded-2xl rounded-bl-sm px-3 py-2 shadow-sm">
+                <div className="bg-card text-card-foreground border rounded-2xl rounded-bl-sm px-3 py-2 shadow-xs">
                   <span className="flex items-center gap-1">
                     <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/60 animate-bounce [animation-delay:-0.2s]" />
                     <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/60 animate-bounce [animation-delay:-0.1s]" />

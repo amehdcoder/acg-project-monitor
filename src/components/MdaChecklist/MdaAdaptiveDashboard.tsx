@@ -44,35 +44,35 @@ import { sanitizeMdaQuestions, sanitizeMdaSubmissions } from "@/lib/mda/sanitize
 import MdaDrillDownSheet, { type DrillData } from "./MdaDrillDownSheet";
 
 // ───────────────────────── Types ─────────────────────────
-interface QOption { id?: string; label: string; value: string; }
+interface QOption { id?: string | undefined; label: string; value: string; }
 interface FormQuestion {
   id: string;
-  name?: string;
-  label?: string;
-  type?: string;
-  options?: QOption[];
-  questions?: FormQuestion[]; // when this is actually a group
+  name?: string | undefined;
+  label?: string | undefined;
+  type?: string | undefined;
+  options?: QOption[] | undefined;
+  questions?: FormQuestion[] | undefined; // when this is actually a group
 }
 interface MdaSubmission {
   id: string;
-  projectId?: string | null;
-  state?: string | null;
-  lga?: string | null;
-  ward?: string | null;
-  submitter?: string | null;
-  submittedAt?: string | null;
-  status?: string | null;
-  data?: Record<string, any>;
+  projectId?: string | null | undefined;
+  state?: string | null | undefined;
+  lga?: string | null | undefined;
+  ward?: string | null | undefined;
+  submitter?: string | null | undefined;
+  submittedAt?: string | null | undefined;
+  status?: string | null | undefined;
+  data?: Record<string, any> | undefined;
 }
 interface ProjectLite { id: string; name: string; }
 interface Props {
   submissions: MdaSubmission[];
   questions: FormQuestion[];
-  formName?: string;
-  formId?: string;
+  formName?: string | undefined;
+  formId?: string | undefined;
   /** The project this checklist instance belongs to. */
-  projectId?: string;
-  projects?: ProjectLite[];
+  projectId?: string | undefined;
+  projects?: ProjectLite[] | undefined;
 }
 
 // Vibrant, accessible categorical palette for data viz.
@@ -138,7 +138,7 @@ function KpiTile({ icon: Icon, label, value, sub, tint, onClick }: any) {
       type="button"
       onClick={onClick}
       disabled={!clickable}
-      className={`relative overflow-hidden rounded-xl border border-border/60 bg-card p-4 text-left shadow-sm transition-all hover:shadow-md ${clickable ? "cursor-pointer hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-offset-1" : ""}`}
+      className={`relative overflow-hidden rounded-xl border border-border/60 bg-card p-4 text-left shadow-xs transition-all hover:shadow-md ${clickable ? "cursor-pointer hover:-translate-y-0.5 focus:outline-hidden focus:ring-2 focus:ring-offset-1" : ""}`}
       style={clickable ? ({ ["--tw-ring-color" as any]: tint }) : undefined}
     >
       <div className="absolute -right-4 -top-4 h-20 w-20 rounded-full opacity-15" style={{ background: tint }} />
@@ -508,9 +508,9 @@ export default function MdaAdaptiveDashboard({
     let finalized = 0;
     for (const s of visitRows) {
       if (s.submitter) supervisors.add(String(s.submitter));
-      const st = s.state || s.data?.state; if (st) states.add(norm(st));
-      const lg = s.lga || s.data?.lga; if (lg) lgas.add(norm(lg));
-      const wd = s.ward || s.data?.ward; if (wd) wards.add(`${norm(lg)}|${norm(wd)}`);
+      const st = s.state || s.data?.["state"]; if (st) states.add(norm(st));
+      const lg = s.lga || s.data?.["lga"]; if (lg) lgas.add(norm(lg));
+      const wd = s.ward || s.data?.["ward"]; if (wd) wards.add(`${norm(lg)}|${norm(wd)}`);
       if (norm(s.status) === "finalized" || norm(s.status) === "sent" || norm(s.status) === "submitted") finalized++;
     }
     return {
@@ -639,7 +639,7 @@ export default function MdaAdaptiveDashboard({
                     subtitle: `${fc.communities} communit${fc.communities === 1 ? "y" : "ies"} followed up`,
                     rows: followUpRowsByModule[fc.canonical] || [],
                   })}
-                  className="rounded-xl border border-border/60 bg-card p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-offset-1"
+                  className="rounded-xl border border-border/60 bg-card p-4 text-left shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md focus:outline-hidden focus:ring-2 focus:ring-offset-1"
                   style={{ ["--tw-ring-color" as any]: tint }}
                 >
                   <div className="flex items-center justify-between">
@@ -724,7 +724,7 @@ export default function MdaAdaptiveDashboard({
               </div>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {section.questions.map((q, qi) => (
-                  <QuestionCard key={q.id || keyFor(q)} q={q} submissions={visitRows} color={PALETTE[(si + qi) % PALETTE.length]} />
+                  <QuestionCard key={q.id || keyFor(q)} q={q} submissions={visitRows} color={PALETTE[(si + qi) % PALETTE.length]!} />
                 ))}
               </div>
             </div>

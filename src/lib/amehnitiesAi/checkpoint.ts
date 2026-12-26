@@ -28,7 +28,7 @@ export interface CheckpointFile {
   };
   vocabulary: string[];
   /** Per-tensor sizes, in parameter order — used to validate architecture match. */
-  shapes?: { size: number }[];
+  shapes?: { size: number }[] | undefined;
   weights: { dtype: "float32"; length: number; base64: string };
   optimizer: null | { dtype: "float32"; m: string; v: string };
 }

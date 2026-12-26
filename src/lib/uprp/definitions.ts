@@ -113,7 +113,7 @@ export const findBankValueByName = (name: string): string | null => {
   if (exact) return exact.value;
   // token containment: pick the bank whose key tokens appear in the name
   const partial = BANKS.find((b) => {
-    const key = norm(b.label.split("(")[0]);
+    const key = norm(b.label.split("(")[0]!);
     return key.length > 3 && (target.includes(key) || key.includes(target));
   });
   return partial?.value ?? null;
@@ -137,10 +137,10 @@ export interface UProParticipant {
   account_name: string;
   account_number: string;
   bank_name: string;
-  bank_code?: string;
-  resolved_account_name?: string;
-  resolve_status?: "idle" | "loading" | "verified" | "error";
-  resolve_error?: string;
+  bank_code?: string | undefined;
+  resolved_account_name?: string | undefined;
+  resolve_status?: "idle" | "loading" | "verified" | "error" | undefined;
+  resolve_error?: string | undefined;
 }
 
 export const emptyParticipant = (): UProParticipant => ({

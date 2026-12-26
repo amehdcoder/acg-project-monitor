@@ -24,9 +24,9 @@ export interface ChecklistField {
   label: string;
   type: ChecklistFieldType;
   /** choices list_name, when a select. */
-  list?: string;
+  list?: string | undefined;
   /** Lives inside the `Respondent_Interview` repeat group. */
-  repeat?: boolean;
+  repeat?: boolean | undefined;
   /** Logical section for dashboards / grouped column toggles. */
   section: string;
 }
@@ -260,7 +260,7 @@ function normIndex(list: string): Map<string, string> {
   if (!idx) {
     idx = new Map();
     const map = CHECKLIST_CHOICES[list] || {};
-    for (const k of Object.keys(map)) idx.set(normToken(k), map[k]);
+    for (const k of Object.keys(map)) idx.set(normToken(k), map[k]!);
     NORM_INDEX.set(list, idx);
   }
   return idx;
@@ -324,9 +324,9 @@ export function splitMulti(raw: unknown): string[] {
 
 export interface ParentRow extends Record<string, unknown> {
   _id?: unknown;
-  _uuid?: string;
-  _submission_time?: string;
-  _submitted_by?: string;
+  _uuid?: string | undefined;
+  _submission_time?: string | undefined;
+  _submitted_by?: string | undefined;
   /** number of respondent records unrolled from this submission */
   respondent_count: number;
 }
@@ -443,13 +443,13 @@ export function summariseChildObservations(item: any): Record<string, number> {
     for (const f of FACE_OBSERVATION_FIELDS) {
       const v = String(pick(idx, f.name) ?? "").trim().toLowerCase();
       ans[f.key] = v === "yes" ? true : v === "no" ? false : null;
-      if (ans[f.key] !== null) { any = true; out[`fc_${f.key}_${ans[f.key] ? "yes" : "no"}`]++; }
+      if (ans[f.key] !== null) { any = true; out[`fc_${f.key}_${ans[f.key] ? "yes" : "no"}`]!++; }
     }
     if (!any) continue;
-    out.fc_n++;
-    if (ans.eye !== null && ans.nasal !== null) {
-      out.fc_face_known++;
-      if (ans.eye && ans.nasal) out.fc_clean_face++;
+    out["fc_n"]!++;
+    if (ans["eye"] !== null && ans["nasal"] !== null) {
+      out["fc_face_known"]!++;
+      if (ans["eye"] && ans["nasal"]) out["fc_clean_face"]!++;
     }
   }
   return out;
@@ -466,17 +466,17 @@ export function buildChecklistDataset(rawResults: any[] | null | undefined): Che
 
     const parent: ParentRow = { respondent_count: repeat.length };
     for (const s of SYSTEM_FIELDS) parent[s.key] = raw?.[s.key] ?? null;
-    parent._geolocation = raw?._geolocation ?? null;
-    parent._attachments = raw?._attachments ?? null;
-    parent._validation_status = raw?._validation_status ?? null;
+    parent["_geolocation"] = raw?._geolocation ?? null;
+    parent["_attachments"] = raw?._attachments ?? null;
+    parent["_validation_status"] = raw?._validation_status ?? null;
     // Kobo device metadata: form open ("start") and form save ("end") stamps.
-    parent._start = raw?.start ?? raw?.["meta/start"] ?? pick(idx, "start") ?? null;
-    parent._end = raw?.end ?? raw?.["meta/end"] ?? pick(idx, "end") ?? null;
+    parent["_start"] = raw?.start ?? raw?.["meta/start"] ?? pick(idx, "start") ?? null;
+    parent["_end"] = raw?.end ?? raw?.["meta/end"] ?? pick(idx, "end") ?? null;
     for (const f of PARENT_FIELDS) parent[f.name] = pick(idx, f.name);
-    if (parent.Name_of_Supervisor == null || parent.Name_of_Supervisor === "") {
+    if (parent["Name_of_Supervisor"] == null || parent["Name_of_Supervisor"] === "") {
       for (const alias of SUPERVISOR_ALIASES) {
         const v = pick(idx, alias);
-        if (v != null && v !== "") { parent.Name_of_Supervisor = v; break; }
+        if (v != null && v !== "") { parent["Name_of_Supervisor"] = v; break; }
       }
     }
     parents.push(parent);
@@ -507,7 +507,7 @@ export interface GridColumn {
   key: string;
   label: string;
   section: string;
-  field?: ChecklistField;
+  field?: ChecklistField | undefined;
 }
 
 /** Raw submission view — exact XLSForm question order, system fields first. */
@@ -559,7 +559,7 @@ export interface FieldMappingStatus {
   repeat: boolean;
   state: MappingState;
   /** Kobo path that satisfied the mapping, when found. */
-  koboPath?: string;
+  koboPath?: string | undefined;
   answered: number;
 }
 

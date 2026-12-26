@@ -86,7 +86,7 @@ export interface ResolvedCard {
   value: string;
   band: string;
   /** When the card was filled by a compatible substitute, the source label. */
-  substitutedFrom?: string;
+  substitutedFrom?: string | undefined;
 }
 
 const fmtPct = (n: number) => `${Math.round(n * 100) / 100}%`;
@@ -188,7 +188,7 @@ export function buildAdaptiveCards(
         key: `extra_${f.name}`,
         title: stripTags(f.label) || f.name,
         kind,
-        tint: (["teal", "rose", "amber", "violet"] as Tint[])[cards.length % 4],
+        tint: (["teal", "rose", "amber", "violet"] as Tint[])[cards.length % 4]!,
         icon: kind === "percentage" || kind === "score" ? "Percent" : "BarChart3",
         substitutedFrom: undefined,
         ...rendered,

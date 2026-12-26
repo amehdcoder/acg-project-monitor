@@ -16,12 +16,12 @@ interface Props { rows: IrfReport[]; }
 
 interface EvidenceItem {
   path: string;
-  caption?: string | null;
-  informed_consent?: boolean;
-  consent?: boolean;
-  consent_form_path?: string | null;
-  consent_form_name?: string | null;
-  consented_at?: string | null;
+  caption?: string | null | undefined;
+  informed_consent?: boolean | undefined;
+  consent?: boolean | undefined;
+  consent_form_path?: string | null | undefined;
+  consent_form_name?: string | null | undefined;
+  consented_at?: string | null | undefined;
 }
 
 const formName = (id?: string | null) => IRF_CATEGORY_FORMS.find((f) => f.id === id)?.short || "Activity";
@@ -95,17 +95,17 @@ export default function IrfEvidenceLibrary({ rows }: Props) {
       for (let i = 0; i < items.length; i++) {
         const it = items[i];
         // eslint-disable-next-line no-await-in-loop
-        const pic = await fetchBlob(it.path);
-        if (pic) { zip.file(`picture-${i + 1}-${baseName(it.path)}`, pic); added++; }
-        if (it.consent_form_path) {
+        const pic = await fetchBlob(it!.path);
+        if (pic) { zip.file(`picture-${i + 1}-${baseName(it!.path)}`, pic); added++; }
+        if (it!.consent_form_path) {
           // eslint-disable-next-line no-await-in-loop
-          const con = await fetchBlob(it.consent_form_path);
-          if (con) { zip.file(`consent-${i + 1}-${it.consent_form_name || baseName(it.consent_form_path)}`, con); added++; }
+          const con = await fetchBlob(it!.consent_form_path);
+          if (con) { zip.file(`consent-${i + 1}-${it!.consent_form_name || baseName(it!.consent_form_path)}`, con); added++; }
         }
       }
       if (!added) { toast.error("No files could be downloaded (access may be restricted)."); return; }
       const blob = await zip.generateAsync({ type: "blob" });
-      const label = `${safe(formName(r.form_category))}-${safe([r.lga, r.state].filter(Boolean).join("-") || "evidence")}`;
+      const label = `${safe(formName(r["form_category"]))}-${safe([r.lga, r.state].filter(Boolean).join("-") || "evidence")}`;
       saveAs(blob, `${label}.zip`);
       toast.success(`Downloaded ${added} file(s) as a ZIP.`);
     } catch {
@@ -120,16 +120,16 @@ export default function IrfEvidenceLibrary({ rows }: Props) {
       const zip = new JSZip();
       let added = 0;
       for (const { r, items } of reportsWithEvidence) {
-        const folder = zip.folder(`${safe(formName(r.form_category))}-${safe([r.lga, r.state].filter(Boolean).join("-") || r.id.slice(0, 6))}`)!;
+        const folder = zip.folder(`${safe(formName(r["form_category"]))}-${safe([r.lga, r.state].filter(Boolean).join("-") || r.id.slice(0, 6))}`)!;
         for (let i = 0; i < items.length; i++) {
           const it = items[i];
           // eslint-disable-next-line no-await-in-loop
-          const pic = await fetchBlob(it.path);
-          if (pic) { folder.file(`picture-${i + 1}-${baseName(it.path)}`, pic); added++; }
-          if (it.consent_form_path) {
+          const pic = await fetchBlob(it!.path);
+          if (pic) { folder.file(`picture-${i + 1}-${baseName(it!.path)}`, pic); added++; }
+          if (it!.consent_form_path) {
             // eslint-disable-next-line no-await-in-loop
-            const con = await fetchBlob(it.consent_form_path);
-            if (con) { folder.file(`consent-${i + 1}-${it.consent_form_name || baseName(it.consent_form_path)}`, con); added++; }
+            const con = await fetchBlob(it!.consent_form_path);
+            if (con) { folder.file(`consent-${i + 1}-${it!.consent_form_name || baseName(it!.consent_form_path)}`, con); added++; }
           }
         }
       }
@@ -179,13 +179,13 @@ export default function IrfEvidenceLibrary({ rows }: Props) {
             <div className="max-h-[560px] space-y-3 overflow-y-auto p-4">
 
               {reportsWithEvidence.map(({ r, items }) => {
-                const color = formColor(r.form_category);
+                const color = formColor(r["form_category"]);
                 return (
                   <div key={r.id} className="rounded-xl border" style={{ borderLeftWidth: 4, borderLeftColor: color }}>
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/30 px-3 py-2">
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-foreground">
-                          {formName(r.form_category)}
+                          {formName(r["form_category"])}
                           <span className="ml-2 inline-flex items-center gap-1 text-xs font-normal text-muted-foreground">
                             <MapPin className="h-3 w-3" /> {[r.lga, r.state].filter(Boolean).join(", ") || "—"}
                           </span>

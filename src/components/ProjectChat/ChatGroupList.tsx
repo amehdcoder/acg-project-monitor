@@ -51,14 +51,14 @@ interface ChatGroupListProps {
   onSelectGroup: (group: ChatGroup) => void;
   onCreateGroup: (name: string, description?: string, formId?: string) => Promise<any>;
   isAdmin: boolean;
-  forms?: Array<{ id: string; name: string }>;
-  directChats?: DirectChat[];
-  selectedDirectId?: string | null;
-  onSelectDirect?: (chat: DirectChat) => void;
-  onArchiveDirect?: (chat: DirectChat) => void;
-  onDeleteDirect?: (chat: DirectChat) => void;
-  projectMembers?: Array<{ user_id: string; full_name: string; avatar_url: string | null }>;
-  onStartDirect?: (member: { user_id: string; full_name: string; avatar_url: string | null }) => void;
+  forms?: Array<{ id: string; name: string }> | undefined;
+  directChats?: DirectChat[] | undefined;
+  selectedDirectId?: string | null | undefined;
+  onSelectDirect?: ((chat: DirectChat) => void) | undefined;
+  onArchiveDirect?: ((chat: DirectChat) => void) | undefined;
+  onDeleteDirect?: ((chat: DirectChat) => void) | undefined;
+  projectMembers?: Array<{ user_id: string; full_name: string; avatar_url: string | null }> | undefined;
+  onStartDirect?: ((member: { user_id: string; full_name: string; avatar_url: string | null }) => void) | undefined;
 }
 
 export function ChatGroupList({
@@ -342,7 +342,7 @@ export function ChatGroupList({
                       aria-label={`${group.unread_count} unread ${group.unread_count === 1 ? "message" : "messages"} in ${group.name}`}
                       className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1.5 flex items-center justify-center rounded-full bg-destructive text-destructive-foreground text-xs font-semibold ring-2 ring-background"
                     >
-                      {group.unread_count > 99 ? "99+" : group.unread_count}
+                      {group.unread_count! > 99 ? "99+" : group.unread_count}
                     </span>
                   )}
                 </div>

@@ -159,7 +159,7 @@ function SortableField({
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 }}
-      className={`flex items-center gap-2 rounded-lg border bg-card px-2 py-2 text-sm shadow-sm ${
+      className={`flex items-center gap-2 rounded-lg border bg-card px-2 py-2 text-sm shadow-xs ${
         active ? "border-primary ring-1 ring-primary" : "border-border"
       }`}
       onClick={onSelect}
@@ -467,8 +467,8 @@ function DashboardStructureEditor({
 /* ================= Main studio ================= */
 interface Props {
   onClose: () => void;
-  projectId?: string | null;
-  editForm?: { id: string; name: string; description?: string | null; questions: any; settings: any };
+  projectId?: string | null | undefined;
+  editForm?: { id: string; name: string; description?: string | null | undefined; questions: any; settings: any } | undefined;
 }
 
 export default function SpecialFormStudio({ onClose, projectId, editForm }: Props) {

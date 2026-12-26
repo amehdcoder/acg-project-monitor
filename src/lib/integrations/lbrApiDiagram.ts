@@ -31,7 +31,7 @@ type Box = { e: SchemaEntity; x: number; y: number; w: number; h: number; desc: 
 const ACC = { navy: "#0B2545", teal: "#00897B", gold: "#E0A100" } as const;
 const HEAD = 46, ROW = 30, GAP_X = 130, GAP_Y = 44, PAD = 48, MINW = 420;
 const F = { title: "bold 20px Arial", tag: "bold 12px Arial", desc: "italic 14px Arial", name: "bold 15px Consolas, monospace", nameN: "15px Consolas, monospace", type: "14px Consolas, monospace", label: "italic 16px Arial" };
-const typeLabel = (p: { type: string; format?: string; enum?: string[] }) => `${p.type}${p.format ? `<${p.format}>` : ""}${p.type === "array" ? "[]" : p.enum?.length ? " enum" : ""}`;
+const typeLabel = (p: { type: string; format?: string | undefined; enum?: string[] | undefined }) => `${p.type}${p.format ? `<${p.format}>` : ""}${p.type === "array" ? "[]" : p.enum?.length ? " enum" : ""}`;
 const tagOf = (id: string) => id.startsWith("ServiceData_") || id === "BeneficiaryProfile" ? "EMBEDDED" : id === "WebhookEnvelope" ? "EVENT" : "ENTITY";
 
 export type ErDiagram = { data: string; w: number; h: number; pages: { data: string; w: number; h: number }[] };
@@ -79,7 +79,7 @@ export function renderErDiagram(schema: LbrSchema, pageAspect = 1.35): ErDiagram
   let best: { boxes: Box[]; W: number; H: number; cols: number } | null = null;
   for (let k = 1; k <= Math.max(1, Math.min(4, dataE.length)); k++) {
     const colY = Array(k).fill(TOPY) as number[];
-    const boxes = dataE.map((e) => { const b = mk(e, dw); const c = colY.indexOf(Math.min(...colY)); b.x = dataX0 + c * (dw + GAP_X); b.y = colY[c]; colY[c] += b.h + GAP_Y; return b; });
+    const boxes = dataE.map((e) => { const b = mk(e, dw); const c = colY.indexOf(Math.min(...colY)); b.x = dataX0 + c * (dw + GAP_X); b.y = colY[c]!; colY[c]! += b.h + GAP_Y; return b; });
     const W = dataX0 + (dataE.length ? k * dw + (k - 1) * GAP_X : -GAP_X) + PAD;
     const H = Math.max(leftH, ...boxes.map((b) => b.y + b.h)) + PAD + 50;
     const score = Math.abs(Math.log((H / W) / pageAspect));

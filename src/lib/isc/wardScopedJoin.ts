@@ -110,7 +110,7 @@ export function joinLogisticsByWard(ds: LogisticsDataset | null): WardScopedGrou
  * scope AND same medicine. Cross-ward candidates are always excluded.
  */
 export function matchReturnsToForward(
-  forward: BaseTx & { medicine?: string },
+  forward: BaseTx & { medicine?: string | undefined },
   returns: ReturnTx[],
 ): ReturnTx[] {
   const scope = txWardScope(forward);

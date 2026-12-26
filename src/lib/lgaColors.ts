@@ -39,7 +39,7 @@ const hash = (s: string): number => {
 export const labelColor = (name: string | null | undefined): LabelColor => {
   const key = (name || "").trim().toLowerCase();
   if (!key) return { bg: "#f1f5f9", fg: "#475569", border: "#e2e8f0" };
-  return PALETTE[hash(key) % PALETTE.length];
+  return PALETTE[hash(key) % PALETTE.length]!;
 };
 
 /** Tailwind-free inline style for a label pill. */

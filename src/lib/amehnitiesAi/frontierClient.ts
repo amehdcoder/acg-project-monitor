@@ -10,14 +10,14 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 
-const FUNCTIONS = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1`;
+const FUNCTIONS = `${import.meta.env["VITE_SUPABASE_URL"]}/functions/v1`;
 
 async function authHeaders(): Promise<Record<string, string>> {
   const { data: { session } } = await supabase.auth.getSession();
   return {
     "Content-Type": "application/json",
-    apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-    Authorization: `Bearer ${session?.access_token ?? import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+    apikey: import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"],
+    Authorization: `Bearer ${session?.access_token ?? import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"]}`,
   };
 }
 
@@ -27,22 +27,22 @@ async function authHeaders(): Promise<Record<string, string>> {
  * ------------------------------------------------------------------ */
 
 export interface GeneratedMedia {
-  id?: string;
+  id?: string | undefined;
   kind: "image" | "video";
   prompt: string;
-  model?: string | null;
+  model?: string | null | undefined;
   status: "queued" | "completed" | "unavailable" | "failed";
-  url?: string | null;
-  metadata?: Record<string, unknown> | null;
-  created_at?: string;
+  url?: string | null | undefined;
+  metadata?: Record<string, unknown> | null | undefined;
+  created_at?: string | undefined;
 }
 
 export async function generateMedia(params: {
   kind: "image" | "video";
   prompt: string;
-  quality?: "fast" | "quality";
-  conversationId?: string | null;
-}): Promise<{ status: string; media: GeneratedMedia; message?: string }> {
+  quality?: "fast" | "quality" | undefined;
+  conversationId?: string | null | undefined;
+}): Promise<{ status: string; media: GeneratedMedia; message?: string | undefined }> {
   const res = await fetch(`${FUNCTIONS}/ai-media-generate`, {
     method: "POST",
     headers: await authHeaders(),
@@ -61,17 +61,17 @@ export async function generateMedia(params: {
 /** Poll a queued video job until it completes, fails, or the caller aborts. */
 export async function pollMedia(
   id: string,
-  opts: { onProgress?: (pct: number) => void; signal?: AbortSignal; timeoutMs?: number } = {},
-): Promise<{ status: string; media: GeneratedMedia; message?: string }> {
+  opts: { onProgress?: ((pct: number) => void) | undefined; signal?: AbortSignal | undefined; timeoutMs?: number | undefined } = {},
+): Promise<{ status: string; media: GeneratedMedia; message?: string | undefined }> {
   const deadline = Date.now() + (opts.timeoutMs ?? 10 * 60_000);
-  let last: { status: string; media: GeneratedMedia; message?: string } | null = null;
+  let last: { status: string; media: GeneratedMedia; message?: string | undefined } | null = null;
   while (Date.now() < deadline) {
     if (opts.signal?.aborted) throw new DOMException("Aborted", "AbortError");
     const res = await fetch(`${FUNCTIONS}/ai-media-generate`, {
       method: "POST",
       headers: await authHeaders(),
       body: JSON.stringify({ action: "status", id }),
-      signal: opts.signal,
+      signal: opts.signal!,
     });
     const out = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(out?.error || `Media status failed (${res.status})`);
@@ -101,11 +101,11 @@ export async function listGeneratedMedia(limit = 24): Promise<GeneratedMedia[]> 
  * ------------------------------------------------------------------ */
 
 export interface MemoryEntryInput {
-  kind?: string;
-  title?: string;
+  kind?: string | undefined;
+  title?: string | undefined;
   content: string;
-  source_id?: string;
-  metadata?: Record<string, unknown>;
+  source_id?: string | undefined;
+  metadata?: Record<string, unknown> | undefined;
 }
 
 async function callMemory(body: Record<string, unknown>) {
@@ -131,8 +131,8 @@ export async function indexMemory(entries: MemoryEntryInput[]): Promise<{ indexe
 export async function indexFeedbackCorrection(params: {
   question: string;
   correction: string;
-  sourceId?: string;
-  metadata?: Record<string, unknown>;
+  sourceId?: string | undefined;
+  metadata?: Record<string, unknown> | undefined;
 }): Promise<{ indexed: number }> {
   return callMemory({
     action: "feedback",

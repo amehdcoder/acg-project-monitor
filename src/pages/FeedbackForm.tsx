@@ -38,7 +38,7 @@ const NIGERIAN_STATES = [
   "Plateau","Rivers","Sokoto","Taraba","Yobe","Zamfara",
 ];
 
-const FeedbackForm = ({ projectId }: { projectId?: string }) => {
+const FeedbackForm = ({ projectId }: { projectId?: string | undefined }) => {
   const [projectName, setProjectName] = useState<string | null>(null);
   const [projectState, setProjectState] = useState<"loading" | "ok" | "missing" | "unavailable">("loading");
   const [lookupAttempt, setLookupAttempt] = useState(0);
@@ -69,8 +69,8 @@ const FeedbackForm = ({ projectId }: { projectId?: string }) => {
       if (!projectId) { setProjectState("missing"); return; }
       // The project name is served by the public function — anonymous visitors
       // cannot read the projects table directly.
-      const base = import.meta.env.VITE_SUPABASE_URL as string;
-      const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
+      const base = import.meta.env["VITE_SUPABASE_URL"] as string;
+      const key = import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] as string;
       try {
         const res = await fetch(
           `${base}/functions/v1/submit-feedback?project_id=${encodeURIComponent(projectId)}`,
@@ -78,7 +78,7 @@ const FeedbackForm = ({ projectId }: { projectId?: string }) => {
         );
         if (!alive) return;
         if (!res.ok) { setProjectState([400, 404].includes(res.status) ? "missing" : "unavailable"); return; }
-        const data = (await res.json()) as { name?: string };
+        const data = (await res.json()) as { name?: string | undefined };
         if (!data.name) { setProjectState("missing"); return; }
         setProjectName(data.name);
         setProjectState("ok");
@@ -100,10 +100,10 @@ const FeedbackForm = ({ projectId }: { projectId?: string }) => {
     setError(null);
     try {
       // Always anonymous: never attach a workspace user's saved access token.
-      const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/submit-feedback`, {
+      const response = await fetch(`${import.meta.env["VITE_SUPABASE_URL"]}/functions/v1/submit-feedback`, {
         method: "POST",
         credentials: "omit",
-        headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY, "Content-Type": "application/json" },
+        headers: { apikey: import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"], "Content-Type": "application/json" },
         body: JSON.stringify({
           project_id: projectId,
           category,
@@ -121,7 +121,7 @@ const FeedbackForm = ({ projectId }: { projectId?: string }) => {
           consent_given: consent,
         }),
       });
-      const data = await response.json() as { error?: string; reference?: string };
+      const data = await response.json() as { error?: string | undefined; reference?: string | undefined };
       if (!response.ok || data.error || !data.reference) throw new Error(data.error || "Could not send your report. Please try again.");
       setReference(data.reference);
     } catch (e) {
@@ -192,7 +192,7 @@ const FeedbackForm = ({ projectId }: { projectId?: string }) => {
 
       <main className="mx-auto max-w-2xl space-y-6 px-4 pt-6">
         {/* Intro */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50">
               <MessageSquareHeart className="h-5 w-5 text-teal-600" />
@@ -220,7 +220,7 @@ const FeedbackForm = ({ projectId }: { projectId?: string }) => {
         </section>
 
         {/* Category */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
           <Label className="text-sm font-semibold text-slate-900">1. What is your report about? <span className="text-rose-500">*</span></Label>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             {CATEGORIES.map((c) => (
@@ -243,7 +243,7 @@ const FeedbackForm = ({ projectId }: { projectId?: string }) => {
         </section>
 
         {/* Severity */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
           <Label className="text-sm font-semibold text-slate-900">2. How serious is it?</Label>
           <RadioGroup value={severity} onValueChange={setSeverity} className="mt-3 space-y-2">
             {SEVERITIES.map((s) => (
@@ -276,7 +276,7 @@ const FeedbackForm = ({ projectId }: { projectId?: string }) => {
         </section>
 
         {/* Message */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
           <Label htmlFor="ff-message" className="text-sm font-semibold text-slate-900">
             3. Tell us what happened <span className="text-rose-500">*</span>
           </Label>
@@ -293,7 +293,7 @@ const FeedbackForm = ({ projectId }: { projectId?: string }) => {
         </section>
 
         {/* Location */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
           <Label className="text-sm font-semibold text-slate-900">4. Where did this happen? <span className="font-normal text-slate-400">(optional)</span></Label>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <div>
@@ -324,7 +324,7 @@ const FeedbackForm = ({ projectId }: { projectId?: string }) => {
         </section>
 
         {/* Identity */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
           <Label className="text-sm font-semibold text-slate-900">5. Who are you? <span className="font-normal text-slate-400">(optional)</span></Label>
           <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3">
             <Checkbox checked={anonymous} onCheckedChange={(v) => setAnonymous(v === true)} className="mt-0.5" />
@@ -354,7 +354,7 @@ const FeedbackForm = ({ projectId }: { projectId?: string }) => {
                 <RadioGroup value={preferredContact} onValueChange={setPreferredContact} className="mt-2 flex gap-4">
                   {["phone", "email", "none"].map((m) => (
                     <label key={m} className="flex cursor-pointer items-center gap-1.5 text-sm text-slate-700">
-                      <RadioGroupItem value={m} /> {m === "none" ? "No follow-up" : m[0].toUpperCase() + m.slice(1)}
+                      <RadioGroupItem value={m} /> {m === "none" ? "No follow-up" : m[0]!.toUpperCase() + m.slice(1)}
                     </label>
                   ))}
                 </RadioGroup>
@@ -364,7 +364,7 @@ const FeedbackForm = ({ projectId }: { projectId?: string }) => {
         </section>
 
         {/* Consent + submit */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
           <label className="flex cursor-pointer items-start gap-3">
             <Checkbox checked={consent} onCheckedChange={(v) => setConsent(v === true)} className="mt-0.5" />
             <span className="text-sm leading-relaxed text-slate-700">

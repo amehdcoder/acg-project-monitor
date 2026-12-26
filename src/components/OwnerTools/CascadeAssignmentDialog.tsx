@@ -21,7 +21,7 @@ interface Props {
   userName: string;
   open: boolean;
   onOpenChange: (v: boolean) => void;
-  onSaved?: () => void;
+  onSaved?: (() => void) | undefined;
 }
 
 const FIELD_TINT: Record<CascadeFieldKey, string> = {
@@ -32,7 +32,7 @@ const FIELD_TINT: Record<CascadeFieldKey, string> = {
   school_key: "bg-rose-50 text-rose-700 border-rose-200 data-[on=true]:bg-rose-600 data-[on=true]:text-white",
 };
 
-type SchoolRow = Record<CascadeFieldKey, string | null> & { school_name?: string | null };
+type SchoolRow = Record<CascadeFieldKey, string | null> & { school_name?: string | null | undefined };
 
 export default function CascadeAssignmentDialog({ userId, userName, open, onOpenChange, onSaved }: Props) {
   const [schools, setSchools] = useState<SchoolRow[]>([]);
@@ -79,7 +79,7 @@ export default function CascadeAssignmentDialog({ userId, userName, open, onOpen
     const out: Record<CascadeFieldKey, { value: string; label: string }[]> = {} as any;
     const passes = (s: SchoolRow, upto: number) => {
       for (let i = 0; i < upto; i++) {
-        const f = CASCADE_FIELDS[i].key;
+        const f = CASCADE_FIELDS[i]!.key;
         if (selected[f].size > 0 && !selected[f].has((s[f] ?? "").toString())) return false;
       }
       return true;

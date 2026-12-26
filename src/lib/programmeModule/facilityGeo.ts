@@ -7,16 +7,16 @@
 // a person registered at a facility may well live in the next ward.
 
 export interface GeoLevels {
-  state?: string | null;
-  lga?: string | null;
-  ward?: string | null;
-  community?: string | null;
+  state?: string | null | undefined;
+  lga?: string | null | undefined;
+  ward?: string | null | undefined;
+  community?: string | null | undefined;
 }
 
 export interface FacilityLike {
-  state?: string | null;
-  lga?: string | null;
-  ward?: string | null;
+  state?: string | null | undefined;
+  lga?: string | null | undefined;
+  ward?: string | null | undefined;
 }
 
 const blank = (v?: string | null) => !String(v ?? "").trim();

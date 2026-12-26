@@ -9,8 +9,8 @@ export interface DataQualityFinding {
   severity: "critical" | "warning" | "info";
   title: string;
   description: string;
-  affected_submissions?: string[];
-  field_name?: string;
+  affected_submissions?: string[] | undefined;
+  field_name?: string | undefined;
   recommended_action: string;
 }
 

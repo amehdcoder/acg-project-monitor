@@ -260,7 +260,7 @@ const AppSettingsDialog = ({ open, onOpenChange }: AppSettingsDialogProps) => {
                     Choose your preferred color theme
                   </p>
                 </div>
-                <Select value={theme} onValueChange={setTheme}>
+                <Select value={theme!} onValueChange={setTheme}>
                   <SelectTrigger className="w-32">
                     <SelectValue />
                   </SelectTrigger>
@@ -542,7 +542,7 @@ const AppSettingsDialog = ({ open, onOpenChange }: AppSettingsDialogProps) => {
                     max={1.6}
                     step={0.05}
                     value={[ttsPrefs.rate]}
-                    onValueChange={([v]) => updateTts({ rate: v })}
+                    onValueChange={([v]) => updateTts({ rate: v! })}
                   />
                 </div>
 
@@ -558,7 +558,7 @@ const AppSettingsDialog = ({ open, onOpenChange }: AppSettingsDialogProps) => {
                     max={2}
                     step={0.05}
                     value={[ttsPrefs.pitch]}
-                    onValueChange={([v]) => updateTts({ pitch: v })}
+                    onValueChange={([v]) => updateTts({ pitch: v! })}
                   />
                 </div>
 
@@ -574,7 +574,7 @@ const AppSettingsDialog = ({ open, onOpenChange }: AppSettingsDialogProps) => {
                     max={1}
                     step={0.05}
                     value={[ttsPrefs.volume]}
-                    onValueChange={([v]) => updateTts({ volume: v })}
+                    onValueChange={([v]) => updateTts({ volume: v! })}
                   />
                 </div>
 

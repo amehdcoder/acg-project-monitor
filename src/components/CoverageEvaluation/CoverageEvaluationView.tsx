@@ -82,7 +82,7 @@ interface FencedCommunityRow {
   created_at: string;
 }
 
-const CoverageEvaluationView = ({ formId }: { formId?: string }) => {
+const CoverageEvaluationView = ({ formId }: { formId?: string | undefined }) => {
   const [projects, setProjects] = useState<Project[]>([]);
   const [selectedProject, setSelectedProject] = useState<string>(() => {
     const bridged = readCesLocationPrefill().prefill?.projectId;
@@ -120,7 +120,7 @@ const CoverageEvaluationView = ({ formId }: { formId?: string }) => {
       setProjects(data ?? []);
       const bridgedProject = readCesLocationPrefill().prefill?.projectId;
       if (bridgedProject && data?.some((p) => p.id === bridgedProject)) setSelectedProject(bridgedProject);
-      else if (data?.length && !selectedProject) setSelectedProject(data[0].id);
+      else if (data?.length && !selectedProject) setSelectedProject(data[0]!.id);
     })();
     // eslint-disable-next-line
   }, []);

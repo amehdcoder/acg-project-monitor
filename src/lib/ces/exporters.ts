@@ -7,7 +7,7 @@ export function downloadCSV(rows: Record<string, any>[], filename: string) {
     triggerDownload(blob, filename);
     return;
   }
-  const headers = Object.keys(rows[0]);
+  const headers = Object.keys(rows[0]!);
   const escape = (v: any) => {
     if (v == null) return "";
     const s = String(v).replace(/"/g, '""');
@@ -36,11 +36,11 @@ export function generateCESReportPDF(opts: {
   totalTreated: number;
   segmentsCount: number;
   statusBreakdown: Record<string, number>;
-  blockchainTxHash?: string;
-  mopupClustersDetected?: number;
-  outsideMicroplan?: { flag: boolean; reason: string | null };
-  resamples?: Array<{ segmentLabel: string; reason: string; at: string }>;
-  filename?: string;
+  blockchainTxHash?: string | undefined;
+  mopupClustersDetected?: number | undefined;
+  outsideMicroplan?: { flag: boolean; reason: string | null } | undefined;
+  resamples?: Array<{ segmentLabel: string; reason: string; at: string }> | undefined;
+  filename?: string | undefined;
 }) {
   const doc = new jsPDF({ unit: "pt", format: "a4" });
   const W = doc.internal.pageSize.getWidth();
@@ -105,7 +105,7 @@ export function generateCESReportPDF(opts: {
       const cap = Math.min(rs.length, 8);
       for (let i = 0; i < cap; i++) {
         const r = rs[i];
-        const line = `• [${r.segmentLabel}] ${r.reason}`;
+        const line = `• [${r!.segmentLabel}] ${r!.reason}`;
         const wrapped = doc.splitTextToSize(line, W - 110);
         doc.text(wrapped, 60, y); y += wrapped.length * 11;
       }

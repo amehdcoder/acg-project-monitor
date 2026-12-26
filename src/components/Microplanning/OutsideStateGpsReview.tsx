@@ -18,10 +18,10 @@ interface Props {
   onRestore: (keys: string[]) => void;
   /** Saves the corrected GPS; resolves once stored (or queued offline). */
   onCorrect: (row: Row, lat: number, lng: number) => Promise<void>;
-  readOnly?: boolean;
+  readOnly?: boolean | undefined;
 }
 
-const name = (e: Row) => e.settlement_name || e.community_name || "Unnamed place";
+const name = (e: Row) => e["settlement_name"] || e["community_name"] || "Unnamed place";
 
 export default function OutsideStateGpsReview({ entries, excluded, onExclude, onRestore, onCorrect, readOnly }: Props) {
   const [open, setOpen] = useState(false);

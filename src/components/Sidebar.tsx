@@ -9,7 +9,7 @@ import {
   ClipboardCheck,
 } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "@/lib/router-compat";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -24,8 +24,8 @@ interface Profile {
   first_name: string;
   last_name: string;
   designation: string;
-  other_designation?: string | null;
-  has_quiz_access?: boolean;
+  other_designation?: string | null | undefined;
+  has_quiz_access?: boolean | undefined;
 }
 
 interface SidebarProps {
@@ -33,16 +33,16 @@ interface SidebarProps {
   onClose: () => void;
   activeTab: string;
   onTabChange: (tab: string) => void;
-  profile?: Profile | null;
-  role?: AppRole | null;
-  isAdmin?: boolean;
-  isOwner?: boolean;
-  isAdhoc?: boolean;
-  canAccessPage?: (pageId: string) => boolean;
-  minimalAccess?: boolean;
-  lensEnabled?: boolean;
-  collapsed?: boolean;
-  onToggleCollapse?: () => void;
+  profile?: Profile | null | undefined;
+  role?: AppRole | null | undefined;
+  isAdmin?: boolean | undefined;
+  isOwner?: boolean | undefined;
+  isAdhoc?: boolean | undefined;
+  canAccessPage?: ((pageId: string) => boolean) | undefined;
+  minimalAccess?: boolean | undefined;
+  lensEnabled?: boolean | undefined;
+  collapsed?: boolean | undefined;
+  onToggleCollapse?: (() => void) | undefined;
 }
 
 const getDesignationLabel = (designation: string, other?: string | null) => {
@@ -196,7 +196,7 @@ const Sidebar = ({ isOpen, onClose, activeTab, onTabChange, profile, role, isAdm
 
   const sidebarWidth = collapsed ? "w-[52px]" : "w-[240px]";
 
-  const NavButton = ({ id, label, icon: Icon, isBottom, route }: { id: string; label: string; icon: any; isBottom?: boolean; route?: string }) => {
+  const NavButton = ({ id, label, icon: Icon, isBottom, route }: { id: string; label: string; icon: any; isBottom?: boolean | undefined; route?: string | undefined }) => {
     const isActive = activeTab === id;
     const btn = (
       <button
@@ -230,7 +230,7 @@ const Sidebar = ({ isOpen, onClose, activeTab, onTabChange, profile, role, isAdm
       <>
         {/* Mobile overlay */}
         {isOpen && (
-          <div className="fixed inset-0 z-40 bg-foreground/30 backdrop-blur-sm lg:hidden" onClick={onClose} />
+          <div className="fixed inset-0 z-40 bg-foreground/30 backdrop-blur-xs lg:hidden" onClick={onClose} />
         )}
 
         {/* Sidebar */}

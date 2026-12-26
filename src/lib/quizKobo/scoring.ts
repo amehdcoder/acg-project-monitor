@@ -14,27 +14,27 @@ export interface QuizKoboQuestion {
   name: string;
   label: string;
   /** Kobo begin_group name that wraps the question, when any. */
-  group?: string | null;
+  group?: string | null | undefined;
   /** Human label of the intervention group (e.g. "SCHISTOSOMIASIS MDA"). */
-  groupLabel?: string | null;
+  groupLabel?: string | null | undefined;
   /** Intervention code parsed from relevance (e.g. "ONCHO", "SCH"). */
-  interventionCode?: string | null;
+  interventionCode?: string | null | undefined;
   type: "select_one" | "select_multiple" | "integer";
   choices: KoboChoice[];
   /** Correct choice name(s). select_multiple → all must match. */
   correct: string[];
   /** Source-supplied answer key, retained separately from an administrator override. */
-  detectedCorrect?: string[];
+  detectedCorrect?: string[] | undefined;
   points: number;
   enabled: boolean;
 }
 
 export interface QuizKoboIdentityFields {
-  nameField?: string | null;
-  assessmentField?: string | null;
-  interventionField?: string | null;
+  nameField?: string | null | undefined;
+  assessmentField?: string | null | undefined;
+  interventionField?: string | null | undefined;
   /** Choice list of the participant-name question, so codes resolve to labels. */
-  nameChoices?: KoboChoice[] | null;
+  nameChoices?: KoboChoice[] | null | undefined;
 }
 
 export type ScoreBand = "excellent" | "good" | "moderate" | "needs_training";
@@ -85,14 +85,14 @@ const labelOf = (v: unknown): string => {
 /** Strip a Kobo group path: "group_x/oncho_q1" → "oncho_q1". */
 export const leafName = (field: string): string => {
   const parts = String(field).split("/");
-  return parts[parts.length - 1];
+  return parts[parts.length - 1]!;
 };
 
 /** Parse `${intervention} = 'ONCHO'` style relevance into the option code. */
 export function parseInterventionCode(relevant: unknown): string | null {
   const s = String(relevant ?? "");
   const m = s.match(/=\s*'([^']+)'/) || s.match(/=\s*"([^"]+)"/);
-  return m ? m[1] : null;
+  return m ? m[1]! : null;
 }
 
 export interface ParsedKoboForm {
@@ -116,22 +116,22 @@ export function detectKoboAnswer(row: any, options: KoboChoice[], survey: any[],
         if (String(calc?.type) !== "calculate") continue;
         // Do not infer answers from constraints, relevance, arbitrary expressions or observed responses.
         const match = String(calc.calculation ?? "").match(/^\s*if\(\s*\$\{([^}]+)\}\s*=\s*(?:'([^']*)'|"([^"]*)"|(-?\d+(?:\.\d+)?))\s*,\s*(\d+(?:\.\d+)?)\s*,\s*0\s*\)\s*$/i);
-        if (match && match[1] === row.name && Number(match[5]) > 0) raw.push(match[2] ?? match[3] ?? match[4]);
+        if (match && match[1] === row.name && Number(match[5]) > 0) raw.push((match[2] ?? match[3] ?? match[4])!);
         const selected = String(calc.calculation ?? "").match(/^\s*if\(\s*selected\(\s*\$\{([^}]+)\}\s*,\s*(?:'([^']*)'|"([^"]*)")\s*\)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*0\s*\)\s*$/i);
         // A membership test proves a complete key only for a single-choice question.
-        if (String(row.type).startsWith("select_one") && selected && selected[1] === row.name && Number(selected[4]) > 0) raw.push(selected[2] ?? selected[3]);
+        if (String(row.type).startsWith("select_one") && selected && selected[1] === row.name && Number(selected[4]) > 0) raw.push((selected[2] ?? selected[3])!);
       }
       if (raw.length > 1) return []; // conflicting scoring keys need human review
     }
   }
   if (!raw.length) return [];
-  if (!options.length) return row.type === "integer" && raw.length === 1 && /^-?\d+$/.test(raw[0]) ? raw : [];
-  if (String(row.type).startsWith("select_multiple") && raw.length === 1 && !options.some((c) => c.name === raw[0] || c.label === raw[0])) raw = raw[0].trim().split(/\s+/);
+  if (!options.length) return row.type === "integer" && raw.length === 1 && /^-?\d+$/.test(raw[0]!) ? raw : [];
+  if (String(row.type).startsWith("select_multiple") && raw.length === 1 && !options.some((c) => c.name === raw[0] || c.label === raw[0])) raw = raw[0]!.trim().split(/\s+/);
   const resolved = raw.map((v) => {
     const exact = options.filter((c) => c.name === v);
-    if (exact.length === 1) return exact[0].name;
+    if (exact.length === 1) return exact[0]!.name;
     const labels = options.filter((c) => c.label.trim().toLowerCase() === v.trim().toLowerCase());
-    return labels.length === 1 ? labels[0].name : null;
+    return labels.length === 1 ? labels[0]!.name : null;
   });
   if (resolved.some((v) => v === null)) return [];
   const valid = [...new Set(resolved.filter((v): v is string => v !== null))];
@@ -202,8 +202,8 @@ export function parseKoboForm(survey: any[], choices: any[]): ParsedKoboForm {
     }
 
 
-    if (META_TYPES.has(kind) || KOBO_META_FIELDS.has(name)) continue;
-    if (!SUPPORTED_TYPES.has(kind)) continue;
+    if (META_TYPES.has(kind!) || KOBO_META_FIELDS.has(name)) continue;
+    if (!SUPPORTED_TYPES.has(kind!)) continue;
     if (!name.trim()) continue;
     if (/_score$/.test(name)) continue;
 
@@ -308,7 +308,7 @@ export function detectAssessmentType(value: unknown): "pre" | "post" {
 const humanizeName = (raw: string): string =>
   raw.replace(/[_\-.]+/g, " ").replace(/\s+/g, " ").trim()
     .split(" ")
-    .map((w) => (/[a-z]/.test(w) && /^[a-z]/.test(w) ? w[0].toUpperCase() + w.slice(1) : w))
+    .map((w) => (/[a-z]/.test(w) && /^[a-z]/.test(w) ? w[0]!.toUpperCase() + w.slice(1) : w))
     .join(" ");
 
 const NAME_FIELD_RE = /independent.?monitor|monitor.?name|participant.?name|respondent.?name|interviewer.?name|full.?name|^name$|name of/;
@@ -324,7 +324,7 @@ export const IDENTITY_FIELD_RE =
  * scores 100/101 = 99%.
  */
 export function isIdentityQuestion(
-  q: { name?: string | null; label?: string | null },
+  q: { name?: string | null | undefined; label?: string | null | undefined },
   identity?: QuizKoboIdentityFields | null,
 ): boolean {
   const name = String(q?.name ?? "").trim();
@@ -373,7 +373,7 @@ export function resolveParticipantName(
     if (candidate) return candidate;
   }
 
-  const submitter = asAnswerString(payload?._submitted_by ?? payload?.username);
+  const submitter = asAnswerString(payload?.["_submitted_by"] ?? payload?.["username"]);
   if (submitter) return humanizeName(submitter);
   return "Unknown";
 }
@@ -443,7 +443,7 @@ export function scoreSubmission(
 
   const percentage = maxScore > 0 ? Math.round((score / maxScore) * 10000) / 100 : 0;
   const submittedAt = String(
-    payload?._submission_time || payload?.end || payload?.start || new Date().toISOString(),
+    payload?.["_submission_time"] || payload?.["end"] || payload?.["start"] || new Date().toISOString(),
   );
 
   return {

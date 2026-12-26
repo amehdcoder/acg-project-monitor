@@ -16,7 +16,7 @@ describe("mandatory Owner and Co-owner pages", () => {
  describe("removed pages", () => {
   it.each(REMOVED_PAGE_IDS)("denies %s to every account", page => {
     for (const [owner, ownerLevel] of [[false, false], [true, true], [false, true]]) {
-      expect(ownerOnlyPageAllowed(page, owner, ownerLevel)).toBe(false);
+      expect(ownerOnlyPageAllowed(page, owner!, ownerLevel!)).toBe(false);
     }
   });
 });

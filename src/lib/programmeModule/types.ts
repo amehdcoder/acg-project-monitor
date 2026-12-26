@@ -15,15 +15,15 @@ export interface ProgrammeComponent {
   icon: string;
   /** HSL triple, e.g. "210 90% 45%" — rendered through inline CSS variables. */
   color: string;
-  description?: string;
-  hidden?: boolean;
+  description?: string | undefined;
+  hidden?: boolean | undefined;
   order: number;
   /** Services this component can deliver — offered in the service dialog. */
-  services?: string[];
+  services?: string[] | undefined;
   /** Extra questions captured when recording a service for this component. */
-  questions?: Question[];
+  questions?: Question[] | undefined;
   /** Counts towards the "x of y components" progress ring. */
-  countsTowardsProgress?: boolean;
+  countsTowardsProgress?: boolean | undefined;
 }
 
 export interface ProfileSection {
@@ -32,7 +32,7 @@ export interface ProfileSection {
   /** Where the section renders on the Overview tab. */
   placement: "header" | "personal" | "clinical" | "location" | "hidden";
   order: number;
-  hidden?: boolean;
+  hidden?: boolean | undefined;
   questions: Question[];
 }
 
@@ -60,14 +60,14 @@ export interface CaseIdConfig {
 
 export interface BrandingConfig {
   title: string;
-  subtitle?: string;
-  tagline?: string;
+  subtitle?: string | undefined;
+  tagline?: string | undefined;
   /** HSL triple used for the module header and accents. */
   accent: string;
-  logoUrl?: string;
-  partnerLogos?: { name: string; url?: string }[];
-  footerNote?: string;
-  navItems?: string[];
+  logoUrl?: string | undefined;
+  partnerLogos?: { name: string; url?: string | undefined }[] | undefined;
+  footerNote?: string | undefined;
+  navItems?: string[] | undefined;
 }
 
 export interface LayoutConfig {
@@ -133,19 +133,19 @@ export interface BeneficiaryRow {
   village: string | null;
   next_follow_up_date: string | null;
   /** Household / community cluster this person belongs to. */
-  household_id?: string | null;
+  household_id?: string | null | undefined;
   /** Relationship to the head of that household. */
-  household_role?: string | null;
+  household_role?: string | null | undefined;
   /** Community-directed distributor who found and referred this person. */
-  cdd_id?: string | null;
+  cdd_id?: string | null | undefined;
   /** Facility the person was first identified at, before registration. */
-  referring_facility_id?: string | null;
+  referring_facility_id?: string | null | undefined;
   /** Facility currently holding the case. */
-  facility_id?: string | null;
+  facility_id?: string | null | undefined;
   created_at: string;
   updated_at: string;
   /** Client-only: true while the record is still queued offline. */
-  __pending?: boolean;
+  __pending?: boolean | undefined;
 }
 
 export interface BeneficiaryServiceRow {
@@ -160,7 +160,7 @@ export interface BeneficiaryServiceRow {
   status: string;
   data: Record<string, unknown>;
   created_at: string;
-  __pending?: boolean;
+  __pending?: boolean | undefined;
 }
 
 export interface BeneficiaryReferralRow {
@@ -174,21 +174,21 @@ export interface BeneficiaryReferralRow {
   status: string;
   notes: string | null;
   created_at: string;
-  to_facility_id?: string | null;
-  from_facility_id?: string | null;
-  urgency?: string | null;
-  clinical_summary?: string | null;
+  to_facility_id?: string | null | undefined;
+  from_facility_id?: string | null | undefined;
+  urgency?: string | null | undefined;
+  clinical_summary?: string | null | undefined;
   /** Follow-up tracking recorded by the receiving facility. */
-  outcome?: string | null;
-  outcome_notes?: string | null;
-  followup_date?: string | null;
-  followup_time?: string | null;
-  followup_location?: string | null;
-  outcome_recorded_at?: string | null;
+  outcome?: string | null | undefined;
+  outcome_notes?: string | null | undefined;
+  followup_date?: string | null | undefined;
+  followup_time?: string | null | undefined;
+  followup_location?: string | null | undefined;
+  outcome_recorded_at?: string | null | undefined;
   /** Set when a receiving facility accepted the referral and the patient moved. */
-  accepted_at?: string | null;
-  transferred_at?: string | null;
-  __pending?: boolean;
+  accepted_at?: string | null | undefined;
+  transferred_at?: string | null | undefined;
+  __pending?: boolean | undefined;
 }
 
 export interface BeneficiaryAuditRow {

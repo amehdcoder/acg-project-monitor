@@ -9,13 +9,13 @@ interface State { hasError: boolean; report: ErrorReport | null; copied: boolean
  * (copy / download) and a reliable "Refresh to latest" recovery path.
  */
 export default class RootErrorBoundary extends Component<{ children: ReactNode }, State> {
-  state: State = { hasError: false, report: null, copied: false };
+  override state: State = { hasError: false, report: null, copied: false };
 
   static getDerivedStateFromError(): Partial<State> {
     return { hasError: true };
   }
 
-  componentDidCatch(error: Error, info: ErrorInfo) {
+  override componentDidCatch(error: Error, info: ErrorInfo) {
     const report = recordError("boundary", error, { message: error.message + (info.componentStack ? `\n${info.componentStack}` : "") });
     this.setState({ report });
   }
@@ -30,7 +30,7 @@ export default class RootErrorBoundary extends Component<{ children: ReactNode }
   };
   private handleDownload = () => { if (this.state.report) downloadReport(this.state.report); };
 
-  render() {
+  override render() {
     if (!this.state.hasError) return this.props.children;
     const r = this.state.report;
     return (

@@ -1,5 +1,5 @@
 // Remembers which DHIS2 dashboard was imported to the "DHIS2 Dashboard" page.
-export type ImportedDashboard = { projectId: string; projectName?: string; connId: string; dashboardId: string; dashboardName: string; importedAt: string };
+export type ImportedDashboard = { projectId: string; projectName?: string | undefined; connId: string; dashboardId: string; dashboardName: string; importedAt: string };
 const KEY = "amehnities:dhis2-imported-dashboard";
 
 export function getImportedDashboard(): ImportedDashboard | null {

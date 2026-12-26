@@ -27,7 +27,7 @@ const OFFER_NONE = "Not_offered_any_required_1";
 const SWALLOW_NONE = "Did_not_swallow_any_offered_1";
 
 export const wasOffered = (r: Row): boolean => {
-  const c = s(r.Were_you_OFFERED_the_medicine_s);
+  const c = s(r["Were_you_OFFERED_the_medicine_s"]);
   if (!c) return false;
   if (c === OFFER_NONE) return false;
   const label = lbl("Were_you_OFFERED_the_medicine_s", c).toLowerCase();
@@ -36,7 +36,7 @@ export const wasOffered = (r: Row): boolean => {
 };
 
 export const didSwallow = (r: Row): boolean => {
-  const c = s(r.swallow);
+  const c = s(r["swallow"]);
   if (!c) return false;
   if (c === SWALLOW_NONE) return false;
   const label = lbl("swallow", c).toLowerCase();
@@ -45,7 +45,7 @@ export const didSwallow = (r: Row): boolean => {
 };
 
 /** Respondent answered the offer question at all (denominator membership). */
-export const answeredOffer = (r: Row): boolean => s(r.Were_you_OFFERED_the_medicine_s) !== "";
+export const answeredOffer = (r: Row): boolean => s(r["Were_you_OFFERED_the_medicine_s"]) !== "";
 
 /* ------------------------------------------------------------------- GPS */
 
@@ -55,13 +55,13 @@ export function parseGps(v: unknown): Gps | null {
   if (!v) return null;
   if (typeof v === "object") {
     const o = v as Record<string, unknown>;
-    const lat = Number(o.lat ?? o.latitude), long = Number(o.long ?? o.lon ?? o.longitude);
+    const lat = Number(o["lat"] ?? o["latitude"]), long = Number(o["long"] ?? o["lon"] ?? o["longitude"]);
     if (!Number.isFinite(lat) || !Number.isFinite(long)) return null;
-    return { lat, long, altitude: Number(o.altitude) || 0, accuracy: Number(o.accuracy) || 0 };
+    return { lat, long, altitude: Number(o["altitude"]) || 0, accuracy: Number(o["accuracy"]) || 0 };
   }
   const parts = s(v).split(/[\s,]+/).map(Number);
   if (parts.length < 2 || !Number.isFinite(parts[0]) || !Number.isFinite(parts[1])) return null;
-  return { lat: parts[0], long: parts[1], altitude: parts[2] || 0, accuracy: parts[3] || 0 };
+  return { lat: parts[0]!, long: parts[1]!, altitude: parts[2] || 0, accuracy: parts[3] || 0 };
 }
 
 export interface MapPointRow {
@@ -74,22 +74,22 @@ export interface MapPointRow {
 export function mapPoints(respondents: Row[]): MapPointRow[] {
   const out: MapPointRow[] = [];
   respondents.forEach((r, i) => {
-    const g = parseGps(r.GPS_of_Household);
+    const g = parseGps(r["GPS_of_Household"]);
     if (!g) return;
     out.push({
-      key: `${s(r.parent_uuid)}-${r.respondent_index ?? i}`,
-      sourceId: s(r._uuid) || s(r._id),
+      key: `${s(r["parent_uuid"])}-${r["respondent_index"] ?? i}`,
+      sourceId: s(r["_uuid"]) || s(r["_id"]),
       lat: g.lat, long: g.long, accuracy: g.accuracy,
-      community: s(r.COMMUNITIES) || "—", ward: s(r.Ward) || "—",
-      lga: s(r.LGA) || "—", state: s(r.State) || "—", flhf: s(r.FLHF) || "—",
-      campaign: lbl("MDA_Campaign_Type", r.MDA_Campaign_Type) || "—",
+      community: s(r["COMMUNITIES"]) || "—", ward: s(r["Ward"]) || "—",
+      lga: s(r["LGA"]) || "—", state: s(r["State"]) || "—", flhf: s(r["FLHF"]) || "—",
+      campaign: lbl("MDA_Campaign_Type", r["MDA_Campaign_Type"]) || "—",
       offered: wasOffered(r),
-      notOffered: explicitNotOffered(r.Were_you_OFFERED_the_medicine_s, lbl("Were_you_OFFERED_the_medicine_s", r.Were_you_OFFERED_the_medicine_s)),
+      notOffered: explicitNotOffered(r["Were_you_OFFERED_the_medicine_s"], lbl("Were_you_OFFERED_the_medicine_s", r["Were_you_OFFERED_the_medicine_s"])),
       swallowed: didSwallow(r),
-      designation: lbl("Designation", r.Designation) || "—",
-      monitor: lbl("Independent_Monitor_s_Name", r.Independent_Monitor_s_Name) || "—",
-      supervisor: lbl("Name_of_Supervisor", r.Name_of_Supervisor) || "—",
-      submitted: s(r._submission_time).slice(0, 10) || "—",
+      designation: lbl("Designation", r["Designation"]) || "—",
+      monitor: lbl("Independent_Monitor_s_Name", r["Independent_Monitor_s_Name"]) || "—",
+      supervisor: lbl("Name_of_Supervisor", r["Name_of_Supervisor"]) || "—",
+      submitted: s(r["_submission_time"]).slice(0, 10) || "—",
     });
   });
   return out;
@@ -117,16 +117,16 @@ export interface Coldspot {
 export function coldspots(parents: Row[], respondents: Row[]): Coldspot[] {
   const m = new Map<string, { state: string; lga: string; ward: string; hh: number; sw: number; teams: Set<string> }>();
   for (const r of respondents) {
-    const key = `${s(r.State)}|${s(r.LGA)}|${s(r.Ward)}`;
-    const rec = m.get(key) ?? { state: s(r.State) || "—", lga: s(r.LGA) || "—", ward: s(r.Ward) || "—", hh: 0, sw: 0, teams: new Set<string>() };
+    const key = `${s(r["State"])}|${s(r["LGA"])}|${s(r["Ward"])}`;
+    const rec = m.get(key) ?? { state: s(r["State"]) || "—", lga: s(r["LGA"]) || "—", ward: s(r["Ward"]) || "—", hh: 0, sw: 0, teams: new Set<string>() };
     rec.hh += 1;
     if (didSwallow(r)) rec.sw += 1;
     m.set(key, rec);
   }
   for (const p of parents) {
-    const key = `${s(p.State)}|${s(p.LGA)}|${s(p.Ward)}`;
+    const key = `${s(p["State"])}|${s(p["LGA"])}|${s(p["Ward"])}`;
     const rec = m.get(key);
-    if (rec) rec.teams.add(lbl("Independent_Monitor_s_Name", p.Independent_Monitor_s_Name) || s(p._submitted_by) || "unknown");
+    if (rec) rec.teams.add(lbl("Independent_Monitor_s_Name", p["Independent_Monitor_s_Name"]) || s(p["_submitted_by"]) || "unknown");
   }
   return [...m.entries()]
     .map(([key, r]) => {
@@ -160,8 +160,8 @@ export function classifyRefusal(text: string): { topic: string; sentiment: numbe
 
 const refusalText = (r: Row) =>
   [
-    lbl("Reason_respondent_DID_NOT_SWAL", r.Reason_respondent_DID_NOT_SWAL),
-    s(r.OTHER_REASON_why_res_ALLOW_the_medicine_s),
+    lbl("Reason_respondent_DID_NOT_SWAL", r["Reason_respondent_DID_NOT_SWAL"]),
+    s(r["OTHER_REASON_why_res_ALLOW_the_medicine_s"]),
   ].filter(Boolean).join(" ");
 
 /**
@@ -205,7 +205,7 @@ export function wardRefusalTopics(respondents: Row[]) {
   for (const r of respondents) {
     const hit = classifyRespondent(r);
     if (!hit) continue;
-    const ward = s(r.Ward) || "—";
+    const ward = s(r["Ward"]) || "—";
     const inner = m.get(ward) ?? new Map<string, number>();
     inner.set(hit.topic, (inner.get(hit.topic) ?? 0) + 1);
     m.set(ward, inner);
@@ -214,7 +214,7 @@ export function wardRefusalTopics(respondents: Row[]) {
   return [...m.entries()]
     .map(([ward, inner]) => {
       const total = [...inner.values()].reduce((a, b) => a + b, 0);
-      const [dominant, n] = [...inner.entries()].sort((a, b) => b[1] - a[1])[0];
+      const [dominant, n] = [...inner.entries()].sort((a, b) => b[1] - a[1])[0]!;
       const sl = sentiments.get(ward) ?? [];
       return {
         ward, dominant, total,
@@ -239,8 +239,8 @@ export interface SaeRow {
 function campaignOdds(parents: Row[], campaign: string) {
   let a = 0, b = 0, c = 0, d = 0;
   for (const p of parents) {
-    const inGroup = (lbl("MDA_Campaign_Type", p.MDA_Campaign_Type) || "—") === campaign;
-    const sae = isYes(lbl("Any_SAE_Complain", p.Any_SAE_Complain));
+    const inGroup = (lbl("MDA_Campaign_Type", p["MDA_Campaign_Type"]) || "—") === campaign;
+    const sae = isYes(lbl("Any_SAE_Complain", p["Any_SAE_Complain"]));
     if (inGroup && sae) a++; else if (inGroup) b++; else if (sae) c++; else d++;
   }
   a += 0.5; b += 0.5; c += 0.5; d += 0.5;
@@ -252,20 +252,20 @@ function campaignOdds(parents: Row[], campaign: string) {
 export function saeStream(parents: Row[]): SaeRow[] {
   const oddsByCampaign = new Map<string, ReturnType<typeof campaignOdds>>();
   return parents
-    .filter((p) => isYes(lbl("Any_SAE_Complain", p.Any_SAE_Complain)))
+    .filter((p) => isYes(lbl("Any_SAE_Complain", p["Any_SAE_Complain"])))
     .map((p) => {
-      const campaign = lbl("MDA_Campaign_Type", p.MDA_Campaign_Type) || "—";
+      const campaign = lbl("MDA_Campaign_Type", p["MDA_Campaign_Type"]) || "—";
       if (!oddsByCampaign.has(campaign)) oddsByCampaign.set(campaign, campaignOdds(parents, campaign));
       const { or, low, high } = oddsByCampaign.get(campaign)!;
-      const types = splitMulti(p.If_YES_what_type_of_SAE)
+      const types = splitMulti(p["If_YES_what_type_of_SAE"])
         .map((code) => resolveChecklistValue("If_YES_what_type_of_SAE", code) || code)
         .filter(Boolean);
-      const symptom = [types.join(", "), s(p.Specify_the_OTHER_type_of_SAE)].filter(Boolean).join(" · ") || "Unspecified adverse event";
+      const symptom = [types.join(", "), s(p["Specify_the_OTHER_type_of_SAE"])].filter(Boolean).join(" · ") || "Unspecified adverse event";
       return {
-        id: `SAE-${s(p._id) || s(p._uuid).slice(0, 6)}`,
-        at: s(p._submission_time),
-        flhf: s(p.FLHF) || "—", community: s(p.COMMUNITIES) || "—",
-        ward: s(p.Ward) || "—", lga: s(p.LGA) || "—",
+        id: `SAE-${s(p["_id"]) || s(p["_uuid"]).slice(0, 6)}`,
+        at: s(p["_submission_time"]),
+        flhf: s(p["FLHF"]) || "—", community: s(p["COMMUNITIES"]) || "—",
+        ward: s(p["Ward"]) || "—", lga: s(p["LGA"]) || "—",
         campaign, symptom,
         severity: (low > 1.5 ? "Critical" : low > 1 ? "High" : "Low") as SaeRow["severity"],
         oddsRatio: or, ciLow: low, ciHigh: high,
@@ -280,9 +280,9 @@ export function washMatrix(respondents: Row[]) {
   const cells = new Map<string, { n: number; sw: number }>();
   const waters = new Set<string>(), latrines = new Set<string>();
   for (const r of respondents) {
-    const water = splitMulti(r.What_water_source_i_your_class_household)
+    const water = splitMulti(r["What_water_source_i_your_class_household"])
       .map((c) => resolveChecklistValue("What_water_source_i_your_class_household", c) || c)[0];
-    const latrine = lbl("What_type_of_Laterin_our_school_household", r.What_type_of_Laterin_our_school_household);
+    const latrine = lbl("What_type_of_Laterin_our_school_household", r["What_type_of_Laterin_our_school_household"]);
     if (!water || !latrine) continue;
     waters.add(water); latrines.add(latrine);
     const k = `${water}|${latrine}`;
@@ -304,17 +304,17 @@ export function washMatrix(respondents: Row[]) {
 export function washHotspots(respondents: Row[]) {
   const m = new Map<string, { state: string; lga: string; ward: string; community: string; n: number; sw: number; water: Map<string, number>; latrine: Map<string, number> }>();
   for (const r of respondents) {
-    const key = `${s(r.State)}|${s(r.LGA)}|${s(r.Ward)}|${s(r.COMMUNITIES)}`;
+    const key = `${s(r["State"])}|${s(r["LGA"])}|${s(r["Ward"])}|${s(r["COMMUNITIES"])}`;
     const rec = m.get(key) ?? {
-      state: s(r.State) || "—", lga: s(r.LGA) || "—", ward: s(r.Ward) || "—",
-      community: s(r.COMMUNITIES) || "—", n: 0, sw: 0, water: new Map(), latrine: new Map(),
+      state: s(r["State"]) || "—", lga: s(r["LGA"]) || "—", ward: s(r["Ward"]) || "—",
+      community: s(r["COMMUNITIES"]) || "—", n: 0, sw: 0, water: new Map(), latrine: new Map(),
     };
     rec.n += 1;
     if (didSwallow(r)) rec.sw += 1;
-    const w = splitMulti(r.What_water_source_i_your_class_household)
+    const w = splitMulti(r["What_water_source_i_your_class_household"])
       .map((c) => resolveChecklistValue("What_water_source_i_your_class_household", c) || c)[0];
     if (w) rec.water.set(w, (rec.water.get(w) ?? 0) + 1);
-    const l = lbl("What_type_of_Laterin_our_school_household", r.What_type_of_Laterin_our_school_household);
+    const l = lbl("What_type_of_Laterin_our_school_household", r["What_type_of_Laterin_our_school_household"]);
     if (l) rec.latrine.set(l, (rec.latrine.get(l) ?? 0) + 1);
     m.set(key, rec);
   }
@@ -343,18 +343,18 @@ export function anomalies(parents: Row[], respondents: Row[]): AnomalyRow[] {
   const out: AnomalyRow[] = [];
   const byParent = new Map<string, Row[]>();
   for (const r of respondents) {
-    const k = s(r.parent_uuid) || s(r.parent_id);
+    const k = s(r["parent_uuid"]) || s(r["parent_id"]);
     byParent.set(k, [...(byParent.get(k) ?? []), r]);
   }
 
   for (const p of parents) {
-    const sub = s(p._id) || s(p._uuid).slice(0, 8) || "—";
-    const who = lbl("Independent_Monitor_s_Name", p.Independent_Monitor_s_Name) || s(p._submitted_by) || "unknown";
-    const ward = s(p.Ward) || "—";
-    const kids = byParent.get(s(p._uuid) || s(p._id)) ?? [];
+    const sub = s(p["_id"]) || s(p["_uuid"]).slice(0, 8) || "—";
+    const who = lbl("Independent_Monitor_s_Name", p["Independent_Monitor_s_Name"]) || s(p["_submitted_by"]) || "unknown";
+    const ward = s(p["Ward"]) || "—";
+    const kids = byParent.get(s(p["_uuid"]) || s(p["_id"])) ?? [];
 
     const worst = kids
-      .map((r) => parseGps(r.GPS_of_Household)?.accuracy ?? 0)
+      .map((r) => parseGps(r["GPS_of_Household"])?.accuracy ?? 0)
       .reduce((a, b) => Math.max(a, b), 0);
     if (worst > GPS_ACCURACY_LIMIT) {
       out.push({
@@ -365,7 +365,7 @@ export function anomalies(parents: Row[], respondents: Row[]): AnomalyRow[] {
     }
 
     if (kids.length > 1) {
-      const sig = new Set(kids.map((r) => `${s(r.Were_you_OFFERED_the_medicine_s)}|${s(r.swallow)}|${s(r.What_type_of_Laterin_our_school_household)}|${s(r.Reason_respondent_DID_NOT_SWAL)}`));
+      const sig = new Set(kids.map((r) => `${s(r["Were_you_OFFERED_the_medicine_s"])}|${s(r["swallow"])}|${s(r["What_type_of_Laterin_our_school_household"])}|${s(r["Reason_respondent_DID_NOT_SWAL"])}`));
       if (sig.size === 1 && kids.length >= 4) {
         out.push({
           id: `AN-${sub}-pattern`, submission: sub, enumerator: who, ward,
@@ -375,7 +375,7 @@ export function anomalies(parents: Row[], respondents: Row[]): AnomalyRow[] {
       }
     }
 
-    const noGps = kids.filter((r) => !parseGps(r.GPS_of_Household)).length;
+    const noGps = kids.filter((r) => !parseGps(r["GPS_of_Household"])).length;
     if (kids.length > 0 && noGps === kids.length) {
       out.push({
         id: `AN-${sub}-nogps`, submission: sub, enumerator: who, ward,
@@ -386,17 +386,17 @@ export function anomalies(parents: Row[], respondents: Row[]): AnomalyRow[] {
   }
 
   // Respondent-count outliers (> mean + 2 SD across the filtered set)
-  const counts = parents.map((p) => Number(p.respondent_count) || 0);
+  const counts = parents.map((p) => Number(p["respondent_count"]) || 0);
   if (counts.length > 4) {
     const mean = counts.reduce((a, b) => a + b, 0) / counts.length;
     const sd = Math.sqrt(counts.reduce((a, b) => a + (b - mean) ** 2, 0) / counts.length);
     parents.forEach((p, i) => {
-      if (sd > 0 && counts[i] > mean + 2 * sd) {
-        const sub = s(p._id) || s(p._uuid).slice(0, 8) || "—";
+      if (sd > 0 && counts[i]! > mean + 2 * sd) {
+        const sub = s(p["_id"]) || s(p["_uuid"]).slice(0, 8) || "—";
         out.push({
           id: `AN-${sub}-volume`, submission: sub,
-          enumerator: lbl("Independent_Monitor_s_Name", p.Independent_Monitor_s_Name) || s(p._submitted_by) || "unknown",
-          ward: s(p.Ward) || "—",
+          enumerator: lbl("Independent_Monitor_s_Name", p["Independent_Monitor_s_Name"]) || s(p["_submitted_by"]) || "unknown",
+          ward: s(p["Ward"]) || "—",
           reason: `${counts[i]} respondents in one checklist (mean ${mean.toFixed(1)} ± ${sd.toFixed(1)})`,
           score: 0.74,
         });

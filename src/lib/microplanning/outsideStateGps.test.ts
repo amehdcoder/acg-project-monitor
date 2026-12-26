@@ -15,8 +15,8 @@ describe("outside-State GPS review", () => {
     ];
     const out = findOutsideStateRecords(rows, states);
     expect(out.map((o) => o.entry.id)).toEqual(["b", "c"]);
-    expect(out[0].foundState).toBe("Jigawa");
-    expect(out[1].foundState).toBeNull();
+    expect(out[0]!.foundState).toBe("Jigawa");
+    expect(out[1]!.foundState).toBeNull();
   });
   it("a correction inside the State clears the record", () => {
     const rows = [{ id: "b", state: "Kano", community_latitude: 10.5, community_longitude: 9.5, community_lat_override: 10.5, community_lng_override: 8.5 }];

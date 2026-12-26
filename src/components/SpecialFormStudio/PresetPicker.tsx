@@ -32,7 +32,7 @@ export default function PresetPicker({ onPick, onClose }: Props) {
             <button
               key={p.key}
               onClick={() => onPick(p)}
-              className="group flex flex-col rounded-2xl border border-border bg-card p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg"
+              className="group flex flex-col rounded-2xl border border-border bg-card p-4 text-left shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-lg"
               style={{ borderTopColor: p.accent, borderTopWidth: 3 }}
             >
               <div className="mb-2 flex items-center gap-2">

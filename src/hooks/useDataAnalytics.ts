@@ -6,11 +6,11 @@ import { useAuth } from "@/hooks/useAuth";
 import { toast } from "@/hooks/use-toast";
 
 export interface AnalyticsFilters {
-  projectId?: string;
-  formId?: string;
-  state?: string;
-  startDate?: string;
-  endDate?: string;
+  projectId?: string | undefined;
+  formId?: string | undefined;
+  state?: string | undefined;
+  startDate?: string | undefined;
+  endDate?: string | undefined;
 }
 
 export interface SubmissionRecord {
@@ -20,7 +20,7 @@ export interface SubmissionRecord {
   user_id: string;
   submitter_name: string;
   location: string;
-  raw_location?: Record<string, any> | null;
+  raw_location?: Record<string, any> | null | undefined;
   state: string | null;
   submitted_at: string;
   status: string;
@@ -52,7 +52,7 @@ const fetchVisibleFormSubmissionsForForms = async (formIds: string[]) => {
 export interface FormAnalytics {
   id: string;
   name: string;
-  project_id?: string;
+  project_id?: string | undefined;
   total_submissions: number;
   current_cycle_submissions: number;
   questions: any[];
@@ -243,18 +243,18 @@ export const useDataAnalytics = (filters: AnalyticsFilters = {}) => {
     if (locationParts.length > 0) return { location: locationParts.join(", "), state: stateValue };
 
     const gpsLocation = submission.location as Record<string, any>;
-    if (gpsLocation?.latitude && gpsLocation?.longitude) {
-      const lat = parseFloat(gpsLocation.latitude);
-      const lng = parseFloat(gpsLocation.longitude);
+    if (gpsLocation?.["latitude"] && gpsLocation?.["longitude"]) {
+      const lat = parseFloat(gpsLocation["latitude"]);
+      const lng = parseFloat(gpsLocation["longitude"]);
       if (!isNaN(lat) && !isNaN(lng)) {
         const detectedState = getStateFromGPS(lat, lng);
         if (detectedState) return { location: detectedState, state: detectedState };
         let gpsString = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
-        if (gpsLocation.altitude && !isNaN(parseFloat(gpsLocation.altitude))) {
-          gpsString += ` (Alt: ${parseFloat(gpsLocation.altitude).toFixed(1)}m)`;
+        if (gpsLocation["altitude"] && !isNaN(parseFloat(gpsLocation["altitude"]))) {
+          gpsString += ` (Alt: ${parseFloat(gpsLocation["altitude"]).toFixed(1)}m)`;
         }
-        if (gpsLocation.accuracy && !isNaN(parseFloat(gpsLocation.accuracy))) {
-          gpsString += ` [±${parseFloat(gpsLocation.accuracy).toFixed(0)}m]`;
+        if (gpsLocation["accuracy"] && !isNaN(parseFloat(gpsLocation["accuracy"]))) {
+          gpsString += ` [±${parseFloat(gpsLocation["accuracy"]).toFixed(0)}m]`;
         }
         return { location: gpsString, state: null };
       }

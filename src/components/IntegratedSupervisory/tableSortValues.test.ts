@@ -4,7 +4,7 @@ describe('Checklist table sorting', () => {
   it('compares real numbers across the full selection before paging', () => {
     const rows = Array.from({length:150},(_,i)=>({n:i}));
     expect(sortChecklistRows(rows,r=>r.n,'desc').slice(0,20).map(r=>r.n)).toEqual(Array.from({length:20},(_,i)=>149-i));
-    expect(rows[0].n).toBe(0);
+    expect(rows[0]!.n).toBe(0);
   });
   it('keeps missing evidence last in either direction without converting it to zero', () => {
     const rows=[{n:null},{n:0},{n:100},{n:NaN}];

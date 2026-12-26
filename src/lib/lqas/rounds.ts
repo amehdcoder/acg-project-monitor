@@ -20,8 +20,8 @@ export const DISEASES = [
 ];
 
 export interface RoundEntry extends PlanEntry {
-  accessibility?: string | null;
-  community_latitude?: number | null; community_longitude?: number | null;
+  accessibility?: string | null | undefined;
+  community_latitude?: number | null | undefined; community_longitude?: number | null | undefined;
 }
 
 const CHILD_LEVEL = { state: "lga", lga: "ward", ward: "community", flhf: "community" } as const;

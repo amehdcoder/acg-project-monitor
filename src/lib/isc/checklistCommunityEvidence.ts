@@ -52,7 +52,7 @@ export function resolveCommunityEvidence(data: any, lat: number, lng: number, gr
   const names = new Set(areas.map(c => key(c.name)));
   const status = names.size > 1 ? "ambiguous" : areas.length ? "mapped-area" : labels.length ? "nearby-only" : "no-reference";
   // Conflicting/overlapping names are withheld; nearby labels are never promoted.
-  const suggestedCommunity = status === "mapped-area" ? areas[0].name : null;
+  const suggestedCommunity = status === "mapped-area" ? areas[0]!.name : null;
   return { status, suggestedCommunity, candidates: [...areas, ...labels.slice(0, 5)].slice(0, 12), grid3Agreement: suggestedCommunity && grid3Name ? key(suggestedCommunity) === key(grid3Name) ? "name-agrees" : "names-differ" : "not-comparable", retrievedAt: new Date().toISOString(), osmDataAt: data.osm3s?.timestamp_osm_base || "", osmAreaDataAt: data.osm3s?.timestamp_areas_base || "", query, endpoint: OSM_AUDIT_ENDPOINT };
 }
 let busy = false;

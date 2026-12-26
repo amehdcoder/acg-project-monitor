@@ -21,13 +21,13 @@ interface Props {
   value: string;
   options: string[];
   onChange: (value: string) => void;
-  placeholder?: string;
-  disabled?: boolean;
+  placeholder?: string | undefined;
+  disabled?: boolean | undefined;
   /** Allow typing & adding values that are not in the option list. */
-  allowAdd?: boolean;
-  emptyLabel?: string;
+  allowAdd?: boolean | undefined;
+  emptyLabel?: string | undefined;
   /** Extra classes for the trigger button (e.g. larger Kobo-style sizing). */
-  triggerClassName?: string;
+  triggerClassName?: string | undefined;
 }
 
 const ROW_HEIGHT = 34;       // px per option row
@@ -90,7 +90,7 @@ export default function LocationCombobox({
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+      <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
         <div className="flex items-center gap-2 border-b px-3 py-2">
           <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
           <Input

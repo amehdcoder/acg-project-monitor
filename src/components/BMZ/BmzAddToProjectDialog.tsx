@@ -21,7 +21,7 @@ interface Props {
   projects: { id: string; name: string }[];
   userId: string | undefined;
   /** Called after assignments change so the parent can refresh visibility. */
-  onChanged?: () => void;
+  onChanged?: (() => void) | undefined;
 }
 
 /**

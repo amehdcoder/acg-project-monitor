@@ -88,10 +88,10 @@ export default function MdaLensHarness() {
   const failFirst = Number(params.get("failFirst") || 0);
   const asyncMode = delay > 0 || alwaysFail || failFirst > 0;
   const w = window as unknown as {
-    __MDA_LENS_TEST__?: MdaLensGrant;
-    __MDA_LENS_TEST_LOADER__?: () => Promise<MdaLensGrant | null>;
+    __MDA_LENS_TEST__?: MdaLensGrant | undefined;
+    __MDA_LENS_TEST_LOADER__?: (() => Promise<MdaLensGrant | null>) | undefined;
     /** Tests flip this to simulate an outage that later recovers. */
-    __MDA_LENS_TEST_FAIL__?: boolean;
+    __MDA_LENS_TEST_FAIL__?: boolean | undefined;
   };
   if (asyncMode) {
     delete w.__MDA_LENS_TEST__;
@@ -123,7 +123,7 @@ export default function MdaLensHarness() {
     return d.allowed;
   };
   // Tests drive programmatic (UI-bypass) attempts through the same guard.
-  (window as unknown as { __LENS_TRY_WRITE__?: (op: LensWriteOp) => boolean }).__LENS_TRY_WRITE__ =
+  (window as unknown as { __LENS_TRY_WRITE__?: ((op: LensWriteOp) => boolean) | undefined }).__LENS_TRY_WRITE__ =
     (op) => attempt(op);
   // Direct navigation: `?tab=` is treated exactly as Index treats a deep link,
   // and the real lens route guard decides where the user actually lands.
@@ -139,14 +139,14 @@ export default function MdaLensHarness() {
   const trail = useRef<string[]>([]);
   if (trail.current[trail.current.length - 1] !== accessState) trail.current.push(accessState);
   useEffect(() => {
-    (window as unknown as { __LENS_ACCESS_TRAIL__?: string[] }).__LENS_ACCESS_TRAIL__ = trail.current;
+    (window as unknown as { __LENS_ACCESS_TRAIL__?: string[] | undefined }).__LENS_ACCESS_TRAIL__ = trail.current;
   });
 
   // What the dashboards/exports are allowed to read: lens scope first, then
   // the user's own filter choices — exactly the order the real pages use.
   const scoped = useMemo(
     () => (lensEnabled || !loadingLens
-      ? PARENTS.filter((p) => rowInLensScope(lens, p.State, p.LGA, p.Ward))
+      ? PARENTS.filter((p) => rowInLensScope(lens, p["State"], p["LGA"], p["Ward"]))
       : []),
     [lens, lensEnabled, loadingLens],
   );
@@ -209,7 +209,7 @@ export default function MdaLensHarness() {
           <span data-testid="filter-lga">{filters.lga}</span>
           <span data-testid="scoped-count">{scoped.length}</span>
           <span data-testid="visible-count">{visible.length}</span>
-          <span data-testid="visible-ids">{visible.map((r) => r._id).join(",")}</span>
+          <span data-testid="visible-ids">{visible.map((r) => r["_id"]).join(",")}</span>
         </div>
 
         <section data-testid="microplan-write-surface" className="space-y-2 rounded border p-3">

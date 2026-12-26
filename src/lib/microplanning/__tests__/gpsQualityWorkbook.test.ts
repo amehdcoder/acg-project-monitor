@@ -20,6 +20,6 @@ describe('GPS findings workbook data integrity', () => {
     expect(ws?.getCell('K7').value).toBeNull();
     expect(wb.getWorksheet('Overview')?.getCell('B6').value).toBe(3);
     expect(wb.getWorksheet('Findings map')?.getImages()).toHaveLength(1);
-    expect(wb.getWorksheet('Findings map')?.getImages()[0].range).toMatchObject({ ext: { width: 1280, height: 896 } });
+    expect(wb.getWorksheet('Findings map')?.getImages()[0]!.range).toMatchObject({ ext: { width: 1280, height: 896 } });
   });
 });

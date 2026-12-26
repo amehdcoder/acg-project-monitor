@@ -10,7 +10,7 @@ import { Loader2, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 
 export default function Dhis2MicroplanConnectDialog({ open, onOpenChange, projectId, existingId, onConnected, scope = "microplanning" }: {
-  scope?: "microplanning" | "integrations"; open: boolean; onOpenChange: (o: boolean) => void; projectId: string; existingId?: string; onConnected: (id: string) => void;
+  scope?: "microplanning" | "integrations" | undefined; open: boolean; onOpenChange: (o: boolean) => void; projectId: string; existingId?: string | undefined; onConnected: (id: string) => void;
 }) {
   const [mode, setMode] = useState<"pat" | "login">("pat");
   const [baseUrl, setBaseUrl] = useState("https://");

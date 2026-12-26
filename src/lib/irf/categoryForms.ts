@@ -25,14 +25,14 @@ export type IrfFieldType =
 export interface IrfCategoryField {
   key: string;
   label: string;
-  what?: string;
+  what?: string | undefined;
   type: IrfFieldType;
-  options?: readonly string[];
-  allowOther?: boolean;
-  required?: boolean;
-  example?: string;
+  options?: readonly string[] | undefined;
+  allowOther?: boolean | undefined;
+  required?: boolean | undefined;
+  example?: string | undefined;
   /** When set, the value is written directly to this irf_reports column. */
-  column?: string;
+  column?: string | undefined;
 }
 
 export interface IrfCategoryGroup {
@@ -49,7 +49,7 @@ export interface IrfCategoryForm {
   icon: string; // lucide icon name
   color: string; // hex accent
   /** When true, the form is a "per ministry/department" visit (advocacy). */
-  perMinistry?: boolean;
+  perMinistry?: boolean | undefined;
   groups: IrfCategoryGroup[];
 }
 
@@ -206,7 +206,7 @@ export const getCategoryForm = (id: string) => IRF_CATEGORY_FORMS.find((f) => f.
 
 export type IrfEvidencePhoto = {
   path: string;
-  caption?: string;
+  caption?: string | undefined;
   consent: true;
   consented_at: string;
 };
@@ -215,9 +215,9 @@ export type IrfEvidencePhoto = {
 export interface IrfFieldSpecItem {
   key: string;
   label: string;
-  column?: string;
-  type?: "text" | "number" | "boolean" | "select" | "date" | "longtext";
-  options?: string[];
+  column?: string | undefined;
+  type?: "text" | "number" | "boolean" | "select" | "date" | "longtext" | undefined;
+  options?: string[] | undefined;
 }
 
 /**

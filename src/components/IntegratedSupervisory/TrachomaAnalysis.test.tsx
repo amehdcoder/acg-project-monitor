@@ -27,11 +27,11 @@ vi.mock("@/integrations/supabase/client", () => {
         select: () => chain(() => ({ data: db.rows.map((r) => ({ ...r })), error: null })),
         insert: (row: Row) => chain(() => {
           if (!db.admin) return { data: null, error: { code: "42501", message: "new row violates row-level security policy" } };
-          if (db.rows.some((r) => r.state === row.state && r.lga === row.lga && r.survey_year === row.survey_year && r.survey_type === row.survey_type)) return { data: null, error: { code: "23505", message: "dup" } };
+          if (db.rows.some((r) => r["state"] === row["state"] && r["lga"] === row["lga"] && r["survey_year"] === row["survey_year"] && r["survey_type"] === row["survey_type"])) return { data: null, error: { code: "23505", message: "dup" } };
           const r = { id: `s${db.rows.length + 1}`, ...row }; db.rows.push(r); return { data: [{ id: r.id }], error: null };
         }),
-        update: (patch: Row) => { const c = chain((f: any) => { if (!db.admin) return { data: [], error: null }; const r = db.rows.find((x) => x.id === f[0][1]); Object.assign(r, patch); return { data: [{ id: r.id }], error: null }; }); return c; },
-        delete: () => chain((f: any) => { if (!db.admin) return { data: [], error: null }; db.rows = db.rows.filter((x) => x.id !== f[0][1]); return { data: [{ id: f[0][1] }], error: null }; }),
+        update: (patch: Row) => { const c = chain((f: any) => { if (!db.admin) return { data: [], error: null }; const r = db.rows.find((x) => x["id"] === f[0][1]); Object.assign(r!, patch); return { data: [{ id: r!["id"] }], error: null }; }); return c; },
+        delete: () => chain((f: any) => { if (!db.admin) return { data: [], error: null }; db.rows = db.rows.filter((x) => x["id"] !== f[0][1]); return { data: [{ id: f[0][1] }], error: null }; }),
       }),
     },
   };
@@ -67,7 +67,7 @@ describe("TF/TT survey form", () => {
     set("State", "Kano"); set("LGA", "Ungogo"); set(/TT prevalence/, "0.15");
     fireEvent.click(screen.getByRole("button", { name: "Save survey" }));
     await waitFor(() => expect(db.rows).toHaveLength(2));
-    expect(db.rows[1].tf_prevalence).toBeNull();
+    expect(db.rows[1]!["tf_prevalence"]).toBeNull();
 
     // duplicate is refused with a clear message
     fireEvent.click(screen.getByRole("button", { name: /Record TF\/TT survey/ }));
@@ -84,8 +84,8 @@ describe("TF/TT survey form", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(/whole number from 0 to 30/);
     set(/Actual MDA rounds/, "0"); set(/TF prevalence/, "8.9");
     fireEvent.click(screen.getByRole("button", { name: "Save survey" }));
-    await waitFor(() => expect(db.rows[0].tf_prevalence).toBe(8.9));
-    expect(db.rows[0].mda_rounds_since).toBe(0);
+    await waitFor(() => expect(db.rows[0]!["tf_prevalence"]).toBe(8.9));
+    expect(db.rows[0]!["mda_rounds_since"]).toBe(0);
 
     fireEvent.click(await screen.findByRole("button", { name: "Remove Ungogo 2026".replace("2026", String(new Date().getFullYear())) }));
     await waitFor(() => expect(db.rows).toHaveLength(1));

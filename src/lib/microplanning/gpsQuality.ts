@@ -7,11 +7,11 @@ import type { AdminBoundary } from "./nigeriaAdminBoundaries";
  * English. Pure and deterministic so the figures can be tested.
  */
 export interface GpsQualityEntry {
-  id: string; state?: string | null; lga?: string | null; ward?: string | null;
-  community_name?: string | null; settlement_name?: string | null; flhf_name?: string | null;
-  community_latitude?: number | null; community_longitude?: number | null;
-  settlement_latitude?: number | null; settlement_longitude?: number | null;
-  flhf_latitude?: number | null; flhf_longitude?: number | null;
+  id: string; state?: string | null | undefined; lga?: string | null | undefined; ward?: string | null | undefined;
+  community_name?: string | null | undefined; settlement_name?: string | null | undefined; flhf_name?: string | null | undefined;
+  community_latitude?: number | null | undefined; community_longitude?: number | null | undefined;
+  settlement_latitude?: number | null | undefined; settlement_longitude?: number | null | undefined;
+  flhf_latitude?: number | null | undefined; flhf_longitude?: number | null | undefined;
 }
 export type GpsStatus = "inside" | "border" | "near_border" | "swapped" | "other_lga" | "other_state" | "outside_nigeria" | "unknown_lga";
 export type PointKind = "community" | "settlement" | "flhf";
@@ -43,7 +43,7 @@ export function kmToPolygon(g: AdminBoundary["geometry"], lat: number, lng: numb
   const kx = 111.32 * Math.cos((lat * Math.PI) / 180), ky = 110.57;
   let best = Infinity;
   for (const r of rings(g)) for (let i = 1; i < r.length; i++) {
-    const ax = (r[i - 1][0] - lng) * kx, ay = (r[i - 1][1] - lat) * ky, bx = (r[i][0] - lng) * kx, by = (r[i][1] - lat) * ky;
+    const ax = (r[i - 1]![0] - lng) * kx, ay = (r[i - 1]![1] - lat) * ky, bx = (r[i]![0] - lng) * kx, by = (r[i]![1] - lat) * ky;
     const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
     const t = l2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
     best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));

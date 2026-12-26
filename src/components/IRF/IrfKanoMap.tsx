@@ -4,7 +4,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { buildLgaIndex, placePoints, type LgaIndex, type RawPoint } from "@/lib/irf/geoSnap";
 
-interface PointT { id: string; lat: number; lng: number; reach: number; label: string; lga?: string | null }
+interface PointT { id: string; lat: number; lng: number; reach: number; label: string; lga?: string | null | undefined }
 
 interface Props {
   /** Full LGA name -> aggregated value (people reached). */

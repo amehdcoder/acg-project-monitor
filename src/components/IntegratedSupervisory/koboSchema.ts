@@ -37,7 +37,7 @@ export interface KoboColumn {
   samples: unknown[];
 }
 
-export interface KoboAssetField { name: string; type: string; label?: string; $xpath?: string }
+export interface KoboAssetField { name: string; type: string; label?: string | undefined; $xpath?: string | undefined }
 
 const SYS_META = new Set([
   "_id", "_uuid", "_submission_time", "_submitted_by", "_geolocation",
@@ -117,7 +117,7 @@ const koboTypeToSemantic = (t: string): KoboFieldType => {
  */
 export function flattenKoboSubmission(
   row: any,
-  opts?: { multi?: Set<string>; prefix?: string },
+  opts?: { multi?: Set<string> | undefined; prefix?: string | undefined },
 ): Record<string, unknown> {
   const multi = opts?.multi ?? new Set<string>();
   const prefix = opts?.prefix ?? "";
@@ -271,8 +271,8 @@ export interface SchemaValidationIssue {
   code: "missing_in_data" | "extra_in_data" | "type_mismatch" | "empty_dictionary" | "no_fields_metadata";
   key: string;
   message: string;
-  expected?: string;
-  actual?: string;
+  expected?: string | undefined;
+  actual?: string | undefined;
 }
 
 export interface SchemaValidationReport {

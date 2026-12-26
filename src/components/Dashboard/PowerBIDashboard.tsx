@@ -26,7 +26,7 @@ import SourceVarianceDumbbell from "./ops/SourceVarianceDumbbell";
 import { lgaKey } from "./ops/lgaGeo";
 
 interface PowerBIDashboardProps {
-  selectedProjectId?: string | null;
+  selectedProjectId?: string | null | undefined;
 }
 
 const norm = (s: any) => String(s ?? "").trim().toLowerCase();
@@ -117,7 +117,7 @@ export default function PowerBIDashboard({ selectedProjectId }: PowerBIDashboard
 
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const fetchData = useCallback(async (opts?: { silent?: boolean }) => {
+  const fetchData = useCallback(async (opts?: { silent?: boolean | undefined }) => {
     const silent = !!opts?.silent;
     const safety = setTimeout(() => setLoading(false), 25000);
     try {
@@ -212,11 +212,11 @@ export default function PowerBIDashboard({ selectedProjectId }: PowerBIDashboard
           const d = byName(s.data || {}, idN[s.form_id] || {}, optL[s.form_id] || {});
           return {
             id: s.id, createdAt: s.created_at,
-            state: d.state || "", lga: d.lga || "", ward: d.ward || "", community: d.community || "",
-            personsEligible: toNum(d.persons_eligible),
-            personsTreated: toNum(d.persons_treated),
-            hhVisited: toNum(d.hh_visited),
-            hhTreated: toNum(d.hh_with_member_treated),
+            state: d["state"] || "", lga: d["lga"] || "", ward: d["ward"] || "", community: d["community"] || "",
+            personsEligible: toNum(d["persons_eligible"]),
+            personsTreated: toNum(d["persons_treated"]),
+            hhVisited: toNum(d["hh_visited"]),
+            hhTreated: toNum(d["hh_with_member_treated"]),
           };
         });
       }
@@ -234,25 +234,25 @@ export default function PowerBIDashboard({ selectedProjectId }: PowerBIDashboard
           .filter((s) => s.status !== "draft")
           .map((s) => {
             const d = byName(s.data || {}, idN[s.form_id] || {}, optL[s.form_id] || {});
-            const ivm = g2(d.ivm_males_treated, d.ivm_females_treated);
-            const alb = g2(d.alb_males_treated, d.alb_females_treated);
-            const pzq = g2(d.pzq_males_treated, d.pzq_females_treated);
-            const meb = g2(d.meb_males_treated, d.meb_females_treated);
-            const trach = (toNum(d.azt_tabs_treated) ?? 0) + (toNum(d.azt_pos_treated) ?? 0) + (toNum(d.teo_treated) ?? 0);
+            const ivm = g2(d["ivm_males_treated"], d["ivm_females_treated"]);
+            const alb = g2(d["alb_males_treated"], d["alb_females_treated"]);
+            const pzq = g2(d["pzq_males_treated"], d["pzq_females_treated"]);
+            const meb = g2(d["meb_males_treated"], d["meb_females_treated"]);
+            const trach = (toNum(d["azt_tabs_treated"]) ?? 0) + (toNum(d["azt_pos_treated"]) ?? 0) + (toNum(d["teo_treated"]) ?? 0);
             // Registered / age-band populations
-            const totalPop = g2(d.pop_males, d.pop_females)
-              || ((toNum(d.children_0_4) ?? 0) + (toNum(d.children_5_14) ?? 0) + (toNum(d.persons_15_plus) ?? 0))
-              || ((toNum(d.trachoma_0_5m) ?? 0) + (toNum(d.trachoma_6m_6y) ?? 0) + (toNum(d.trachoma_7_15y) ?? 0));
-            const children514 = toNum(d.children_5_14) ?? 0;
-            const adults15 = toNum(d.persons_15_plus) ?? 0;
+            const totalPop = g2(d["pop_males"], d["pop_females"])
+              || ((toNum(d["children_0_4"]) ?? 0) + (toNum(d["children_5_14"]) ?? 0) + (toNum(d["persons_15_plus"]) ?? 0))
+              || ((toNum(d["trachoma_0_5m"]) ?? 0) + (toNum(d["trachoma_6m_6y"]) ?? 0) + (toNum(d["trachoma_7_15y"]) ?? 0));
+            const children514 = toNum(d["children_5_14"]) ?? 0;
+            const adults15 = toNum(d["persons_15_plus"]) ?? 0;
             return {
               id: s.id, createdAt: s.created_at,
-              state: d.state || "", lga: d.lga || "", ward: d.ward || "", community: d.community || "",
+              state: d["state"] || "", lga: d["lga"] || "", ward: d["ward"] || "", community: d["community"] || "",
               // Overall persons treated (max to avoid double counting co-administered meds)
               personsTreated: Math.max(ivm, alb, pzq, meb, trach),
               eligible: totalPop,
-              hhTotal: toNum(d.total_households),
-              hhTreated: toNum(d.households_treated),
+              hhTotal: toNum(d["total_households"]),
+              hhTreated: toNum(d["households_treated"]),
               // Disease-specific treated + target population (WHO target groups)
               trTreated: trach, trTarget: totalPop,                         // Trachoma → total population
               ssTreated: Math.max(pzq, alb, meb), ssTarget: children514,    // SCH/STH → children 5–14
@@ -356,7 +356,7 @@ export default function PowerBIDashboard({ selectedProjectId }: PowerBIDashboard
   };
 
   // ─── Scope matchers ─────────────────────────────────────────────────────────
-  const matchGeo = useCallback((r: { state?: string; lga?: string; ward?: string; community_name?: string; community?: string }) => {
+  const matchGeo = useCallback((r: { state?: string | undefined; lga?: string | undefined; ward?: string | undefined; community_name?: string | undefined; community?: string | undefined }) => {
     if (selectedState !== "All" && norm(r.state) !== norm(selectedState)) return false;
     if (selectedLga !== "All" && norm(r.lga) !== norm(selectedLga)) return false;
     if (selectedWard !== "All" && norm(r.ward) !== norm(selectedWard)) return false;
@@ -679,9 +679,9 @@ export default function PowerBIDashboard({ selectedProjectId }: PowerBIDashboard
       const cov = kind === "trachoma" ? l.trCov : kind === "sch_sth" ? l.ssCov : l.lfCov;
       if (cov == null) return;
       m.set(l.key, {
-        fill: cov >= thr ? "#16a34a" : "#f59e0b",
+        fill: cov >= thr! ? "#16a34a" : "#f59e0b",
         opacity: 0.78,
-        popupHtml: `<div style="font-family:inherit;padding:4px;min-width:160px;"><div style="font-weight:900;color:#0f172a;">${escapeHtmlText(l.lga)}</div><div style="font-size:11px;color:#64748b;">${escapeHtmlText(l.state)}</div><div style="margin-top:4px;font-weight:900;color:${cov >= thr ? "#16a34a" : "#b45309"};">${Math.round(cov)}% (target ≥${thr}%)</div></div>`,
+        popupHtml: `<div style="font-family:inherit;padding:4px;min-width:160px;"><div style="font-weight:900;color:#0f172a;">${escapeHtmlText(l.lga)}</div><div style="font-size:11px;color:#64748b;">${escapeHtmlText(l.state)}</div><div style="margin-top:4px;font-weight:900;color:${cov >= thr! ? "#16a34a" : "#b45309"};">${Math.round(cov)}% (target ≥${thr}%)</div></div>`,
       });
     });
     return m;
@@ -706,7 +706,7 @@ export default function PowerBIDashboard({ selectedProjectId }: PowerBIDashboard
   const achievementStat = useCallback((kind: "trachoma" | "sch_sth" | "lf") => {
     const thr = DISEASE_THRESHOLD[kind];
     const withData = lgaList.filter((l) => (kind === "trachoma" ? l.trCov : kind === "sch_sth" ? l.ssCov : l.lfCov) != null);
-    const achieved = withData.filter((l) => ((kind === "trachoma" ? l.trCov : kind === "sch_sth" ? l.ssCov : l.lfCov) as number) >= thr).length;
+    const achieved = withData.filter((l) => ((kind === "trachoma" ? l.trCov : kind === "sch_sth" ? l.ssCov : l.lfCov) as number) >= thr!).length;
     return { achieved, total: lgaDenom, pct: withData.length ? (achieved / withData.length) * 100 : null };
   }, [lgaList, lgaDenom]);
 
@@ -803,7 +803,7 @@ export default function PowerBIDashboard({ selectedProjectId }: PowerBIDashboard
     const diseaseMeta: Record<string, { label: string }> = { trachoma: { label: "Trachoma/Oncho" }, sch_sth: { label: "SCH/STH" }, lf: { label: "LF" } };
     diseaseScope.forEach((kind) => {
       const st = achievementStat(kind);
-      if (st.pct != null) out.push({ tone: "sky", text: `${diseaseMeta[kind].label} therapeutic achievement: ${st.pct.toFixed(0)}% of reporting LGAs meet the ≥${DISEASE_THRESHOLD[kind]}% target.` });
+      if (st.pct != null) out.push({ tone: "sky", text: `${diseaseMeta[kind]!.label} therapeutic achievement: ${st.pct.toFixed(0)}% of reporting LGAs meet the ≥${DISEASE_THRESHOLD[kind]}% target.` });
     });
     if (dataQuality.highVarianceLgas > 0) {
       out.push({ tone: "rose", text: `High variance (>${HIGH_VARIANCE_THRESHOLD}pp) detected in ${dataQuality.highVarianceLgas} LGAs between sources — investigate and validate before reporting.` });
@@ -1057,7 +1057,7 @@ export default function PowerBIDashboard({ selectedProjectId }: PowerBIDashboard
                 value={ledgerSearch}
                 onChange={(e) => setLedgerSearch(e.target.value)}
                 placeholder="Search state, LGA, or value…"
-                className="w-full h-9 pl-9 pr-9 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all duration-200 outline-none"
+                className="w-full h-9 pl-9 pr-9 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all duration-200 outline-hidden"
               />
               {ledgerSearch && (
                 <button
@@ -1172,7 +1172,7 @@ export default function PowerBIDashboard({ selectedProjectId }: PowerBIDashboard
                 value={gapSearch}
                 onChange={(e) => setGapSearch(e.target.value)}
                 placeholder="Search state, LGA, ward, community…"
-                className="w-full h-9 pl-9 pr-9 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all duration-200 outline-none"
+                className="w-full h-9 pl-9 pr-9 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all duration-200 outline-hidden"
               />
               {gapSearch && (
                 <button onClick={() => setGapSearch("")} className="absolute inset-y-0 right-0 pr-3 flex items-center" aria-label="Clear search">
@@ -1271,12 +1271,12 @@ export default function PowerBIDashboard({ selectedProjectId }: PowerBIDashboard
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 function HeaderSelect({ label, value, onChange, options, disabled, allLabel, render }: {
-  label: string; value: string; onChange: (v: string) => void; options: string[]; disabled?: boolean; allLabel: string; render?: (v: string) => string;
+  label: string; value: string; onChange: (v: string) => void; options: string[]; disabled?: boolean | undefined; allLabel: string; render?: ((v: string) => string) | undefined;
 }) {
   return (
     <div className="flex flex-col">
       <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest ml-1 mb-0.5">{label}</span>
-      <Select value={value} onValueChange={onChange} disabled={disabled}>
+      <Select value={value} onValueChange={onChange} disabled={disabled!}>
         <SelectTrigger className="h-8 border border-white/10 bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold min-w-[110px] rounded-lg disabled:opacity-40">
           <SelectValue placeholder={label} />
         </SelectTrigger>
@@ -1289,7 +1289,7 @@ function HeaderSelect({ label, value, onChange, options, disabled, allLabel, ren
   );
 }
 
-function KPICard({ title, value, sub, icon: Icon, tone }: { title: string; value: React.ReactNode; sub?: string; icon: any; tone: string }) {
+function KPICard({ title, value, sub, icon: Icon, tone }: { title: string; value: React.ReactNode; sub?: string | undefined; icon: any; tone: string }) {
   const tones: Record<string, string> = {
     primary: "bg-primary/10 text-primary", sky: "bg-sky-100 text-sky-600", indigo: "bg-indigo-100 text-indigo-600",
     emerald: "bg-emerald-100 text-emerald-600", amber: "bg-amber-100 text-amber-600", rose: "bg-rose-100 text-rose-600",

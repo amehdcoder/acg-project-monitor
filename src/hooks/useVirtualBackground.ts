@@ -173,12 +173,12 @@ export function useVirtualBackground({ cameraStream, enabled }: VirtualBackgroun
 
             // Composite: person pixels from original, background from blurred
             for (let i = 0; i < maskData.length; i++) {
-              const isPerson = maskData[i] > 0;
+              const isPerson = maskData[i]! > 0;
               const px = i * 4;
               if (!isPerson) {
-                origPixels[px] = blurPixels[px];
-                origPixels[px + 1] = blurPixels[px + 1];
-                origPixels[px + 2] = blurPixels[px + 2];
+                origPixels[px] = blurPixels[px]!;
+                origPixels[px + 1] = blurPixels[px + 1]!;
+                origPixels[px + 2] = blurPixels[px + 2]!;
               }
             }
             c.putImageData(origFrame, 0, 0);
@@ -195,12 +195,12 @@ export function useVirtualBackground({ cameraStream, enabled }: VirtualBackgroun
 
             // Composite
             for (let i = 0; i < maskData.length; i++) {
-              const isPerson = maskData[i] > 0;
+              const isPerson = maskData[i]! > 0;
               const px = i * 4;
               if (!isPerson) {
-                origPixels[px] = bgPixels[px];
-                origPixels[px + 1] = bgPixels[px + 1];
-                origPixels[px + 2] = bgPixels[px + 2];
+                origPixels[px] = bgPixels[px]!;
+                origPixels[px + 1] = bgPixels[px + 1]!;
+                origPixels[px + 2] = bgPixels[px + 2]!;
               }
             }
             c.putImageData(origFrame, 0, 0);

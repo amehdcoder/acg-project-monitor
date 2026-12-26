@@ -14,21 +14,21 @@ export type SttTier = "scribe_cloud" | "whisper_local" | "web_speech";
 export interface UtteranceTelemetry {
   ts: number;
   tier: SttTier;
-  lang?: string;
+  lang?: string | undefined;
   /** Round-trip from mic-stop → final text, milliseconds. */
   latencyMs: number;
   /** Provider-reported or heuristic 0–1 confidence. */
-  conf?: number;
+  conf?: number | undefined;
   /** Recording duration in ms. */
-  durationMs?: number;
+  durationMs?: number | undefined;
   /** RMS energy 0–1 (loudness proxy). */
-  rms?: number;
+  rms?: number | undefined;
   /** Question id, when known — never the answer text (PII). */
-  qId?: string;
+  qId?: string | undefined;
   /** Set when this attempt failed and the engine fell back. */
-  fallbackReason?: string;
+  fallbackReason?: string | undefined;
   /** True if connection was offline/flaky when the attempt started. */
-  offline?: boolean;
+  offline?: boolean | undefined;
 }
 
 const KEY = "speech_telemetry_v1";
@@ -58,8 +58,8 @@ function persist() {
   }
 }
 
-export function recordUtterance(t: Omit<UtteranceTelemetry, "ts"> & { ts?: number }) {
-  const entry: UtteranceTelemetry = { ts: Date.now(), ...t };
+export function recordUtterance(t: Omit<UtteranceTelemetry, "ts"> & { ts?: number | undefined }) {
+  const entry: UtteranceTelemetry = { ...t, ts: t.ts ?? Date.now() };
   buffer.push(entry);
   if (buffer.length > MAX) buffer = buffer.slice(-MAX);
   persist();

@@ -36,7 +36,7 @@ interface ComposerActionsMenuProps {
   onSendPoll: (payload: PollPayload) => void;
   onSendLocation: (payload: LocationPayload) => void;
   onSendEvent: (payload: EventPayload) => void;
-  disabled?: boolean;
+  disabled?: boolean | undefined;
 }
 
 export function ComposerActionsMenu({

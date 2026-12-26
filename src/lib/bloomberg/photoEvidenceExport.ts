@@ -146,26 +146,26 @@ export async function exportPhotoEvidence(
       try {
         const { data: signed } = await supabase.storage
           .from(BUCKET)
-          .createSignedUrl(it.path, 300);
+          .createSignedUrl(it!.path, 300);
         if (signed?.signedUrl) {
           const res = await fetch(signed.signedUrl);
           if (res.ok) {
             const blob = await res.blob();
-            let zipPath = `${it.folder}/${it.filename}`;
+            let zipPath = `${it!.folder}/${it!.filename}`;
             // Guarantee uniqueness if two photos collide on name.
             let n = 1;
             while (usedNames.has(zipPath)) {
-              zipPath = `${it.folder}/${it.filename.replace(/(\.[^.]+)$/, `_${n++}$1`)}`;
+              zipPath = `${it!.folder}/${it!.filename.replace(/(\.[^.]+)$/, `_${n++}$1`)}`;
             }
             usedNames.add(zipPath);
             zip.file(zipPath, blob);
             manifest.push(
-              [it.state, it.lga, it.school, it.code, it.validator, it.slot, it.date, zipPath]
+              [it!.state, it!.lga, it!.school, it!.code, it!.validator, it!.slot, it!.date, zipPath]
                 .map(csvCell)
                 .join(","),
             );
             added++;
-            schoolsWithPhotos.add(it.school + it.code);
+            schoolsWithPhotos.add(it!.school + it!.code);
           }
         }
       } catch {

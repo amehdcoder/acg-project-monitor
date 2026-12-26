@@ -263,7 +263,7 @@ export function computeAcsmMetrics(subs: AcsmSub[], maps: Record<string, NameToI
     const planned = rows.reduce((a, s) => a + num(readVal(s, ACSM_FIELD.teamsPlanned, maps)), 0);
     const went = rows.reduce((a, s) => a + num(readVal(s, ACSM_FIELD.teamsWentOut, maps)), 0);
     const rate = pct(went, planned);
-    const lga = readStr(rows[0], ACSM_FIELD.lga, maps) || "—";
+    const lga = readStr(rows[0]!, ACSM_FIELD.lga, maps) || "—";
     return { ward, lga, planned, went, rate, onTrack: rate >= 90 };
   }).sort((a, b) => b.rate - a.rate);
 

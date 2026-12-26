@@ -109,7 +109,7 @@ const exportPDF = (users: UserStatus[], dateRange: Props["dateRange"]) => {
   let x = 14;
   headers.forEach((h, i) => {
     doc.text(h, x, y);
-    x += colWidths[i];
+    x += colWidths[i]!;
   });
   y += 2;
   doc.setDrawColor(180);
@@ -129,7 +129,7 @@ const exportPDF = (users: UserStatus[], dateRange: Props["dateRange"]) => {
       let hx = 14;
       headers.forEach((h, i) => {
         doc.text(h, hx, y);
-        hx += colWidths[i];
+        hx += colWidths[i]!;
       });
       y += 2;
       doc.line(14, y, pageWidth - 14, y);
@@ -152,10 +152,10 @@ const exportPDF = (users: UserStatus[], dateRange: Props["dateRange"]) => {
 
     x = 14;
     row.forEach((cell, i) => {
-      const maxW = colWidths[i] - 2;
+      const maxW = colWidths[i]! - 2;
       const truncated = doc.getTextWidth(cell) > maxW ? cell.substring(0, Math.floor(maxW / 2)) + "…" : cell;
       doc.text(truncated, x, y);
-      x += colWidths[i];
+      x += colWidths[i]!;
     });
     y += 5;
   });

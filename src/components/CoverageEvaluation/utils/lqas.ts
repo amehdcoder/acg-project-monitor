@@ -55,8 +55,8 @@ export function lqasPlanForThreshold(threshold: number): LqasPlan {
   const row = table.find((r) => threshold >= r.p) ?? table[table.length - 1];
   return {
     n: 19,
-    d: row.d,
-    rationale: `WHO LQAS standard plan: sample n=19 households per lot; reject the lot if more than d=${row.d} are not covered (target ≥${row.p}%).`,
+    d: row!.d,
+    rationale: `WHO LQAS standard plan: sample n=19 households per lot; reject the lot if more than d=${row!.d} are not covered (target ≥${row!.p}%).`,
   };
 }
 
@@ -68,7 +68,7 @@ function signedAreaDeg(poly: LatLng[]): number {
   for (let i = 0, n = poly.length; i < n; i++) {
     const a = poly[i];
     const b = poly[(i + 1) % n];
-    s += (b.lng - a.lng) * (b.lat + a.lat);
+    s += (b!.lng - a!.lng) * (b!.lat + a!.lat);
   }
   return s / 2;
 }
@@ -117,7 +117,7 @@ export function polygonHasSelfIntersection(poly: LatLng[]): boolean {
   for (let i = 0; i < segCount; i++) {
     const a1 = poly[i];
     const a2 = poly[i + 1];
-    const { x0, x1, y0, y1 } = cellRange(a1, a2);
+    const { x0, x1, y0, y1 } = cellRange(a1!, a2!);
     for (let x = x0; x <= x1; x++) {
       for (let y = y0; y <= y1; y++) {
         const key = `${x}:${y}`;
@@ -127,7 +127,7 @@ export function polygonHasSelfIntersection(poly: LatLng[]): boolean {
           const pair = i < j ? `${i}:${j}` : `${j}:${i}`;
           if (checked.has(pair)) continue;
           checked.add(pair);
-          if (segmentsIntersect(a1, a2, poly[j], poly[j + 1])) return true;
+          if (segmentsIntersect(a1!, a2!, poly[j]!, poly[j + 1]!)) return true;
         }
       }
     }
@@ -201,7 +201,7 @@ export function evaluateLqasCompliance(input: LqasComplianceInput): LqasComplian
   const { perimeter, livePosition, walkedM, liveAccuracyM, bestAccuracyM, recording } = input;
   const vertices = perimeter.length;
   const closureM = vertices >= 3 && livePosition
-    ? haversine(livePosition, perimeter[0])
+    ? haversine(livePosition, perimeter[0]!)
     : null;
   const areaM2 = vertices >= 3 ? polygonAreaM2(perimeter) : null;
   const direction = polygonRingDirection(perimeter);

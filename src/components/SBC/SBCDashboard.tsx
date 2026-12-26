@@ -20,7 +20,7 @@ import {
 } from "@/lib/sbc/definition";
 
 interface Props {
-  projectId?: string | null;
+  projectId?: string | null | undefined;
   onClose: () => void;
 }
 
@@ -268,7 +268,7 @@ export default function SBCDashboard({ projectId, onClose }: Props) {
             right={
               <div className="flex items-center gap-2 rounded-lg px-2.5 py-1.5" style={{ background: C.panel2, border: `1px solid ${C.border}` }}>
                 <Search className="h-3.5 w-3.5" style={{ color: C.sub }} />
-                <input value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} placeholder="Search indicators…" className="w-40 bg-transparent text-[13px] outline-none" style={{ color: C.text }} />
+                <input value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} placeholder="Search indicators…" className="w-40 bg-transparent text-[13px] outline-hidden" style={{ color: C.text }} />
               </div>
             }
           >
@@ -343,7 +343,7 @@ export default function SBCDashboard({ projectId, onClose }: Props) {
 /* ---------- helpers ---------- */
 const pct = (n: number, d: number) => (d ? Math.round((n / d) * 100) : 0);
 
-const Kpi = ({ icon: Icon, label, value, tint, delta, up, down }: { icon: any; label: string; value: string; tint: string; delta?: string; up?: boolean; down?: boolean }) => (
+const Kpi = ({ icon: Icon, label, value, tint, delta, up, down }: { icon: any; label: string; value: string; tint: string; delta?: string | undefined; up?: boolean | undefined; down?: boolean | undefined }) => (
   <div className="relative overflow-hidden rounded-2xl p-4" style={{ background: `linear-gradient(135deg, ${tint}14, ${C.panel} 60%)`, border: `1px solid ${C.borderSoft}` }}>
     <span className="absolute inset-y-0 left-0 w-1" style={{ background: tint }} />
     <div className="flex items-center justify-between">
@@ -359,7 +359,7 @@ const Kpi = ({ icon: Icon, label, value, tint, delta, up, down }: { icon: any; l
   </div>
 );
 
-const Panel = ({ title, sub, right, children }: { title: string; sub?: string; right?: React.ReactNode; children: React.ReactNode }) => (
+const Panel = ({ title, sub, right, children }: { title: string; sub?: string | undefined; right?: React.ReactNode | undefined; children: React.ReactNode }) => (
   <div className="rounded-2xl p-4 sm:p-5" style={{ background: C.panel, border: `1px solid ${C.borderSoft}` }}>
     <div className="mb-4 flex items-center justify-between gap-3">
       <div>

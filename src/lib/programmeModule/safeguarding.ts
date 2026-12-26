@@ -32,7 +32,7 @@ export interface SafeguardingConcernRow {
   created_at: string;
   updated_at: string;
   /** True when the narrative fields live only inside the encrypted vault. */
-  is_encrypted?: boolean;
+  is_encrypted?: boolean | undefined;
   vault_cipher?: unknown;
 }
 
@@ -116,8 +116,8 @@ const asArray = (v: unknown): string[] =>
 
 const normalize = (r: Record<string, unknown>): SafeguardingConcernRow => ({
   ...(r as unknown as SafeguardingConcernRow),
-  categories: asArray(r.categories),
-  referral_made: asArray(r.referral_made),
+  categories: asArray(r["categories"]),
+  referral_made: asArray(r["referral_made"]),
 });
 
 /** Concerns on a project — returns nothing unless the reader is an officer. */
@@ -145,21 +145,21 @@ export const useSafeguardingConcerns = (projectId?: string, enabled = true) => {
 
 export interface ConcernInput {
   project_id: string;
-  module_id?: string | null;
-  beneficiary_id?: string | null;
-  beneficiary_label?: string | null;
-  facility_id?: string | null;
+  module_id?: string | null | undefined;
+  beneficiary_id?: string | null | undefined;
+  beneficiary_label?: string | null | undefined;
+  facility_id?: string | null | undefined;
   concern_date: string;
   categories: string[];
   severity: string;
-  immediate_action?: string | null;
+  immediate_action?: string | null | undefined;
   narrative: string;
-  action_taken?: string | null;
+  action_taken?: string | null | undefined;
   referral_made: string[];
-  consent_obtained?: string | null;
+  consent_obtained?: string | null | undefined;
   status: string;
-  outcome?: string | null;
-  is_encrypted?: boolean;
+  outcome?: string | null | undefined;
+  is_encrypted?: boolean | undefined;
 }
 
 export const saveConcern = async (input: ConcernInput, existingId?: string) => {

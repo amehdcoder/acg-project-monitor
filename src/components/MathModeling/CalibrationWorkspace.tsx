@@ -36,16 +36,16 @@ interface FitParam {
   lower: number;
   upper: number;
   initial: number;
-  fixed?: boolean;
-  description?: string;
-  units?: string;
+  fixed?: boolean | undefined;
+  description?: string | undefined;
+  units?: string | undefined;
 }
 
 interface Mapping {
   observedColumn: string;
   modelOutputs: string[];           // 1+ compartments that sum to the observed column
-  componentWeights?: number[];      // per-compartment coefficients (default 1)
-  weight?: number;                  // residual weight in loss
+  componentWeights?: number[] | undefined;      // per-compartment coefficients (default 1)
+  weight?: number | undefined;                  // residual weight in loss
 }
 
 interface CalibrationWorkspaceProps {
@@ -53,8 +53,8 @@ interface CalibrationWorkspaceProps {
   parameters: { name: string; value: number }[];
   initialValues: { name: string; value: number }[];
   compartments: string[];
-  modelName?: string;
-  onApplyCalibrated?: (calibrated: { name: string; value: number }[]) => void;
+  modelName?: string | undefined;
+  onApplyCalibrated?: ((calibrated: { name: string; value: number }[]) => void) | undefined;
 }
 
 const STEPS = [
@@ -175,13 +175,13 @@ export const CalibrationWorkspace = ({
     try {
       const buf = await file.arrayBuffer();
       const wb = XLSX.read(buf, { type: "array" });
-      const firstSheet = wb.Sheets[wb.SheetNames[0]];
-      const rows = XLSX.utils.sheet_to_json<Record<string, any>>(firstSheet, { defval: null });
+      const firstSheet = wb.Sheets[wb.SheetNames[0]!];
+      const rows = XLSX.utils.sheet_to_json<Record<string, any>>(firstSheet!, { defval: null });
       if (rows.length === 0) {
         toast({ title: "Empty file", description: "No rows found in the first sheet.", variant: "destructive" });
         return;
       }
-      const cols = Object.keys(rows[0]);
+      const cols = Object.keys(rows[0]!);
       setRawRows(rows);
       setColumns(cols);
       setDatasetName(file.name);
@@ -306,14 +306,14 @@ export const CalibrationWorkspace = ({
       const outs: string[] = m.modelOutputs ?? (m.modelOutput ? [m.modelOutput] : []);
       const cw: number[] = m.componentWeights ?? outs.map(() => 1);
       let s = 0;
-      for (let j = 0; j < outs.length; j++) s += (cw[j] ?? 1) * (series[outs[j]]?.[idx] ?? 0);
+      for (let j = 0; j < outs.length; j++) s += (cw[j] ?? 1) * (series[outs[j]!]?.[idx] ?? 0);
       return s;
     };
 
     const obsByCol: Record<string, Map<number, number>> = {};
     for (const m of result.observed.mappings) {
       const map = new Map<number, number>();
-      for (let i = 0; i < obsTimes.length; i++) map.set(obsTimes[i], m.values[i]);
+      for (let i = 0; i < obsTimes.length; i++) map.set(obsTimes[i]!, m.values[i]);
       obsByCol[m.observedColumn] = map;
     }
 
@@ -549,7 +549,7 @@ export const CalibrationWorkspace = ({
           <button
             key={s.id} onClick={() => setStep(i)}
             className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-sm transition-all ${
-              isActive ? "bg-primary text-primary-foreground border-primary shadow-sm"
+              isActive ? "bg-primary text-primary-foreground border-primary shadow-xs"
               : isDone ? "bg-primary/10 border-primary/30 text-primary hover:bg-primary/15"
               : "bg-muted/50 border-border text-muted-foreground hover:bg-muted"
             }`}
@@ -565,7 +565,7 @@ export const CalibrationWorkspace = ({
     </div>
   );
 
-  const NavButtons = ({ canNext, onNext, nextLabel = "Next" }: { canNext: boolean; onNext?: () => void; nextLabel?: string }) => (
+  const NavButtons = ({ canNext, onNext, nextLabel = "Next" }: { canNext: boolean; onNext?: (() => void) | undefined; nextLabel?: string | undefined }) => (
     <div className="flex justify-between mt-6">
       <Button variant="outline" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0}>
         <ChevronLeft className="h-4 w-4 mr-1" /> Back
@@ -878,7 +878,7 @@ export const CalibrationWorkspace = ({
                             key={c} type="button" onClick={() => toggleOutput(c)}
                             className={`px-2.5 py-1 rounded-md border text-xs font-mono transition-all ${
                               active
-                                ? "bg-primary text-primary-foreground border-primary shadow-sm"
+                                ? "bg-primary text-primary-foreground border-primary shadow-xs"
                                 : "bg-background border-border text-foreground hover:bg-muted"
                             }`}
                           >
@@ -1012,7 +1012,7 @@ export const CalibrationWorkspace = ({
                       onClick={() => toggleParamSelection(p.name)}
                       className={`group relative inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-mono transition-all ${
                         isSelected
-                          ? "bg-primary text-primary-foreground border-primary shadow-sm"
+                          ? "bg-primary text-primary-foreground border-primary shadow-xs"
                           : "bg-background border-border text-muted-foreground hover:border-primary/40"
                       }`}
                       title={score != null ? `Normalized sensitivity: ${(score * 100).toFixed(1)}%` : "Click to toggle"}
@@ -1206,7 +1206,7 @@ export const CalibrationWorkspace = ({
                       const c = SERIES_COLORS[i % SERIES_COLORS.length];
                       return (
                         <Line key={`line-${m.observedColumn}`} dataKey={`${m.observedColumn}_predLine`} type="monotone"
-                          stroke={c.line} strokeWidth={2.5} dot={false} activeDot={{ r: 4, fill: c.line }}
+                          stroke={c!.line} strokeWidth={2.5} dot={false} activeDot={{ r: 4, fill: c!.line }}
                           name={`${m.observedColumn} = ${formula} (predicted)`} connectNulls isAnimationActive={false} />
                       );
                     })}
@@ -1214,7 +1214,7 @@ export const CalibrationWorkspace = ({
                       const c = SERIES_COLORS[i % SERIES_COLORS.length];
                       return (
                         <Scatter key={`obs-${m.observedColumn}`} dataKey={`${m.observedColumn}_obs`}
-                          fill={c.dot} stroke="hsl(var(--background))" strokeWidth={1.5}
+                          fill={c!.dot} stroke="hsl(var(--background))" strokeWidth={1.5}
                           name={`${m.observedColumn} (observed)`} shape="circle" />
                       );
                     })}

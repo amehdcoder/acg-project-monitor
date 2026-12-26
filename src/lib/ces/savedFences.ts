@@ -15,15 +15,15 @@ export interface SavedFence {
   /** Origin of the fence so reviewers know how it was captured. */
   source: "walk" | "auto-fence" | "manual-draw" | "edited";
   /** Optional radius for circular auto-fences (metres). */
-  radiusM?: number;
+  radiusM?: number | undefined;
   perimeterM: number;
   areaM2: number;
   createdAt: number;
   /** Optional administrative context to help the surveyor pick the right one. */
-  state?: string;
-  lga?: string;
-  ward?: string;
-  community?: string;
+  state?: string | undefined;
+  lga?: string | undefined;
+  ward?: string | undefined;
+  community?: string | undefined;
 }
 
 const KEY = "ces.savedFences.v1";
@@ -41,7 +41,7 @@ export function loadSavedFences(): SavedFence[] {
   }
 }
 
-export function saveFence(fence: Omit<SavedFence, "id" | "createdAt"> & { id?: string }): SavedFence {
+export function saveFence(fence: Omit<SavedFence, "id" | "createdAt"> & { id?: string | undefined }): SavedFence {
   const all = loadSavedFences();
   const record: SavedFence = {
     ...fence,
@@ -68,8 +68,8 @@ export function renameSavedFence(id: string, name: string): SavedFence[] {
 export function polygonCenter(polygon: LatLng[]): LatLng {
   if (polygon.length === 0) return { lat: 0, lng: 0 };
   const ring = polygon.length > 1
-    && Math.abs(polygon[0].lat - polygon[polygon.length - 1].lat) < 1e-9
-    && Math.abs(polygon[0].lng - polygon[polygon.length - 1].lng) < 1e-9
+    && Math.abs(polygon[0]!.lat - polygon[polygon.length - 1]!.lat) < 1e-9
+    && Math.abs(polygon[0]!.lng - polygon[polygon.length - 1]!.lng) < 1e-9
     ? polygon.slice(0, -1)
     : polygon;
   let lat = 0, lng = 0;
@@ -83,9 +83,9 @@ export function polygonPerimeterM(polygon: LatLng[]): number {
   let total = 0;
   for (let i = 1; i < polygon.length; i++) {
     const a = polygon[i - 1], b = polygon[i];
-    const dLat = (b.lat - a.lat) * Math.PI / 180;
-    const dLng = (b.lng - a.lng) * Math.PI / 180;
-    const latMid = ((a.lat + b.lat) / 2) * Math.PI / 180;
+    const dLat = (b!.lat - a!.lat) * Math.PI / 180;
+    const dLng = (b!.lng - a!.lng) * Math.PI / 180;
+    const latMid = ((a!.lat + b!.lat) / 2) * Math.PI / 180;
     total += R * Math.sqrt(dLat * dLat + Math.pow(Math.cos(latMid) * dLng, 2));
   }
   return total;
@@ -98,10 +98,10 @@ export function polygonAreaM2(polygon: LatLng[]): number {
   const mPerDegLng = 111320 * Math.cos(latRef * Math.PI / 180);
   let area = 0;
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-    const xi = polygon[i].lng * mPerDegLng;
-    const yi = polygon[i].lat * mPerDegLat;
-    const xj = polygon[j].lng * mPerDegLng;
-    const yj = polygon[j].lat * mPerDegLat;
+    const xi = polygon[i]!.lng * mPerDegLng;
+    const yi = polygon[i]!.lat * mPerDegLat;
+    const xj = polygon[j]!.lng * mPerDegLng;
+    const yj = polygon[j]!.lat * mPerDegLat;
     area += xj * yi - xi * yj;
   }
   return Math.abs(area / 2);

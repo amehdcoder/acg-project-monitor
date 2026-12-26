@@ -26,8 +26,7 @@ export function IrfWatermark() {
     <div
       aria-hidden="true"
       role="presentation"
-      // @ts-expect-error inert is valid HTML; React types lag behind
-      inert=""
+      inert
       className="pointer-events-none absolute inset-0 z-0 select-none overflow-hidden"
     >
       {/* Brand image shown in full (object-contain) so the faces of the SARMAAN CDD
@@ -49,7 +48,7 @@ export function IrfWatermark() {
 }
 
 interface Props {
-  projectId?: string | null;
+  projectId?: string | null | undefined;
   onClose: () => void;
 }
 
@@ -325,7 +324,7 @@ export default function IRFFormFiller({ projectId, onClose }: Props) {
     <div className={`${isDarkTheme ? "dark" : ""} fixed inset-0 z-40 isolate flex h-[100dvh] min-h-[100dvh] w-full flex-col overflow-hidden bg-background text-foreground`}>
       <IrfWatermark />
       {/* Header */}
-      <div className="relative z-20 flex shrink-0 flex-wrap items-center gap-3 border-b border-white/10 bg-gradient-to-r from-[#0c2340] to-[#1a4a6e] px-4 py-3 shadow-sm">
+      <div className="relative z-20 flex shrink-0 flex-wrap items-center gap-3 border-b border-white/10 bg-gradient-to-r from-[#0c2340] to-[#1a4a6e] px-4 py-3 shadow-xs">
         <Button variant="ghost" size="icon" aria-label="Back to forms" onClick={onClose} className="text-white hover:bg-white/10"><ArrowLeft className="h-5 w-5" /></Button>
         <div className="min-w-0 flex-[1_1_220px]">
           <h1 className="whitespace-normal break-words text-sm font-bold leading-tight text-white sm:text-lg">{IRF_FORM_NAME}</h1>
@@ -358,7 +357,7 @@ export default function IRFFormFiller({ projectId, onClose }: Props) {
       <div className="relative z-10 space-y-2 px-4 pt-3 sm:px-6">
         <div className="flex items-center justify-between text-xs">
           <span className="font-semibold text-foreground">
-            {step === 0 ? "Report Identity" : IRF_SECTIONS[step - 1].short}
+            {step === 0 ? "Report Identity" : IRF_SECTIONS[step - 1]!.short}
           </span>
           <span className="text-muted-foreground">Step {step + 1} of {totalSteps}</span>
         </div>
@@ -399,21 +398,21 @@ export default function IRFFormFiller({ projectId, onClose }: Props) {
               </div>
               <div className="space-y-1.5">
                 <Label>State *</Label>
-                <Select value={state || undefined} onValueChange={(v) => { setState(v); setLga(""); setWard(""); }}>
+                <Select value={(state || undefined)!} onValueChange={(v) => { setState(v); setLga(""); setWard(""); }}>
                   <SelectTrigger className="h-12"><SelectValue placeholder="Select state" /></SelectTrigger>
                   <SelectContent>{states.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
               <div className="space-y-1.5">
                 <Label>LGA *</Label>
-                <Select value={lga || undefined} onValueChange={(v) => { setLga(v); setWard(""); }} disabled={!state}>
+                <Select value={(lga || undefined)!} onValueChange={(v) => { setLga(v); setWard(""); }} disabled={!state}>
                   <SelectTrigger className="h-12"><SelectValue placeholder="Select LGA" /></SelectTrigger>
                   <SelectContent>{lgas.map((l) => <SelectItem key={l} value={l}>{l}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
               <div className="space-y-1.5">
                 <Label>Ward</Label>
-                <Select value={ward || undefined} onValueChange={setWard} disabled={!lga}>
+                <Select value={(ward || undefined)!} onValueChange={setWard} disabled={!lga}>
                   <SelectTrigger className="h-12"><SelectValue placeholder="Select ward" /></SelectTrigger>
                   <SelectContent>{wards.map((w) => <SelectItem key={w} value={w}>{w}</SelectItem>)}</SelectContent>
                 </Select>

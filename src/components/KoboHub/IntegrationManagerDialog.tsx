@@ -60,7 +60,7 @@ export default function IntegrationManagerDialog({ open, onOpenChange, connectio
   const build = (): HubConnection => ({
     id: connection?.id ?? newId(),
     name: name.trim() || formUid.trim() || "Kobo form",
-    serverUrl: serverUrl.trim().replace(/\/$/, ""),
+    serverUrl: serverUrl!.trim().replace(/\/$/, ""),
     formUid: formUid.trim(),
     apiToken: apiToken.trim(),
     autoRefreshSeconds: cadence,
@@ -121,14 +121,14 @@ export default function IntegrationManagerDialog({ open, onOpenChange, connectio
           </div>
           <div>
             <Label className="text-slate-300">Kobo server</Label>
-            <Select value={SERVERS.includes(serverUrl) ? serverUrl : "custom"} onValueChange={(v) => setServerUrl(v === "custom" ? "" : v)}>
+            <Select value={(SERVERS.includes(serverUrl!) ? serverUrl : "custom")!} onValueChange={(v) => setServerUrl(v === "custom" ? "" : v)}>
               <SelectTrigger className="bg-slate-950 border-slate-700"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {SERVERS.map((s) => <SelectItem key={s} value={s}>{s.replace("https://", "")}</SelectItem>)}
                 <SelectItem value="custom">Custom server…</SelectItem>
               </SelectContent>
             </Select>
-            {!SERVERS.includes(serverUrl) && (
+            {!SERVERS.includes(serverUrl!) && (
               <Input value={serverUrl} onChange={(e) => setServerUrl(e.target.value)} placeholder="https://your-kobo-server.org"
                 className="mt-2 bg-slate-950 border-slate-700" />
             )}

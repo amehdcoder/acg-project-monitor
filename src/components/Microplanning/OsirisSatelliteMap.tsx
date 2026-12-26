@@ -19,7 +19,7 @@ const themes: {id:Dimension;label:string}[]=[{id:"security",label:"Security clea
 const empty={type:"FeatureCollection" as const,features:[]};
 function token(name:string, host:HTMLElement){const el=document.createElement("span");el.style.color=`hsl(var(${name}))`;host.appendChild(el);const color=getComputedStyle(el).color;el.remove();return color;}
 function boundsOf(boundaries:Boundary[]){const b=new maplibregl.LngLatBounds();const visit=(v:unknown)=>{if(!Array.isArray(v))return;if(typeof v[0]==="number"&&typeof v[1]==="number"){b.extend([v[0],v[1]]);return;}v.forEach(visit);};boundaries.forEach(f=>visit(f.geometry.coordinates));return b;}
-export default function OsirisSatelliteMap({entries,projectName}:{entries:IntelEntry[];projectName?:string}){
+export default function OsirisSatelliteMap({entries,projectName}:{entries:IntelEntry[];projectName?:string | undefined}){
   const states=useMemo(()=>[...new Set(entries.map(e=>String(e.state??"").trim()).filter(Boolean))].sort(),[entries]);
   const [state,setState]=useState(states[0]??"");
   const [dimension,setDimension]=useState<Dimension>("security");
@@ -91,9 +91,9 @@ export default function OsirisSatelliteMap({entries,projectName}:{entries:IntelE
       if(camera.current)m.jumpTo(camera.current);
       setReady(true);
     });
-    m.on('click','settlement-points',e=>{const key=String(e.features?.[0].properties?.key??'');const p=pointIndex.current.get(key);if(p){setSelected(p);setTerrain(false);m.setTerrain(null);m.jumpTo({center:[p.lng,p.lat],zoom:17,pitch:35});}});
-    m.on('click','clusters',async e=>{const f=e.features?.[0];if(!f||f.geometry.type!=='Point')return;const source=m.getSource('settlements') as GeoJSONSource;const z=await source.getClusterExpansionZoom(f.properties?.cluster_id);if(map.current===m)m.easeTo({center:f.geometry.coordinates as [number,number],zoom:z,duration:350});});
-    m.on('click','context-points',e=>{const id=String(e.features?.[0].properties?.id??'');const el=document.createElement('div');el.className='text-sm';el.textContent=String(e.features?.[0].properties?.title??id);new maplibregl.Popup().setLngLat(e.lngLat).setDOMContent(el).addTo(m);});
+    m.on('click','settlement-points',e=>{const key=String(e.features?.[0]!.properties?.["key"]??'');const p=pointIndex.current.get(key);if(p){setSelected(p);setTerrain(false);m.setTerrain(null);m.jumpTo({center:[p.lng,p.lat],zoom:17,pitch:35});}});
+    m.on('click','clusters',async e=>{const f=e.features?.[0];if(!f||f.geometry.type!=='Point')return;const source=m.getSource('settlements') as GeoJSONSource;const z=await source.getClusterExpansionZoom(f.properties?.["cluster_id"]);if(map.current===m)m.easeTo({center:f.geometry.coordinates as [number,number],zoom:z,duration:350});});
+    m.on('click','context-points',e=>{const id=String(e.features?.[0]!.properties?.["id"]??'');const el=document.createElement('div');el.className='text-sm';el.textContent=String(e.features?.[0]!.properties?.["title"]??id);new maplibregl.Popup().setLngLat(e.lngLat).setDOMContent(el).addTo(m);});
     m.on('click',e=>{if(!m.isStyleLoaded())return;const layers=['settlement-points','clusters','context-points'].filter(id=>m.getLayer(id));if(!m.queryRenderedFeatures(e.point,{layers}).length)inspectMapArea(e.lngLat.lat,e.lngLat.lng);});
     const canvas=m.getCanvas();const lost=(e:Event)=>{e.preventDefault();setError("3D graphics were interrupted. Close and reopen this panel to retry; other dashboard tools are unaffected.");};canvas.addEventListener('webglcontextlost',lost);
     const ro=new ResizeObserver(()=>{if(map.current===m)m.resize();});ro.observe(holder.current);

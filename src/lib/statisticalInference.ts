@@ -24,8 +24,8 @@ function lgamma(x: number): number {
   x -= 1;
   let a = c[0];
   const t = x + g + 0.5;
-  for (let i = 1; i < g + 2; i++) a += c[i] / (x + i);
-  return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a);
+  for (let i = 1; i < g + 2; i++) a! += c[i]! / (x + i);
+  return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a!);
 }
 
 /** Regularized incomplete beta function I_x(a, b) — continued fraction. */
@@ -83,7 +83,7 @@ export function tCritical95(df: number): number {
   };
   if (table[df]) return table[df];
   const keys = Object.keys(table).map(Number).sort((a, b) => a - b);
-  for (const k of keys) if (df < k) return table[k];
+  for (const k of keys) if (df < k) return table[k]!;
   return 1.96;
 }
 

@@ -26,8 +26,8 @@ const SEMANTIC: { match: RegExp; color: string }[] = [
 ];
 
 export const semanticColor = (name: string, i = 0): string =>
-  SEMANTIC.find((s) => s.match.test(String(name).trim()))?.color ??
-  BRIGHT_CHART_PALETTE[i % BRIGHT_CHART_PALETTE.length];
+  (SEMANTIC.find((s) => s.match.test(String(name).trim()))?.color ??
+  BRIGHT_CHART_PALETTE[i % BRIGHT_CHART_PALETTE.length])!;
 
 const nf = (n: number) => Number(n || 0).toLocaleString();
 
@@ -39,7 +39,7 @@ const TOOLTIP_STYLE = {
   boxShadow: "0 8px 24px -12px rgba(0,0,0,.35)",
 } as const;
 
-export const ChartEmpty = ({ height = 220 }: { height?: number }) => (
+export const ChartEmpty = ({ height = 220 }: { height?: number | undefined }) => (
   <div className="flex items-center justify-center text-xs text-muted-foreground" style={{ height }}>
     No data yet
   </div>
@@ -54,14 +54,14 @@ export const ChartEmpty = ({ height = 220 }: { height?: number }) => (
  */
 export function InfoDonut({
   data, height = 300, centerLabel, onSelect,
-}: { data: Datum[]; height?: number; centerLabel?: string; onSelect?: (name: string) => void }) {
+}: { data: Datum[]; height?: number | undefined; centerLabel?: string | undefined; onSelect?: ((name: string) => void) | undefined }) {
   if (!data.length) return <ChartEmpty height={height} />;
   const total = data.reduce((s, d) => s + (Number(d.value) || 0), 0);
   if (total <= 0) return <ChartEmpty height={height} />;
 
   const ordered = [...data].sort((a, b) => Number(b.value) - Number(a.value));
   const top = ordered[0];
-  const topPct = Math.round((top.value / total) * 100);
+  const topPct = Math.round((top!.value / total) * 100);
   const colors = ordered.map((d, i) => semanticColor(d.name, i));
 
   // Legend is laid out in normal flow so it can never collide with the ring.
@@ -126,7 +126,7 @@ export function InfoDonut({
             {topPct}%
           </span>
           <span className="mt-0.5 max-w-[40%] truncate text-[10px] font-semibold text-muted-foreground">
-            {centerLabel ?? top.name}
+            {centerLabel ?? top!.name}
           </span>
           <span className="text-[10px] font-bold tabular-nums text-muted-foreground">n = {nf(total)}</span>
         </div>
@@ -161,11 +161,11 @@ export function InfoBarH({
   data, color, axisLabel = "Number of responses", colorByName = false, maxBars, onSelect,
 }: {
   data: Datum[];
-  color?: string;
-  axisLabel?: string;
-  colorByName?: boolean;
-  maxBars?: number;
-  onSelect?: (name: string) => void;
+  color?: string | undefined;
+  axisLabel?: string | undefined;
+  colorByName?: boolean | undefined;
+  maxBars?: number | undefined;
+  onSelect?: ((name: string) => void) | undefined;
 }) {
   if (!data.length) return <ChartEmpty />;
   const rows = maxBars ? data.slice(0, maxBars) : data;
@@ -220,11 +220,11 @@ export function InfoBarV({
   data, height = 280, colorOf, yLabel = "Number of activities", xLabel, onSelect,
 }: {
   data: Datum[];
-  height?: number;
-  colorOf?: (name: string, i: number) => string;
-  yLabel?: string;
-  xLabel?: string;
-  onSelect?: (name: string) => void;
+  height?: number | undefined;
+  colorOf?: ((name: string, i: number) => string) | undefined;
+  yLabel?: string | undefined;
+  xLabel?: string | undefined;
+  onSelect?: ((name: string) => void) | undefined;
 }) {
   if (!data.length) return <ChartEmpty height={height} />;
   const max = Math.max(...data.map((d) => Number(d.value) || 0), 1);
@@ -239,7 +239,7 @@ export function InfoBarV({
           height={xLabel ? 52 : 40}
           angle={data.length > 5 ? -14 : 0}
           textAnchor={data.length > 5 ? "end" : "middle"}
-          label={xLabel ? { value: xLabel, position: "insideBottom", offset: -4, fontSize: 10, fontWeight: 700 } : undefined}
+          label={(xLabel ? { value: xLabel, position: "insideBottom", offset: -4, fontSize: 10, fontWeight: 700 } : undefined)!}
         />
         <YAxis
           allowDecimals={false}

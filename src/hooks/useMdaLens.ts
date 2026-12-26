@@ -53,13 +53,13 @@ export interface MdaLensState {
  */
 const testLens = (): MdaLensGrant | null => {
   if (!import.meta.env.DEV || typeof window === "undefined") return null;
-  return (window as unknown as { __MDA_LENS_TEST__?: MdaLensGrant }).__MDA_LENS_TEST__ ?? null;
+  return (window as unknown as { __MDA_LENS_TEST__?: MdaLensGrant | undefined }).__MDA_LENS_TEST__ ?? null;
 };
 
 type TestLoader = () => Promise<MdaLensGrant | null>;
 const testLoader = (): TestLoader | null => {
   if (!import.meta.env.DEV || typeof window === "undefined") return null;
-  return (window as unknown as { __MDA_LENS_TEST_LOADER__?: TestLoader }).__MDA_LENS_TEST_LOADER__ ?? null;
+  return (window as unknown as { __MDA_LENS_TEST_LOADER__?: TestLoader | undefined }).__MDA_LENS_TEST_LOADER__ ?? null;
 };
 
 const CACHE_VERSION = "v4";
@@ -108,7 +108,7 @@ function writeCache(userId: string, lens: MdaLensGrant | null) {
  * tab and in other tabs — to revalidate right away. Called on revocation,
  * sign-out and whenever an admin edits a grant.
  */
-export function invalidateMdaLensCache(userId?: string, opts: { broadcast?: boolean } = {}) {
+export function invalidateMdaLensCache(userId?: string, opts: { broadcast?: boolean | undefined } = {}) {
   const { broadcast = true } = opts;
   if (userId) {
     memoryCache.delete(userId);
@@ -128,7 +128,7 @@ export function invalidateMdaLensCache(userId?: string, opts: { broadcast?: bool
 }
 
 channel?.addEventListener("message", (event) => {
-  const data = event.data as { type?: string; userId?: string | null } | null;
+  const data = event.data as { type?: string | undefined; userId?: string | null | undefined } | null;
   if (data?.type === "invalidate") invalidateMdaLensCache(data.userId ?? undefined, { broadcast: false });
 });
 
@@ -148,7 +148,7 @@ async function fetchLens(userId: string): Promise<MdaLensGrant | null> {
     );
     if (response.error) throw response.error;
     if (!response.data) return null;
-    const grant = { wards: [], project_ids: [], campaign_types: [], ...response.data } as MdaLensGrant;
+    const grant = { ...{ wards: [], project_ids: [], campaign_types: [] }, ...response.data } as MdaLensGrant;
     if (grant.enabled && !grant.project_ids.length) {
       const now = new Date().toISOString();
       const assignments = await readAccessRows<{ project_id: string }>((from, to) => supabase.from("user_project_assignments")
@@ -296,7 +296,7 @@ export function useMdaLens(): MdaLensState {
       "postgres_changes" as any,
       { event: "*", schema: "public", table: "mda_lens_grants", filter: `user_id=eq.${user.id}` },
       (payload) => {
-        const eventType = (payload as unknown as { eventType?: string }).eventType;
+        const eventType = (payload as unknown as { eventType?: string | undefined }).eventType;
         if (eventType === "DELETE") {
           invalidateMdaLensCache(user.id);
           setLens(null);

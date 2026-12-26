@@ -21,7 +21,7 @@ export default function BeneficiaryPortalAccess({ beneficiaryId, onChanged }: { 
     const { data, error } = await supabase.rpc("beneficiary_progress_reviews", { _beneficiary: beneficiaryId });
     if (error) { setAllowed(false); return; }
     setAllowed(true);
-    const result = data as unknown as { account?: { active: boolean }; submissions: PortalSubmission[] };
+    const result = data as unknown as { account?: { active: boolean } | undefined; submissions: PortalSubmission[] };
     setActive(Boolean(result.account?.active)); setRows(result.submissions || []);
     const auth = await supabase.auth.getUser();
     if (auth.data.user) { const r = await supabase.rpc("is_admin", { _user_id: auth.data.user.id }); setAdmin(r.data === true); }

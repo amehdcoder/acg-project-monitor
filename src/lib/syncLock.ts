@@ -81,7 +81,7 @@ export function backoffDelay(attempt: number, baseMs = 2_000, capMs = 300_000): 
 
 /** A 5xx / network-class failure is worth retrying; 4xx generally is not. */
 export function isRetryable(err: unknown): boolean {
-  const status = (err as { status?: number })?.status;
+  const status = (err as { status?: number | undefined })?.status;
   if (typeof status === "number") return status >= 500 || status === 408 || status === 429;
   return true; // network / timeout / unknown — retry
 }
@@ -99,7 +99,7 @@ export async function runCapped<T>(
   const workers = Array.from({ length: Math.min(limit, tasks.length) }, async () => {
     while (cursor < tasks.length) {
       const index = cursor++;
-      results[index] = await tasks[index]();
+      results[index] = await tasks[index]!();
     }
   });
   await Promise.all(workers);

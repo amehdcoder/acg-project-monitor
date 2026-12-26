@@ -23,7 +23,7 @@ const val = (r: any, leaf: string) => {
 
 export default function KoboMediaGallery({
   cache, cfg, title = "Photos & signatures",
-}: { cache: KoboCache | null; cfg: KoboConfig | null; title?: string }) {
+}: { cache: KoboCache | null; cfg: KoboConfig | null; title?: string | undefined }) {
   const [q, setQ] = useState("");
   const dq = useDebouncedValue(q, 300);
   const [state, setState] = useState("__all");

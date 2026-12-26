@@ -35,13 +35,13 @@ const YES = /^(yes|available|true|1)$/i;
 
 /** ISO day (YYYY-MM-DD) of the field visit — falls back to upload time. */
 export function fieldDay(r: Row): string {
-  const raw = String(r._end ?? r.end ?? r._submission_time ?? "").trim();
+  const raw = String(r["_end"] ?? r["end"] ?? r["_submission_time"] ?? "").trim();
   return raw ? raw.slice(0, 10) : "";
 }
 
 /** Upload timestamp (ms) or null. */
 function uploadedAt(r: Row): number | null {
-  const raw = String(r._submission_time ?? "").trim();
+  const raw = String(r["_submission_time"] ?? "").trim();
   if (!raw) return null;
   const t = Date.parse(raw);
   return Number.isFinite(t) ? t : null;
@@ -49,7 +49,7 @@ function uploadedAt(r: Row): number | null {
 
 /** Visit end timestamp (ms) or null. */
 function endedAt(r: Row): number | null {
-  const raw = String(r._end ?? r.end ?? "").trim();
+  const raw = String(r["_end"] ?? r["end"] ?? "").trim();
   if (!raw) return null;
   const t = Date.parse(raw);
   return Number.isFinite(t) ? t : null;
@@ -62,7 +62,7 @@ function median(xs: number[]): number {
   if (!xs.length) return 0;
   const s = xs.slice().sort((a, b) => a - b);
   const m = s.length >> 1;
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
 }
 
 /** Median absolute deviation, scaled to be a robust σ estimate. */
@@ -94,15 +94,15 @@ function haversineKm(a: [number, number], b: [number, number]): number {
 
 /** Parent GPS as [lat, lng] from Kobo `_geolocation` or a geopoint string. */
 export function rowLatLng(r: Row): [number, number] | null {
-  const g = r._geolocation as unknown;
+  const g = r["_geolocation"] as unknown;
   if (Array.isArray(g) && g.length >= 2) {
     const la = Number(g[0]), ln = Number(g[1]);
     if (Number.isFinite(la) && Number.isFinite(ln) && (la || ln)) return [la, ln];
   }
-  const raw = String((r as Record<string, unknown>).GPS_of_Household ?? "").trim();
+  const raw = String((r as Record<string, unknown>)["GPS_of_Household"] ?? "").trim();
   if (raw) {
     const [la, ln] = raw.split(/\s+/).map(Number);
-    if (Number.isFinite(la) && Number.isFinite(ln) && (la || ln)) return [la, ln];
+    if (Number.isFinite(la) && Number.isFinite(ln) && (la || ln)) return [la!, ln!];
   }
   return null;
 }
@@ -145,7 +145,7 @@ export const SIGNALS: SignalDef[] = [
     source: "parents",
     description: "Communities where the monitor recorded an SAE complaint after treatment.",
     read: (r) => {
-      const s = txt("Any_SAE_Complain", r.Any_SAE_Complain);
+      const s = txt("Any_SAE_Complain", r["Any_SAE_Complain"]);
       if (!s) return null;
       return YES.test(s) || /^yes/i.test(s) ? 1 : 0;
     },
@@ -156,7 +156,7 @@ export const SIGNALS: SignalDef[] = [
     source: "respondents",
     description: "Household respondents who did not swallow all of the medicine they were offered.",
     read: (r) => {
-      const s = txt("swallow", (r as Record<string, unknown>).swallow);
+      const s = txt("swallow", (r as Record<string, unknown>)["swallow"]);
       if (!s) return null;
       return /swallowed all offered/i.test(s) ? 0 : 1;
     },
@@ -178,7 +178,7 @@ export const SIGNALS: SignalDef[] = [
     source: "parents",
     description: "Communities where the CDD did not hold enough medicine to treat the population.",
     read: (r) => {
-      const s = txt("Does_CDI_CDD_have_sufficient_d", r.Does_CDI_CDD_have_sufficient_d);
+      const s = txt("Does_CDI_CDD_have_sufficient_d", r["Does_CDI_CDD_have_sufficient_d"]);
       if (!s) return null;
       return /^(yes|sufficient)/i.test(s) ? 0 : 1;
     },
@@ -190,15 +190,15 @@ export const signalDef = (k: SignalKey) => SIGNALS.find((s) => s.key === k) ?? S
 /* ------------------------------------- 2. space-time permutation scan statistic */
 
 export interface ScanOptions {
-  level?: GeoLevel;
+  level?: GeoLevel | undefined;
   /** Longest cluster duration considered, in days. */
-  maxTemporalDays?: number;
+  maxTemporalDays?: number | undefined;
   /** Max share of all cases a spatial window may hold (Kulldorff default 0.5). */
-  maxSpatialFraction?: number;
+  maxSpatialFraction?: number | undefined;
   /** Monte Carlo replications for the permutation p-value. */
-  replications?: number;
+  replications?: number | undefined;
   /** Only clusters at or below this p-value are returned. */
-  alpha?: number;
+  alpha?: number | undefined;
 }
 
 export interface OutbreakCluster {
@@ -263,7 +263,7 @@ export function runSpaceTimeScan(
   const reps = Math.max(49, Math.min(999, opts.replications ?? 199));
   const alpha = opts.alpha ?? 0.05;
 
-  const source = signal.source === "parents" ? parents : respondents;
+  const source = signal!.source === "parents" ? parents : respondents;
 
   const caseRows: Row[] = [];
   const perUnitDay = new Map<string, Cell>();
@@ -276,7 +276,7 @@ export function runSpaceTimeScan(
     const unit = unitOf(r, level);
     const day = fieldDay(r);
     if (!unit || !day) continue;
-    const v = signal.read(r);
+    const v = signal!.read(r);
     if (v == null) continue;
     totalRecords++;
     dayRecords.set(day, (dayRecords.get(day) ?? 0) + 1);
@@ -308,11 +308,11 @@ export function runSpaceTimeScan(
   const C = caseRows.length;
 
   const base: ScanResult = {
-    signal, level, totalCases: C, totalRecords, units: units.length,
+    signal: signal!, level, totalCases: C, totalRecords, units: units.length,
     days, clusters: [], replications: reps, insufficient: null, curve,
   };
 
-  if (C < 5) return { ...base, insufficient: `Only ${C} case${C === 1 ? "" : "s"} of “${signal.label}” — a scan needs at least 5.` };
+  if (C < 5) return { ...base, insufficient: `Only ${C} case${C === 1 ? "" : "s"} of “${signal!.label}” — a scan needs at least 5.` };
   if (units.length < 2) return { ...base, insufficient: `Cases sit in a single ${level} — no spatial contrast to scan.` };
   if (days.length < 3) return { ...base, insufficient: "Fewer than 3 field days — no temporal contrast to scan." };
 
@@ -359,7 +359,7 @@ export function runSpaceTimeScan(
     const dTot = new Map<number, number>();
     for (const [k, n] of counts) {
       const [u, d] = k.split("|");
-      uTot.set(u, (uTot.get(u) ?? 0) + n);
+      uTot.set(u!, (uTot.get(u!) ?? 0) + n);
       dTot.set(Number(d), (dTot.get(Number(d)) ?? 0) + n);
     }
     let best = 0;
@@ -405,9 +405,9 @@ export function runSpaceTimeScan(
                 units: window.slice(),
                 centre: u,
                 radiusKm,
-                startDay: new Date(span[0] * DAY_MS).toISOString().slice(0, 10),
-                endDay: new Date(span[span.length - 1] * DAY_MS).toISOString().slice(0, 10),
-                durationDays: span[span.length - 1] - span[0] + 1,
+                startDay: new Date(span[0]! * DAY_MS).toISOString().slice(0, 10),
+                endDay: new Date(span[span.length - 1]! * DAY_MS).toISOString().slice(0, 10),
+                durationDays: span[span.length - 1]! - span[0]! + 1,
                 observed: c,
                 expected: mu,
                 relativeRisk: (c / mu) * ((C - mu) / Math.max(1e-9, C - c)),
@@ -437,7 +437,7 @@ export function runSpaceTimeScan(
     const shuffled = caseDays.slice();
     for (let i = shuffled.length - 1; i > 0; i--) {
       const j = Math.floor(rand() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      [shuffled[i], shuffled[j]] = [shuffled[j]!, shuffled[i]!];
     }
     const counts = new Map<string, number>();
     observations.forEach((o, i) => {
@@ -468,7 +468,7 @@ export function runSpaceTimeScan(
     });
     c.rank = clusters.length + 1;
     c.narrative =
-      `${c.observed} ${signal.label.toLowerCase()} case${c.observed === 1 ? "" : "s"} in ` +
+      `${c.observed} ${signal!.label.toLowerCase()} case${c.observed === 1 ? "" : "s"} in ` +
       `${c.units.length} ${level}${c.units.length === 1 ? "" : "s"} over ${c.durationDays} day${c.durationDays === 1 ? "" : "s"} ` +
       `(${c.startDay} → ${c.endDay}) against ${c.expected.toFixed(1)} expected — ` +
       `${c.relativeRisk.toFixed(1)}× the rest of the campaign` +
@@ -505,7 +505,7 @@ export interface CoverageDropoff {
 export function detectCoverageDropoffs(
   respondents: Row[],
   level: GeoLevel = "Ward",
-  opts: { minDrop?: number; minN?: number; alpha?: number } = {},
+  opts: { minDrop?: number | undefined; minN?: number | undefined; alpha?: number | undefined } = {},
 ): CoverageDropoff[] {
   const minDrop = opts.minDrop ?? 0.1;
   const minN = opts.minN ?? 8;
@@ -515,7 +515,7 @@ export function detectCoverageDropoffs(
   for (const r of respondents) {
     const unit = unitOf(r, level);
     const day = fieldDay(r);
-    const s = txt("swallow", (r as Record<string, unknown>).swallow);
+    const s = txt("swallow", (r as Record<string, unknown>)["swallow"]);
     if (!unit || !day || !s) continue;
     const days = byUnit.get(unit) ?? new Map<string, Row[]>();
     (days.get(day) ?? days.set(day, []).get(day)!).push(r);
@@ -523,14 +523,14 @@ export function detectCoverageDropoffs(
   }
 
   const swallowed = (rows: Row[]) =>
-    rows.filter((r) => /swallowed all offered/i.test(txt("swallow", (r as Record<string, unknown>).swallow))).length;
+    rows.filter((r) => /swallowed all offered/i.test(txt("swallow", (r as Record<string, unknown>)["swallow"]))).length;
 
   const alerts: CoverageDropoff[] = [];
   for (const [unit, days] of byUnit) {
     const ordered = Array.from(days.keys()).sort();
     if (ordered.length < 2) continue;
     const latestDay = ordered[ordered.length - 1];
-    const latestRows = days.get(latestDay)!;
+    const latestRows = days.get(latestDay!)!;
     const baseRows = ordered.slice(0, -1).flatMap((d) => days.get(d)!);
     if (latestRows.length < minN || baseRows.length < minN) continue;
 
@@ -545,7 +545,7 @@ export function detectCoverageDropoffs(
     const severity: CoverageDropoff["severity"] =
       drop >= 0.25 && p <= 0.01 ? "critical" : drop >= 0.15 ? "warning" : "watch";
     alerts.push({
-      unit, day: latestDay, latestRate, baselineRate, dropPoints: drop,
+      unit, day: latestDay!, latestRate, baselineRate, dropPoints: drop,
       n: n1, baselineN: n2, z, pValue: p, severity,
       rows: latestRows,
       narrative:
@@ -622,8 +622,8 @@ export interface VelocityReport {
 }
 
 const reporterOf = (r: Row) => {
-  const im = txt("Independent_Monitor_s_Name", r.Independent_Monitor_s_Name);
-  const sup = String(r.Name_of_Supervisor ?? "").trim();
+  const im = txt("Independent_Monitor_s_Name", r["Independent_Monitor_s_Name"]);
+  const sup = String(r["Name_of_Supervisor"] ?? "").trim();
   const name = im || sup;
   return name && !/^(unknown|n\/?a|none|-)$/i.test(name) ? name : "";
 };
@@ -635,7 +635,7 @@ const reporterOf = (r: Row) => {
  */
 export function computeReportingVelocity(
   parents: Row[],
-  opts: { asOf?: Date; graceDays?: number } = {},
+  opts: { asOf?: Date | undefined; graceDays?: number | undefined } = {},
 ): VelocityReport {
   const all = parents.filter((p) => fieldDay(p));
   const asOfMs = opts.asOf?.getTime()
@@ -681,10 +681,10 @@ export function computeReportingVelocity(
     const days = Array.from(new Set(rows.map(fieldDay))).sort();
     if (!days.length) continue;
     const idxs = days.map(dayIndex);
-    const gaps = idxs.slice(1).map((d, i) => d - idxs[i]);
+    const gaps = idxs.slice(1).map((d, i) => d - idxs[i]!);
     const expectedGapDays = gaps.length ? Math.max(1, median(gaps)) : 1;
     const lastDay = days[days.length - 1];
-    const daysSilent = asOfIdx ? Math.max(0, asOfIdx - dayIndex(lastDay)) : 0;
+    const daysSilent = asOfIdx ? Math.max(0, asOfIdx - dayIndex(lastDay!)) : 0;
 
     const perDay = days.map((d) => rows.filter((r) => fieldDay(r) === d).length);
     const perDayMedian = median(perDay);
@@ -748,16 +748,16 @@ export function computeReportingVelocity(
 
     reporters.push({
       reporter,
-      designation: txt("Designation", rows[0]?.Designation) || "—",
+      designation: txt("Designation", rows[0]?.["Designation"]) || "—",
       units: Array.from(new Set(rows.map((r) => unitOf(r, "LGA")).filter(Boolean))).slice(0, 6),
       submissions: rows.length,
       activeDays: days.length,
-      firstDay: days[0],
-      lastDay,
+      firstDay: days[0]!,
+      lastDay: lastDay!,
       daysSilent,
       expectedGapDays,
       perDayMedian,
-      latestDayCount,
+      latestDayCount: latestDayCount!,
       medianLagMin,
       latestLagMin,
       lagZ,
@@ -784,13 +784,13 @@ export function computeReportingVelocity(
   for (const [unit, rows] of unitRows) {
     const days = Array.from(new Set(rows.map(fieldDay))).sort();
     const idxs = days.map(dayIndex);
-    const gaps = idxs.slice(1).map((d, i) => d - idxs[i]);
+    const gaps = idxs.slice(1).map((d, i) => d - idxs[i]!);
     const expectedGapDays = gaps.length ? Math.max(1, median(gaps)) : 2;
     const lastDay = days[days.length - 1];
-    const daysSilent = asOfIdx ? Math.max(0, asOfIdx - dayIndex(lastDay)) : 0;
+    const daysSilent = asOfIdx ? Math.max(0, asOfIdx - dayIndex(lastDay!)) : 0;
     if (daysSilent <= expectedGapDays + 1) continue;
     silentUnits.push({
-      unit, lastDay, daysSilent, expectedGapDays, submissions: rows.length,
+      unit, lastDay: lastDay!, daysSilent, expectedGapDays, submissions: rows.length,
       severity: daysSilent >= expectedGapDays * 3 ? "critical" : "warning",
       narrative: `No checklist since ${lastDay} (${daysSilent} days) — this ward previously reported every ${expectedGapDays.toFixed(0)} day${expectedGapDays === 1 ? "" : "s"} across ${rows.length} submissions.`,
       rows,
@@ -822,7 +822,7 @@ function countBursts(rows: Row[]): number {
   const ts = rows.map(uploadedAt).filter((x): x is number => x != null).sort((a, b) => a - b);
   let best = 0, j = 0;
   for (let i = 0; i < ts.length; i++) {
-    while (ts[i] - ts[j] > 10 * 60000) j++;
+    while (ts[i]! - ts[j]! > 10 * 60000) j++;
     best = Math.max(best, i - j + 1);
   }
   return best;

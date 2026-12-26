@@ -70,11 +70,11 @@ export interface HarmonizeResult {
 
 
 export interface HarmonizeRow {
-  id?: string;
-  state?: string | null;
-  lga?: string | null;
-  ward?: string | null;
-  flhf_name?: string | null;
+  id?: string | undefined;
+  state?: string | null | undefined;
+  lga?: string | null | undefined;
+  ward?: string | null | undefined;
+  flhf_name?: string | null | undefined;
 }
 
 /** Confidence floor for adopting a GRID3 spelling. */
@@ -130,8 +130,8 @@ export async function harmonizeFacilityNames(
   for (let i = 0; i < list.length; i++) {
     const w = list[i];
     const [facWard, facLga] = await Promise.all([
-      getGrid3FacilitiesWithCoords(w.state, w.lga, w.ward).catch(() => []),
-      getGrid3FacilitiesWithCoords(w.state, w.lga).catch(() => []),
+      getGrid3FacilitiesWithCoords(w!.state, w!.lga, w!.ward).catch(() => []),
+      getGrid3FacilitiesWithCoords(w!.state, w!.lga).catch(() => []),
     ]);
     const wardOptions = Array.from(
       new Set((facWard.length ? facWard : facLga).map((f) => titleCase(String(f?.name ?? ""))).filter(Boolean)),
@@ -143,7 +143,7 @@ export async function harmonizeFacilityNames(
     const unmatched: Array<{ name: string; ids: string[] }> = [];
     const canonical = new Map<string, string>(); // normalised → canonical spelling
 
-    for (const [name, ids] of w.names) {
+    for (const [name, ids] of w!.names) {
       inspected++;
       const inWard = bestFacility(name, facWard);
       const inLga = inWard && inWard.score >= GRID3_NAME_THRESHOLD ? null : bestFacility(name, facLga);
@@ -162,7 +162,7 @@ export async function harmonizeFacilityNames(
           continue;
         }
         renames.push({
-          state: w.state, lga: w.lga, ward: w.ward,
+          state: w!.state, lga: w!.lga, ward: w!.ward,
           from: name, to,
           confidence: Math.round(pick.score * 100) / 100,
           source: pick.source,
@@ -184,7 +184,7 @@ export async function harmonizeFacilityNames(
         if (facilitySimilarity(item.name, canon) >= LOCAL_NAME_THRESHOLD) {
           if (canon !== item.name) {
             renames.push({
-              state: w.state, lga: w.lga, ward: w.ward,
+              state: w!.state, lga: w!.lga, ward: w!.ward,
               from: item.name, to: canon,
               confidence: Math.round(facilitySimilarity(item.name, canon) * 100) / 100,
               source: "grid3_ward", ids: item.ids, recordCount: item.ids.length,
@@ -213,11 +213,11 @@ export async function harmonizeFacilityNames(
       )[0];
       if (c.variants.length < 2) alreadyStandard++;
       for (const v of c.variants) {
-        if (v.name === winner.name) continue;
+        if (v.name === winner!.name) continue;
         renames.push({
-          state: w.state, lga: w.lga, ward: w.ward,
-          from: v.name, to: winner.name,
-          confidence: Math.round(facilitySimilarity(v.name, winner.name) * 100) / 100,
+          state: w!.state, lga: w!.lga, ward: w!.ward,
+          from: v.name, to: winner!.name,
+          confidence: Math.round(facilitySimilarity(v.name, winner!.name) * 100) / 100,
           source: "local_consensus",
           ids: v.ids, recordCount: v.ids.length,
         });
@@ -227,10 +227,10 @@ export async function harmonizeFacilityNames(
       // GRID3 has no record of this facility in the ward — surface it so a
       // supervisor can map it manually.
       const allIds = c.variants.flatMap((v) => v.ids);
-      const near = bestFacility(winner.name, facWard.length ? facWard : facLga);
+      const near = bestFacility(winner!.name, facWard.length ? facWard : facLga);
       notInGrid3.push({
-        state: w.state, lga: w.lga, ward: w.ward,
-        name: winner.name,
+        state: w!.state, lga: w!.lga, ward: w!.ward,
+        name: winner!.name,
         ids: allIds,
         recordCount: allIds.length,
         nearest: near?.rec?.name ? titleCase(near.rec.name) : null,

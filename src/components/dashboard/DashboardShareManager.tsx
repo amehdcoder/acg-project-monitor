@@ -24,8 +24,8 @@ interface Props {
   onOpenChange: (v: boolean) => void;
   dashboardId: string;
   dashboardName: string;
-  projectId?: string | null;
-  form?: { id: string; name: string; snapshot?: unknown } | null;
+  projectId?: string | null | undefined;
+  form?: { id: string; name: string; snapshot?: unknown } | null | undefined;
 }
 
 const ROLE_OPTIONS: { value: string; label: string }[] = [

@@ -10,12 +10,12 @@ const STORAGE_KEY = "amehnities:device-session:v1";
 const DEVICE_ID_KEY = "amehnities:device-session:device-id";
 
 export interface DeviceSessionBundle {
-  project: { id: string; name: string; description?: string | null } | null;
+  project: { id: string; name: string; description?: string | null | undefined } | null;
   forms: any[];
   caseTypes: any[];
   /** Built-in checklists this project's devices may fill, e.g. "seeclear". */
-  specialForms?: string[];
-  microplanning?: { scope: {states: string[]; lgas: string[]; wards: string[]} } | null;
+  specialForms?: string[] | undefined;
+  microplanning?: { scope: {states: string[]; lgas: string[]; wards: string[]} } | null | undefined;
   syncedAt: string;
 }
 
@@ -28,7 +28,7 @@ export interface DeviceSession {
   allowForms: boolean;
   allowCases: boolean;
   allowSeeclear: boolean;
-  allowMicroplanning?: boolean;
+  allowMicroplanning?: boolean | undefined;
   bundle: DeviceSessionBundle;
   joinedAt: string;
   lastRefreshAt: string | null;
@@ -132,13 +132,13 @@ export const requestDurableStorage = (): void => {
 export const deviceUserId = (deviceId: string) => `device:${deviceId}`;
 
 const functionsUrl = (name: string) =>
-  `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/${name}`;
+  `${import.meta.env["VITE_SUPABASE_URL"]}/functions/v1/${name}`;
 
-const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
+const anonKey = import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] as string;
 
 export interface EnrolInput {
   code: string;
-  pin?: string;
+  pin?: string | undefined;
   label: string;
 }
 
@@ -214,22 +214,22 @@ export async function refreshDeviceBundle(session: DeviceSession): Promise<Devic
 export interface DeviceSyncRecord {
   id: string;
   /** Immutable idempotency key generated on the device at capture time. */
-  submissionUuid?: string;
+  submissionUuid?: string | undefined;
   /** The on-device moment the record was completed (authoritative clock). */
-  clientSubmittedAt?: string;
+  clientSubmittedAt?: string | undefined;
   /** "seeclear" routes to the checklist intake, "case" opens a project case. */
-  kind?: string;
+  kind?: string | undefined;
   /** Case records: which case type to open and the case display name. */
-  caseTypeId?: string;
-  caseName?: string;
+  caseTypeId?: string | undefined;
+  caseName?: string | undefined;
   formId: string;
   data: Record<string, unknown>;
   /** Evidence photos as data URLs, uploaded server-side on sync. */
-  photos?: Record<string, string>;
-  location?: { lat: number; lng: number } | null;
-  withinGeofence?: boolean | null;
-  submissionType?: string;
-  submittedAt?: string;
+  photos?: Record<string, string> | undefined;
+  location?: { lat: number; lng: number } | null | undefined;
+  withinGeofence?: boolean | null | undefined;
+  submissionType?: string | undefined;
+  submittedAt?: string | undefined;
 }
 
 export async function sendDeviceRecords(
@@ -245,7 +245,7 @@ export async function sendDeviceRecords(
   if (!res.ok) {
     // Carry the HTTP status so the queue worker can tell a retryable server
     // problem (5xx) from a permanent rejection (4xx).
-    const err = new Error(body?.error || "sync_failed") as Error & { status?: number };
+    const err = new Error(body?.error || "sync_failed") as Error & { status?: number | undefined };
     err.status = res.status;
     throw err;
   }

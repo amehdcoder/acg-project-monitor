@@ -25,10 +25,10 @@ const METHOD_LABEL: Record<ResolveMethod, string> = {
 
 interface Props {
   entry: any;
-  readOnly?: boolean;
+  readOnly?: boolean | undefined;
   /** Called with the patch applied so the parent can update its local rows. */
-  onResolved?: (id: string, patch: Record<string, unknown>) => void;
-  compact?: boolean;
+  onResolved?: ((id: string, patch: Record<string, unknown>) => void) | undefined;
+  compact?: boolean | undefined;
 }
 
 /**

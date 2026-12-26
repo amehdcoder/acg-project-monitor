@@ -17,7 +17,7 @@ interface Props {
   sheetName: string;
   columns: LensColumn[];
   rows: Record<string, unknown>[];
-  disabled?: boolean;
+  disabled?: boolean | undefined;
 }
 
 export default function MdaLensExportButton({ title, scopeLabel, sheetName, columns, rows, disabled }: Props) {
@@ -41,7 +41,7 @@ export default function MdaLensExportButton({ title, scopeLabel, sheetName, colu
     <Button
       onClick={run}
       disabled={busy || disabled}
-      className="h-9 gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 text-primary-foreground hover:from-emerald-600/90 hover:to-teal-600/90 shadow-sm"
+      className="h-9 gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 text-primary-foreground hover:from-emerald-600/90 hover:to-teal-600/90 shadow-xs"
     >
       {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSpreadsheet className="h-4 w-4" />}
       Export my data

@@ -50,14 +50,14 @@ interface Case {
   status: "open" | "closed";
   openedAt: string;
   lastModifiedAt: string;
-  ownerName?: string;
+  ownerName?: string | undefined;
 }
 
 interface CaseListProps {
-  projectId?: string;
-  onSelectCase?: (caseItem: Case) => void;
-  onFillForm?: (caseItem: Case, formId: string) => void;
-  selectable?: boolean;
+  projectId?: string | undefined;
+  onSelectCase?: ((caseItem: Case) => void) | undefined;
+  onFillForm?: ((caseItem: Case, formId: string) => void) | undefined;
+  selectable?: boolean | undefined;
 }
 
 /**
@@ -172,8 +172,8 @@ const CaseList = ({
         .update({
           status: "closed",
           closed_at: new Date().toISOString(),
-          closed_by: profile?.user_id,
-          last_modified_by: profile?.user_id,
+          closed_by: profile?.user_id!,
+          last_modified_by: profile?.user_id!,
         })
         .eq("id", caseId);
       if (error) throw error;
@@ -191,7 +191,7 @@ const CaseList = ({
           status: "open",
           closed_at: null,
           closed_by: null,
-          last_modified_by: profile?.user_id,
+          last_modified_by: profile?.user_id!,
         })
         .eq("id", caseId);
       if (error) throw error;

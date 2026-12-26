@@ -72,33 +72,33 @@ interface CapturedPage {
 interface ExtractedQuestion {
   name: string;
   label: string;
-  hint?: string;
+  hint?: string | undefined;
   type: QuestionType;
   required: boolean;
-  options?: { value: string; label: string }[];
-  validation?: { min?: number; max?: number; regex?: string; message?: string };
-  relevant?: string;
-  aiUpgrade?: string;
+  options?: { value: string; label: string }[] | undefined;
+  validation?: { min?: number | undefined; max?: number | undefined; regex?: string | undefined; message?: string | undefined } | undefined;
+  relevant?: string | undefined;
+  aiUpgrade?: string | undefined;
   confidence: number;
-  sourcePage?: number;
+  sourcePage?: number | undefined;
 }
 
 interface ExtractedGroup {
   name: string;
   label: string;
-  repeat?: boolean;
-  relevant?: string;
+  repeat?: boolean | undefined;
+  relevant?: string | undefined;
   questions: ExtractedQuestion[];
 }
 
 interface ExtractionResult {
   formName: string;
-  formDescription?: string;
-  detectedLanguage?: string;
+  formDescription?: string | undefined;
+  detectedLanguage?: string | undefined;
   overallConfidence: number;
   groups: ExtractedGroup[];
-  suggestedUpgrades?: { title: string; rationale: string; appliedAsQuestionName?: string }[];
-  warnings?: string[];
+  suggestedUpgrades?: { title: string; rationale: string; appliedAsQuestionName?: string | undefined }[] | undefined;
+  warnings?: string[] | undefined;
 }
 
 type Step = "capture" | "extracting" | "review";
@@ -346,7 +346,7 @@ const SnapToFormDialog = ({ open, onOpenChange, onImport }: SnapToFormDialogProp
       const newIdx = idx + dir;
       if (newIdx < 0 || newIdx >= prev.length) return prev;
       const next = [...prev];
-      [next[idx], next[newIdx]] = [next[newIdx], next[idx]];
+      [next[idx], next[newIdx]] = [next[newIdx]!, next[idx]!];
       return next.map((p, i) => ({ ...p, label: `Page ${i + 1}` }));
     });
   };
@@ -366,9 +366,9 @@ const SnapToFormDialog = ({ open, onOpenChange, onImport }: SnapToFormDialogProp
         setPageProgress({ current: i, total: pages.length, phase: "preprocess" });
         setProgress(`Enhancing page ${i + 1} of ${pages.length}…`);
         try {
-          enhanced.push(await preprocess(pages[i].dataUrl));
+          enhanced.push(await preprocess(pages[i]!.dataUrl));
         } catch {
-          enhanced.push(pages[i].dataUrl);
+          enhanced.push(pages[i]!.dataUrl);
         }
       }
 
@@ -377,7 +377,7 @@ const SnapToFormDialog = ({ open, onOpenChange, onImport }: SnapToFormDialogProp
       for (let i = 0; i < enhanced.length; i++) {
         setPageProgress({ current: i, total: pages.length, phase: "ocr" });
         setProgress(`Reading page ${i + 1} of ${pages.length} with on-device OCR…`);
-        const page = await recognizePage(enhanced[i]);
+        const page = await recognizePage(enhanced[i]!);
         ocrPages.push(page);
       }
 
@@ -530,10 +530,10 @@ const SnapToFormDialog = ({ open, onOpenChange, onImport }: SnapToFormDialogProp
     setResult((prev) => {
       if (!prev) return prev;
       const next = { ...prev, groups: prev.groups.map((g) => ({ ...g, questions: [...g.questions] })) };
-      const q = next.groups[gIdx].questions[qIdx];
-      const src = questionSourceMap[q.name] || q.label;
-      const patch = reextractQuestion(src, q.label);
-      next.groups[gIdx].questions[qIdx] = { ...q, ...patch } as ExtractedQuestion;
+      const q = next.groups[gIdx]!.questions[qIdx];
+      const src = questionSourceMap[q!.name] || q!.label;
+      const patch = reextractQuestion(src, q!.label);
+      next.groups[gIdx]!.questions[qIdx] = { ...q, ...patch } as ExtractedQuestion;
       return next;
     });
     toast({
@@ -550,7 +550,7 @@ const SnapToFormDialog = ({ open, onOpenChange, onImport }: SnapToFormDialogProp
     setResult((prev) => {
       if (!prev) return prev;
       const next = { ...prev, groups: prev.groups.map((g) => ({ ...g, questions: [...g.questions] })) };
-      next.groups[groupIdx].questions[qIdx] = { ...next.groups[groupIdx].questions[qIdx], ...patch };
+      next.groups[groupIdx]!.questions[qIdx] = { ...next.groups[groupIdx]!.questions[qIdx]!, ...patch };
       return next;
     });
   };
@@ -559,7 +559,7 @@ const SnapToFormDialog = ({ open, onOpenChange, onImport }: SnapToFormDialogProp
     setResult((prev) => {
       if (!prev) return prev;
       const next = { ...prev, groups: prev.groups.map((g) => ({ ...g, questions: [...g.questions] })) };
-      next.groups[groupIdx].questions.splice(qIdx, 1);
+      next.groups[groupIdx]!.questions.splice(qIdx, 1);
       return next;
     });
   };
@@ -575,7 +575,7 @@ const SnapToFormDialog = ({ open, onOpenChange, onImport }: SnapToFormDialogProp
     setResult((prev) => {
       if (!prev) return prev;
       const next = { ...prev, groups: prev.groups.map((g) => ({ ...g, questions: [...g.questions] })) };
-      next.groups[groupIdx].questions.push(q);
+      next.groups[groupIdx]!.questions.push(q);
       return next;
     });
   };
@@ -1041,7 +1041,7 @@ const SnapToFormDialog = ({ open, onOpenChange, onImport }: SnapToFormDialogProp
                       <img
                         src={pages[activePageIdx].dataUrl}
                         alt={pages[activePageIdx].label}
-                        className="w-full rounded-lg border border-border shadow-sm"
+                        className="w-full rounded-lg border border-border shadow-xs"
                       />
                     )}
                   </div>
@@ -1166,7 +1166,7 @@ const SnapToFormDialog = ({ open, onOpenChange, onImport }: SnapToFormDialogProp
                               setResult((prev) => {
                                 if (!prev) return prev;
                                 const next = { ...prev, groups: [...prev.groups] };
-                                next.groups[gIdx] = { ...next.groups[gIdx], label: e.target.value };
+                                next.groups[gIdx] = { ...next.groups[gIdx]!, label: e.target.value };
                                 return next;
                               });
                             }}
@@ -1200,7 +1200,7 @@ const SnapToFormDialog = ({ open, onOpenChange, onImport }: SnapToFormDialogProp
                                     setResult((prev) => {
                                       if (!prev) return prev;
                                       const next = { ...prev, groups: [...prev.groups] };
-                                      next.groups[gIdx] = { ...next.groups[gIdx], repeat: v };
+                                      next.groups[gIdx] = { ...next.groups[gIdx]!, repeat: v };
                                       return next;
                                     });
                                   }}
@@ -1267,8 +1267,8 @@ interface QuestionRowProps {
   q: ExtractedQuestion;
   onChange: (patch: Partial<ExtractedQuestion>) => void;
   onRemove: () => void;
-  onJumpToPage?: () => void;
-  onReextract?: () => void;
+  onJumpToPage?: (() => void) | undefined;
+  onReextract?: (() => void) | undefined;
 }
 
 const QuestionRow = ({ q, onChange, onRemove, onJumpToPage, onReextract }: QuestionRowProps) => {

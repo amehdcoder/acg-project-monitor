@@ -7,13 +7,13 @@ export function isTrachomaTarget(fields: string[]): boolean {
 /** Independent overlapping cohort: never estimate it from wider age bands. */
 export function trachomaChildrenTotals(entries: Record<string, unknown>[]) {
   entries = entries.filter(entry => {
-    const metadata = entry.extra_metadata;
+    const metadata = entry["extra_metadata"];
     const marker = metadata && typeof metadata === 'object'
-      ? (metadata as Record<string, unknown>).ame_microplan : undefined;
+      ? (metadata as Record<string, unknown>)["ame_microplan"] : undefined;
     if (!marker || typeof marker !== 'object') return true;
     const m = marker as Record<string, unknown>;
-    if (m.measure_scope === 'settlement_rollup') return false;
-    return m.kind !== 'settlement' || m.measure_scope === 'settlement';
+    if (m["measure_scope"] === 'settlement_rollup') return false;
+    return m["kind"] !== 'settlement' || m["measure_scope"] === 'settlement';
   });
   let male = 0, female = 0, maleRecorded = 0, femaleRecorded = 0, complete = 0;
   const count = (value: unknown): number | null => {
@@ -22,7 +22,7 @@ export function trachomaChildrenTotals(entries: Record<string, unknown>[]) {
     return Number.isSafeInteger(number) && number >= 0 ? number : null;
   };
   for (const entry of entries) {
-    const m = count(entry.trachoma_1_9_male), f = count(entry.trachoma_1_9_female);
+    const m = count(entry["trachoma_1_9_male"]), f = count(entry["trachoma_1_9_female"]);
     if (m !== null) { male += m; maleRecorded++; }
     if (f !== null) { female += f; femaleRecorded++; }
     if (m !== null && f !== null) complete++;

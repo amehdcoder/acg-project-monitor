@@ -28,7 +28,7 @@ const CHANNEL = "live-tracking";
 
 interface BatteryManagerLike {
   level: number;
-  addEventListener?: (t: string, cb: () => void) => void;
+  addEventListener?: ((t: string, cb: () => void) => void) | undefined;
 }
 
 async function readBattery(): Promise<number | null> {

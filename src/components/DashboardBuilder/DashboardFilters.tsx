@@ -24,15 +24,15 @@ import { DateRange } from "react-day-picker";
 export interface DashboardFilterValues {
   dateRange: DateRange | undefined;
   location: string;
-  customField?: string;
-  customValue?: string;
+  customField?: string | undefined;
+  customValue?: string | undefined;
 }
 
 interface DashboardFiltersProps {
   filters: DashboardFilterValues;
   onFiltersChange: (filters: DashboardFilterValues) => void;
   locations: string[];
-  questions?: Array<{ id: string; label: string; type: string; options?: { label: string; value: string }[] }>;
+  questions?: Array<{ id: string; label: string; type: string; options?: { label: string; value: string }[] | undefined }> | undefined;
 }
 
 const DATE_PRESETS = [
@@ -184,7 +184,7 @@ const DashboardFilters = ({
                       </div>
                       <Calendar
                         mode="range"
-                        defaultMonth={filters.dateRange?.from}
+                        defaultMonth={filters.dateRange?.from!}
                         selected={filters.dateRange}
                         onSelect={handleDateRangeChange}
                         numberOfMonths={2}

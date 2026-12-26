@@ -152,18 +152,18 @@ function buildTree(
   const order = [...Array(featCount).keys()].sort(() => rnd() - 0.5).slice(0, nTry);
   let best: { f: number; thr: number; gain: number; left: Row[]; right: Row[] } | null = null;
   for (const f of order) {
-    const vals = [...new Set(rows.map((r) => r.x[f]).filter((v) => Number.isFinite(v)))].sort((a, b) => a - b);
+    const vals = [...new Set(rows.map((r) => r.x[f]).filter((v) => Number.isFinite(v)))].sort((a, b) => a! - b!);
     for (let i = 1; i < vals.length; i++) {
-      const thr = (vals[i - 1] + vals[i]) / 2;
-      const left = rows.filter((r) => r.x[f] <= thr);
-      const right = rows.filter((r) => r.x[f] > thr);
+      const thr = (vals[i - 1]! + vals[i]!) / 2;
+      const left = rows.filter((r) => r.x[f]! <= thr);
+      const right = rows.filter((r) => r.x[f]! > thr);
       if (left.length < minLeaf || right.length < minLeaf) continue;
       const gain = baseVar - (left.length * variance(left) + right.length * variance(right)) / rows.length;
       if (gain > 0 && (!best || gain > best.gain)) best = { f, thr, gain, left, right };
     }
   }
   if (!best) return;
-  importance[best.f] += best.gain * rows.length;
+  importance[best.f]! += best.gain * rows.length;
   buildTree(best.left, depth + 1, maxDepth, minLeaf, featCount, importance, rnd);
   buildTree(best.right, depth + 1, maxDepth, minLeaf, featCount, importance, rnd);
 }
@@ -201,7 +201,7 @@ export function randomForest(
     if (y === null) return;
     const x = predictors.map((p) => p.values[i]);
     if (x.some((v) => v === null)) return;
-    rows.push({ x: x as number[], y });
+    rows.push({ x: x as number[], y: y! });
   });
   if (rows.length < 8) return null;
 
@@ -209,7 +209,7 @@ export function randomForest(
   const importance = new Array(predictors.length).fill(0);
   const trees = 40;
   for (let t = 0; t < trees; t++) {
-    const boot: Row[] = Array.from({ length: rows.length }, () => rows[Math.floor(rnd() * rows.length)]);
+    const boot: Row[] = Array.from({ length: rows.length }, () => rows[Math.floor(rnd() * rows.length)]!)!;
     buildTree(boot, 0, 6, 3, predictors.length, importance, rnd);
   }
   const total = importance.reduce((a, b) => a + b, 0) || 1;
@@ -223,10 +223,10 @@ export function randomForest(
   const top = drivers[0];
   const second = drivers[1];
   const interpretation =
-    `Across ${rows.length} complete records, “${top.label}” is the single biggest driver of ${target.label.toLowerCase()} ` +
-    `(${pct(top.importance)} of the explained pattern)` +
+    `Across ${rows.length} complete records, “${top!.label}” is the single biggest driver of ${target.label.toLowerCase()} ` +
+    `(${pct(top!.importance)} of the explained pattern)` +
     (second ? `, followed by “${second.label}” (${pct(second.importance)}).` : ".") +
-    ` In plain terms: to move ${target.label.toLowerCase()}, focus first on ${top.label.toLowerCase()}.`;
+    ` In plain terms: to move ${target.label.toLowerCase()}, focus first on ${top!.label.toLowerCase()}.`;
 
   return { target: target.label, drivers, interpretation, sampleSize: rows.length };
 }
@@ -263,7 +263,7 @@ export function monteCarlo(
   const means: number[] = [];
   for (let r = 0; r < runs; r++) {
     let sum = 0;
-    for (let i = 0; i < sampleSize; i++) sum += observed[Math.floor(rnd() * observed.length)];
+    for (let i = 0; i < sampleSize; i++) sum += observed[Math.floor(rnd() * observed.length)]!;
     means.push(sum / sampleSize);
   }
   means.sort((a, b) => a - b);
@@ -275,19 +275,19 @@ export function monteCarlo(
   const observedSorted = [...observed].sort((a, b) => a - b);
   const median = observedSorted[Math.floor(observedSorted.length / 2)];
   const threshold = isRate ? (observed.every((v) => v <= 1) ? 0.8 : 80) : median;
-  const probAbove = means.filter((m) => m >= threshold).length / means.length;
+  const probAbove = means.filter((m) => m >= threshold!).length / means.length;
 
   const fmt = (v: number) => (isRate && observed.every((x) => x <= 1) ? pct(v * 100) : v.toFixed(1));
   const interpretation =
     `Simulating ${runs.toLocaleString()} random draws from the collected ${target.label.toLowerCase()}, the most likely ` +
-    `result is around ${fmt(mean)}, and 9 out of 10 outcomes fall between ${fmt(q(0.05))} and ${fmt(q(0.95))}. ` +
-    `There is a ${pct(probAbove * 100)} chance of meeting the ${fmt(threshold)} benchmark if current patterns continue` +
+    `result is around ${fmt(mean)}, and 9 out of 10 outcomes fall between ${fmt(q(0.05)!)} and ${fmt(q(0.95)!)}. ` +
+    `There is a ${pct(probAbove * 100)} chance of meeting the ${fmt(threshold!)} benchmark if current patterns continue` +
     `${probAbove < 0.5 ? " — a real risk that warrants intervention now." : " — broadly on track, keep monitoring."}`;
 
   return {
     metric: target.label,
-    mean, p05: q(0.05), p95: q(0.95),
-    probAbove: { threshold, probability: probAbove },
+    mean, p05: q(0.05)!, p95: q(0.95)!,
+    probAbove: { threshold: threshold!, probability: probAbove },
     isRate, interpretation, runs,
   };
 }
@@ -322,9 +322,9 @@ export function hypothesisTest(
   subs.forEach((s, i) => {
     const v = feat.values[i];
     if (v === null) return;
-    all.push(v);
+    all.push(v!);
     const g = (s.lga || "Unknown").trim() || "Unknown";
-    (byLga[g] ||= []).push(v);
+    (byLga[g] ||= []).push(v!);
   });
   if (all.length < 6) return null;
 
@@ -423,14 +423,14 @@ export function groundedTheory(subs: NarrativeSubmission[], qs: NarrativeQuestio
       if (cooc(c, other) >= Math.max(2, docs.length * 0.1)) { group.push(other); used.add(other); }
     }
     const weight = group.reduce((a, g) => a + (freq.get(g) || 0), 0);
-    categories.push({ name: pretty(group[0]), codes: group, weight });
+    categories.push({ name: pretty(group[0]!), codes: group, weight });
   }
   categories.sort((a, b) => b.weight - a.weight);
   const core = categories[0];
-  const coreCategory = core.name;
+  const coreCategory = core!.name;
   const interpretation =
     `From ${docs.length} free-text responses, the recurring concept is “${coreCategory}”` +
-    (core.codes.length > 1 ? ` — closely tied to ${core.codes.slice(1, 3).map(pretty).join(" & ")}. ` : ". ") +
+    (core!.codes.length > 1 ? ` — closely tied to ${core!.codes.slice(1, 3).map(pretty).join(" & ")}. ` : ". ") +
     `This is what field teams are consistently raising, so it should shape the next supervision briefing and corrective plan.`;
 
   return { documents: docs.length, codes, categories: categories.slice(0, 5), coreCategory, interpretation };
@@ -534,10 +534,10 @@ export interface AdvancedAnalyticsResult {
 
 export interface AdvancedAnalyticsOptions {
   /** Extra named hypothesis tests, e.g. therapeutic & household coverage. */
-  hypotheses?: { name: string; pattern: RegExp }[];
+  hypotheses?: { name: string; pattern: RegExp }[] | undefined;
   /** Specific outcome questions to model with Random Forest + Monte Carlo,
    *  e.g. "Status of MDA" and "Did anybody complain of side effects during MDA?". */
-  targets?: { name: string; pattern: RegExp }[];
+  targets?: { name: string; pattern: RegExp }[] | undefined;
 }
 
 export function buildAdvancedAnalytics(

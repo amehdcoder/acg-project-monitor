@@ -88,12 +88,12 @@ import { useAuth } from "@/hooks/useAuth";
 
 
 interface Props {
-  projectId?: string;
+  projectId?: string | undefined;
   /** Only administrators may add or configure modules. */
-  canConfigure?: boolean;
-  isOwner?: boolean;
+  canConfigure?: boolean | undefined;
+  isOwner?: boolean | undefined;
   /** Super Admin: may add the records to, or remove them from, any project. */
-  isSuperAdmin?: boolean;
+  isSuperAdmin?: boolean | undefined;
 }
 
 /**
@@ -197,7 +197,7 @@ const ProgrammeModuleWorkspace = ({
       : staffAreas ? componentInAreas(staffAreas)
       : undefined;
     const mine = memberComponentFilter(memberPerms);
-    if (base && mine) return (c: { key: string; label?: string }) => base(c) && mine(c);
+    if (base && mine) return (c: { key: string; label?: string | undefined }) => base(c) && mine(c);
     return base || mine;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isHealthWorker, areaKey, isProgrammeStaff, isFocalPerson, memberComponentsKey]);
@@ -253,13 +253,13 @@ const ProgrammeModuleWorkspace = ({
    */
   const scopedBeneficiaries = useMemo(() => {
     let rows = beneficiaries;
-    if (viewAs) rows = rows.filter((b) => viewAsRecordVisible(viewAs, b as unknown as { state?: string; facility_id?: string }));
-    if (memberPerms?.record_only) rows = rows.filter((b) => (b as { created_by?: string }).created_by === user?.id);
+    if (viewAs) rows = rows.filter((b) => viewAsRecordVisible(viewAs, b as unknown as { state?: string | undefined; facility_id?: string | undefined }));
+    if (memberPerms?.record_only) rows = rows.filter((b) => (b as { created_by?: string | undefined }).created_by === user?.id);
     const onlyIds = memberPerms?.beneficiary_ids;
-    if (onlyIds?.length) { const ok = new Set(onlyIds); rows = rows.filter((b) => ok.has((b as { id: string }).id) || (b as { created_by?: string }).created_by === user?.id); }
+    if (onlyIds?.length) { const ok = new Set(onlyIds); rows = rows.filter((b) => ok.has((b as { id: string }).id) || (b as { created_by?: string | undefined }).created_by === user?.id); }
     if (!isFocalPerson) return rows;
     return rows.filter((b) =>
-      Boolean(facilityLevels[(b as unknown as { facility_id?: string }).facility_id || ""]));
+      Boolean(facilityLevels[(b as unknown as { facility_id?: string | undefined }).facility_id || ""]));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beneficiaries, facilityLevels, isFocalPerson, viewAs, (memberPerms?.beneficiary_ids || []).join(","), memberPerms?.record_only, user?.id]);
   // The open record must follow fresh saved data, not the object captured on click.
@@ -273,7 +273,7 @@ const ProgrammeModuleWorkspace = ({
   const { facilities: viewAsFacilities } = useFacilities(canViewAs ? projectId : undefined);
   const viewAsStates = useMemo(() => Array.from(new Set([
     ...viewAsFacilities.map((f) => f.state || ""),
-    ...beneficiaries.map((b) => (b as unknown as { state?: string }).state || ""),
+    ...beneficiaries.map((b) => (b as unknown as { state?: string | undefined }).state || ""),
   ].map((x) => x.trim()).filter(Boolean))).sort(), [viewAsFacilities, beneficiaries]);
   useEffect(() => { setSelected(null); setView(viewAs ? (viewAs.role === "facility_focal" ? "records" : "overview") : "overview"); }, [viewAs]);
 
@@ -458,7 +458,7 @@ const ProgrammeModuleWorkspace = ({
   if (isFocalPerson && !FACILITY_WORKSPACE_VIEWS.has(view)) return <div role="status" className="p-8 text-center text-muted-foreground">Opening your facility workspace…</div>;
 
   if (!accessLoading && selected && active && can("view_records") && pageAllowed(memberPerms, "records") && (!isFocalPerson || facilityLevels[selected.facility_id || ""])) {
-    const selectedFacility = (selected as unknown as { facility_id?: string }).facility_id || "";
+    const selectedFacility = (selected as unknown as { facility_id?: string | undefined }).facility_id || "";
     return (
       <div className="lbr-type"><BeneficiaryRecord
         beneficiary={selected}
@@ -970,7 +970,7 @@ const ProgrammeModuleWorkspace = ({
 
 export default ProgrammeModuleWorkspace;
 
-function WorkspaceAddUsers(props: { open: boolean; onOpenChange: (o: boolean) => void; projectId: string; moduleId?: string; components: { key: string; label: string }[] }) {
+function WorkspaceAddUsers(props: { open: boolean; onOpenChange: (o: boolean) => void; projectId: string; moduleId?: string | undefined; components: { key: string; label: string }[] }) {
   const { members, reload } = useTeamMembers(props.open ? props.projectId : undefined);
   return <AddUsersWizard {...props} members={members} onSaved={() => { void reload(); window.dispatchEvent(new Event("programme-team-changed")); }} />;
 }

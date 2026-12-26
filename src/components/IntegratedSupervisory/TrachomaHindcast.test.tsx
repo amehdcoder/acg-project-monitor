@@ -14,7 +14,7 @@ describe("TrachomaHindcast", () => {
       area("Gujba", [sv("Gujba", 2017, 10.06), sv("Gujba", 2020, 4, null, "impact", 2)]),
     ];
     const onSelect = vi.fn();
-    render(<TrachomaHindcast lgas={lgas} selected={lgas[0]} onSelect={onSelect} />);
+    render(<TrachomaHindcast lgas={lgas} selected={lgas[0]!} onSelect={onSelect} />);
     const status = await screen.findByRole("status", { name: "Result of the backward check" });
     expect(status).toHaveTextContent("TF: Not yet testable");
     expect(status).toHaveTextContent("2 past TF results could be predicted outright");
@@ -34,7 +34,7 @@ describe("TrachomaHindcast", () => {
     expect(within(table).getAllByText("Unknown")).toHaveLength(3);
     expect(within(table).getByText("2 rounds recorded")).toBeInTheDocument();
     expect(within(table).getByText("Not reproduced")).toBeInTheDocument();
-    fireEvent.click(within(table).getAllByText("Bade", { selector: "span" })[0].closest("tr")!);
+    fireEvent.click(within(table).getAllByText("Bade", { selector: "span" })[0]!.closest("tr")!);
     expect(onSelect).toHaveBeenCalledWith("yobe|Bade");
     fireEvent.click(screen.getByRole("button", { name: "Transmission fixed at the first survey" }));
     expect(within(table).queryByText("Not reproduced")).not.toBeInTheDocument();
@@ -42,7 +42,7 @@ describe("TrachomaHindcast", () => {
 
   it("explains what is needed when no area has two surveys", async () => {
     const lgas = [area("Bade", [sv("Bade", 2017, 10.84)])];
-    render(<TrachomaHindcast lgas={lgas} selected={lgas[0]} onSelect={() => {}} />);
+    render(<TrachomaHindcast lgas={lgas} selected={lgas[0]!} onSelect={() => {}} />);
     expect(await screen.findByText(/needs at least two surveys in the same LGA/)).toBeInTheDocument();
   });
 });

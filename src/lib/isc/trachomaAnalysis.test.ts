@@ -11,9 +11,9 @@ const child = (eye: string, nasal: string, flies = "yes") => ({
 describe("child facial-cleanliness summary", () => {
   it("counts a clean face only when both ocular and nasal discharge are absent", () => {
     const s = summariseChildObservations({ "Respondent_Interview/group_kv4ey52": [child("yes", "yes"), child("yes", "no", "no"), child("no", "yes")] });
-    expect(s.fc_n).toBe(3);
-    expect(s.fc_clean_face).toBe(1);
-    expect(s.fc_flies_no).toBe(1);
+    expect(s["fc_n"]).toBe(3);
+    expect(s["fc_clean_face"]).toBe(1);
+    expect(s["fc_flies_no"]).toBe(1);
   });
   it("returns nothing for households without child observations", () => {
     expect(summariseChildObservations({ swallow: "x" })).toEqual({});
@@ -31,9 +31,9 @@ describe("WHO trachoma rules", () => {
   });
   it("forecast declines each round and faster with higher coverage", () => {
     const lo = forecastTf(20, 2025, 60, 50, 0.45, 3), hi = forecastTf(20, 2025, 90, 50, 0.45, 3);
-    expect(lo[0].tf).toBeLessThan(20);
-    expect(lo[2].tf).toBeLessThan(lo[0].tf);
-    expect(hi[2].tf).toBeLessThan(lo[2].tf);
+    expect(lo[0]!.tf).toBeLessThan(20);
+    expect(lo[2]!.tf).toBeLessThan(lo[0]!.tf);
+    expect(hi[2]!.tf).toBeLessThan(lo[2]!.tf);
   });
   it("cluster ratio estimate pools children across households", () => {
     const e = clusterRatio([[1, 2], [2, 2], [0, 0]]);
@@ -55,7 +55,7 @@ describe("analyseTrachoma", () => {
     expect(dala.coverage.pct).toBe(50);
     expect(dala.evidence).toBe("measured");
     expect(dala.forecast.length).toBe(3);
-    expect(dala.drivers[0].id).toBe("coverage");
+    expect(dala.drivers[0]!.id).toBe("coverage");
     const ung = a.lgas.find((l) => l.lga === "Ungogo")!;
     expect(ung.evidence).toBe("modelled");
     expect(ung.indicativeTf!.value).toBeGreaterThan(0);
@@ -99,7 +99,7 @@ describe("WHO threshold deep-dive", () => {
   const status = Object.fromEntries(a.lgas.map((l) => [l.lga, eliminationStatus(l)]));
   it("classifies LGAs strictly by TF < 5% and TT < 0.2%", () => {
     expect(status).toMatchObject({ Dala: "tf-above", Fagge: "both-met", Gwale: "tf-met-tt-above" });
-    expect(status.Kura).toMatch(/^unmeasured/);
+    expect(status["Kura"]).toMatch(/^unmeasured/);
   });
   it("produces threshold insights including coverage and readiness gaps", () => {
     const parents = [{ State: "Kano", LGA: "Dala", MDA_Campaign_Type: "trachoma", Is_Dose_Pole_Available: "no", Any_SAE_Complain: "no" }];
@@ -112,11 +112,11 @@ describe("Trachoma submissions without child observations", () => {
   const hh = (swallow: string, latrine = "No_facilities_or_bush") => ({ State: "Yobe", LGA: "Machina", MDA_Campaign_Type: "trachoma", swallow, What_type_of_Laterin_our_school_household: latrine });
   const a = analyseTrachoma([hh("Swallowed_all_offered_1"), hh("Swallowed_(but_not_all_offered)"), hh("Swallowed_all_offered_1", "Pit_Laterine"), hh("Swallowed_all_offered_1", "Pit_Laterine")], [], resolveChecklistValue, 2026);
   it("counts only full doses as coverage", () => {
-    expect(a.lgas[0].coverage.num).toBe(3);
-    expect(a.lgas[0].coverage.den).toBe(4);
+    expect(a.lgas[0]!.coverage.num).toBe(3);
+    expect(a.lgas[0]!.coverage.den).toBe(4);
   });
   it("reports missing observations, environmental risk and readiness gaps without a TF survey", () => {
-    expect(eliminationStatus(a.lgas[0])).toBe("no-evidence");
+    expect(eliminationStatus(a.lgas[0]!)).toBe("no-evidence");
     const parents = [{ State: "Yobe", LGA: "Machina", MDA_Campaign_Type: "trachoma", Is_Medicine_Inventory_Availabl: "no" }];
     const ids = trachomaInsights(a, supervisionByLga(parents, resolveChecklistValue)).map((i) => i.id);
     expect(ids).toEqual(expect.arrayContaining(["no-observations", "environment", "readiness", "no-surveys"]));
@@ -133,11 +133,11 @@ describe("MDA rounds between surveys", () => {
     sv("Gulani", 2017, 4.58), sv("Gulani", 2023, 4.87),
     sv("Bade", 2023, 3.41),
   ];
-  const a = analyseTrachoma(["Machina", "Yusufari", "Gulani", "Bade"].map(hh), surveys, resolveChecklistValue, 2026);
+  const a = analyseTrachoma(["Machina", "Yusufari", "Gulani", "Bade"].map(hh), surveys!, resolveChecklistValue, 2026);
   const of = (lga: string) => a.lgas.find((l) => l.lga === lga)!;
 
   it("keeps actual counts separate from the WHO reference", () => {
-    const iv = surveyIntervals(surveys);
+    const iv = surveyIntervals(surveys!);
     expect(iv.map((p) => [p.lga, p.from.survey_year, p.to.survey_year, p.recorded, p.whoReference])).toEqual([
       ["Gulani", 2017, 2023, null, 0], ["Machina", 2017, 2022, null, 3], ["Machina", 2022, 2025, null, 1], ["Yusufari", 2017, 2022, 3, 3],
     ]);
@@ -161,6 +161,6 @@ describe("MDA rounds between surveys", () => {
   });
   it("a recorded zero is respected rather than replaced by an assumption", () => {
     const b = analyseTrachoma([hh("Machina")], [sv("Machina", 2022, 7.21), sv("Machina", 2025, 13.89, 0)], resolveChecklistValue, 2026);
-    expect(b.lgas[0].epsilon.source).toBe("prior");
+    expect(b.lgas[0]!.epsilon.source).toBe("prior");
   });
 });

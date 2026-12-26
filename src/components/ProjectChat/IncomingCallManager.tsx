@@ -129,8 +129,8 @@ export function IncomingCallManager() {
       ) {
         return;
       }
-      const callId = call!.id as string;
-      const chatGroupId = call!.chat_group_id as string;
+      const callId = call!["id"] as string;
+      const chatGroupId = call!["chat_group_id"] as string;
 
       // Only ring if the user is a member of the group.
       const { data: membership, error: membershipError } = await supabase
@@ -149,7 +149,7 @@ export function IncomingCallManager() {
         supabase
           .from("profiles")
           .select("first_name, last_name, avatar_url")
-          .eq("user_id", call!.started_by as string)
+          .eq("user_id", call!["started_by"] as string)
           .maybeSingle(),
         supabase
           .from("chat_groups")
@@ -168,7 +168,7 @@ export function IncomingCallManager() {
         enqueueIncoming(prev, {
           id: callId,
           chatGroupId,
-          callType: normalizeCallType(call!.call_type),
+          callType: normalizeCallType(call!["call_type"]),
           callerName,
           callerAvatar: callerRes.data?.avatar_url ?? null,
           groupName: groupRes.data?.name || "Group call",
@@ -218,9 +218,9 @@ export function IncomingCallManager() {
         { event: "UPDATE", schema: "public", table: "active_calls" },
         (payload: { new: Record<string, unknown> }) => {
           const call = payload.new;
-          if (!call || call.is_active !== false) return;
+          if (!call || call["is_active"] !== false) return;
           // Caller ended/cancelled before we answered — dismiss the ring.
-          setIncoming((prev) => prev.filter((c) => c.id !== call.id));
+          setIncoming((prev) => prev.filter((c) => c.id !== call["id"]));
         }
       )
       .subscribe();

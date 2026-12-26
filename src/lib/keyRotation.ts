@@ -28,11 +28,11 @@ interface SealedStoreConfig {
   store: string;
   kind: StoreKind;
   /** Fields kept in the clear for keyPath/indexes (json stores). */
-  plainFields?: string[];
+  plainFields?: string[] | undefined;
   /** Envelope field that holds the encrypted blob (blob stores). */
-  blobField?: string;
+  blobField?: string | undefined;
   /** Plaintext field carrying the blob's content type, for re-encryption. */
-  typeField?: string;
+  typeField?: string | undefined;
 }
 
 // The complete catalogue of stores that hold sealed/encrypted data at rest.
@@ -184,7 +184,7 @@ export interface RotationReport {
   rotated: boolean;
   totalReencrypted: number;
   perStore: ReencryptResult[];
-  error?: string;
+  error?: string | undefined;
 }
 
 let rotating = false;

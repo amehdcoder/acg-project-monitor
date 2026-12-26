@@ -54,12 +54,12 @@ import { queueOrInsert } from "@/lib/offlineSubmissions";
 /* ------------------------------------------------------------------ */
 
 export interface HcsLocation {
-  state?: string;
-  lga?: string;
-  ward?: string;
-  flhf_name?: string;
-  community_name?: string;
-  settlement_name?: string;
+  state?: string | undefined;
+  lga?: string | undefined;
+  ward?: string | undefined;
+  flhf_name?: string | undefined;
+  community_name?: string | undefined;
+  settlement_name?: string | undefined;
 }
 
 interface PersonRow {
@@ -93,18 +93,18 @@ interface HouseholdRecord {
 }
 
 interface Props {
-  projectId?: string | null;
-  formId?: string | null;
-  checklistSubmissionId?: string | null;
+  projectId?: string | null | undefined;
+  formId?: string | null | undefined;
+  checklistSubmissionId?: string | null | undefined;
   /**
    * Unified journey: persists the linked MDA checklist (offline-capable) and
    * returns its submission id. Called once from the single Submit button so both
    * the checklist and the household survey are saved as one cohesive package.
    */
-  onFinalizeChecklist?: () => Promise<string | null>;
+  onFinalizeChecklist?: (() => Promise<string | null>) | undefined;
   targetHouseholds: number;
-  location?: HcsLocation;
-  initialGps?: { lat: number; lng: number; accuracy?: number } | null;
+  location?: HcsLocation | undefined;
+  initialGps?: { lat: number; lng: number; accuracy?: number | undefined } | null | undefined;
   onClose: () => void;
 }
 
@@ -182,7 +182,7 @@ function PillOptions<T extends string>({
   value: T | "";
   onChange: (v: T) => void;
   options: { value: T; label: string }[];
-  color?: string;
+  color?: string | undefined;
 }) {
   return (
     <div className="flex flex-wrap gap-2">
@@ -195,7 +195,7 @@ function PillOptions<T extends string>({
             onClick={() => onChange(o.value)}
             className={`flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-all ${
               active
-                ? "text-white shadow-sm"
+                ? "text-white shadow-xs"
                 : "bg-background text-muted-foreground hover:bg-muted border-border"
             }`}
             style={active ? { background: color, borderColor: color } : undefined}
@@ -211,7 +211,7 @@ function PillOptions<T extends string>({
   );
 }
 
-function Stepper({ value, onChange, color = TEAL }: { value: number; onChange: (v: number) => void; color?: string }) {
+function Stepper({ value, onChange, color = TEAL }: { value: number; onChange: (v: number) => void; color?: string | undefined }) {
   return (
     <div className="inline-flex items-center rounded-lg border border-border overflow-hidden">
       <button
@@ -236,7 +236,7 @@ function Stepper({ value, onChange, color = TEAL }: { value: number; onChange: (
   );
 }
 
-function StepBadge({ n, color = TEAL }: { n: number | string; color?: string }) {
+function StepBadge({ n, color = TEAL }: { n: number | string; color?: string | undefined }) {
   return (
     <span
       className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
@@ -337,7 +337,7 @@ export default function RepeatHouseholdCoverageSurvey({
   // (when navigating back) or the live in-progress one.
   const viewingPrevious = editingIndex !== null;
   const record: HouseholdRecord =
-    viewingPrevious && completed[editingIndex!] ? completed[editingIndex!] : current;
+    (viewingPrevious && completed[editingIndex!] ? completed[editingIndex!] : current)!;
 
   // Persist in-progress households whenever they change (until submitted).
   useEffect(() => {
@@ -1271,7 +1271,7 @@ function QRow({ n, text, children }: { n: number; text: string; children: React.
   );
 }
 
-function FRow({ code, text, children, color = "#7c3aed" }: { code: string; text: string; children: React.ReactNode; color?: string }) {
+function FRow({ code, text, children, color = "#7c3aed" }: { code: string; text: string; children: React.ReactNode; color?: string | undefined }) {
   return (
     <div className="flex gap-3">
       <span className="flex h-6 min-w-[1.75rem] px-1 items-center justify-center rounded-md text-xs font-bold text-white" style={{ background: color }}>

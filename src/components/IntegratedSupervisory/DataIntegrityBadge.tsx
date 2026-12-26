@@ -9,7 +9,7 @@ import type { ValidationReport } from "@/lib/isc/chartValidation";
 
 export default function DataIntegrityBadge({
   report, label = "Data integrity",
-}: { report: ValidationReport; label?: string }) {
+}: { report: ValidationReport; label?: string | undefined }) {
   const hasIssues = report.issues.length > 0;
   const tone = !report.ok
     ? "bg-rose-100 text-rose-800 border-rose-200"
@@ -27,7 +27,7 @@ export default function DataIntegrityBadge({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type="button" className="outline-none" aria-label={`${label}: ${text}`}>
+        <button type="button" className="outline-hidden" aria-label={`${label}: ${text}`}>
           <Badge variant="outline" className={`cursor-pointer gap-1 text-[10px] font-semibold ${tone}`}>
             <Icon className="h-3 w-3" /> {text}
           </Badge>

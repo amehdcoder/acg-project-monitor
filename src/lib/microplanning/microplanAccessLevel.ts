@@ -29,7 +29,7 @@ export interface MicroplanAccessInput {
   isFieldDesignation: boolean;
   /** Projects where the user may submit microplan entries. */
   entryProjectIds: string[];
-  dashboardProjectIds?: string[];
+  dashboardProjectIds?: string[] | undefined;
 }
 
 export const resolveMicroplanAccess = (input: MicroplanAccessInput): MicroplanAccessLevel => {

@@ -8,7 +8,7 @@ interface SignLanguageImageProps {
   signLanguage: string;
   signDescription: string;
   category: string;
-  className?: string;
+  className?: string | undefined;
 }
 
 // In-memory cache to avoid re-generating during session

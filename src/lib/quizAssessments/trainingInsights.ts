@@ -1,7 +1,7 @@
 import { meanConfidenceInterval } from "@/lib/statisticalInference";
 import type { AssessmentResult } from "./metrics";
 
-export interface TrainingObservation extends AssessmentResult { id?: string; items?: { key: string; label: string; correct: boolean | null; answer?: string }[] }
+export interface TrainingObservation extends AssessmentResult { id?: string | undefined; items?: { key: string; label: string; correct: boolean | null; answer?: string | undefined }[] | undefined }
 export interface TrainingQuiz { id: string; title: string; passing_score: number }
 const average = (values: number[]) => values.length ? values.reduce((sum, n) => sum + n, 0) / values.length : null;
 const phase = (type: string) => type === "pre" || type === "pre_test" ? "pre_test" : type === "post" || type === "post_test" ? "post_test" : null;
@@ -26,14 +26,14 @@ export function trainingInsights(rows: TrainingObservation[], quizzes: TrainingQ
     repeats += Math.max(0, pres.length - 1) + Math.max(0, sorted.filter((r) => r.assessment_type === "post_test").length - 1);
     if (post && pres.length && !pre) chronology++;
     const latest = post ?? pre ?? sorted[0];
-    const quiz = quizMap.get(latest.quiz_id);
+    const quiz = quizMap.get(latest!.quiz_id);
     const passMark = quiz?.passing_score;
     const validThreshold = typeof passMark === "number" && Number.isFinite(passMark) && passMark >= 0 && passMark <= 100;
     const postPass = post && validThreshold ? post.percentage >= passMark : null;
     const prePass = pre && validThreshold ? pre.percentage >= passMark : null;
     const gain = pre && post ? post.percentage - pre.percentage : null;
     const action = postPass === false ? "Targeted coaching" : post && gain !== null && gain < 0 ? "Review score decline" : !post && pre ? "Collect post-test" : post && !pre ? "Resolve missing baseline" : postPass === true ? "Maintain learning" : "Review pass mark";
-    return { key, quiz_id: latest.quiz_id, quizTitle: quiz?.title ?? "Quiz", name: latest.participant_name || "Unnamed participant", source: latest.participant_key.split(":")[0], cohort: latest.cohort ?? "Not recorded", state: latest.state ?? "Not recorded", lga: latest.lga ?? "Not recorded", designation: latest.designation ?? "Not recorded", pre, post, gain, passMark: validThreshold ? passMark : null, prePass, postPass, action };
+    return { key, quiz_id: latest!.quiz_id, quizTitle: quiz?.title ?? "Quiz", name: latest!.participant_name || "Unnamed participant", source: latest!.participant_key.split(":")[0], cohort: latest!.cohort ?? "Not recorded", state: latest!.state ?? "Not recorded", lga: latest!.lga ?? "Not recorded", designation: latest!.designation ?? "Not recorded", pre, post, gain, passMark: validThreshold ? passMark : null, prePass, postPass, action };
   });
   const pairs = participants.filter((p) => p.gain !== null);
   const gains = pairs.map((p) => Number(p.gain));

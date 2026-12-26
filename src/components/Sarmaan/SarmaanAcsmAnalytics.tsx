@@ -45,9 +45,9 @@ const SENT_META = {
   mixed: { color: C.amber, Icon: Minus, label: "Mixed" },
 } as const;
 
-function Panel({ title, icon, children, right }: { title: React.ReactNode; icon?: React.ReactNode; children: React.ReactNode; right?: React.ReactNode }) {
+function Panel({ title, icon, children, right }: { title: React.ReactNode; icon?: React.ReactNode | undefined; children: React.ReactNode; right?: React.ReactNode | undefined }) {
   return (
-    <div className="rounded-xl border bg-white p-5 shadow-sm" style={{ borderColor: C.line }}>
+    <div className="rounded-xl border bg-white p-5 shadow-xs" style={{ borderColor: C.line }}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide" style={{ color: C.ink }}>
           {icon} {title}
@@ -202,7 +202,7 @@ export default function SarmaanAcsmAnalytics({ subs, maps, profiles, form, canEd
             <select
               value={selectedUid ?? ""}
               onChange={(e) => { setSelectedUid(e.target.value || null); setOpenRows(new Set()); }}
-              className="rounded-lg border bg-white px-2 py-1.5 text-[11px] font-semibold outline-none"
+              className="rounded-lg border bg-white px-2 py-1.5 text-[11px] font-semibold outline-hidden"
               style={{ borderColor: C.line, color: C.ink }}
             >
               <option value="">All supervisors ({accountability.length})</option>
@@ -499,7 +499,7 @@ export default function SarmaanAcsmAnalytics({ subs, maps, profiles, form, canEd
       <Panel title="Thematic Analysis" icon={<MessageSquareText className="h-4 w-4" style={{ color: C.purple }} />}
         right={
           <button onClick={runThematic} disabled={thematizing}
-            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold text-white shadow-sm disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold text-white shadow-xs disabled:opacity-60"
             style={{ background: `linear-gradient(135deg, ${C.purple}, ${C.blue})` }}>
             {thematizing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
             {thematizing ? "Analysing…" : thematic ? "Re-run analysis" : "Run thematic analysis"}

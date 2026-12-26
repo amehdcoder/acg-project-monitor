@@ -52,7 +52,7 @@ export const REWARD_TIERS: RewardTier[] = [
 ];
 
 export const tierFor = (points: number): RewardTier =>
-  [...REWARD_TIERS].reverse().find((t) => points >= t.min) || REWARD_TIERS[0];
+  ([...REWARD_TIERS].reverse().find((t) => points >= t.min) || REWARD_TIERS[0])!;
 
 export const nextTierFor = (points: number): RewardTier | null =>
   REWARD_TIERS.find((t) => t.min > points) || null;

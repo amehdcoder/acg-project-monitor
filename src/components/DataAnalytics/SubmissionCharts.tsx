@@ -11,7 +11,7 @@ import { Users, MapPin, FileText, TrendingUp, AlertTriangle, CheckCircle } from 
 interface SubmissionChartsProps {
   formAnalytics: FormAnalytics[];
   locationAnalytics: LocationAnalytics[];
-  loading?: boolean;
+  loading?: boolean | undefined;
 }
 
 // FIONET-style KPI sidebar block
@@ -87,7 +87,7 @@ const StackedPercentageChart = ({
                 formatter={(value: number, name: string) => [`${value}%`, name]}
               />
               {categories.map((cat, i) => (
-                <Bar key={cat.key} dataKey={cat.key} stackId="a" fill={colors[i]} name={cat.label} radius={i === categories.length - 1 ? [3, 3, 0, 0] : undefined}>
+                <Bar key={cat.key} dataKey={cat.key} stackId="a" fill={colors[i]} name={cat.label} radius={(i === categories.length - 1 ? [3, 3, 0, 0] : undefined)!}>
                   <LabelList
                     dataKey={cat.key}
                     position="center"

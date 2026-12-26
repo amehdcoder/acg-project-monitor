@@ -22,7 +22,7 @@ export default function ParticipantsView({ participants, onAdd }: Props) {
     ), [participants, q]);
 
   return (
-    <Card className="border border-border/60 shadow-sm">
+    <Card className="border border-border/60 shadow-xs">
       <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/60">
         <div>
           <h2 className="text-lg font-semibold flex items-center gap-2">

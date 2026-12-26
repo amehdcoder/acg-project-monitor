@@ -50,10 +50,10 @@ describe("shared community GPS register", () => {
     const oldWorker = TestWorker.instances[0];
     rerender(<ChecklistGpsQuality parents={[]} respondents={[]} />);
     await screen.findByText("No distinct named communities share a captured GPS point.");
-    act(() => oldWorker.onmessage?.({ data: { error: "Stale failure" } }));
+    act(() => oldWorker!.onmessage?.({ data: { error: "Stale failure" } }));
     expect(screen.queryByText("Stale failure")).not.toBeInTheDocument();
-    expect(oldWorker.terminate).toHaveBeenCalled();
+    expect(oldWorker!.terminate).toHaveBeenCalled();
     unmount();
-    expect(TestWorker.instances[1].terminate).toHaveBeenCalled();
+    expect(TestWorker.instances[1]!.terminate).toHaveBeenCalled();
   });
 });

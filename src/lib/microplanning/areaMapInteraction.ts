@@ -15,7 +15,7 @@ export function isBlankAreaClick(event: L.LeafletMouseEvent, container: HTMLElem
   if (map && [...(landblockHits.get(map) ?? [])].some((hit) => hit(event.latlng))) return false;
   // Cluster/pin events may propagate after their DOM node was replaced.
   // A known layer source is never a blank-area click, even without a target.
-  if ((event as L.LeafletMouseEvent & { layer?: L.Layer }).layer) return false;
+  if ((event as L.LeafletMouseEvent & { layer?: L.Layer | undefined }).layer) return false;
   const target = event.originalEvent?.target;
   if (!(target instanceof Element)) return false;
   return target === container || !target.closest('.leaflet-interactive,.leaflet-marker-icon,.leaflet-popup,.leaflet-control');

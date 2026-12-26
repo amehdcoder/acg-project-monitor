@@ -1,3 +1,4 @@
+import type { Database } from "@/integrations/supabase/types";
 import { useMemo, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FileSpreadsheet, Upload } from "lucide-react";
@@ -34,7 +35,7 @@ export default function TrachomaSurveyUpload({ open, onClose, existing }: { open
     try {
       const [XLSX, admin, buf] = await Promise.all([import("xlsx"), import("@/lib/nigeriaAdminData"), file.arrayBuffer()]);
       const wb = XLSX.read(buf, { cellDates: true });
-      const sheets = wb.SheetNames.map((name) => ({ name, grid: XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: true, defval: null, blankrows: true }) as Cell[][] }));
+      const sheets = wb.SheetNames.map((name) => ({ name, grid: XLSX.utils.sheet_to_json(wb.Sheets[name]!, { header: 1, raw: true, defval: null, blankrows: true }) as Cell[][] }));
       setLoaded({ name: file.name, sheets, states: admin.getAllStates(), lgasForState: admin.getLGAsForState });
     } catch {
       setErr("This file could not be read. Upload an Excel (.xlsx, .xls) or CSV file.");
@@ -69,7 +70,7 @@ export default function TrachomaSurveyUpload({ open, onClose, existing }: { open
       let saved = 0;
       for (let i = 0; i < payload.length; i += 200) {
         const chunk = payload.slice(i, i + 200);
-        const { data, error } = await supabase.from("trachoma_lga_surveys").upsert(chunk, { onConflict: "state,lga,survey_year,survey_type" }).select("id");
+        const { data, error } = await supabase.from("trachoma_lga_surveys").upsert(chunk as Database["public"]["Tables"]["trachoma_lga_surveys"]["Insert"][], { onConflict: "state,lga,survey_year,survey_type" }).select("id");
         if (error) throw new Error(error.code === "42501" ? "Only administrators can upload prevalence data." : error.message);
         if ((data?.length ?? 0) < chunk.length) throw new Error("Some surveys were not saved. Only administrators can upload prevalence data.");
         saved += chunk.length;

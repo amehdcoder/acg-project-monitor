@@ -66,10 +66,10 @@ interface Profile {
   ward: string | null;
   is_active: boolean;
   is_owner: boolean;
-  is_co_owner?: boolean;
+  is_co_owner?: boolean | undefined;
   approval_status: string;
-  avatar_url?: string | null;
-  has_quiz_access?: boolean;
+  avatar_url?: string | null | undefined;
+  has_quiz_access?: boolean | undefined;
 }
 
 interface AuthContextType {
@@ -98,14 +98,14 @@ interface SignUpData {
   password: string;
   first_name: string;
   last_name: string;
-  phone_number?: string;
-  alternate_phone?: string;
-  alternate_email?: string;
+  phone_number?: string | undefined;
+  alternate_phone?: string | undefined;
+  alternate_email?: string | undefined;
   designation: string;
-  other_designation?: string;
-  state?: string;
-  lga?: string;
-  ward?: string;
+  other_designation?: string | undefined;
+  state?: string | undefined;
+  lga?: string | undefined;
+  ward?: string | undefined;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -332,7 +332,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
 
 
-  const fetchProfile = async (userId: string, opts?: { silent?: boolean }) => {
+  const fetchProfile = async (userId: string, opts?: { silent?: boolean | undefined }) => {
     // Background refreshes keep the existing UI mounted — never gate the app.
     const silent = opts?.silent ?? false;
     try {
@@ -1114,7 +1114,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setRole(null);
     setLoading(false);
     setProfileLoading(false);
-    const projectRef = import.meta.env.VITE_SUPABASE_PROJECT_ID;
+    const projectRef = import.meta.env["VITE_SUPABASE_PROJECT_ID"];
     if (projectRef) localStorage.removeItem(`sb-${projectRef}-auth-token`);
     try {
       await withTimeout(supabase.auth.signOut({ scope: navigator.onLine ? "global" : "local" }), 3000, "sign_out_timeout");

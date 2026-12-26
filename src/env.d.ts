@@ -11,3 +11,5 @@ declare module "leaflet.heat" {
     ): any;
   }
 }
+
+declare module "shpjs";

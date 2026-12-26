@@ -38,8 +38,8 @@ describe("recognising prevalence columns", () => {
     expect(r.rows).toHaveLength(4);
     const geidam = r.rows[0];
     expect(geidam).toMatchObject({ state: "Yobe", lga: "Geidam", rawLga: "Geidan", survey_year: 2017, survey_type: "baseline", tf_prevalence: 23.06, tt_prevalence: 1.265 });
-    expect(geidam.notes).toMatch(/Geidan/);
-    expect(geidam.source).toBe("key-results.xlsx · EU 20017 · baseline v1 · fieldwork completed 2017-08-30");
+    expect(geidam!.notes).toMatch(/Geidan/);
+    expect(geidam!.source).toBe("key-results.xlsx · EU 20017 · baseline v1 · fieldwork completed 2017-08-30");
     expect(r.rows[2]).toMatchObject({ lga: "Machina", survey_year: 2025, survey_type: "impact", tf_prevalence: 13.89, tt_prevalence: 0.533 });
     expect(r.rows[3]).toMatchObject({ lga: "Bade", survey_year: 2023, survey_type: "surveillance", tf_prevalence: 3.41, tt_prevalence: 0 });
     expect(r.skipped).toEqual([{ rowNumber: 11, reason: "Yusufari: no TF or TT value" }]);
@@ -100,13 +100,13 @@ describe("surveys reach the LGA analysis despite spelling differences", () => {
     const yunusari = { state: "Yobe", lga: "Yunusari", survey_year: 2026, survey_type: "impact", tf_prevalence: 16.55, tt_prevalence: 0.439 };
     const own = { state: "Yobe", lga: "Yusufari", survey_year: 2022, survey_type: "impact", tf_prevalence: 10.55, tt_prevalence: 0.58 };
     const withOwn = analyseTrachoma(hh, [own, yunusari], () => "", 2026).lgas[0];
-    expect(withOwn.surveys).toHaveLength(1);
-    expect(withOwn.lastTf!.tf_prevalence).toBe(10.55);
+    expect(withOwn!.surveys).toHaveLength(1);
+    expect(withOwn!.lastTf!.tf_prevalence).toBe(10.55);
     // Even with no survey of its own, a name two letters away is a different place.
-    expect(analyseTrachoma(hh, [yunusari], () => "", 2026).lgas[0].lastTf).toBeNull();
+    expect(analyseTrachoma(hh, [yunusari], () => "", 2026).lgas[0]!.lastTf).toBeNull();
     // One letter away is linked only when nothing else competes for the LGA.
     const geidan = [{ State: "Yobe", LGA: "Geidan", MDA_Campaign_Type: "Trachoma" }];
     const g = (lga: string) => ({ state: "Yobe", lga, survey_year: 2024, survey_type: "impact", tf_prevalence: 4.5, tt_prevalence: null });
-    expect(analyseTrachoma(geidan, [g("Geidam"), g("Geidat")], () => "", 2026).lgas[0].lastTf).toBeNull();
+    expect(analyseTrachoma(geidan, [g("Geidam"), g("Geidat")], () => "", 2026).lgas[0]!.lastTf).toBeNull();
   });
 });

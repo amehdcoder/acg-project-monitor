@@ -16,12 +16,12 @@ const DB_VERSION = 4;
 const FORMS_STORE_NAME = "offline_forms";
 
 interface FormSettings {
-  requireLocation?: boolean;
-  allowAnonymous?: boolean;
-  offlineEnabled?: boolean;
-  autoSave?: boolean;
-  enforceGeofence?: boolean;
-  autoSaveInterval?: number;
+  requireLocation?: boolean | undefined;
+  allowAnonymous?: boolean | undefined;
+  offlineEnabled?: boolean | undefined;
+  autoSave?: boolean | undefined;
+  enforceGeofence?: boolean | undefined;
+  autoSaveInterval?: number | undefined;
 }
 
 export interface OfflineForm {

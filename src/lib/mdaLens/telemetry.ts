@@ -25,12 +25,12 @@ export type LensGrantState = "loading" | "cached" | "verified" | "failed" | "non
 
 export interface LensEvent {
   event_type: LensEventType;
-  page?: string | null;
-  tab?: string | null;
-  access_granted?: boolean | null;
-  grant_state?: LensGrantState | null;
-  latency_ms?: number | null;
-  detail?: Record<string, unknown>;
+  page?: string | null | undefined;
+  tab?: string | null | undefined;
+  access_granted?: boolean | null | undefined;
+  grant_state?: LensGrantState | null | undefined;
+  latency_ms?: number | null | undefined;
+  detail?: Record<string, unknown> | undefined;
 }
 
 interface QueuedEvent extends LensEvent {
@@ -49,7 +49,7 @@ function pushTrail(event: QueuedEvent) {
   trail.push(event);
   if (trail.length > MAX_TRAIL) trail.shift();
   if (typeof window !== "undefined") {
-    (window as unknown as { __MDA_LENS_TELEMETRY__?: QueuedEvent[] }).__MDA_LENS_TELEMETRY__ = trail;
+    (window as unknown as { __MDA_LENS_TELEMETRY__?: QueuedEvent[] | undefined }).__MDA_LENS_TELEMETRY__ = trail;
   }
 }
 

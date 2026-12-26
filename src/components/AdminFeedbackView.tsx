@@ -26,8 +26,8 @@ interface FeedbackItem {
   admin_response: string | null;
   created_at: string;
   updated_at: string;
-  user_email?: string;
-  user_name?: string;
+  user_email?: string | undefined;
+  user_name?: string | undefined;
 }
 
 const statusConfig: Record<string, { label: string; color: string; icon: typeof Clock }> = {
@@ -172,7 +172,7 @@ const AdminFeedbackView = () => {
       </div>
 
       {/* After-hours data-quality anomalies */}
-      <div className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
+      <div className="rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5">
         <AfterHoursAnomaliesPanel />
       </div>
 
@@ -240,7 +240,7 @@ const AdminFeedbackView = () => {
           <Card><CardContent className="p-8 text-center text-muted-foreground">No feedback found.</CardContent></Card>
         ) : (
           filtered.map(item => {
-            const sc = statusConfig[item.status] || statusConfig.open;
+            const sc = statusConfig[item.status] || statusConfig["open"];
             const isExpanded = expandedId === item.id;
             return (
               <Card key={item.id} className="overflow-hidden transition-all duration-200 hover:shadow-md">
@@ -253,7 +253,7 @@ const AdminFeedbackView = () => {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap mb-1">
                           <h3 className="font-semibold text-foreground truncate">{item.subject}</h3>
-                          <Badge variant="outline" className={sc.color}>{sc.label}</Badge>
+                          <Badge variant="outline" className={sc!.color}>{sc!.label}</Badge>
                           <Badge variant="secondary" className="text-xs">{categoryLabels[item.category] || item.category}</Badge>
                         </div>
                         <div className="flex items-center gap-3 text-xs text-muted-foreground">

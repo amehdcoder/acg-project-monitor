@@ -188,7 +188,7 @@ const WhatIfAnalysis = () => {
                   <Label>Target Multiplier</Label>
                   <span className="font-mono text-primary font-bold">{targetMultiplier}%</span>
                 </div>
-                <Slider value={[targetMultiplier]} onValueChange={([v]) => setTargetMultiplier(v)} min={50} max={200} step={5} />
+                <Slider value={[targetMultiplier]} onValueChange={([v]) => setTargetMultiplier(v!)} min={50} max={200} step={5} />
               </div>
 
               <div>
@@ -196,7 +196,7 @@ const WhatIfAnalysis = () => {
                   <Label>Compliance Threshold</Label>
                   <span className="font-mono text-primary font-bold">{complianceThreshold}%</span>
                 </div>
-                <Slider value={[complianceThreshold]} onValueChange={([v]) => setComplianceThreshold(v)} min={50} max={100} step={5} />
+                <Slider value={[complianceThreshold]} onValueChange={([v]) => setComplianceThreshold(v!)} min={50} max={100} step={5} />
               </div>
 
               <div>
@@ -204,7 +204,7 @@ const WhatIfAnalysis = () => {
                   <Label>Team Size Adjustment</Label>
                   <span className="font-mono text-primary font-bold">{teamSizeAdjust}%</span>
                 </div>
-                <Slider value={[teamSizeAdjust]} onValueChange={([v]) => setTeamSizeAdjust(v)} min={50} max={200} step={10} />
+                <Slider value={[teamSizeAdjust]} onValueChange={([v]) => setTeamSizeAdjust(v!)} min={50} max={200} step={10} />
               </div>
 
               <div>
@@ -212,7 +212,7 @@ const WhatIfAnalysis = () => {
                   <Label>Geofence Radius</Label>
                   <span className="font-mono text-primary font-bold">{geofenceRadius}%</span>
                 </div>
-                <Slider value={[geofenceRadius]} onValueChange={([v]) => setGeofenceRadius(v)} min={50} max={200} step={10} />
+                <Slider value={[geofenceRadius]} onValueChange={([v]) => setGeofenceRadius(v!)} min={50} max={200} step={10} />
               </div>
 
               <div>
@@ -220,7 +220,7 @@ const WhatIfAnalysis = () => {
                   <Label>Submission Rate Change</Label>
                   <span className="font-mono text-primary font-bold">{submissionRateChange > 0 ? "+" : ""}{submissionRateChange}%</span>
                 </div>
-                <Slider value={[submissionRateChange]} onValueChange={([v]) => setSubmissionRateChange(v)} min={-50} max={50} step={5} />
+                <Slider value={[submissionRateChange]} onValueChange={([v]) => setSubmissionRateChange(v!)} min={-50} max={50} step={5} />
               </div>
 
               <Separator />
@@ -328,14 +328,14 @@ const WhatIfAnalysis = () => {
                           </div>
                           <div className="flex items-center gap-2">
                             <Badge variant="secondary" className="text-[10px]">
-                              Submissions: {Math.round(s.results.projectedTotal as number)}
+                              Submissions: {Math.round(s.results["projectedTotal"] as number)}
                             </Badge>
                             <Button size="sm" variant="ghost" className="h-6 px-2 text-[10px]" onClick={() => {
-                              setTargetMultiplier(s.parameters.targetMultiplier);
-                              setComplianceThreshold(s.parameters.complianceThreshold);
-                              setTeamSizeAdjust(s.parameters.teamSizeAdjust);
-                              setGeofenceRadius(s.parameters.geofenceRadius);
-                              setSubmissionRateChange(s.parameters.submissionRateChange);
+                              setTargetMultiplier(s.parameters["targetMultiplier"]!);
+                              setComplianceThreshold(s.parameters["complianceThreshold"]!);
+                              setTeamSizeAdjust(s.parameters["teamSizeAdjust"]!);
+                              setGeofenceRadius(s.parameters["geofenceRadius"]!);
+                              setSubmissionRateChange(s.parameters["submissionRateChange"]!);
                             }}>
                               Load
                             </Button>

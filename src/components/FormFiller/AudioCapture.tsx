@@ -7,9 +7,9 @@ import { Progress } from "@/components/ui/progress";
 interface AudioCaptureProps {
   value: string | null;
   onChange: (audio: string | null) => void;
-  disabled?: boolean;
-  maxDuration?: number; // in seconds
-  autoTrigger?: boolean;
+  disabled?: boolean | undefined;
+  maxDuration?: number | undefined; // in seconds
+  autoTrigger?: boolean | undefined;
 }
 
 const AudioCapture = ({

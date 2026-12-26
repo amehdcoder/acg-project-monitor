@@ -9,9 +9,9 @@ import { Globe2, ShieldCheck } from "lucide-react";
 import DonorPortal from "./DonorPortal";
 
 class DonorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
+  override state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
-  render() {
+  override render() {
     if (!this.state.failed) return this.props.children;
     return (
       <main className="donor-portal flex min-h-[100dvh] flex-col items-center justify-center gap-4 p-6 text-center">

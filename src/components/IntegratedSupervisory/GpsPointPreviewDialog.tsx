@@ -20,7 +20,7 @@ import { STATUS_META, type VerifyResult } from "@/lib/isc/gpsVerification";
 interface Props {
   open: boolean;
   onOpenChange: (o: boolean) => void;
-  point: { lat: number; lng: number; community: string; ward?: string; lga?: string; state?: string; verify?: VerifyResult } | null;
+  point: { lat: number; lng: number; community: string; ward?: string | undefined; lga?: string | undefined; state?: string | undefined; verify?: VerifyResult | undefined } | null;
   onLaunchStreetView: () => void;
 }
 

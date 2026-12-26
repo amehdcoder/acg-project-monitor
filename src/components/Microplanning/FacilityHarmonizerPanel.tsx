@@ -16,8 +16,8 @@ import {
 
 interface Props {
   entries: any[];
-  readOnly?: boolean;
-  onRefresh?: () => void;
+  readOnly?: boolean | undefined;
+  onRefresh?: (() => void) | undefined;
 }
 
 const SOURCE_LABEL: Record<FacilityRename["source"], string> = {

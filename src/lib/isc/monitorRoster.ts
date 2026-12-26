@@ -10,20 +10,20 @@
 import { isHumanName } from "./nameQuality";
 
 export interface KoboSurveyNode {
-  name?: string;
-  $autoname?: string;
-  type?: string;
-  select_from_list_name?: string;
+  name?: string | undefined;
+  $autoname?: string | undefined;
+  type?: string | undefined;
+  select_from_list_name?: string | undefined;
   /** Compact asset form ("n" holds the list name). */
-  n?: string;
-  label?: string[] | string;
+  n?: string | undefined;
+  label?: string[] | string | undefined;
 }
 
 export interface KoboChoiceNode {
-  list_name?: string;
-  n?: string;
-  name?: string;
-  label?: string[] | string;
+  list_name?: string | undefined;
+  n?: string | undefined;
+  name?: string | undefined;
+  label?: string[] | string | undefined;
 }
 
 const firstLabel = (l: string[] | string | undefined, fallback: string): string => {
@@ -83,7 +83,7 @@ export interface RosterMergeRow {
   avgRespondents: number;
   days: number;
   /** True when the monitor exists on the form but has never submitted. */
-  noSubmissions?: boolean;
+  noSubmissions?: boolean | undefined;
 }
 
 /**

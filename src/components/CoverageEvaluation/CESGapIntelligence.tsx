@@ -47,7 +47,7 @@ function classifyCluster(c: Cluster): { classification: Classification; dominant
   const total = c.points.length;
   const entries = Object.entries(counts) as Array<[keyof typeof counts, number]>;
   entries.sort((a, b) => b[1] - a[1]);
-  const [dominant, dominantCount] = entries[0];
+  const [dominant, dominantCount] = entries[0]!;
   const dominantShare = total > 0 ? dominantCount / total : 0;
 
   // Confidence: function of cluster size and dominance share. Capped at 95%
@@ -199,7 +199,7 @@ export default function CESGapIntelligence() {
   }, [loadGaps, loadAssignments]);
 
   const mapCenter = useMemo<[number, number]>(() => {
-    if (clusters.length > 0) return [clusters[0].centroid.lat, clusters[0].centroid.lng];
+    if (clusters.length > 0) return [clusters[0]!.centroid.lat, clusters[0]!.centroid.lng];
     return [9.082, 8.6753];
   }, [clusters]);
 
@@ -218,7 +218,7 @@ export default function CESGapIntelligence() {
 
     const clusterKey = selectedCluster.id; // stable within fetch session
     const householdIds = selectedCluster.points.map((p) => p.id);
-    const surveyId = selectedCluster.points[0]?.survey_id ?? null;
+    const surveyId = selectedCluster.points[0]?.["survey_id"] ?? null;
 
     // Upsert the cluster record (using cluster_key uniqueness)
     const { data: clusterRow, error: clusterErr } = await supabase
@@ -421,9 +421,9 @@ export default function CESGapIntelligence() {
               {assignments[selectedCluster.id] && (
                 <div className="space-y-1">
                   <div className="flex justify-between text-xs">
-                    <span>Mop-up progress · {assignments[selectedCluster.id].team}</span>
+                    <span>Mop-up progress · {assignments[selectedCluster.id]!.team}</span>
                     <span>
-                      {assignments[selectedCluster.id].completed}/{assignments[selectedCluster.id].total} HHs
+                      {assignments[selectedCluster.id]!.completed}/{assignments[selectedCluster.id]!.total} HHs
                     </span>
                   </div>
                   <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
@@ -431,10 +431,10 @@ export default function CESGapIntelligence() {
                       className="h-full bg-green-500 transition-all"
                       style={{
                         width: `${
-                          assignments[selectedCluster.id].total > 0
+                          assignments[selectedCluster.id]!.total > 0
                             ? Math.min(
                                 100,
-                                (assignments[selectedCluster.id].completed / assignments[selectedCluster.id].total) *
+                                (assignments[selectedCluster.id]!.completed / assignments[selectedCluster.id]!.total) *
                                   100,
                               )
                             : 0

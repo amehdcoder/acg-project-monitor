@@ -37,10 +37,10 @@ export function placeSimilarity(a: string, b: string): number {
     let prev = Array.from({ length: y.length + 1 }, (_, i) => i);
     for (let i = 1; i <= x.length; i++) {
       const curr = [i];
-      for (let j = 1; j <= y.length; j++) curr[j] = Math.min(curr[j - 1] + 1, prev[j] + 1, prev[j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1));
+      for (let j = 1; j <= y.length; j++) curr[j] = Math.min(curr[j - 1]! + 1, prev[j]! + 1, prev[j - 1]! + (x[i - 1] === y[j - 1] ? 0 : 1));
       prev = curr;
     }
-    return 1 - prev[y.length] / Math.max(x.length, y.length);
+    return 1 - prev[y.length]! / Math.max(x.length, y.length);
   };
   return Math.max(edit(a, b), edit(sortedTokens(a), sortedTokens(b)));
 }
@@ -80,11 +80,11 @@ export function analyseDuplicateCommunities(inputs: readonly CommunityVisit[]): 
       const visits = c.variants.flatMap((v) => v.visits).map(({ gps, ...v }) => ({ ...v, point: parseGps(gps) }));
       if (visits.length < 2) continue;
       visits.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
-      const first = c.variants[0].visits[0];
+      const first = c.variants[0]!.visits[0];
       const monitors = [...new Map(visits.filter((v) => usable(v.monitor)).map((v) => [normalizePlace(v.monitor), v.monitor])).values()];
       const missingMonitors = visits.filter((v) => !usable(v.monitor)).length;
-      groups.push({ id: `${scope}|${c.variants[0].name}|${c.variants[0].facility}`, name: first.name, facility: first.facility,
-        ward: first.ward, lga: first.lga, state: first.state, visits,
+      groups.push({ id: `${scope}|${c.variants[0]!.name}|${c.variants[0]!.facility}`, name: first!.name, facility: first!.facility,
+        ward: first!.ward, lga: first!.lga, state: first!.state, visits,
         names: [...new Set(visits.map((v) => v.name))], facilities: [...new Set(visits.map((v) => v.facility))],
         match: c.variants.length > 1 ? "fuzzy" : "exact", similarity: c.similarity,
         monitors, missingMonitors, monitorType: monitors.length > 1 ? "different" : missingMonitors ? "unknown" : "same",
@@ -107,7 +107,7 @@ export function communityDistancePage(visits: readonly DuplicateVisit[], page = 
   const rows: { a: DuplicateVisit; b: DuplicateVisit; metres: number | null }[] = [];
   while (a < visits.length - 1 && rows.length < size) {
     const x = visits[a], y = visits[b];
-    rows.push({ a: x, b: y, metres: x.point && y.point ? haversineKm(x.point.lat, x.point.lng, y.point.lat, y.point.lng) * 1000 : null });
+    rows.push({ a: x!, b: y!, metres: x!.point && y!.point ? haversineKm(x!.point.lat, x!.point.lng, y!.point.lat, y!.point.lng) * 1000 : null });
     b++; if (b >= visits.length) { a++; b = a + 1; }
   }
   return { rows, total };

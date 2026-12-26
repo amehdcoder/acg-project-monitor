@@ -24,7 +24,7 @@ export const brightColorAt = (i: number) =>
 export function brightColorFor(key: string): string {
   let h = 0;
   for (let i = 0; i < key.length; i += 1) h = (h * 31 + key.charCodeAt(i)) >>> 0;
-  return brightColorAt(h);
+  return brightColorAt(h)!;
 }
 
 export default BRIGHT_CHART_PALETTE;

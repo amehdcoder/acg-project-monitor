@@ -29,11 +29,11 @@ describe("graduationOverview", () => {
     const o = graduationOverview(bens, [{ beneficiary_id: "a", service_name: STAGES[0], service_date: "2026-10-01" }]);
     expect(o.totals.tracked).toBe(3);
     expect(o.funnel.slice(0, 3).map(s => s.count)).toEqual([3, 3, 1]);
-    expect(o.funnel[3].count).toBe(1);
+    expect(o.funnel[3]!.count).toBe(1);
     expect(o.totals.graduated).toBe(0);
   });
   it("marks a selected beneficiary graduated only when every stage is recorded", () => {
-    const o = graduationOverview([bens[0]], STAGES.map(s => ({ beneficiary_id: "a", service_name: s })));
+    const o = graduationOverview([bens[0]!], STAGES.map(s => ({ beneficiary_id: "a", service_name: s })));
     expect(o.totals.graduated).toBe(1);
     expect(o.totals.avgPercent).toBe(100);
   });

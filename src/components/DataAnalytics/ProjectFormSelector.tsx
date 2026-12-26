@@ -5,12 +5,12 @@ import { Button } from "@/components/ui/button";
 interface ProjectFormSelectorProps {
   projects: { id: string; name: string }[];
   forms: { id: string; name: string; total_submissions: number }[];
-  selectedProjectId?: string;
-  selectedFormId?: string;
+  selectedProjectId?: string | undefined;
+  selectedFormId?: string | undefined;
   onSelectProject: (projectId: string) => void;
   onSelectForm: (formId: string) => void;
   onBack: () => void;
-  loading?: boolean;
+  loading?: boolean | undefined;
 }
 
 const ProjectFormSelector = ({

@@ -23,10 +23,10 @@ export interface SatPacket {
   f: string;          // form id (short - last 12 chars)
   u: string;          // user id (short - last 12 chars)
   t: number;          // timestamp (unix seconds)
-  l?: [number, number]; // [lat, lng] quantized
-  g?: 1 | 0;          // within geofence
+  l?: [number, number] | undefined; // [lat, lng] quantized
+  g?: 1 | 0 | undefined;          // within geofence
   d: Record<string, any>; // data with field-id keys (q0, q1, q2...)
-  m?: string[];       // hash references for media (synced separately)
+  m?: string[] | undefined;       // hash references for media (synced separately)
 }
 
 const MEDIA_TYPES = new Set(["image", "audio", "video", "signature", "photo"]);

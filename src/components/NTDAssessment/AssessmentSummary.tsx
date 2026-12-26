@@ -22,7 +22,7 @@ interface Props {
   onSave: () => void;
   onBack: () => void;
   isSaving: boolean;
-  conditionImage?: string;
+  conditionImage?: string | undefined;
 }
 
 const AssessmentSummary = ({ protocol, answers, beneficiary, onEditField, onSave, onBack, isSaving, conditionImage }: Props) => {
@@ -62,7 +62,7 @@ const AssessmentSummary = ({ protocol, answers, beneficiary, onEditField, onSave
             {inconsistencies.map(c => (
               <div key={c.id} className="p-2 rounded-lg bg-amber-100/50 dark:bg-amber-900/30 text-xs text-amber-800 dark:text-amber-300">
                 {c.errorMessage}
-                <Button variant="link" size="sm" className="h-auto p-0 ml-2 text-xs" onClick={() => onEditField(c.fieldIds[0])}>Fix this →</Button>
+                <Button variant="link" size="sm" className="h-auto p-0 ml-2 text-xs" onClick={() => onEditField(c.fieldIds[0]!)}>Fix this →</Button>
               </div>
             ))}
           </CardContent>

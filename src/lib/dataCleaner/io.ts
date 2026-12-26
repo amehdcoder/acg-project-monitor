@@ -28,17 +28,17 @@ export async function importWorkbook(file: File, config: MdaConfig): Promise<Imp
     wb.SheetNames.find((n) => n.trim().toLowerCase() === config.sheet.toLowerCase()) ||
     wb.SheetNames.find((n) => n.trim().toLowerCase().includes(config.id.toLowerCase())) ||
     wb.SheetNames[0];
-  const ws = wb.Sheets[matched];
-  const json = XLSX.utils.sheet_to_json<Record<string, any>>(ws, { defval: "", raw: true });
+  const ws = wb.Sheets[matched!];
+  const json = XLSX.utils.sheet_to_json<Record<string, any>>(ws!, { defval: "", raw: true });
   // Drop fully-empty rows
   const rows = json.filter((r) => Object.values(r).some((v) => String(v ?? "").trim() !== ""));
-  const detected = rows.length ? Object.keys(rows[0]) : XLSX.utils.sheet_to_json(ws, { header: 1 })[0] as any || [];
+  const detected = rows.length ? Object.keys(rows[0]!) : XLSX.utils.sheet_to_json(ws!, { header: 1 })[0] as any || [];
   const expected = config.columns.map((c) => c.key);
   const missing = expected.filter((e) => !detected.includes(e));
   const extra = (detected as string[]).filter((d) => !expected.includes(d) && !SYSTEM_COLUMNS.includes(d));
   return {
     rows,
-    matchedSheet: matched,
+    matchedSheet: matched!,
     detectedColumns: detected as string[],
     missingColumns: missing,
     extraColumns: extra,

@@ -227,8 +227,8 @@ const IndoorTrackingView = ({ projectId, formId }: Props) => {
       if (coords.length >= 2) {
         const last = coords[coords.length - 1];
         const prev = coords[coords.length - 2];
-        const angle = Math.atan2(last[1] - prev[1], last[0] - prev[0]) * 180 / Math.PI;
-        L.marker(last, {
+        const angle = Math.atan2(last![1] - prev![1], last![0] - prev![0]) * 180 / Math.PI;
+        L.marker(last!, {
           icon: L.divIcon({
             className: "",
             html: `<div style="transform:rotate(${angle}deg);color:${color};font-size:18px;">➤</div>`,
@@ -342,7 +342,7 @@ const IndoorTrackingView = ({ projectId, formId }: Props) => {
                 </p>
                 <Slider
                   value={[accuracyThreshold]}
-                  onValueChange={([v]) => setAccuracyThreshold(v)}
+                  onValueChange={([v]) => setAccuracyThreshold(v!)}
                   min={5} max={200} step={5}
                 />
                 <div className="flex justify-between text-[10px] text-muted-foreground">

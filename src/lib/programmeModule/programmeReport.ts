@@ -46,10 +46,10 @@ export const aggregateIndicators = async (
     readAll("project_feedback", "id, status"),
   ]);
 
-  const benList = (bens || []) as { id: string; profile?: { wg_ss?: { has_disability?: boolean } } | null }[];
-  const svcList = (services as { beneficiary_id: string; component_key?: string | null; service_name?: string | null; result?: string | null }[]).map(s => ({ beneficiary_id: s.beneficiary_id, component: s.component_key, service_type: s.service_name, outcome: s.result }));
-  const refList = (referrals || []) as { status?: string | null }[];
-  const fbList = (feedback || []) as { status?: string | null }[];
+  const benList = (bens || []) as { id: string; profile?: { wg_ss?: { has_disability?: boolean | undefined } | undefined } | null | undefined }[];
+  const svcList = (services as { beneficiary_id: string; component_key?: string | null | undefined; service_name?: string | null | undefined; result?: string | null | undefined }[]).map(s => ({ beneficiary_id: s.beneficiary_id, component: s.component_key, service_type: s.service_name, outcome: s.result }));
+  const refList = (referrals || []) as { status?: string | null | undefined }[];
+  const fbList = (feedback || []) as { status?: string | null | undefined }[];
 
   const servedIds = new Set(svcList.map((s) => s.beneficiary_id));
   out.people_accessing_services = servedIds.size;

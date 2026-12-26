@@ -2,8 +2,8 @@ export type ExchangeObservation = {
   indicatorKey: string;
   remoteId: string;
   value: number;
-  categoryOptionCombo?: string | null;
-  dimensions?: Record<string, string> | null;
+  categoryOptionCombo?: string | null | undefined;
+  dimensions?: Record<string, string> | null | undefined;
 };
 
 export type AdxDocumentInput = {
@@ -11,23 +11,23 @@ export type AdxDocumentInput = {
   dataSet: string;
   period: string;
   observations: ExchangeObservation[];
-  completeDate?: string;
-  exportedAt?: string;
+  completeDate?: string | undefined;
+  exportedAt?: string | undefined;
 };
 
 export type SdmxDocumentInput = {
   agencyId: string;
   dataflowId: string;
-  dataflowVersion?: string;
+  dataflowVersion?: string | undefined;
   period: string;
   observations: ExchangeObservation[];
-  defaults?: Record<string, string>;
+  defaults?: Record<string, string> | undefined;
 };
 
 const XML_ESCAPES: Record<string, string> = {
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;",
 };
-const xml = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, (c) => XML_ESCAPES[c]);
+const xml = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, (c) => XML_ESCAPES[c]!);
 const csv = (value: unknown) => {
   const text = String(value ?? "");
   return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
@@ -103,7 +103,7 @@ export function buildSdmxCsv(input: SdmxDocumentInput): string {
   const dimensionKeys = Array.from(new Set(rows.flatMap((row) => Object.keys(row).filter((key) => !["INDICATOR", "TIME_PERIOD", "OBS_VALUE"].includes(key))))).sort();
   const headers = ["DATAFLOW", ...dimensionKeys, "INDICATOR", "TIME_PERIOD", "OBS_VALUE"];
   const dataflow = `${input.agencyId}:${input.dataflowId}(${input.dataflowVersion ?? "1.0"})`;
-  return [headers.join(","), ...rows.map((row) => headers.map((header) => csv(header === "DATAFLOW" ? dataflow : row[header] ?? "")).join(","))].join("\n");
+  return [headers.join(","), ...rows.map((row) => headers.map((header) => csv(header === "DATAFLOW" ? dataflow : (row as Record<string, string>)[header] ?? "")).join(","))].join("\n");
 }
 
 export function buildSdmxJson(input: SdmxDocumentInput) {

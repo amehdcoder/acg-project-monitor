@@ -36,12 +36,12 @@ import MediaAttachment, { isMediaValue } from "@/components/DataAnalytics/MediaA
 
 interface SubmissionsTableProps {
   submissions: SubmissionRecord[];
-  loading?: boolean;
-  pageSize?: number;
-  questionLabels?: Record<string, string>;
-  onSubmissionUpdate?: (id: string, updatedData: Record<string, any>) => void;
-  onSubmissionDelete?: (id: string) => void;
-  onSubmissionValidate?: (id: string) => void;
+  loading?: boolean | undefined;
+  pageSize?: number | undefined;
+  questionLabels?: Record<string, string> | undefined;
+  onSubmissionUpdate?: ((id: string, updatedData: Record<string, any>) => void) | undefined;
+  onSubmissionDelete?: ((id: string) => void) | undefined;
+  onSubmissionValidate?: ((id: string) => void) | undefined;
 }
 
 type SortDirection = "asc" | "desc" | null;
@@ -327,7 +327,7 @@ const SubmissionsTable = ({
   const isEditable = (value: any) =>
     !isGPSValue(value) && (typeof value === "string" || typeof value === "number" || typeof value === "boolean" || value === null);
 
-  const SortableHead = ({ sortKey, children, className = "" }: { sortKey: string; children: React.ReactNode; className?: string }) => (
+  const SortableHead = ({ sortKey, children, className = "" }: { sortKey: string; children: React.ReactNode; className?: string | undefined }) => (
     <TableHead className={`cursor-pointer select-none hover:bg-muted/70 transition-colors ${className}`} onClick={() => toggleSort(sortKey)}>
       <span className="inline-flex items-center">{children}<SortIcon direction={sort.key === sortKey ? sort.direction : null} /></span>
     </TableHead>
@@ -728,7 +728,7 @@ const SubmissionsTable = ({
                 <Table>
                   <TableHeader>
                     <TableRow className="bg-muted/50">
-                      <TableHead className="sticky left-0 z-10 bg-muted/90 backdrop-blur-sm w-[40px] text-center">
+                      <TableHead className="sticky left-0 z-10 bg-muted/90 backdrop-blur-xs w-[40px] text-center">
                         <Checkbox
                           checked={paginated.length > 0 && selectedIds.size === paginated.length}
                           onCheckedChange={toggleSelectAll}

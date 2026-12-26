@@ -8,7 +8,7 @@ import { toast } from "@/hooks/use-toast";
 interface FormQRCodeProps {
   formId: string;
   formName: string;
-  projectName?: string;
+  projectName?: string | undefined;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }

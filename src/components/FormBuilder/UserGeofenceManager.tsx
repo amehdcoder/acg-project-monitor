@@ -58,7 +58,7 @@ interface UserGeofenceAssignment {
   form_id: string;
   geofence: any;
   source: string;
-  profile?: UserProfile;
+  profile?: UserProfile | undefined;
 }
 
 interface UserGeofenceManagerProps {
@@ -145,7 +145,7 @@ const UserGeofenceManager = ({ formId, formName, onClose }: UserGeofenceManagerP
         profile: profilesMap[a.user_id],
       }));
 
-      setAssignments(enrichedAssignments);
+      setAssignments(enrichedAssignments!);
 
       // Fetch all users assigned to this form
       const { data: formAssignments } = await supabase

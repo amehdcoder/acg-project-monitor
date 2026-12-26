@@ -22,7 +22,7 @@ import {
 const SBC_FORM_ID = "sbc-indicator-reporting-form";
 
 interface Props {
-  projectId?: string | null;
+  projectId?: string | null | undefined;
   onClose: () => void;
 }
 
@@ -39,14 +39,14 @@ const C = {
   blue: "#3b82f6",
 };
 
-const Label = ({ children, required }: { children: React.ReactNode; required?: boolean }) => (
+const Label = ({ children, required }: { children: React.ReactNode; required?: boolean | undefined }) => (
   <label className="mb-1.5 block text-[13px] font-medium" style={{ color: C.sub }}>
     {children} {required && <span style={{ color: "#f87171" }}>*</span>}
   </label>
 );
 
 const inputCls =
-  "w-full rounded-lg px-3 py-2.5 text-[14px] outline-none transition-colors focus:ring-2";
+  "w-full rounded-lg px-3 py-2.5 text-[14px] outline-hidden transition-colors focus:ring-2";
 const inputStyle: React.CSSProperties = {
   background: C.panel2,
   border: `1px solid ${C.border}`,
@@ -55,7 +55,7 @@ const inputStyle: React.CSSProperties = {
 
 const Sel = ({
   value, onChange, children, placeholder,
-}: { value: string; onChange: (v: string) => void; children: React.ReactNode; placeholder?: string }) => (
+}: { value: string; onChange: (v: string) => void; children: React.ReactNode; placeholder?: string | undefined }) => (
   <select
     value={value}
     onChange={(e) => onChange(e.target.value)}
@@ -132,9 +132,9 @@ export default function SBCFormFiller({ projectId, onClose }: Props) {
   useEffect(() => {
     if (!indicators.find((i) => i.value === indicator)) {
       const first = indicators[0];
-      setIndicator(first.value);
-      setIndicatorLevel(first.level);
-      setUnit(first.unit);
+      setIndicator(first!.value);
+      setIndicatorLevel(first!.level);
+      setUnit(first!.unit);
     }
   }, [category]);
 
@@ -552,7 +552,7 @@ const DisaggInput = ({ color, icon: Icon, label, value, onChange, pct }: { color
     <div className="mb-1 flex items-center gap-1.5 text-[12px]" style={{ color }}>
       {Icon && <Icon className="h-3.5 w-3.5" />} {label}
     </div>
-    <input type="number" value={value} onChange={(e) => onChange(e.target.value)} className="w-full bg-transparent text-[16px] font-bold outline-none" style={{ color: C.text }} />
+    <input type="number" value={value} onChange={(e) => onChange(e.target.value)} className="w-full bg-transparent text-[16px] font-bold outline-hidden" style={{ color: C.text }} />
     <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full" style={{ background: "#0a1c33" }}>
       <div className="h-full rounded-full" style={{ width: `${pct}%`, background: color }} />
     </div>
@@ -560,7 +560,7 @@ const DisaggInput = ({ color, icon: Icon, label, value, onChange, pct }: { color
   </div>
 );
 
-const NarrativeBox = ({ label, required, value, onChange, max }: { label: string; required?: boolean; value: string; onChange: (v: string) => void; max: number }) => (
+const NarrativeBox = ({ label, required, value, onChange, max }: { label: string; required?: boolean | undefined; value: string; onChange: (v: string) => void; max: number }) => (
   <div>
     <Label required={required}>{label}</Label>
     <div className="relative">
@@ -569,7 +569,7 @@ const NarrativeBox = ({ label, required, value, onChange, max }: { label: string
         maxLength={max}
         onChange={(e) => onChange(e.target.value)}
         rows={4}
-        className="w-full resize-none rounded-lg px-3 py-2.5 text-[13.5px] outline-none"
+        className="w-full resize-none rounded-lg px-3 py-2.5 text-[13.5px] outline-hidden"
         style={inputStyle}
         placeholder={`Enter ${label.toLowerCase()}…`}
       />

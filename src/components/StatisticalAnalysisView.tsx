@@ -165,11 +165,11 @@ const COLORS = [
 
 interface FormQuestion {
   id: string;
-  label?: string;
-  title?: string;
+  label?: string | undefined;
+  title?: string | undefined;
   type: string;
-  name?: string;
-  options?: { label: string; value: string }[];
+  name?: string | undefined;
+  options?: { label: string; value: string }[] | undefined;
 }
 
 const StatisticalAnalysisView = () => {
@@ -421,7 +421,7 @@ const StatisticalAnalysisView = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="font-display text-xl sm:text-2xl font-bold text-foreground lg:text-3xl flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-gradient-to-br from-primary/20 to-accent/20 border border-primary/10 shadow-sm">
+            <div className="p-2.5 rounded-xl bg-gradient-to-br from-primary/20 to-accent/20 border border-primary/10 shadow-xs">
               <Calculator className="h-6 w-6 text-primary" />
             </div>
             Statistical Analysis
@@ -442,7 +442,7 @@ const StatisticalAnalysisView = () => {
       <Card className="border-0 shadow-md">
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-2">
-            <span className="flex items-center justify-center h-7 w-7 rounded-full bg-primary text-primary-foreground text-xs font-bold shadow-sm">1</span>
+            <span className="flex items-center justify-center h-7 w-7 rounded-full bg-primary text-primary-foreground text-xs font-bold shadow-xs">1</span>
             Select Data Source
           </CardTitle>
           <CardDescription>Choose the project and form containing your data</CardDescription>
@@ -474,7 +474,7 @@ const StatisticalAnalysisView = () => {
         <Card className="border-0 shadow-md">
           <CardHeader className="pb-4">
             <CardTitle className="flex items-center gap-2">
-              <span className="flex items-center justify-center h-7 w-7 rounded-full bg-primary text-primary-foreground text-xs font-bold shadow-sm">2</span>
+              <span className="flex items-center justify-center h-7 w-7 rounded-full bg-primary text-primary-foreground text-xs font-bold shadow-xs">2</span>
               Choose Analysis Type
             </CardTitle>
             <CardDescription>Select the statistical method. Only questions suitable for the chosen analysis will be available.</CardDescription>
@@ -491,9 +491,9 @@ const StatisticalAnalysisView = () => {
                     disabled={!hasSuitable}
                     className={`text-left p-3.5 rounded-xl border-2 transition-all group ${
                       selectedAnalysis === a.id
-                        ? "border-primary bg-primary/5 ring-2 ring-primary/20 shadow-sm"
+                        ? "border-primary bg-primary/5 ring-2 ring-primary/20 shadow-xs"
                         : hasSuitable
-                        ? "border-border hover:border-primary/40 hover:bg-muted/30 hover:shadow-sm"
+                        ? "border-border hover:border-primary/40 hover:bg-muted/30 hover:shadow-xs"
                         : "border-border/50 opacity-40 cursor-not-allowed"
                     }`}
                   >
@@ -531,7 +531,7 @@ const StatisticalAnalysisView = () => {
         <Card className="border-0 shadow-md">
           <CardHeader className="pb-4">
             <CardTitle className="flex items-center gap-2">
-              <span className="flex items-center justify-center h-7 w-7 rounded-full bg-primary text-primary-foreground text-xs font-bold shadow-sm">3</span>
+              <span className="flex items-center justify-center h-7 w-7 rounded-full bg-primary text-primary-foreground text-xs font-bold shadow-xs">3</span>
               Select Questions to Analyze
             </CardTitle>
             <CardDescription>
@@ -546,7 +546,7 @@ const StatisticalAnalysisView = () => {
                   onClick={() => toggleQuestion(q.id)}
                   className={`text-left p-3 rounded-xl border-2 text-sm transition-all ${
                     selectedQuestions.includes(q.id)
-                      ? "border-primary bg-primary/5 shadow-sm"
+                      ? "border-primary bg-primary/5 shadow-xs"
                       : "border-border hover:border-primary/30 hover:bg-muted/20"
                   }`}
                 >

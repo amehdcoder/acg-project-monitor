@@ -6,12 +6,12 @@ import { getFollowUpIcon } from "@/components/FormFiller/followUpIcons";
 
 interface CaseFollowUpModulesProps {
   groups: FormGroup[];
-  caseTypeLabel?: string;
+  caseTypeLabel?: string | undefined;
   /** Optional per-module completion counts keyed by group id/name */
-  completedCounts?: Record<string, number>;
+  completedCounts?: Record<string, number> | undefined;
   /** Modules are only actionable once the case registration is finalized. */
-  active?: boolean;
-  onLaunch?: (group: FormGroup) => void;
+  active?: boolean | undefined;
+  onLaunch?: ((group: FormGroup) => void) | undefined;
 }
 
 /**
@@ -94,7 +94,7 @@ const CaseFollowUpModules = ({
           return (
             <div
               key={group.id}
-              className="group relative flex flex-col overflow-hidden rounded-2xl border border-border/60 bg-card/80 p-5 shadow-soft backdrop-blur-sm transition-all hover:-translate-y-1 hover:border-primary/40 hover:shadow-card"
+              className="group relative flex flex-col overflow-hidden rounded-2xl border border-border/60 bg-card/80 p-5 shadow-soft backdrop-blur-xs transition-all hover:-translate-y-1 hover:border-primary/40 hover:shadow-card"
             >
               {/* Accent rail */}
               <span className="absolute left-0 top-0 h-full w-1.5 bg-gradient-to-b from-primary via-accent to-primary/40" />

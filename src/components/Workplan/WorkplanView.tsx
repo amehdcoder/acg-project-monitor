@@ -30,7 +30,7 @@ import {
 const ACCENT = "#0F7E4F";
 
 interface Props {
-  projectId?: string | null;
+  projectId?: string | null | undefined;
   onClose: () => void;
 }
 
@@ -125,14 +125,14 @@ export default function WorkplanView({ projectId, onClose }: Props) {
   };
 
   const savePlan = async () => {
-    if (!pf.working_title.trim()) { toast({ title: "Working title is required", variant: "destructive" }); return; }
-    if (Number(pf.end_year) < Number(pf.start_year)) { toast({ title: "End year must be after start year", variant: "destructive" }); return; }
+    if (!pf["working_title"].trim()) { toast({ title: "Working title is required", variant: "destructive" }); return; }
+    if (Number(pf["end_year"]) < Number(pf["start_year"])) { toast({ title: "End year must be after start year", variant: "destructive" }); return; }
     setSavingPlan(true);
     const payload = {
-      working_title: pf.working_title.trim(), project_no: pf.project_no || null,
-      developed_by: pf.developed_by || null, programme_area: pf.programme_area,
-      donor_partner: pf.donor_partner || null, start_year: Number(pf.start_year),
-      end_year: Number(pf.end_year), notes: pf.notes || null,
+      working_title: pf["working_title"].trim(), project_no: pf["project_no"] || null,
+      developed_by: pf["developed_by"] || null, programme_area: pf["programme_area"],
+      donor_partner: pf["donor_partner"] || null, start_year: Number(pf["start_year"]),
+      end_year: Number(pf["end_year"]), notes: pf["notes"] || null,
       project_id: projectId ?? null, created_by: user!.id,
     };
     let error;
@@ -170,31 +170,31 @@ export default function WorkplanView({ projectId, onClose }: Props) {
 
   const toggleQuarter = (q: string) => {
     setAf((p) => {
-      const has = (p.quarters as string[]).includes(q);
-      return { ...p, quarters: has ? p.quarters.filter((x: string) => x !== q) : [...p.quarters, q] };
+      const has = (p["quarters"] as string[]).includes(q);
+      return { ...p, quarters: has ? p["quarters"].filter((x: string) => x !== q) : [...p["quarters"], q] };
     });
   };
 
   const saveAct = async () => {
     if (!activePlan) return;
-    if (!af.activity.trim()) { toast({ title: "Activity description is required", variant: "destructive" }); return; }
-    if (!af.due_date) { toast({ title: "Due date is required", variant: "destructive" }); return; }
-    const stage = timelineStage({ status: af.status, due_date: af.due_date });
-    if (stage === "overdue" && af.status !== "completed" && !af.non_implementation_reason.trim()) {
+    if (!af["activity"].trim()) { toast({ title: "Activity description is required", variant: "destructive" }); return; }
+    if (!af["due_date"]) { toast({ title: "Due date is required", variant: "destructive" }); return; }
+    const stage = timelineStage({ status: af["status"], due_date: af["due_date"] });
+    if (stage === "overdue" && af["status"] !== "completed" && !af["non_implementation_reason"].trim()) {
       toast({ title: "Reason required", description: "This activity is past its due date — please document why it was not implemented on time.", variant: "destructive" });
       return;
     }
     setSavingAct(true);
     const payload: any = {
-      workplan_id: activePlan.id, result: af.result.trim() || "Result 1", activity: af.activity.trim(),
-      responsible_person: af.responsible_person || null, responsible_email: af.responsible_email || null,
-      target: af.target || null, support_needed: !!af.support_needed, priority: af.priority,
-      start_date: af.start_date || null, due_date: af.due_date, quarters: af.quarters,
-      status: af.status, progress: af.status === "completed" ? 100 : Number(af.progress) || 0,
-      completed_at: af.status === "completed" ? new Date().toISOString() : null,
-      comment: af.comment || null,
-      non_implementation_reason: af.non_implementation_reason || null,
-      reason_provided_at: af.non_implementation_reason ? new Date().toISOString() : null,
+      workplan_id: activePlan.id, result: af["result"].trim() || "Result 1", activity: af["activity"].trim(),
+      responsible_person: af["responsible_person"] || null, responsible_email: af["responsible_email"] || null,
+      target: af["target"] || null, support_needed: !!af["support_needed"], priority: af["priority"],
+      start_date: af["start_date"] || null, due_date: af["due_date"], quarters: af["quarters"],
+      status: af["status"], progress: af["status"] === "completed" ? 100 : Number(af["progress"]) || 0,
+      completed_at: af["status"] === "completed" ? new Date().toISOString() : null,
+      comment: af["comment"] || null,
+      non_implementation_reason: af["non_implementation_reason"] || null,
+      reason_provided_at: af["non_implementation_reason"] ? new Date().toISOString() : null,
       created_by: user!.id,
     };
     let error;
@@ -352,14 +352,14 @@ export default function WorkplanView({ projectId, onClose }: Props) {
             <div className="hidden items-center rounded-lg border bg-muted/40 p-0.5 sm:flex">
               <button
                 onClick={() => setViewMode("grid")}
-                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${viewMode === "grid" ? "bg-white shadow-sm" : "text-muted-foreground"}`}
+                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${viewMode === "grid" ? "bg-white shadow-xs" : "text-muted-foreground"}`}
                 style={viewMode === "grid" ? { color: ACCENT } : undefined}
               >
                 <Table2 className="h-3.5 w-3.5" /> Spreadsheet
               </button>
               <button
                 onClick={() => setViewMode("cards")}
-                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${viewMode === "cards" ? "bg-white shadow-sm" : "text-muted-foreground"}`}
+                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${viewMode === "cards" ? "bg-white shadow-xs" : "text-muted-foreground"}`}
                 style={viewMode === "cards" ? { color: ACCENT } : undefined}
               >
                 <LayoutList className="h-3.5 w-3.5" /> Cards

@@ -25,7 +25,7 @@ interface DashRow {
   updated_at: string;
 }
 
-interface Props { onBack?: () => void; }
+interface Props { onBack?: (() => void) | undefined; }
 
 export default function StudioLauncher({ onBack }: Props) {
   const { user } = useAuth();

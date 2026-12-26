@@ -80,7 +80,7 @@ export default function GeocodingView() {
       if (lines.length === 0) { toast.error("The CSV file is empty"); return; }
 
       // Detect an optional header row and locate address / lat / lng columns.
-      const first = splitCsvLine(lines[0]).map((h) => h.toLowerCase());
+      const first = splitCsvLine(lines[0]!).map((h) => h.toLowerCase());
       const headerHas = (...names: string[]) => first.findIndex((h) => names.includes(h));
       let addrIdx = headerHas("address", "addresses", "location", "street", "place");
       let latIdx = headerHas("lat", "latitude");
@@ -172,7 +172,7 @@ export default function GeocodingView() {
     const pending = rows.filter((r) => r.address.trim() && r.lat == null);
     let ok = 0;
     for (let i = 0; i < pending.length; i++) {
-      const success = await geocodeRow(pending[i]);
+      const success = await geocodeRow(pending[i]!);
       if (success) ok++;
       if (i < pending.length - 1) await new Promise((r) => setTimeout(r, 1100));
     }
@@ -235,7 +235,8 @@ export default function GeocodingView() {
       },
       () => toast.error("Could not get your location"),
     );
-  };
+  return undefined;
+};
 
   // ---- IP lookup ----
   const [ip, setIp] = useState("");

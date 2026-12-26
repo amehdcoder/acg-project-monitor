@@ -47,8 +47,8 @@ const readSettings = (): Thresholds => {
 
 interface Props {
   entries: Record<string, any>[];
-  readOnly?: boolean;
-  onRefresh?: () => void;
+  readOnly?: boolean | undefined;
+  onRefresh?: (() => void) | undefined;
 }
 
 type Kind = "Community" | "Settlement" | "PWD" | "Households" | "HH > Pop";
@@ -83,7 +83,7 @@ const LargePopulationFlags = ({ entries, readOnly = false, onRefresh }: Props) =
     setSharedSettings(typeof next === "function" ? (next as (p: Thresholds) => Thresholds)(settings) : next);
   const [hhOnly, setHhOnly] = useState(false);
   const [sortDesc, setSortDesc] = useState<boolean | null>(null);
-  const [drafts, setDrafts] = useState<Record<string, { pop?: string; hh?: string }>>({});
+  const [drafts, setDrafts] = useState<Record<string, { pop?: string | undefined; hh?: string | undefined }>>({});
   const [saving, setSaving] = useState<string | null>(null);
 
   useEffect(() => {
@@ -97,29 +97,29 @@ const LargePopulationFlags = ({ entries, readOnly = false, onRefresh }: Props) =
   const rows = useMemo<FlagRow[]>(() => {
     const out: FlagRow[] = [];
     for (const e of entries) {
-      const pop = Number(e.estimated_total_population) || 0;
+      const pop = Number(e["estimated_total_population"]) || 0;
       const pwd = pwdTotalFor(e);
-      const hh = Number(e.number_of_households) || 0;
+      const hh = Number(e["number_of_households"]) || 0;
       const base = {
-        recordId: String(e.id),
-        state: e.state || "—",
-        lga: e.lga || "—",
-        ward: e.ward || "—",
-        flhf: e.flhf_name || "—",
+        recordId: String(e["id"]),
+        state: e["state"] || "—",
+        lga: e["lga"] || "—",
+        ward: e["ward"] || "—",
+        flhf: e["flhf_name"] || "—",
         population: pop,
         pwd,
         households: hh,
       };
-      const name = e.settlement_name || e.community_name || "—";
+      const name = e["settlement_name"] || e["community_name"] || "—";
       if (pop) {
-        if (e.settlement_name && pop >= SETTLEMENT_POP_FLAG) {
-          out.push({ id: `${e.id}-s`, kind: "Settlement", name: e.settlement_name, threshold: SETTLEMENT_POP_FLAG, reason: `Settlement population ≥ ${SETTLEMENT_POP_FLAG.toLocaleString()}`, household: false, risk: pop / SETTLEMENT_POP_FLAG, ...base });
+        if (e["settlement_name"] && pop >= SETTLEMENT_POP_FLAG) {
+          out.push({ id: `${e["id"]}-s`, kind: "Settlement", name: e["settlement_name"], threshold: SETTLEMENT_POP_FLAG, reason: `Settlement population ≥ ${SETTLEMENT_POP_FLAG.toLocaleString()}`, household: false, risk: pop / SETTLEMENT_POP_FLAG, ...base });
         } else if (pop >= COMMUNITY_POP_FLAG) {
-          out.push({ id: `${e.id}-c`, kind: "Community", name: e.community_name || "—", threshold: COMMUNITY_POP_FLAG, reason: `Community population ≥ ${COMMUNITY_POP_FLAG.toLocaleString()}`, household: false, risk: pop / COMMUNITY_POP_FLAG, ...base });
+          out.push({ id: `${e["id"]}-c`, kind: "Community", name: e["community_name"] || "—", threshold: COMMUNITY_POP_FLAG, reason: `Community population ≥ ${COMMUNITY_POP_FLAG.toLocaleString()}`, household: false, risk: pop / COMMUNITY_POP_FLAG, ...base });
         }
       }
       if (pwd >= PWD_FLAG) {
-        out.push({ id: `${e.id}-p`, kind: "PWD", name, threshold: PWD_FLAG, reason: `Persons with disability ≥ ${PWD_FLAG}`, household: false, risk: pwd / PWD_FLAG, ...base });
+        out.push({ id: `${e["id"]}-p`, kind: "PWD", name, threshold: PWD_FLAG, reason: `Persons with disability ≥ ${PWD_FLAG}`, household: false, risk: pwd / PWD_FLAG, ...base });
       }
       const hhCut = hh >= settings.householdFlag;
       const hhOverPop =
@@ -128,11 +128,11 @@ const LargePopulationFlags = ({ entries, readOnly = false, onRefresh }: Props) =
         pop > 0 &&
         (settings.hhRule === "greater" ? hh > pop : hh >= pop);
       if (hhCut && hhOverPop) {
-        out.push({ id: `${e.id}-hb`, kind: "Households", name, threshold: settings.householdFlag, reason: `Both: households ≥ ${settings.householdFlag.toLocaleString()} AND households ${settings.hhRule === "greater" ? ">" : "≥"} estimated population`, household: true, risk: 2 + hh / Math.max(1, pop), ...base });
+        out.push({ id: `${e["id"]}-hb`, kind: "Households", name, threshold: settings.householdFlag, reason: `Both: households ≥ ${settings.householdFlag.toLocaleString()} AND households ${settings.hhRule === "greater" ? ">" : "≥"} estimated population`, household: true, risk: 2 + hh / Math.max(1, pop), ...base });
       } else if (hhCut) {
-        out.push({ id: `${e.id}-h`, kind: "Households", name, threshold: settings.householdFlag, reason: `Households ≥ ${settings.householdFlag.toLocaleString()}`, household: true, risk: hh / settings.householdFlag, ...base });
+        out.push({ id: `${e["id"]}-h`, kind: "Households", name, threshold: settings.householdFlag, reason: `Households ≥ ${settings.householdFlag.toLocaleString()}`, household: true, risk: hh / settings.householdFlag, ...base });
       } else if (hhOverPop) {
-        out.push({ id: `${e.id}-hp`, kind: "HH > Pop", name, threshold: pop, reason: `Households ${settings.hhRule === "greater" ? ">" : "≥"} estimated total population`, household: true, risk: 1 + hh / Math.max(1, pop), ...base });
+        out.push({ id: `${e["id"]}-hp`, kind: "HH > Pop", name, threshold: pop, reason: `Households ${settings.hhRule === "greater" ? ">" : "≥"} estimated total population`, household: true, risk: 1 + hh / Math.max(1, pop), ...base });
       }
     }
     const filtered = hhOnly ? out.filter((r) => r.household) : out;
@@ -149,7 +149,7 @@ const LargePopulationFlags = ({ entries, readOnly = false, onRefresh }: Props) =
   const hhOverPop = rows.filter((r) => r.kind === "HH > Pop").length;
   const maxRisk = rows.reduce((m, r) => Math.max(m, r.risk), 0);
 
-  const setDraft = (id: string, patch: { pop?: string; hh?: string }) =>
+  const setDraft = (id: string, patch: { pop?: string | undefined; hh?: string | undefined }) =>
     setDrafts((d) => ({ ...d, [id]: { ...d[id], ...patch } }));
 
   const updateRow = async (r: FlagRow) => {
@@ -158,15 +158,15 @@ const LargePopulationFlags = ({ entries, readOnly = false, onRefresh }: Props) =
     if (draft.pop !== undefined && draft.pop !== "") {
       const pop = Math.max(0, Math.round(Number(draft.pop)));
       if (!Number.isFinite(pop)) return toast.error("Enter a valid population");
-      patch.estimated_total_population = pop;
-      patch.estimated_children_0_4 = Math.round(pop * AGE_SPLIT.children_0_4);
-      patch.estimated_children_5_14 = Math.round(pop * AGE_SPLIT.children_5_14);
-      patch.estimated_adults_15_plus = pop - patch.estimated_children_0_4 - patch.estimated_children_5_14;
+      patch["estimated_total_population"] = pop;
+      patch["estimated_children_0_4"] = Math.round(pop * AGE_SPLIT.children_0_4);
+      patch["estimated_children_5_14"] = Math.round(pop * AGE_SPLIT.children_5_14);
+      patch["estimated_adults_15_plus"] = pop - patch["estimated_children_0_4"] - patch["estimated_children_5_14"];
     }
     if (draft.hh !== undefined && draft.hh !== "") {
       const hh = Math.max(0, Math.round(Number(draft.hh)));
       if (!Number.isFinite(hh)) return toast.error("Enter a valid household count");
-      patch.number_of_households = hh;
+      patch["number_of_households"] = hh;
     }
     if (!Object.keys(patch).length) return toast.info("Nothing to update");
     setSaving(r.id);
@@ -185,7 +185,8 @@ const LargePopulationFlags = ({ entries, readOnly = false, onRefresh }: Props) =
     } finally {
       setSaving(null);
     }
-  };
+  return undefined;
+};
 
   const exportRows = () => {
     const data = rows.map((r) => ({

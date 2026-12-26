@@ -71,20 +71,20 @@ import { fetchUserSpecialSubmissions } from "@/lib/specialSubmissions";
 interface Submission {
   id: string;
   form_id: string;
-  form_name?: string;
+  form_name?: string | undefined;
   data: Record<string, any>;
   status: string;
-  location: { lat: number; lng: number; accuracy?: number; altitude?: number } | null;
+  location: { lat: number; lng: number; accuracy?: number | undefined; altitude?: number | undefined } | null;
   within_geofence: boolean | null;
   created_at: string;
   submitted_at: string | null;
   synced_at: string | null;
-  isPending?: boolean;
-  retryCount?: number;
-  locationInfo?: LocationInfo;
-  isSpecial?: boolean;
-  sourceLabel?: string;
-  accent?: string;
+  isPending?: boolean | undefined;
+  retryCount?: number | undefined;
+  locationInfo?: LocationInfo | undefined;
+  isSpecial?: boolean | undefined;
+  sourceLabel?: string | undefined;
+  accent?: string | undefined;
 }
 
 interface SubmissionHistoryProps {

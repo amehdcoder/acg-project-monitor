@@ -20,11 +20,11 @@ export const levenshtein = (a: string, b: string): number => {
     prev[0] = i;
     for (let j = 1; j <= b.length; j++) {
       const tmp = prev[j];
-      prev[j] = Math.min(prev[j] + 1, prev[j - 1] + 1, diag + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev[j] = Math.min(prev[j]! + 1, prev[j - 1]! + 1, diag! + (a[i - 1] === b[j - 1] ? 0 : 1));
       diag = tmp;
     }
   }
-  return prev[b.length];
+  return prev[b.length]!;
 };
 
 /** Name similarity 0..1. */
@@ -37,7 +37,7 @@ export const nameSimilarity = (a?: string | null, b?: string | null): number => 
 /** Age in whole years, from date of birth when present, else the recorded age. */
 export const ageOf = (b: Pick<BeneficiaryRow, "profile">, now = new Date()): number | null => {
   const p = b.profile || {};
-  const dob = p.date_of_birth;
+  const dob = p["date_of_birth"];
   if (dob) {
     const d = new Date(String(dob));
     if (!Number.isNaN(d.getTime())) {
@@ -47,12 +47,12 @@ export const ageOf = (b: Pick<BeneficiaryRow, "profile">, now = new Date()): num
       return age;
     }
   }
-  const n = Number(p.age);
-  return Number.isFinite(n) && String(p.age ?? "").trim() !== "" ? Math.floor(n) : null;
+  const n = Number(p["age"]);
+  return Number.isFinite(n) && String(p["age"] ?? "").trim() !== "" ? Math.floor(n) : null;
 };
 
 const lgaOf = (b: Pick<BeneficiaryRow, "lga" | "profile">) =>
-  String(b.lga || b.profile?.lga || "").trim().toLowerCase();
+  String(b.lga || b.profile?.["lga"] || "").trim().toLowerCase();
 
 export interface DuplicateMatch {
   a: BeneficiaryRow;
@@ -71,7 +71,7 @@ export const isDuplicatePair = (a: BeneficiaryRow, b: BeneficiaryRow): Duplicate
   if (!la || la !== lb) return null;
   const sim = nameSimilarity(a.full_name, b.full_name);
   if (sim < 0.85) return null;
-  const sameDob = a.profile?.date_of_birth && a.profile?.date_of_birth === b.profile?.date_of_birth;
+  const sameDob = a.profile?.["date_of_birth"] && a.profile?.["date_of_birth"] === b.profile?.["date_of_birth"];
   const ageA = ageOf(a), ageB = ageOf(b);
   if (!sameDob) {
     if (ageA === null || ageB === null) return null;
@@ -100,7 +100,7 @@ export const findDuplicates = (rows: BeneficiaryRow[]): DuplicateMatch[] => {
   for (const group of byLga.values()) {
     for (let i = 0; i < group.length; i++)
       for (let j = i + 1; j < group.length; j++) {
-        const m = isDuplicatePair(group[i], group[j]);
+        const m = isDuplicatePair(group[i]!, group[j]!);
         if (m) out.push(m);
       }
   }
@@ -130,18 +130,18 @@ export const missingFields = (b: BeneficiaryRow): string[] => {
   const p = b.profile || {};
   const has: Record<string, boolean> = {
     full_name: filled(b.full_name),
-    sex: filled(p.sex) || filled(p.gender),
+    sex: filled(p["sex"]) || filled(p["gender"]),
     age: ageOf(b) !== null,
-    phone: filled(p.phone),
-    state: filled(b.state) || filled(p.state),
-    lga: filled(b.lga) || filled(p.lga),
-    ward: filled(b.ward) || filled(p.ward),
-    village: filled(b.village) || filled(p.village),
+    phone: filled(p["phone"]),
+    state: filled(b.state) || filled(p["state"]),
+    lga: filled(b.lga) || filled(p["lga"]),
+    ward: filled(b.ward) || filled(p["ward"]),
+    village: filled(b.village) || filled(p["village"]),
     facility: filled(b.facility_id),
     photo: filled(b.photo_url),
-    gps: (b.latitude !== null && b.latitude !== undefined) || filled(p.gps),
-    primary_condition: filled(p.primary_condition) || filled(p.mmdp_condition),
-    consent_obtained: filled(p.consent_obtained),
+    gps: (b.latitude !== null && b.latitude !== undefined) || filled(p["gps"]),
+    primary_condition: filled(p["primary_condition"]) || filled(p["mmdp_condition"]),
+    consent_obtained: filled(p["consent_obtained"]),
   };
   return CORE_FIELDS.filter((f) => !has[f.key]).map((f) => f.label);
 };

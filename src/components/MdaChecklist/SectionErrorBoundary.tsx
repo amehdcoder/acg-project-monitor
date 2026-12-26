@@ -10,7 +10,7 @@ interface Props {
 }
 interface State {
   hasError: boolean;
-  message?: string;
+  message?: string | undefined;
 }
 
 /**
@@ -28,13 +28,13 @@ export default class SectionErrorBoundary extends React.Component<Props, State> 
     return { hasError: true, message: error?.message || "Something went wrong rendering this section." };
   }
 
-  componentDidCatch(error: any) {
+  override componentDidCatch(error: any) {
     console.warn(`[${this.props.label}] section error`, error);
   }
 
   reset = () => this.setState({ hasError: false, message: undefined });
 
-  render() {
+  override render() {
     if (this.state.hasError) {
       return (
         <Card className="border-destructive/40">

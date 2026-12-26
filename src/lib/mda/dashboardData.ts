@@ -23,30 +23,30 @@
 import { isMdaFollowUpGroup, getMdaFollowUpGroupName } from "@/lib/mdaFollowUp";
 
 export interface RawOption {
-  value?: string;
-  label?: string;
-  linkedSourceValues?: string[];
+  value?: string | undefined;
+  label?: string | undefined;
+  linkedSourceValues?: string[] | undefined;
 }
 export interface RawQuestion {
-  id?: string;
-  name?: string;
-  label?: string;
-  type?: string;
-  questions?: RawQuestion[]; // present when this is a group
-  linkedSourceField?: string;
-  options?: RawOption[];
+  id?: string | undefined;
+  name?: string | undefined;
+  label?: string | undefined;
+  type?: string | undefined;
+  questions?: RawQuestion[] | undefined; // present when this is a group
+  linkedSourceField?: string | undefined;
+  options?: RawOption[] | undefined;
 }
 
 export interface RawSubmission {
   id: string;
-  projectId?: string | null;
-  state?: string | null;
-  lga?: string | null;
-  ward?: string | null;
-  submitter?: string | null;
-  submittedAt?: string | null;
-  status?: string | null;
-  data?: Record<string, any>;
+  projectId?: string | null | undefined;
+  state?: string | null | undefined;
+  lga?: string | null | undefined;
+  ward?: string | null | undefined;
+  submitter?: string | null | undefined;
+  submittedAt?: string | null | undefined;
+  status?: string | null | undefined;
+  data?: Record<string, any> | undefined;
   [k: string]: any;
 }
 
@@ -113,7 +113,7 @@ function flattenLeafQuestions(questions: RawQuestion[]): RawQuestion[] {
  */
 function idPrefix(id?: string): string | null {
   const m = /^(q_[^_]+)_/.exec(id || "");
-  return m ? m[1] : null;
+  return m ? m[1]! : null;
 }
 
 /**

@@ -56,15 +56,15 @@ export interface ReconAllocationRow {
   ward: string;
   flhf: string;
   community: string;
-  settlement?: string | null;
+  settlement?: string | null | undefined;
   medicineRequired: number;
 }
 
 export interface ReconBuildOptions {
-  projectName?: string | null;
-  versionInt?: number | null;
+  projectName?: string | null | undefined;
+  versionInt?: number | null | undefined;
   /** Live microplan allocations used to build the geography cascade. */
-  allocations?: ReconAllocationRow[];
+  allocations?: ReconAllocationRow[] | undefined;
 }
 
 /** Stable, unique, XLSForm-safe code generator scoped to a choice list. */
@@ -247,7 +247,7 @@ export function buildReconciliationXlsForm(options: ReconBuildOptions = {}): XLS
   survey.push(q({ type: "end_repeat", name: "medicine_repeat_end" }));
 
   const choices: Row[] = [CHOICES_HEADER as unknown as Row];
-  MEDICINES.forEach(([n, l]) => choices.push(c({ list_name: "medicine_type", name: n, label: l })));
+  MEDICINES.forEach(([n, l]) => choices.push(c({ list_name: "medicine_type", name: n!, label: l! })));
   choices.push(c({ list_name: "yes_no", name: "yes", label: "Yes" }));
   choices.push(c({ list_name: "yes_no", name: "no", label: "No" }));
   choices.push(...cascadeChoices);

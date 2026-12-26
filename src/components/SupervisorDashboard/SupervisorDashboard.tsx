@@ -84,7 +84,7 @@ const SupervisorDashboard = () => {
     setDateRange({ from: preset.from(), to: preset.to() });
   };
 
-  const handleCustomRange = (range: { from?: Date; to?: Date } | undefined) => {
+  const handleCustomRange = (range: { from?: Date | undefined; to?: Date | undefined } | undefined) => {
     if (range?.from) {
       setActivePreset("custom");
       setDateRange({

@@ -7,13 +7,13 @@ import { normalizeMicroplanChoice } from '../../../supabase/functions/_shared/mi
 export type HeatTheme = "accessibility" | "security" | "terrain" | "population" | "travel_time";
 
 export interface HeatEntry {
-  state?: string | null; lga?: string | null; ward?: string | null; community_name?: string | null;
-  accessibility?: string | null; security_clearance?: string | null; terrain_type?: string | null;
-  estimated_total_population?: number | null; number_of_households?: number | null;
-  community_latitude?: number | null; community_longitude?: number | null;
-  community_lat_override?: number | null; community_lng_override?: number | null;
-  settlement_latitude?: number | null; settlement_longitude?: number | null;
-  community_distance_to_flhf_km?: number | null; settlement_distance_to_flhf_km?: number | null;
+  state?: string | null | undefined; lga?: string | null | undefined; ward?: string | null | undefined; community_name?: string | null | undefined;
+  accessibility?: string | null | undefined; security_clearance?: string | null | undefined; terrain_type?: string | null | undefined;
+  estimated_total_population?: number | null | undefined; number_of_households?: number | null | undefined;
+  community_latitude?: number | null | undefined; community_longitude?: number | null | undefined;
+  community_lat_override?: number | null | undefined; community_lng_override?: number | null | undefined;
+  settlement_latitude?: number | null | undefined; settlement_longitude?: number | null | undefined;
+  community_distance_to_flhf_km?: number | null | undefined; settlement_distance_to_flhf_km?: number | null | undefined;
 }
 
 export interface Category { key: string; label: string; color: string; weight: number }
@@ -120,12 +120,12 @@ export function populationBand(pop: number): string {
 export function categoryOf(e: HeatEntry, theme: HeatTheme): Category {
   const t = THEMES[theme];
   const fallback = t.categories.find((c) => c.key === "unset" || c.key === "unknown") ?? t.categories[0];
-  if (theme === "population") return t.categories.find((c) => c.key === populationBand(Number(e.estimated_total_population) || 0)) ?? fallback;
-  if (theme === "travel_time") return t.categories.find((c) => c.key === travelBand(travelMinutes(e))) ?? fallback;
+  if (theme === "population") return (t.categories.find((c) => c.key === populationBand(Number(e.estimated_total_population) || 0)) ?? fallback)!;
+  if (theme === "travel_time") return (t.categories.find((c) => c.key === travelBand(travelMinutes(e))) ?? fallback)!;
   const field = t.field;
   let raw = field ? normalizeMicroplanChoice(field, e[field]) ?? '' : '';
   if (theme === "security" && !raw) raw = "unknown";
-  return t.categories.find((c) => c.key === raw) ?? fallback;
+  return (t.categories.find((c) => c.key === raw) ?? fallback)!;
 }
 
 type Ring = number[][];
@@ -149,8 +149,8 @@ function boundsOfGeometry(g: Geom) {
 function ringContains(ring: Ring, lng: number, lat: number) {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i], [xj, yj] = ring[j];
-    if ((yi > lat) !== (yj > lat) && lng < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+    const [xi, yi] = ring[i]!, [xj, yj] = ring[j]!;
+    if ((yi! > lat) !== (yj! > lat) && lng < ((xj! - xi!) * (lat - yi!)) / (yj! - yi!) + xi!) inside = !inside;
   }
   return inside;
 }
@@ -158,7 +158,7 @@ export function geometryContains(g: Geom, lat: number, lng: number): boolean {
   const [west, south, east, north] = boundsOfGeometry(g);
   if (lng < west || lng > east || lat < south || lat > north) return false;
   const polys = g.type === "Polygon" ? [g.coordinates as Ring[]] : g.type === "MultiPolygon" ? (g.coordinates as Ring[][]) : [];
-  return polys.some((rings) => rings.length > 0 && ringContains(rings[0], lng, lat) && !rings.slice(1).some((h) => ringContains(h, lng, lat)));
+  return polys.some((rings) => rings.length > 0 && ringContains(rings[0]!, lng, lat) && !rings.slice(1).some((h) => ringContains(h, lng, lat)));
 }
 
 export const normState = (s: string | null | undefined) => String(s ?? "").trim().toUpperCase().replace(/\s+STATE$/, "").replace(/^FCT$|^ABUJA$|FEDERAL CAPITAL TERRITORY/, "FCT").replace(/^NASSARAWA$/, "NASARAWA");

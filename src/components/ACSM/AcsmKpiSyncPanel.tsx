@@ -10,7 +10,7 @@ interface Props {
   sync: ReturnType<typeof import("@/hooks/useAcsmKpiSync")["useAcsmKpiSync"]>;
   getPayload: () => AcsmKpiPayload;
   canManage: boolean;
-  dark?: boolean;
+  dark?: boolean | undefined;
 }
 
 export default function AcsmKpiSyncPanel({ sync, getPayload, canManage, dark }: Props) {

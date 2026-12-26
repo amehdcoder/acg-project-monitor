@@ -15,7 +15,7 @@ export interface ActivitySource {
   timeColumn: string;
   select: string;
   /** Extra categorical column turned into its own token. */
-  kindColumn?: string;
+  kindColumn?: string | undefined;
 }
 
 export const ACTIVITY_SOURCES: ActivitySource[] = [
@@ -29,7 +29,7 @@ export const ACTIVITY_SOURCES: ActivitySource[] = [
 
 export interface ActivityEvent {
   source: string;
-  kind?: string;
+  kind?: string | undefined;
   at: number;
 }
 
@@ -154,7 +154,7 @@ export function syntheticCorpus(tk: Tokenizer, n = 600): ActivityEvent[] {
     // field work clusters in daylight hours — a genuine pattern to learn
     const daylight = hour >= 8 && hour <= 17;
     const idx = daylight ? i % 3 : 3 + (i % 3);
-    out.push({ source: labels[idx % labels.length], at: t });
+    out.push({ source: labels[idx % labels.length]!, at: t });
     t += (daylight ? 40_000 : 400_000) * (0.5 + Math.random());
   }
   return out;
@@ -184,8 +184,8 @@ export interface WebPassage {
   title: string;
   publisher: string;
   snippet: string;
-  url?: string;
-  year?: string;
+  url?: string | undefined;
+  year?: string | undefined;
 }
 
 /**

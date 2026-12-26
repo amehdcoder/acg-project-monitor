@@ -132,7 +132,7 @@ export default function AtRiskCommunitiesTable({
             or the checklist has not yet recorded an MDA status with a medicine-sufficiency answer.
           </div>
         ) : (
-          <div className="max-h-[65vh] overflow-auto rounded-xl border border-slate-300 shadow-sm">
+          <div className="max-h-[65vh] overflow-auto rounded-xl border border-slate-300 shadow-xs">
             <table className="w-full min-w-[1400px] border-collapse text-[11.5px]">
               <thead className="sticky top-0 z-10">
                 <tr className="bg-gradient-to-r from-rose-900 via-rose-800 to-amber-800 text-white">

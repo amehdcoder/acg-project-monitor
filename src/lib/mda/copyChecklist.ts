@@ -71,12 +71,12 @@ export function restrictChecklistToState(
 
 /** Settings keys that define the MDA checklist AND its linked dashboard. */
 export interface MdaCopySettings {
-  isMdaChecklist?: boolean;
+  isMdaChecklist?: boolean | undefined;
   /** Flags the FormFiller/dashboard experience. */
-  n?: boolean;
-  coverageEvaluation?: boolean;
+  n?: boolean | undefined;
+  coverageEvaluation?: boolean | undefined;
   /** Whether the linked dashboard is visible to non-admin members. */
-  dashboardPublished?: boolean;
+  dashboardPublished?: boolean | undefined;
   [key: string]: any;
 }
 
@@ -90,13 +90,13 @@ export interface CopySource {
 
 export interface BuildCopyOptions {
   /** Restrict the destination checklist to a single state slug. */
-  stateValue?: string | null;
+  stateValue?: string | null | undefined;
   /** Publish the linked dashboard immediately (default false → unpublished). */
-  publishDashboard?: boolean;
+  publishDashboard?: boolean | undefined;
   /** Finalize the checklist immediately (status "published") instead of draft. */
-  finalizeChecklist?: boolean;
+  finalizeChecklist?: boolean | undefined;
   /** Friendly name of the source project (stored for provenance). */
-  sourceProjectName?: string;
+  sourceProjectName?: string | undefined;
 }
 
 export interface CopyPayload {

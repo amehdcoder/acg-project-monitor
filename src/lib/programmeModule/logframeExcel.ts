@@ -101,7 +101,7 @@ export const parseDisaggValues = (text: string): Record<string, string> => {
 const cellText = (v: ExcelJS.CellValue): string => {
   if (v === null || v === undefined) return "";
   if (typeof v === "object") {
-    const o = v as { text?: string; result?: unknown; richText?: { text: string }[] };
+    const o = v as { text?: string | undefined; result?: unknown; richText?: { text: string }[] | undefined };
     if (o.richText) return o.richText.map((r) => r.text).join("").trim();
     if (o.text !== undefined) return String(o.text).trim();
     if (o.result !== undefined) return String(o.result).trim();
@@ -159,13 +159,13 @@ export async function buildLogframeWorkbook(lf: ProjectLogframe, state: ReportSh
   cover.getCell(`B${legendStart}`).font = { name: FONT, bold: true, size: 12, color: { argb: NAVY } };
   lf.objectives.forEach((o, i) => {
     const r = cover.getRow(legendStart + 1 + i);
-    const tone = TONE_FILL[o.tone] || TONE_FILL.blue;
+    const tone = TONE_FILL[o.tone] || TONE_FILL["blue"];
     r.getCell(2).value = o.title;
     r.getCell(2).font = { name: FONT, bold: true, color: { argb: WHITE } };
-    r.getCell(2).fill = { type: "pattern", pattern: "solid", fgColor: { argb: tone.band } };
+    r.getCell(2).fill = { type: "pattern", pattern: "solid", fgColor: { argb: tone!.band } };
     r.getCell(3).value = o.statement;
     r.getCell(3).font = { name: FONT };
-    r.getCell(3).fill = { type: "pattern", pattern: "solid", fgColor: { argb: tone.soft } };
+    r.getCell(3).fill = { type: "pattern", pattern: "solid", fgColor: { argb: tone!.soft } };
     r.getCell(3).alignment = { wrapText: true };
     r.height = 32;
   });
@@ -225,7 +225,7 @@ export async function buildLogframeWorkbook(lf: ProjectLogframe, state: ReportSh
       cell.font = { name: FONT, size: 9, color: { argb: n >= 21 ? "FF0000FF" : "FF1F2937" } };
       cell.alignment = { wrapText: true, vertical: "top" };
       cell.border = allBorders;
-      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: n <= 4 ? (TONE_FILL[tone] || TONE_FILL.blue).soft : n >= 21 ? "FFFFF8E6" : KIND_FILL[kind] } };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: n <= 4 ? (TONE_FILL[tone] || TONE_FILL["blue"])!.soft : n >= 21 ? "FFFFF8E6" : KIND_FILL[kind]! } };
     });
     r.getCell(1).font = { name: FONT, size: 9, bold: true, color: { argb: NAVY } };
     r.getCell(8).font = { name: "Consolas", size: 9, bold: true, color: { argb: NAVY } };
@@ -235,7 +235,7 @@ export async function buildLogframeWorkbook(lf: ProjectLogframe, state: ReportSh
     for (const res of obj.results) {
       const base = { objKey: obj.key, objTitle: obj.title, objStatement: obj.statement, tone: obj.tone, resKey: res.key, resTitle: res.title, objColor: obj.color ?? "", resColor: res.color ?? "", resStatement: res.statement ?? "", assumptions: res.assumptions ?? "", resLevel: resultLevel(res) };
       const level = resultLevel(res);
-      const kind = level[0].toUpperCase() + level.slice(1);
+      const kind = level[0]!.toUpperCase() + level.slice(1);
       const items = [
         ...res.indicators.map((ind) => ({ ...ind, kind, activity: "", indicator: ind.title })),
         ...res.activities.map((a) => ({ ...a, kind: "Activity", activity: a.title, baseline: "" })),
@@ -360,9 +360,9 @@ export async function parseLogframeWorkbook(data: ArrayBuffer): Promise<ParsedTe
     const g = (k: ColKey) => { const i = colIdx.get(k); return i ? cellText(row.getCell(i).value) : ""; };
     const code = g("code");
     const objTitle = g("objTitle");
-    const objKeyRaw = g("objKey") || (objTitle ? objTitle.toLowerCase().replace(/[^a-z0-9]+/g, "") : lastObj?.key || "");
+    const objKeyRaw: string = g("objKey") || (objTitle ? objTitle.toLowerCase().replace(/[^a-z0-9]+/g, "") : lastObj?.key || "");
     if (!code && !objKeyRaw && !g("indicator")) continue;
-    let obj = objectives.find((o) => o.key === objKeyRaw);
+    let obj: LogframeObjective | undefined = objectives.find((o) => o.key === objKeyRaw);
     if (!obj) {
       const tone = (["blue", "teal", "amber"].includes(g("tone")) ? g("tone") : (["blue", "teal", "amber"] as const)[objectives.length % 3]) as LogframeObjective["tone"];
       obj = { key: objKeyRaw || `so${objectives.length + 1}`, title: objTitle || `Specific Objective ${objectives.length + 1}`, statement: g("objStatement"), tone, color: g("objColor") || undefined, results: [] };
@@ -417,7 +417,7 @@ export async function parseLogframeWorkbook(data: ArrayBuffer): Promise<ParsedTe
     },
     state: {
       period: meta["reporting period"] || "",
-      reportYear: /^[1-4]$/.test(meta["programme year"] || "") ? meta["programme year"] : "",
+      reportYear: (/^[1-4]$/.test(meta["programme year"] || "") ? meta["programme year"] : "")!,
       notes: meta["narrative notes"] || "",
       drafts,
     },

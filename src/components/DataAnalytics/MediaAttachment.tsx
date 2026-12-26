@@ -87,7 +87,7 @@ function downloadMedia(src: string, filename: string) {
   document.body.removeChild(a);
 }
 
-const KindIcon = ({ kind, className }: { kind: MediaKind; className?: string }) => {
+const KindIcon = ({ kind, className }: { kind: MediaKind; className?: string | undefined }) => {
   switch (kind) {
     case "image": return <ImageIcon className={className} />;
     case "video": return <VideoIcon className={className} />;
@@ -100,10 +100,10 @@ const KindIcon = ({ kind, className }: { kind: MediaKind; className?: string }) 
 interface MediaAttachmentProps {
   value: unknown;
   /** Original form question type, helps disambiguate signatures. */
-  questionType?: string;
+  questionType?: string | undefined;
   /** Compact mode renders a small chip suited for dense tables. */
-  compact?: boolean;
-  label?: string;
+  compact?: boolean | undefined;
+  label?: string | undefined;
 }
 
 const MediaAttachment = ({ value, questionType, compact, label }: MediaAttachmentProps) => {
@@ -158,7 +158,7 @@ const MediaAttachment = ({ value, questionType, compact, label }: MediaAttachmen
           {items.map((item, i) => (
             <div
               key={i}
-              className="group relative w-32 overflow-hidden rounded-xl border border-border bg-card shadow-sm"
+              className="group relative w-32 overflow-hidden rounded-xl border border-border bg-card shadow-xs"
             >
               <button
                 type="button"

@@ -15,16 +15,16 @@ import type { BeneficiaryRow, ProgrammeModuleConfig } from "@/lib/programmeModul
 
 interface Props {
   projectId: string;
-  moduleId?: string;
-  config?: ProgrammeModuleConfig;
-  allowedFacilityIds?: string[];
-  onOpenBeneficiary?: (beneficiary: BeneficiaryRow) => void;
+  moduleId?: string | undefined;
+  config?: ProgrammeModuleConfig | undefined;
+  allowedFacilityIds?: string[] | undefined;
+  onOpenBeneficiary?: ((beneficiary: BeneficiaryRow) => void) | undefined;
 }
 
 const pct = (part: number, whole: number) => whole ? Math.round((part / whole) * 100) : 0;
 
 const Metric = ({ label, value, note, tone = "blue" }: {
-  label: string; value: string | number; note: string; tone?: "blue" | "teal" | "amber" | "red";
+  label: string; value: string | number; note: string; tone?: "blue" | "teal" | "amber" | "red" | undefined;
 }) => {
   const tones = {
     blue: "border-health-blue text-health-blue",
@@ -234,7 +234,7 @@ const JourneyDashboard = ({ projectId, moduleId, config, allowedFacilityIds = []
   );
 };
 
-const JourneyRowView = ({ row, componentLabel, onOpen }: { row: JourneyRow; componentLabel: Record<string, string>; onOpen?: (beneficiary: BeneficiaryRow) => void }) => (
+const JourneyRowView = ({ row, componentLabel, onOpen }: { row: JourneyRow; componentLabel: Record<string, string>; onOpen?: ((beneficiary: BeneficiaryRow) => void) | undefined }) => (
   <article className="grid gap-4 bg-card px-4 py-5 transition-colors hover:bg-health-surface md:grid-cols-[1.15fr_1fr_1fr_auto] md:items-center">
     <div className="min-w-0">
       <p className="truncate font-report-display text-sm font-bold text-foreground">{row.beneficiary.full_name}</p>

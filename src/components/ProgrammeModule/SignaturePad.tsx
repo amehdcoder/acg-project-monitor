@@ -11,8 +11,8 @@ import { Label } from "@/components/ui/label";
 
 interface Props {
   label: string;
-  hint?: string;
-  value?: string | null;
+  hint?: string | undefined;
+  value?: string | null | undefined;
   onChange: (dataUrl: string | null) => void;
 }
 

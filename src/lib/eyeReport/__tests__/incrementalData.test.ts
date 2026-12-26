@@ -60,7 +60,7 @@ describe("Eye dashboard retained data", () => {
     mocks.replies.push({ data: [row("b", 12)], error: null });
     const result = await syncEyeRows<any>("alice", "p", table);
     expect(result.rows.map(r => r.count)).toEqual([324, 12]);
-    expect(mocks.queries[0].gte).toEqual(["updated_at", "2026-11-02T06:59:00.000Z"]);
+    expect(mocks.queries[0]!["gte"]).toEqual(["updated_at", "2026-11-02T06:59:00.000Z"]);
     expect(mocks.queries).toHaveLength(1);
   });
   it("reconciles missed deletions with IDs only", async () => {
@@ -69,7 +69,7 @@ describe("Eye dashboard retained data", () => {
     mocks.cache.set(`alice:${key}:sync-v1`, { cursor: "2026-11-02T07:00:00Z", reconciledAt: 0 });
     mocks.replies.push({ data: [], error: null }, { data: [{ id: "a" }], error: null });
     expect((await syncEyeRows<any>("alice", "p", table)).rows.map(r => r.id)).toEqual(["a"]);
-    expect(mocks.queries[1].select).toEqual(["id"]);
+    expect(mocks.queries[1]!["select"]).toEqual(["id"]);
   });
   it("keeps saved totals and checkpoint when a refresh fails", async () => {
     const key = datasetKey(table, "p"), meta = { cursor: "2026-11-02T07:00:00Z", reconciledAt: Date.now() };
@@ -94,7 +94,7 @@ describe("Eye dashboard retained data", () => {
   it("keyset-pages timestamp ties without skipping a full first page", async () => {
     mocks.replies.push({ data: Array.from({ length: 1000 }, (_, i) => row(`id-${i}`)), error: null }, { data: [row("tail")], error: null });
     expect((await syncEyeRows("alice", "p", table)).rows).toHaveLength(1001);
-    expect(mocks.queries[1].or).toEqual(["updated_at.gt.2026-11-02T07:00:00Z,and(updated_at.eq.2026-11-02T07:00:00Z,id.gt.id-999)"]);
+    expect(mocks.queries[1]!["or"]).toEqual(["updated_at.gt.2026-11-02T07:00:00Z,and(updated_at.eq.2026-11-02T07:00:00Z,id.gt.id-999)"]);
   });
   it("never downloads or keeps inline source-document photos in the dashboard dataset", async () => {
     const key = datasetKey(table, "p");
@@ -102,8 +102,8 @@ describe("Eye dashboard retained data", () => {
     mocks.cache.set(`alice:${key}:sync-v1`, { cursor: "2026-11-02T07:00:00Z", reconciledAt: Date.now() });
     mocks.replies.push({ data: [row("b", 12)], error: null });
     const result = await syncEyeRows<any>("alice", "p", table);
-    expect(String(mocks.queries[0].select?.[0])).not.toContain("attachments");
-    expect(String(mocks.queries[0].select?.[0])).not.toBe("*");
+    expect(String((mocks.queries[0]!["select"] as unknown[] | undefined)?.[0])).not.toContain("attachments");
+    expect(String((mocks.queries[0]!["select"] as unknown[] | undefined)?.[0])).not.toBe("*");
     expect(result.rows.map(r => r.count)).toEqual([324, 12]);
     expect(result.rows.some(r => "attachments" in r)).toBe(false);
     expect((await savedEyeRows<any>("alice", "p", table))!.some(r => "attachments" in r)).toBe(false);

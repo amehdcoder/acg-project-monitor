@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { bearerRole, shouldBlock } from "./liveSessionGuard";
 
-const B = String(import.meta.env.VITE_SUPABASE_URL).replace(/\/+$/, "");
+const B = String(import.meta.env["VITE_SUPABASE_URL"]).replace(/\/+$/, "");
 const jwt = (role: string) => `Bearer x.${btoa(JSON.stringify({ role }))}.y`;
 
 describe("live session guard", () => {

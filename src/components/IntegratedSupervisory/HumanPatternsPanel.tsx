@@ -37,9 +37,9 @@ import PlanningLinkagePanel from "./PlanningLinkagePanel";
 
 interface Props {
   dataset: LogisticsDataset;
-  checklistRows?: Record<string, unknown>[] | null;
-  scopeLabel?: string;
-  canExport?: boolean;
+  checklistRows?: Record<string, unknown>[] | null | undefined;
+  scopeLabel?: string | undefined;
+  canExport?: boolean | undefined;
 }
 
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
@@ -355,7 +355,7 @@ export default function HumanPatternsPanel({ dataset, checklistRows, scopeLabel,
             </CardHeader>
             <CardContent className="grid gap-3 lg:grid-cols-2">
               {answers.map((a) => (
-                <div key={a.id} className={`rounded-lg border p-3 ${TONE[a.tone] ?? TONE.info}`}>
+                <div key={a.id} className={`rounded-lg border p-3 ${TONE[a.tone] ?? TONE["info"]}`}>
                   <div className="flex items-start justify-between gap-2">
                     <p className="text-xs font-semibold">{a.question}</p>
                     {a.metric && <Badge variant="outline" className="shrink-0 bg-background/70 text-[10px]">{a.metric}</Badge>}

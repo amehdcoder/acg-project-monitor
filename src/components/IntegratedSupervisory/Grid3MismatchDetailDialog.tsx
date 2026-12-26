@@ -50,13 +50,13 @@ interface Attachment { name: string; url: string; kind: "image" | "audio" | "fil
 
 function attachmentsOf(row: Row): Attachment[] {
   const out: Attachment[] = [];
-  const raw = row._attachments;
+  const raw = row["_attachments"];
   if (Array.isArray(raw)) {
     for (const a of raw as Record<string, unknown>[]) {
-      const url = s(a.download_url ?? a.download_medium_url ?? a.url);
+      const url = s(a["download_url"] ?? a["download_medium_url"] ?? a["url"]);
       if (!url) continue;
-      const name = s(a.filename ?? a.media_file_basename ?? url).split("/").pop() || "attachment";
-      const mime = s(a.mimetype);
+      const name = s(a["filename"] ?? a["media_file_basename"] ?? url).split("/").pop() || "attachment";
+      const mime = s(a["mimetype"]);
       out.push({
         name,
         url,
@@ -168,22 +168,22 @@ export default function Grid3MismatchDetailDialog({
               const lat = Number((r as any).__lat);
               const lng = Number((r as any).__lng);
               return (
-                <div key={`${s(r._id) || i}`} className="overflow-hidden rounded-lg border">
+                <div key={`${s(r["_id"]) || i}`} className="overflow-hidden rounded-lg border">
                   <div className="flex flex-wrap items-center gap-2 border-b bg-muted/30 px-3 py-2 text-[11px]">
                     <FileText className="h-3.5 w-3.5 text-muted-foreground" />
-                    <span className="font-semibold">Submission #{s(r._id) || i + 1}</span>
+                    <span className="font-semibold">Submission #{s(r["_id"]) || i + 1}</span>
                     <span className="inline-flex items-center gap-1 text-muted-foreground">
                       <User className="h-3 w-3" />
-                      {s(r.Independent_Monitor_s_Name) || s(r.Name_of_Supervisor) || "Unspecified"}
+                      {s(r["Independent_Monitor_s_Name"]) || s(r["Name_of_Supervisor"]) || "Unspecified"}
                     </span>
                     <span className="inline-flex items-center gap-1 text-muted-foreground">
-                      <Clock className="h-3 w-3" /> submitted {fmtTime(r._submission_time)}
+                      <Clock className="h-3 w-3" /> submitted {fmtTime(r["_submission_time"])}
                     </span>
-                    {!!s(r.start) && (
-                      <span className="text-muted-foreground">· started {fmtTime(r.start)}</span>
+                    {!!s(r["start"]) && (
+                      <span className="text-muted-foreground">· started {fmtTime(r["start"])}</span>
                     )}
-                    {!!s(r.end) && (
-                      <span className="text-muted-foreground">· ended {fmtTime(r.end)}</span>
+                    {!!s(r["end"]) && (
+                      <span className="text-muted-foreground">· ended {fmtTime(r["end"])}</span>
                     )}
                   </div>
 
@@ -195,7 +195,7 @@ export default function Grid3MismatchDetailDialog({
                       <p className="font-mono text-[11px]">
                         {Number.isFinite(lat) && Number.isFinite(lng)
                           ? `${lat.toFixed(6)}, ${lng.toFixed(6)}`
-                          : s(r.GPS) || "—"}
+                          : s(r["GPS"]) || "—"}
                       </p>
                       {Number.isFinite(lat) && Number.isFinite(lng) && (
                         <Button

@@ -59,7 +59,7 @@ export async function enhanceForOcr(dataUrl: string): Promise<string> {
   let min = 255;
   let max = 0;
   for (let i = 0, j = 0; i < px.length; i += 4, j++) {
-    const g = (px[i] * 0.299 + px[i + 1] * 0.587 + px[i + 2] * 0.114) | 0;
+    const g = (px[i]! * 0.299 + px[i + 1]! * 0.587 + px[i + 2]! * 0.114) | 0;
     gray[j] = g;
     if (g < min) min = g;
     if (g > max) max = g;
@@ -68,7 +68,7 @@ export async function enhanceForOcr(dataUrl: string): Promise<string> {
   // 2) Contrast stretch
   const range = Math.max(1, max - min);
   for (let j = 0; j < gray.length; j++) {
-    gray[j] = ((gray[j] - min) * 255) / range;
+    gray[j] = ((gray[j]! - min) * 255) / range;
   }
 
   // 3) Adaptive threshold via integral image (mean of NxN window).
@@ -78,9 +78,9 @@ export async function enhanceForOcr(dataUrl: string): Promise<string> {
   for (let y = 0; y < h; y++) {
     let row = 0;
     for (let x = 0; x < w; x++) {
-      row += gray[y * w + x];
+      row += gray[y * w + x]!;
       integral[(y + 1) * (w + 1) + (x + 1)] =
-        integral[y * (w + 1) + (x + 1)] + row;
+        integral[y * (w + 1) + (x + 1)]! + row;
     }
   }
 
@@ -93,12 +93,12 @@ export async function enhanceForOcr(dataUrl: string): Promise<string> {
       const x1 = Math.min(w - 1, x + half);
       const area = (x1 - x0 + 1) * (y1 - y0 + 1);
       const sum =
-        integral[(y1 + 1) * (w + 1) + (x1 + 1)] -
-        integral[y0 * (w + 1) + (x1 + 1)] -
-        integral[(y1 + 1) * (w + 1) + x0] +
-        integral[y0 * (w + 1) + x0];
+        integral[(y1 + 1) * (w + 1) + (x1 + 1)]! -
+        integral[y0 * (w + 1) + (x1 + 1)]! -
+        integral[(y1 + 1) * (w + 1) + x0]! +
+        integral[y0 * (w + 1) + x0]!;
       const mean = sum / area;
-      const v = gray[y * w + x] < mean - C ? 0 : 255;
+      const v = gray[y * w + x]! < mean - C ? 0 : 255;
       const di = (y * w + x) * 4;
       px[di] = v;
       px[di + 1] = v;

@@ -3,7 +3,7 @@ import type { KPIData } from "@/hooks/useDataAnalytics";
 
 interface AnalyticsKPICardsProps {
   kpis: KPIData;
-  loading?: boolean;
+  loading?: boolean | undefined;
 }
 
 const FionetKPICard = ({

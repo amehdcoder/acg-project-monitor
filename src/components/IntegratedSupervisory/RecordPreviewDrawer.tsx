@@ -40,9 +40,9 @@ export default function RecordPreviewDrawer({ open, onClose, record, columns, re
       .map(([group, items]) => ({ group, items }));
   }, [record, columns, resolver]);
 
-  const geo = Array.isArray(record?._geolocation) ? (record!._geolocation as any[]) : null;
-  const attachments = Array.isArray(record?._attachments) ? (record!._attachments as any[]) : [];
-  const id = String(record?._id ?? (record as any)?.["meta/instanceID"] ?? "");
+  const geo = Array.isArray(record?.["_geolocation"]) ? (record!["_geolocation"] as any[]) : null;
+  const attachments = Array.isArray(record?.["_attachments"]) ? (record!["_attachments"] as any[]) : [];
+  const id = String(record?.["_id"] ?? (record as any)?.["meta/instanceID"] ?? "");
 
   return (
     <Sheet open={open} onOpenChange={(v) => !v && onClose()}>
@@ -72,7 +72,7 @@ export default function RecordPreviewDrawer({ open, onClose, record, columns, re
             <div className="grid grid-cols-3 gap-2">
               {attachments.slice(0, 6).map((a: any, i: number) =>
                 String(a?.mimetype || "").startsWith("image/") ? (
-                  <a key={i} href={a.download_url} target="_blank" rel="noreferrer" className="block rounded-lg overflow-hidden border border-slate-200 shadow-sm">
+                  <a key={i} href={a.download_url} target="_blank" rel="noreferrer" className="block rounded-lg overflow-hidden border border-slate-200 shadow-xs">
                     <img src={a.download_url} alt={a.filename} className="w-full h-24 object-cover" />
                   </a>
                 ) : (
@@ -86,7 +86,7 @@ export default function RecordPreviewDrawer({ open, onClose, record, columns, re
             <div key={group} className="space-y-2">
               <div className="text-[10px] uppercase tracking-widest font-bold text-slate-500 border-b border-slate-200 pb-1">{group}</div>
               {items.map(({ col, value, raw }) => (
-                <div key={col.key} className="bg-white rounded-lg border border-slate-200 shadow-sm p-4">
+                <div key={col.key} className="bg-white rounded-lg border border-slate-200 shadow-xs p-4">
                   <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide block mb-1.5">
                     {resolver?.resolveHeader(col.key) || col.label}
                   </label>

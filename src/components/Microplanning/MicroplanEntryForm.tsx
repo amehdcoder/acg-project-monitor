@@ -27,12 +27,12 @@ import { Trash2 } from "lucide-react";
 
 interface MicroplanEntryFormProps {
   projectId: string;
-  initialData?: Partial<MicroplanFormData>;
+  initialData?: Partial<MicroplanFormData> | undefined;
   onSubmit: (data: MicroplanFormData) => Promise<void>;
   onCancel: () => void;
-  isSubmitting?: boolean;
-  scopeOverride?: ProjectScope;
-  accountFree?: boolean;
+  isSubmitting?: boolean | undefined;
+  scopeOverride?: ProjectScope | undefined;
+  accountFree?: boolean | undefined;
 }
 
 export interface MicroplanFormData {
@@ -122,9 +122,9 @@ const defaultFormData: MicroplanFormData = {
   pwd_intellectual: null, pwd_communication: null, pwd_selfcare: null, pwd_albinism: null,
 };
 
-const nativeSelectClass = "flex h-8 w-full rounded-md border border-input bg-background px-2 py-1 text-xs ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
+const nativeSelectClass = "flex h-8 w-full rounded-md border border-input bg-background px-2 py-1 text-xs ring-offset-background focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
 
-const Section = memo(({ id, title, icon: Icon, children }: { id?: string; title: string; icon: any; children: React.ReactNode }) => {
+const Section = memo(({ id, title, icon: Icon, children }: { id?: string | undefined; title: string; icon: any; children: React.ReactNode }) => {
   const art = microplanArtwork[id || ""];
   return <section id={`section-${id}`} className={`microplan-section microplan-tone-${id}`}>
     <div className="microplan-section-heading">
@@ -151,7 +151,7 @@ export const MICROPLAN_WIZARD_SECTIONS = [
   { id: "notes",        title: "Additional Notes" },
 ] as const;
 
-const Field = memo(({ label, required, children, className }: { label: string; required?: boolean; children: React.ReactNode; className?: string }) => (
+const Field = memo(({ label, required, children, className }: { label: string; required?: boolean | undefined; children: React.ReactNode; className?: string | undefined }) => (
   <div className={`microplan-field space-y-1 ${className || ""}`}>
     <Label className="text-xs font-medium text-muted-foreground leading-snug">
       {label}{required && <span className="text-destructive ml-0.5">*</span>}
@@ -176,7 +176,7 @@ const haversineDistance = (lat1: number, lng1: number, lat2: number, lng2: numbe
 
 // Searchable combobox with inline "Add new" for FLHF/Settlement
 const SearchableFieldCombobox = memo(({ label, required, value, options, onSelect, onAddCustom, placeholder }: {
-  label: string; required?: boolean; value: string; options: string[]; onSelect: (v: string) => void; onAddCustom: (name: string) => void; placeholder?: string;
+  label: string; required?: boolean | undefined; value: string; options: string[]; onSelect: (v: string) => void; onAddCustom: (name: string) => void; placeholder?: string | undefined;
 }) => {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -452,14 +452,14 @@ const MicroplanEntryForm = ({ projectId, initialData, onSubmit, onCancel, isSubm
       return;
     }
     try {
-      await onSubmit(submitData);
+      await onSubmit(submitData as MicroplanFormData);
       localStorage.removeItem(draftKey);
     } catch {
       // Caller reports the persistence error; the draft remains available.
     }
   }, [form, onSubmit, showTrachoma, draftKey]);
 
-  const GPSRow = ({ latField, lngField, accField, latVal, lngVal }: { latField: keyof MicroplanFormData; lngField: keyof MicroplanFormData; accField?: keyof MicroplanFormData; latVal: number | null; lngVal: number | null }) => (
+  const GPSRow = ({ latField, lngField, accField, latVal, lngVal }: { latField: keyof MicroplanFormData; lngField: keyof MicroplanFormData; accField?: keyof MicroplanFormData | undefined; latVal: number | null; lngVal: number | null }) => (
     <div className="col-span-1 sm:col-span-2 lg:col-span-3 grid grid-cols-[1fr_1fr_auto] gap-2 items-end">
       <Field label="Latitude">
         <Input value={latVal ?? ""} onChange={e => setNum(latField, e.target.value)} type="number" step="any" className="h-8 text-xs" />

@@ -19,25 +19,25 @@ import { supabase } from "@/integrations/supabase/client";
 export interface RealtimeTableSpec {
   table: string;
   /** postgres_changes event; defaults to "*". */
-  event?: "*" | "INSERT" | "UPDATE" | "DELETE";
+  event?: "*" | "INSERT" | "UPDATE" | "DELETE" | undefined;
   /** PostgREST filter, e.g. `project_id=eq.<id>`. */
-  filter?: string;
+  filter?: string | undefined;
   /** Optional predicate — return false to ignore the payload. */
-  accept?: (payload: any) => boolean;
+  accept?: ((payload: any) => boolean) | undefined;
 }
 
 export interface RealtimeTablesOptions {
-  enabled?: boolean;
+  enabled?: boolean | undefined;
   /** Trailing coalesce window (ms). */
-  debounceMs?: number;
+  debounceMs?: number | undefined;
   /** Fallback poll while the socket is connected (ms). 0 disables. */
-  pollMs?: number;
+  pollMs?: number | undefined;
   /** Fallback poll while the socket is down (ms). 0 disables. */
-  offlinePollMs?: number;
+  offlinePollMs?: number | undefined;
   /** Refresh when the tab regains focus. */
-  refreshOnFocus?: boolean;
+  refreshOnFocus?: boolean | undefined;
   /** Channel name prefix (debugging only). */
-  name?: string;
+  name?: string | undefined;
 }
 
 export function useRealtimeTables(
@@ -136,7 +136,7 @@ export function useRealtimeTables(
           const idx = specsRef.current.findIndex(
             (s) => s.table === spec.table && (s.filter ?? "") === (spec.filter ?? ""),
           );
-          const accept = (idx >= 0 ? specsRef.current[idx] : spec).accept;
+          const accept = (idx >= 0 ? specsRef.current[idx] : spec)!.accept;
           if (accept && !accept(payload)) return;
           trigger();
         },

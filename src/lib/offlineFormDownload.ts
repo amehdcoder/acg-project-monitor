@@ -3,9 +3,9 @@ import { offlineFormContentChanged } from "./offlineFormPlan";
 export interface FormDownloadForm extends Record<string, any> {
   id: string;
   name: string;
-  description?: string | null;
+  description?: string | null | undefined;
   project_id: string;
-  updated_at?: string | null;
+  updated_at?: string | null | undefined;
 }
 
 export type FormDownloadStatus = "new" | "update" | "current";
@@ -14,7 +14,7 @@ export interface FormDownloadItem {
   form: FormDownloadForm;
   projectName: string;
   status: FormDownloadStatus;
-  downloadedAt?: string;
+  downloadedAt?: string | undefined;
 }
 
 export interface FormDownloadResult {
@@ -23,7 +23,7 @@ export interface FormDownloadResult {
   unchanged: number;
 }
 
-const cachedFormId = (form: Record<string, any>) => String(form.form_id || form.id || "");
+const cachedFormId = (form: Record<string, any>) => String(form["form_id"] || form["id"] || "");
 
 export function getFormDownloadStatus(
   form: FormDownloadForm,
@@ -55,7 +55,7 @@ export function buildFormDownloadItems(
         form,
         projectName: projectNames.get(form.project_id) || "Project form",
         status: getFormDownloadStatus(form, cached),
-        downloadedAt: cached?.downloaded_at,
+        downloadedAt: cached?.["downloaded_at"],
       };
     })
     .sort((a, b) =>

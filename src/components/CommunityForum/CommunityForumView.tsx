@@ -38,9 +38,9 @@ interface Post {
   likes_count: number;
   replies_count: number;
   created_at: string;
-  author_name?: string;
-  author_initials?: string;
-  liked_by_me?: boolean;
+  author_name?: string | undefined;
+  author_initials?: string | undefined;
+  liked_by_me?: boolean | undefined;
 }
 
 interface Reply {
@@ -50,8 +50,8 @@ interface Reply {
   content: string;
   likes_count: number;
   created_at: string;
-  author_name?: string;
-  author_initials?: string;
+  author_name?: string | undefined;
+  author_initials?: string | undefined;
 }
 
 const CommunityForumView = () => {
@@ -184,7 +184,7 @@ const CommunityForumView = () => {
                 <Button variant="ghost" size="icon" onClick={() => handleDeletePost(selectedPost.id)} className="text-destructive h-8 w-8"><Trash2 className="h-4 w-4" /></Button>
               )}
             </div>
-            <Badge className={`w-fit mt-2 ${getCategoryStyle(selectedPost.category).color}`}>{getCategoryStyle(selectedPost.category).label}</Badge>
+            <Badge className={`w-fit mt-2 ${getCategoryStyle(selectedPost.category)!.color}`}>{getCategoryStyle(selectedPost.category)!.label}</Badge>
             <CardTitle className="mt-2">{selectedPost.title}</CardTitle>
           </CardHeader>
           <CardContent>
@@ -286,7 +286,7 @@ const CommunityForumView = () => {
       ) : (
         <div className="space-y-2">
           {filteredPosts.map(post => (
-            <Card key={post.id} className={`cursor-pointer transition hover:border-primary/30 hover:shadow-sm ${post.is_pinned ? "border-primary/40 bg-primary/5" : ""}`} onClick={() => { setSelectedPost(post); fetchReplies(post.id); }}>
+            <Card key={post.id} className={`cursor-pointer transition hover:border-primary/30 hover:shadow-xs ${post.is_pinned ? "border-primary/40 bg-primary/5" : ""}`} onClick={() => { setSelectedPost(post); fetchReplies(post.id); }}>
               <CardContent className="p-4">
                 <div className="flex items-start gap-3">
                   <Avatar className="h-9 w-9 mt-0.5"><AvatarFallback className="bg-primary/10 text-primary text-xs font-semibold">{post.author_initials}</AvatarFallback></Avatar>
@@ -294,7 +294,7 @@ const CommunityForumView = () => {
                     <div className="flex items-center gap-2 flex-wrap">
                       {post.is_pinned && <Pin className="h-3.5 w-3.5 text-primary" />}
                       <h3 className="font-semibold text-sm text-foreground truncate">{post.title}</h3>
-                      <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${getCategoryStyle(post.category).color}`}>{getCategoryStyle(post.category).label}</Badge>
+                      <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${getCategoryStyle(post.category)!.color}`}>{getCategoryStyle(post.category)!.label}</Badge>
                     </div>
                     <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{post.content}</p>
                     <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground">

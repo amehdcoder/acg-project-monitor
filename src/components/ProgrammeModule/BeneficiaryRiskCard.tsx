@@ -37,7 +37,7 @@ interface Props {
   referrals: BeneficiaryReferralRow[];
   projectId: string;
   /** Administrators and facility managers can dispatch a home visit. */
-  canDispatch?: boolean;
+  canDispatch?: boolean | undefined;
 }
 
 const SURGICAL_HINTS = ["surger", "operat", "hydrocoel", "hydrocele", "trichiasis", "tt ", "post-op"];
@@ -56,11 +56,11 @@ const BeneficiaryRiskCard = ({
   const [bookedDate, setBookedDate] = useState<string | null>(null);
   const visitCount = visits.length;
 
-  const facilityId = (beneficiary as unknown as { facility_id?: string | null }).facility_id || null;
+  const facilityId = (beneficiary as unknown as { facility_id?: string | null | undefined }).facility_id || null;
   const facility = facilities.find((f) => f.id === facilityId) || null;
 
   useEffect(() => {
-    const dob = (beneficiary.profile?.date_of_birth || beneficiary.profile?.dob) as string | undefined;
+    const dob = (beneficiary.profile?.["date_of_birth"] || beneficiary.profile?.["dob"]) as string | undefined;
     if (dob) {
       const d = new Date(dob);
       if (!Number.isNaN(d.getTime())) {
@@ -68,7 +68,7 @@ const BeneficiaryRiskCard = ({
         return;
       }
     }
-    const n = Number(beneficiary.profile?.age);
+    const n = Number(beneficiary.profile?.["age"]);
     setAge(Number.isFinite(n) && n > 0 ? n : null);
   }, [beneficiary]);
 
@@ -87,13 +87,13 @@ const BeneficiaryRiskCard = ({
         ...services.map((s) => s.service_date),
         ...referrals.map((r) => r.referral_date),
       ].filter(Boolean) as string[],
-      nextFollowUp: bookedDate || beneficiary.next_follow_up_date || (openVisit as { due_date?: string | null } | null | undefined)?.due_date || null,
+      nextFollowUp: bookedDate || beneficiary.next_follow_up_date || (openVisit as { due_date?: string | null | undefined } | null | undefined)?.due_date || null,
       lat: beneficiary.latitude,
       lng: beneficiary.longitude,
       facilityLat: facility?.latitude ?? null,
       facilityLng: facility?.longitude ?? null,
       age,
-      sex: (beneficiary.profile?.sex || beneficiary.profile?.gender) as string | undefined,
+      sex: (beneficiary.profile?.["sex"] || beneficiary.profile?.["gender"]) as string | undefined,
       surgical,
       status: beneficiary.status,
     });

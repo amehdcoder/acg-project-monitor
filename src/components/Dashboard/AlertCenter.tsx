@@ -31,7 +31,7 @@ const severityStyle = {
 };
 
 interface AlertCenterProps {
-  selectedProjectId?: string | null;
+  selectedProjectId?: string | null | undefined;
 }
 
 const AlertCenter = ({ selectedProjectId }: AlertCenterProps) => {

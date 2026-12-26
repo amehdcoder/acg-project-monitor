@@ -15,7 +15,7 @@ export async function optimisticUpdate<T = any>(
   id: string,
   expectedVersion: number,
   patch: Record<string, any>,
-  opts: { showToastOnConflict?: boolean; transactionGuard?: () => boolean } = {}
+  opts: { showToastOnConflict?: boolean | undefined; transactionGuard?: (() => boolean) | undefined } = {}
 ): Promise<{ data: T | null; conflict: boolean; error: any }> {
   // Transaction guard — caller can short-circuit (e.g. offline, role lost).
   if (opts.transactionGuard && !opts.transactionGuard()) {

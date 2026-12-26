@@ -62,7 +62,7 @@ function normal(u: () => number): number {
 
 function quantile(sorted: number[], q: number): number {
   const p = (sorted.length - 1) * q, lo = Math.floor(p), hi = Math.ceil(p);
-  return sorted[lo] + (sorted[hi] - sorted[lo]) * (p - lo);
+  return sorted[lo]! + (sorted[hi]! - sorted[lo]!) * (p - lo);
 }
 
 export function usableJointRiskFactors(associations: Association[]): Association[] {
@@ -111,7 +111,7 @@ export function simulateJointRisk(
     let before = 0, after = 0;
     for (const p of weighted) {
       let relative = 1;
-      for (let i = 0; i < selected.length; i++) if (p.mask & selected[i].bit) relative *= prs[i];
+      for (let i = 0; i < selected.length; i++) if (p.mask & selected[i]!.bit) relative *= prs[i]!;
       before += p.weight * relative;
       after += p.weight * ((1 - reachFraction) * relative + reachFraction);
     }

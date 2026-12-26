@@ -48,8 +48,8 @@ interface ScheduledReport {
 }
 
 interface Props {
-  formId?: string;
-  formName?: string;
+  formId?: string | undefined;
+  formName?: string | undefined;
 }
 
 const FREQUENCY_LABELS: Record<string, { label: string; description: string }> = {
@@ -127,7 +127,7 @@ const ScheduledReports = ({ formId, formName }: Props) => {
     setIsDialogOpen(false);
     setNewName("");
     setNewRecipients("");
-    toast({ title: "Schedule Created", description: `"${schedule.name}" will generate ${FREQUENCY_LABELS[schedule.frequency].label.toLowerCase()}.` });
+    toast({ title: "Schedule Created", description: `"${schedule.name}" will generate ${FREQUENCY_LABELS[schedule.frequency]!.label.toLowerCase()}.` });
   };
 
   const toggleSchedule = (id: string) => {

@@ -36,7 +36,7 @@ export interface HubCache {
   results: any[];
   schema: HubSchema;
   /** What changed in the Kobo form definition since the previous sync. */
-  drift?: SchemaDrift;
+  drift?: SchemaDrift | undefined;
 }
 
 

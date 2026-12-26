@@ -80,10 +80,10 @@ describe("livelihood evidence and selection", () => {
   });
   it("links selected records to the same real livelihood services in Overview", () => {
     const b = beneficiary({ graduation: { status: "selected" } });
-    const services = [{ beneficiary_id: "a", component_key: "livelihood", service_name: GRADUATION_STAGES[0].toUpperCase(), service_date: "2026-10-20" },
+    const services = [{ beneficiary_id: "a", component_key: "livelihood", service_name: GRADUATION_STAGES[0]!.toUpperCase(), service_date: "2026-10-20" },
       { beneficiary_id: "a", component_key: "mental_health", service_name: GRADUATION_STAGES[1] }];
-    expect(stageProgress(services).filter(p => p.count > 0)).toHaveLength(1);
-    const overview = graduationOverview([b], services);
+    expect(stageProgress(services!).filter(p => p.count > 0)).toHaveLength(1);
+    const overview = graduationOverview([b], services!);
     expect(overview.participants[0]?.completed).toBe(1);
     expect(overview.totals.selected).toBe(1);
     expect(overview.totals.avgPercent).toBe(10);

@@ -10,13 +10,13 @@ export interface GapPoint {
   lng: number;
   visited: boolean;
   name: string;
-  sub?: string;
+  sub?: string | undefined;
 }
 
 interface SupervisionGapMapProps {
   points: GapPoint[];
-  height?: number;
-  className?: string;
+  height?: number | undefined;
+  className?: string | undefined;
 }
 
 const circleHtml = (color: string) =>
@@ -82,7 +82,8 @@ export default function SupervisionGapMap({ points, height = 360, className }: S
       return () => ro.disconnect();
     }
     init();
-  }, []);
+  return undefined;
+}, []);
 
   useEffect(() => () => { if (mapRef.current) { mapRef.current.remove(); mapRef.current = null; } }, []);
 

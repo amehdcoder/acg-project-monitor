@@ -92,7 +92,7 @@ export const VERIFIER_ROLES = [
 export interface ObservationField {
   name: string;
   label: string;
-  hint?: string;
+  hint?: string | undefined;
   options: { value: string; label: string; weight: number }[];
 }
 
@@ -243,14 +243,14 @@ export const learnFromVerifications = (
     (byCommunity[c] ||= { n: 0, bias: 0 });
     byCommunity[c].n += 1;
     byCommunity[c].bias += e;
-    const band = String((v.observed as Record<string, unknown>).__band || "") || "unknown";
+    const band = String((v.observed as Record<string, unknown>)["__band"] || "") || "unknown";
     (byBand[band] ||= { n: 0, bias: 0 });
     byBand[band].n += 1;
     byBand[band].bias += e;
     if (completenessOf(v.beneficiary_id) < 25) recordOnly.push(e);
   }
-  for (const k of Object.keys(byCommunity)) byCommunity[k].bias /= byCommunity[k].n;
-  for (const k of Object.keys(byBand)) byBand[k].bias /= byBand[k].n;
+  for (const k of Object.keys(byCommunity)) byCommunity[k]!.bias /= byCommunity[k]!.n;
+  for (const k of Object.keys(byBand)) byBand[k]!.bias /= byBand[k]!.n;
 
   const disqualified = new Set(
     visits.filter((v) => ["ineligible", "relocated"].includes(v.finding)).map((v) => v.beneficiary_id),
@@ -445,7 +445,7 @@ export const useLivelihoodVerifications = (projectId?: string) => {
     if (data) {
       const next = new Map(data.map(r => [r.id, r]));
       for (const item of listQueued()) {
-        const op = item.payload as { table?: string; action?: string; id?: string; values?: LivelihoodVerificationRow };
+        const op = item.payload as { table?: string | undefined; action?: string | undefined; id?: string | undefined; values?: LivelihoodVerificationRow | undefined };
         if (item.kind !== "op" || op.table !== "livelihood_verifications" || !op.values) continue;
         const id = op.id || op.values.id;
         if (op.values.project_id === projectId || next.has(id)) next.set(id, { ...next.get(id), ...op.values, id } as LivelihoodVerificationRow);
@@ -460,23 +460,23 @@ export const useLivelihoodVerifications = (projectId?: string) => {
 };
 
 export const saveVerification = async (payload: {
-  id?: string;
+  id?: string | undefined;
   project_id: string;
-  module_id?: string | null;
-  opportunity_id?: string | null;
+  module_id?: string | null | undefined;
+  opportunity_id?: string | null | undefined;
   beneficiary_id: string;
-  assessment_id?: string | null;
+  assessment_id?: string | null | undefined;
   visit_date: string;
-  verifier_name?: string | null;
-  verifier_role?: string | null;
-  latitude?: number | null;
-  longitude?: number | null;
+  verifier_name?: string | null | undefined;
+  verifier_role?: string | null | undefined;
+  latitude?: number | null | undefined;
+  longitude?: number | null | undefined;
   finding: string;
   observed: Record<string, unknown>;
   observed_vulnerability: number | null;
   predicted_vulnerability: number | null;
-  recommendation?: string | null;
-  notes?: string | null;
+  recommendation?: string | null | undefined;
+  notes?: string | null | undefined;
 }) => {
   const { id, ...rest } = payload;
   const row = { ...rest, verifier_id: await currentUserId() || null, ...(!id ? { created_at: new Date().toISOString() } : {}) };

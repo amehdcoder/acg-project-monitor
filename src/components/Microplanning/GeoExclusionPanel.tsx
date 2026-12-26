@@ -22,24 +22,24 @@ export interface ExclusionRow { state?: unknown; lga?: unknown; ward?: unknown; 
 interface Props {
   rows: ExclusionRow[];
   /** population accessor used for the impact figures */
-  getPop?: (r: ExclusionRow) => number;
+  getPop?: ((r: ExclusionRow) => number) | undefined;
   archived: ExcludedRef[];
   keys: Set<string>;
   exclude: (refs: ExcludedRef[]) => void;
   restore: (keys: string[]) => void;
   restoreAll: () => void;
   /** step one exclusion change back */
-  undo?: () => void;
+  undo?: (() => void) | undefined;
   /** step one exclusion change forward */
-  redo?: () => void;
+  redo?: (() => void) | undefined;
   /** clear all exclusions and history — recompute against the full scope */
-  reset?: () => void;
-  canUndo?: boolean;
-  canRedo?: boolean;
-  title?: string;
-  subtitle?: string;
-  accent?: "sky" | "violet";
-  disabled?: boolean;
+  reset?: (() => void) | undefined;
+  canUndo?: boolean | undefined;
+  canRedo?: boolean | undefined;
+  title?: string | undefined;
+  subtitle?: string | undefined;
+  accent?: "sky" | "violet" | undefined;
+  disabled?: boolean | undefined;
 }
 
 const n0 = (v: number) => Math.round(v || 0).toLocaleString();

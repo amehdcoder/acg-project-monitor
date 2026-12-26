@@ -30,14 +30,14 @@ interface Props {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   projectId: string;
-  moduleId?: string;
-  opportunityId?: string | null;
+  moduleId?: string | undefined;
+  opportunityId?: string | null | undefined;
   beneficiary: BeneficiaryRow | null;
   /** The score the system produced before the visit. */
   predicted: number;
-  assessmentId?: string | null;
-  existing?: LivelihoodVerificationRow | null;
-  onSaved?: () => void;
+  assessmentId?: string | null | undefined;
+  existing?: LivelihoodVerificationRow | null | undefined;
+  onSaved?: (() => void) | undefined;
 }
 
 const today = () => new Date().toISOString().slice(0, 10);

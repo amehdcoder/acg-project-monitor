@@ -19,11 +19,11 @@ interface Point { date: string; score: number; severity: string }
 
 const seriesFor = (services: BeneficiaryServiceRow[], code: MhFormKey): Point[] =>
   services
-    .filter((s) => (s.data as { form_code?: string })?.form_code === code)
+    .filter((s) => (s.data as { form_code?: string | undefined })?.form_code === code)
     .map((s) => ({
       date: s.service_date,
-      score: Number((s.data as { score?: number })?.score ?? 0),
-      severity: String((s.data as { severity?: string })?.severity ?? ""),
+      score: Number((s.data as { score?: number | undefined })?.score ?? 0),
+      severity: String((s.data as { severity?: string | undefined })?.severity ?? ""),
     }))
     .sort((a, b) => a.date.localeCompare(b.date));
 
@@ -50,7 +50,7 @@ const LongitudinalOutcome = ({ services }: Props) => {
         const theme = MH_THEME[code];
         const first = points[0];
         const latest = points[points.length - 1];
-        const delta = latest.score - first.score;
+        const delta = latest!.score - first!.score;
         const Trend = delta < 0 ? TrendingDown : delta > 0 ? TrendingUp : Minus;
         const trendTone = delta < 0 ? "text-emerald-600" : delta > 0 ? "text-rose-600" : "text-muted-foreground";
         return (
@@ -63,14 +63,14 @@ const LongitudinalOutcome = ({ services }: Props) => {
 
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="rounded-lg border p-3">
-                <p className="text-xs text-muted-foreground">Baseline ({first.date})</p>
-                <p className="text-2xl font-bold text-foreground">{first.score}</p>
-                <p className="text-xs text-muted-foreground">{first.severity}</p>
+                <p className="text-xs text-muted-foreground">Baseline ({first!.date})</p>
+                <p className="text-2xl font-bold text-foreground">{first!.score}</p>
+                <p className="text-xs text-muted-foreground">{first!.severity}</p>
               </div>
               <div className="rounded-lg border p-3">
-                <p className="text-xs text-muted-foreground">Latest ({latest.date})</p>
-                <p className="text-2xl font-bold text-foreground">{latest.score}</p>
-                <p className="text-xs text-muted-foreground">{latest.severity}</p>
+                <p className="text-xs text-muted-foreground">Latest ({latest!.date})</p>
+                <p className="text-2xl font-bold text-foreground">{latest!.score}</p>
+                <p className="text-xs text-muted-foreground">{latest!.severity}</p>
               </div>
               <div className="rounded-lg border p-3">
                 <p className="text-xs text-muted-foreground">Change</p>

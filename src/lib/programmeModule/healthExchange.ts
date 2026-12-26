@@ -86,7 +86,7 @@ export const KIND_LABEL: Record<ExchangeKind, string> = {
 };
 
 /** Indicators this programme can report upward. */
-export const REPORTABLE_INDICATORS: { key: string; label: string; area?: IndicatorArea; definition?: string }[] = [
+export const REPORTABLE_INDICATORS: { key: string; label: string; area?: IndicatorArea | undefined; definition?: string | undefined }[] = [
   { key: "beneficiaries_registered", label: "Number of beneficiaries registered" },
   { key: "beneficiaries_active", label: "Number of active beneficiaries" },
   { key: "cases_confirmed", label: "Number of cases clinically confirmed" },
@@ -129,9 +129,9 @@ export async function listMappings(connectionId: string) {
 }
 
 export async function saveMapping(row: {
-  connection_id: string; indicator_key: string; indicator_label?: string | null;
-  remote_id: string; remote_name?: string | null; category_option_combo?: string | null;
-  dimensions?: Record<string, string>;
+  connection_id: string; indicator_key: string; indicator_label?: string | null | undefined;
+  remote_id: string; remote_name?: string | null | undefined; category_option_combo?: string | null | undefined;
+  dimensions?: Record<string, string> | undefined;
 }) {
   const { error } = await T("health_exchange_mappings")
     .upsert(row, { onConflict: "connection_id,indicator_key" });
@@ -204,7 +204,7 @@ export const monthlyValues = (connection_id: string, period: string) =>
 export const pushAllServers = (project_id: string, period: string, dry_run = false) =>
   call({ action: "push_all_servers", project_id, period, dry_run }) as Promise<{
     ok: boolean; period: string; servers: number;
-    results: { connection: string; status: number; values?: number; error?: string; programme_area?: string | null }[];
+    results: { connection: string; status: number; values?: number | undefined; error?: string | undefined; programme_area?: string | null | undefined }[];
   }>;
 export const pushMonthly = (connection_id: string, period: string, dry_run = false) =>
   call({ action: "push_monthly", connection_id, period, dry_run });
@@ -323,8 +323,8 @@ async function fetchIndicatorRows(projectId: string, start: string, end: string)
   return { services, referrals, mda, morbidity, cases, livelihood, visits };
 }
 
-export interface Dhis2OrgUnit { id: string; name: string; level?: number; childCount?: number; path?: string; ancestors?: { id: string; name: string; level?: number }[] }
-export interface Dhis2DataElement { id: string; name: string; valueType?: string; categoryCombo: string | null; categoryOptionCombos: { id: string; name: string }[] }
+export interface Dhis2OrgUnit { id: string; name: string; level?: number | undefined; childCount?: number | undefined; path?: string | undefined; ancestors?: { id: string; name: string; level?: number | undefined }[] | undefined }
+export interface Dhis2DataElement { id: string; name: string; valueType?: string | undefined; categoryCombo: string | null; categoryOptionCombos: { id: string; name: string }[] }
 export interface Dhis2DataSet { id: string; name: string; periodType: string; canWrite: boolean; dataElements: Dhis2DataElement[] }
 export interface Dhis2Catalog {
   system: { name: string | null; version: string | null; serverDate: string | null; contextPath: string };
@@ -345,15 +345,15 @@ export interface Dhis2LoginResult {
   connection_id: string;
   system: { name: string | null; version: string | null };
   user: { username: string; displayName: string | null; email: string | null; roles: string[] };
-  orgUnits: { id: string; name: string; level?: number }[];
+  orgUnits: { id: string; name: string; level?: number | undefined }[];
   reports: Dhis2Report[];
 }
 /** Signs in to DHIS2; the password is stored server-side only and never returned. */
-export const dhis2Login = (input: { project_id: string; base_url: string; username?: string; password?: string; token?: string; connection_id?: string; scope?: "cases" | "eye_report"; label?: string }) =>
+export const dhis2Login = (input: { project_id: string; base_url: string; username?: string | undefined; password?: string | undefined; token?: string | undefined; connection_id?: string | undefined; scope?: "cases" | "eye_report" | undefined; label?: string | undefined }) =>
   call({ action: "dhis2_login", ...input }) as Promise<Dhis2LoginResult>;
 
 // ── Eye Health Daily Facility Report exchange ───────────────────────────────
-export interface EyeScope { state?: string; lga?: string; facility?: string; org_unit?: string }
+export interface EyeScope { state?: string | undefined; lga?: string | undefined; facility?: string | undefined; org_unit?: string | undefined }
 export const eyeExchangeValues = (connection_id: string, period: string, scope: EyeScope = {}) =>
   call({ action: "eye_values", connection_id, period, ...scope });
 export const eyeExchangePush = (connection_id: string, period: string, scope: EyeScope = {}, dry_run = false) =>

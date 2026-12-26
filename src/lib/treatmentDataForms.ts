@@ -52,7 +52,7 @@ const group = (label: string, questions: Question[], extra: Partial<FormGroup> =
 // the microplan. They are suppressed from raw rendering by the FormFiller and
 // filled by the cascade (which also offers the off-microplan provision).
 // Names must match MdaLocationCascade's QUESTION_NAME map exactly.
-function geoQuestions(opts: { requireSettlement?: boolean } = {}): Question[] {
+function geoQuestions(opts: { requireSettlement?: boolean | undefined } = {}): Question[] {
   return [
     q({ type: "text", name: "state", label: "State", required: true }),
     q({ type: "text", name: "lga", label: "LGA", required: true }),
@@ -64,7 +64,7 @@ function geoQuestions(opts: { requireSettlement?: boolean } = {}): Question[] {
 }
 
 const num = (name: string, label: string, extra: Partial<Question> = {}): Question =>
-  q({ type: "number", name, label, number: { kind: "integer", showStepper: true } as any, ...extra });
+  q({ type: "number", name, label, number: { kind: "integer", showStepper: true } as any, ...extra } as Parameters<typeof q>[0]);
 
 /**
  * Exhaustively guarantee every counting field can never be negative by adding a
@@ -74,7 +74,7 @@ function enforceNonNegative(groups: FormGroup[]): void {
   for (const g of groups) {
     for (const qq of g.questions) {
       if (qq.type !== "number") continue;
-      const v = (qq.validation ?? {}) as { min?: number; max?: number; message?: string };
+      const v = (qq.validation ?? {}) as { min?: number | undefined; max?: number | undefined; message?: string | undefined };
       if (typeof v.min !== "number") v.min = 0;
       if (!v.message) v.message = "Value cannot be negative";
       qq.validation = v;

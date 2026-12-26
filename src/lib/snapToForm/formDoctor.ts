@@ -11,7 +11,7 @@ export interface DoctorIssue {
   category: "completeness" | "validation" | "accessibility" | "duplicates" | "skip-logic";
   message: string;
   fixable: boolean;
-  apply?: (form: ParsedForm) => ParsedForm;
+  apply?: ((form: ParsedForm) => ParsedForm) | undefined;
 }
 
 export interface DoctorReport {
@@ -139,7 +139,7 @@ export function diagnose(form: ParsedForm): DoctorReport {
       fixable: true,
       apply: (f) => {
         const next = clone(f);
-        next.groups[0].questions.unshift({
+        next.groups[0]!.questions.unshift({
           name: "site_gps",
           label: "Site GPS coordinates",
           type: "geopoint",
@@ -160,7 +160,7 @@ export function diagnose(form: ParsedForm): DoctorReport {
       fixable: true,
       apply: (f) => {
         const next = clone(f);
-        next.groups[0].questions.push({
+        next.groups[0]!.questions.push({
           name: "evidence_photo",
           label: "Evidence photo",
           type: "image",
@@ -181,7 +181,7 @@ export function diagnose(form: ParsedForm): DoctorReport {
       fixable: true,
       apply: (f) => {
         const next = clone(f);
-        next.groups[next.groups.length - 1].questions.push({
+        next.groups[next.groups.length - 1]!.questions.push({
           name: "signature",
           label: "Signature",
           type: "signature",

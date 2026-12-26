@@ -40,9 +40,9 @@ export interface WgPatientDraft {
 export const emptyWgPatient = (label = ""): WgPatientDraft => ({ patient_label: label, sex: "", age_band: "", answers: {} });
 
 interface Props {
-  initial?: WgPatientDraft;
+  initial?: WgPatientDraft | undefined;
   /** Suggested label, e.g. "Patient 4". */
-  suggestedLabel?: string;
+  suggestedLabel?: string | undefined;
   onSave: (draft: WgPatientDraft, record: ReturnType<typeof buildWgRecord>) => void;
   onCancel: () => void;
 }
@@ -147,7 +147,7 @@ const WgPatientWizard = ({ initial, suggestedLabel, onSave, onCancel }: Props) =
                   return (
                     <button key={l.value} type="button" onClick={() => pick(l.value)}
                       className={cn("rounded-2xl border-2 px-4 py-3.5 text-left transition-all min-h-[56px]",
-                        active ? `${LEVEL_STYLE[l.value]} shadow-sm` : "border-border bg-background hover:border-eye-blue/40 hover:bg-muted/50")}>
+                        active ? `${LEVEL_STYLE[l.value]} shadow-xs` : "border-border bg-background hover:border-eye-blue/40 hover:bg-muted/50")}>
                       <p className="text-sm font-bold">{l.label}</p>
                       <p className="text-xs text-muted-foreground">{l.description}</p>
                     </button>

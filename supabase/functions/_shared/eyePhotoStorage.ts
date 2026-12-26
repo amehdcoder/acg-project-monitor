@@ -7,13 +7,13 @@ export async function storeEyePhotos(db: PhotoStorageClient, project: string, re
     if (!a.ref.startsWith('data:')) { output.push(a); continue; }
     const match=/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=\s]+)$/.exec(a.ref);
     if (!match) throw new Error('Unsupported inline photo format');
-    const binary=atob(match[2].replace(/\s/g,''));
+    const binary=atob(match[2]!.replace(/\s/g,''));
     if (binary.length > 20*1024*1024) throw new Error('Photo exceeds 20 MB');
     const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));
     const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(b=>b.toString(16).padStart(2,'0')).join('');
-    const extension=match[1]==='image/jpeg'?'jpg':match[1].split('/')[1];
+    const extension=match[1]==='image/jpeg'?'jpg':match[1]!.split('/')[1];
     const path=`${project}/eye-reports/${report}/${hash}.${extension}`;
-    const {error}=await db.storage.from('beneficiary-media').upload(path,bytes,{contentType:match[1],upsert:true});
+    const {error}=await db.storage.from('beneficiary-media').upload(path,bytes,{contentType:match[1]!,upsert:true});
     if (error) throw new Error('Private photo upload failed');
     // Verify the stored bytes before removing the embedded original.
     const {data:stored,error:readError}=await db.storage.from('beneficiary-media').download(path);

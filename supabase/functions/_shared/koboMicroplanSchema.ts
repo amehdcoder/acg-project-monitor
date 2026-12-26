@@ -93,7 +93,7 @@ export function extractKoboMicroplanSchema(src: AnyRec, mapping: Record<string, 
     if (!Number.isSafeInteger(n) || n < 0 || n > 100000000) throw new Error(`${col}: expected a non-negative whole-number count.`);
     out[col] = n;
   }
-  if (mdaType) out.mda_type = mdaType;
+  if (mdaType) out["mda_type"] = mdaType;
   const hasTrachomaScope = TRACHOMA_GROUPS.some(([col, field]) => value(src, [mapping[col] ?? field]) !== undefined);
   // Population lives in the community repeat; a parent scope without it is validated per item.
   if (mdaType === 'trachoma' && hasTrachomaScope) {
@@ -109,7 +109,7 @@ export function extractKoboMicroplanSchema(src: AnyRec, mapping: Record<string, 
     for (const col of ['trachoma_1_9_male', 'trachoma_1_9_female']) {
       if (typeof out[col] !== 'number') throw new Error(`Trachoma MDA: ${col.replace('1_9', '5_9')} (children 5–9 years) is required.`);
     }
-    out.estimated_total_population = total;
+    out["estimated_total_population"] = total;
   }
   return out;
 }

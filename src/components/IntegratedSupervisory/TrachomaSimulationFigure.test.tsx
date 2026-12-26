@@ -18,7 +18,7 @@ const findings = (tf: number | null) => analyseTrachoma(
 describe("TrachomaSimulationFigure", () => {
   it("draws the four panels and states the result at the impact survey", async () => {
     const l = findings(13.9);
-    render(<TrachomaSimulationFigure lga={l} result={runTransmissionModel(l)} />);
+    render(<TrachomaSimulationFigure lga={l!} result={runTransmissionModel(l!)} />);
     expect(screen.getByText("Running the simulation…")).toBeInTheDocument();
     expect(await screen.findByRole("img", { name: /Range of simulated TF in Machina from 160 runs/ })).toBeInTheDocument();
     expect(screen.getByRole("img", { name: /TF at the impact survey in Machina by uptake/ })).toBeInTheDocument();
@@ -30,7 +30,7 @@ describe("TrachomaSimulationFigure", () => {
 
   it("still draws when no TF survey is recorded", async () => {
     const l = findings(null);
-    render(<TrachomaSimulationFigure lga={l} result={runTransmissionModel(l)} />);
+    render(<TrachomaSimulationFigure lga={l!} result={runTransmissionModel(l!)} />);
     expect(await screen.findByText(/the range of the modelled estimate/)).toBeInTheDocument();
   });
 });
@@ -42,7 +42,7 @@ describe("transmission model cautions", () => {
     const rows = Array.from({ length: 40 }, (_, k) => ({ ...household(k), swallow: k ? "Swallowed" : "Did not swallow", fc_n: 0, fc_clean_face: 0, fc_face_known: 0, fc_flies_yes: 0, fc_flies_no: 0 }));
     const sv = (year: number, tf: number, rounds: number | null = null) => ({ state: "Yobe", lga: "Machina", survey_year: year, survey_type: "impact", tf_prevalence: tf, tt_prevalence: null, mda_rounds_since: rounds });
     const lgas = analyseTrachoma(rows, [sv(2017, 28.96), sv(2022, 7.21), sv(2025, 13.89, 1)], (_f, v) => String(v ?? ""), 2026).lgas;
-    render(<TrachomaTransmissionModel lgas={lgas} selectedKey={lgas[0].key} onSelect={() => {}} submissions={1} latestSubmission={null} />);
+    render(<TrachomaTransmissionModel lgas={lgas} selectedKey={lgas[0]!.key} onSelect={() => {}} submissions={1} latestSubmission={null} />);
     const note = await screen.findByRole("note", { name: "Cautions for this projection" });
     expect(note).toHaveTextContent("Surveyed TF rose from 7.2% in 2022 to 13.9% in 2025");
     expect(note).toHaveTextContent("The two forecasts disagree");
@@ -53,7 +53,7 @@ describe("transmission model cautions", () => {
 describe("transmission model structure", () => {
   it("shows every state and checklist input in the diagram, keeps starting shares in a table and lists the equations", () => {
     const l = findings(13.9);
-    render(<TrachomaTransmissionModel lgas={[l]} selectedKey={l.key} onSelect={() => {}} submissions={1} latestSubmission={null} />);
+    render(<TrachomaTransmissionModel lgas={[l!]} selectedKey={l!.key} onSelect={() => {}} submissions={1} latestSubmission={null} />);
     const diagram = screen.getByRole("img", { name: /Flow diagram of the transmission model/ });
     for (const label of ["Susceptible", "Infected, incubating", "Infected with TF", "TF after clearance", "Facial cleanliness", "Flies and sanitation", "Water supply"]) expect(diagram).toHaveTextContent(label);
     expect(diagram).toHaveTextContent(/clean faces p = 50%/);
@@ -61,7 +61,7 @@ describe("transmission model structure", () => {
     expect(diagram).toHaveTextContent(/open defecation o = 100%/);
     expect(diagram).toHaveTextContent(/unimproved water w = 0%/);
     expect(diagram).toHaveTextContent(/uptake c = 75%/);
-    const r = runTransmissionModel(l);
+    const r = runTransmissionModel(l!);
     const share = `${(r.calibration.state.s * 100).toFixed(1)}%`;
     expect(diagram).not.toHaveTextContent(share);
     const table = screen.getByRole("table", { name: /Starting state of the model for Machina/ });

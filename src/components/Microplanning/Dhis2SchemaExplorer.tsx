@@ -4,23 +4,23 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Boxes, Building2, ChevronDown, ChevronRight, Database, FolderTree, Gauge, Layers, ListTree, Search, Server, ShieldCheck, Tags, Workflow } from "lucide-react";
 
 export type ExplorerSchema = {
-  system: { name: string | null; version: string | null; serverDate?: string | null; lastAnalytics?: string | null; calendar?: string | null };
-  user?: { username: string | null; displayName: string | null; roles: string[]; orgUnits: { id: string; name: string; level: number }[] };
-  dataSets: { id: string; name: string; periodType: string; elementCount: number; elementIds?: string[]; orgUnitCount?: number | null; categoryCombo?: string | null; timelyDays?: number | null }[];
+  system: { name: string | null; version: string | null; serverDate?: string | null | undefined; lastAnalytics?: string | null | undefined; calendar?: string | null | undefined };
+  user?: { username: string | null; displayName: string | null; roles: string[]; orgUnits: { id: string; name: string; level: number }[] } | undefined;
+  dataSets: { id: string; name: string; periodType: string; elementCount: number; elementIds?: string[] | undefined; orgUnitCount?: number | null | undefined; categoryCombo?: string | null | undefined; timelyDays?: number | null | undefined }[];
   elements: any[];
   levels: { level: number; name: string }[];
-  programs?: { id: string; name: string; programType: string; trackedEntityType: string | null; stages: string[] }[];
-  categoryCombos?: { id: string; name: string; type: string; categories: string[]; cocCount: number }[];
-  dataElementGroups?: { id: string; name: string; size: number }[];
-  indicatorGroups?: { id: string; name: string; size: number }[];
-  orgUnitGroups?: { id: string; name: string; size: number }[];
+  programs?: { id: string; name: string; programType: string; trackedEntityType: string | null; stages: string[] }[] | undefined;
+  categoryCombos?: { id: string; name: string; type: string; categories: string[]; cocCount: number }[] | undefined;
+  dataElementGroups?: { id: string; name: string; size: number }[] | undefined;
+  indicatorGroups?: { id: string; name: string; size: number }[] | undefined;
+  orgUnitGroups?: { id: string; name: string; size: number }[] | undefined;
   counts: Record<string, number>;
 };
 
 const fmt = (d?: string | null) => (d ? new Date(d).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "—");
 const PAGE = 150;
 
-function Stat({ icon: Icon, label, value, hint }: { icon: any; label: string; value: React.ReactNode; hint?: string }) {
+function Stat({ icon: Icon, label, value, hint }: { icon: any; label: string; value: React.ReactNode; hint?: string | undefined }) {
   return (
     <div className="rounded-lg border border-border/60 bg-card p-3 flex items-start gap-3">
       <span className="rounded-md bg-primary/10 p-2"><Icon className="h-4 w-4 text-primary" strokeWidth={1.5} /></span>
@@ -98,8 +98,8 @@ export default function Dhis2SchemaExplorer({ schema }: { schema: ExplorerSchema
           <Stat icon={Building2} label="Your locations" value={schema.user?.orgUnits?.length ?? 0} hint={schema.user?.orgUnits?.map((o) => o.name).slice(0, 3).join(", ")} />
         </div>
         <div className="grid grid-cols-3 lg:grid-cols-6 gap-2">
-          {[["Data sets", schema.counts.dataSets], ["Data elements", schema.counts.dataElements], ["Indicators", schema.counts.indicators],
-            ["Programs", schema.counts.programs], ["Category combos", schema.counts.categoryCombos ?? 0], ["Location groups", schema.counts.orgUnitGroups ?? 0]].map(([l, v]) => (
+          {[["Data sets", schema.counts["dataSets"]], ["Data elements", schema.counts["dataElements"]], ["Indicators", schema.counts["indicators"]],
+            ["Programs", schema.counts["programs"]], ["Category combos", schema.counts["categoryCombos"] ?? 0], ["Location groups", schema.counts["orgUnitGroups"] ?? 0]].map(([l, v]) => (
             <div key={String(l)} className="rounded-lg border border-border/60 p-2.5 text-center">
               <p className="text-lg font-semibold font-mono">{Number(v ?? 0).toLocaleString()}</p>
               <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">{l}</p>

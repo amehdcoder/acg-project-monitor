@@ -97,46 +97,46 @@ interface Case {
   status: "open" | "closed";
   openedAt: string;
   lastModifiedAt: string;
-  closedAt?: string | null;
+  closedAt?: string | null | undefined;
   ownerId: string;
-  ownerName?: string;
-  projectName?: string;
+  ownerName?: string | undefined;
+  projectName?: string | undefined;
   projectId: string;
-  activitiesCount?: number;
-  followUpCount?: number;
-  nextFollowUpDate?: string | null;
-  followUpSchedule?: FollowUpSchedule | null;
+  activitiesCount?: number | undefined;
+  followUpCount?: number | undefined;
+  nextFollowUpDate?: string | null | undefined;
+  followUpSchedule?: FollowUpSchedule | null | undefined;
 }
 
 interface FormSettings {
-  requireLocation?: boolean;
-  allowAnonymous?: boolean;
-  offlineEnabled?: boolean;
-  autoSave?: boolean;
-  enforceGeofence?: boolean;
-  autoSaveInterval?: number;
+  requireLocation?: boolean | undefined;
+  allowAnonymous?: boolean | undefined;
+  offlineEnabled?: boolean | undefined;
+  autoSave?: boolean | undefined;
+  enforceGeofence?: boolean | undefined;
+  autoSaveInterval?: number | undefined;
   caseManagement?: {
     enabled: boolean;
     action: "none" | "register" | "update" | "close";
-    caseType?: string;
-    caseTypeId?: string;
-    caseNameQuestion?: string;
+    caseType?: string | undefined;
+    caseTypeId?: string | undefined;
+    caseNameQuestion?: string | undefined;
     saveToProperties: { questionId: string; propertyName: string }[];
-    closeCondition?: string;
+    closeCondition?: string | undefined;
     loadFromProperties: { propertyName: string; questionId: string }[];
-  };
+  } | undefined;
 }
 
 interface FollowUpForm {
   id: string;
   /** Real forms.id used when submitting; virtual modules use id=form::group. */
-  sourceFormId?: string;
+  sourceFormId?: string | undefined;
   /** Human-readable name of the originating form (for grouping in the UI). */
-  sourceFormName?: string;
-  launchSessionId?: string;
-  sourceFormStatus?: string;
-  caseTypeId?: string;
-  caseTypeLabel?: string;
+  sourceFormName?: string | undefined;
+  launchSessionId?: string | undefined;
+  sourceFormStatus?: string | undefined;
+  caseTypeId?: string | undefined;
+  caseTypeLabel?: string | undefined;
   name: string;
   description: string | null;
   questions: Question[];
@@ -176,7 +176,7 @@ const CasesView = () => {
   // Map of caseTypeId -> registration metadata used to resolve a human-readable
   // case name (the configured "Case Name Question" response) for display.
   const [registrationMeta, setRegistrationMeta] = useState<
-    Record<string, { nameProperty?: string }>
+    Record<string, { nameProperty?: string | undefined }>
   >({});
 
   // Registration form state
@@ -256,16 +256,16 @@ const CasesView = () => {
       .select("id, name, label, project_id")
       .in("project_id", projectIds);
 
-    const grouped = new Map<string, { id: string; name: string; label?: string }[]>();
+    const grouped = new Map<string, { id: string; name: string; label?: string | undefined }[]>();
     (data || []).forEach((ct: any) => {
       const list = grouped.get(ct.project_id) || [];
       list.push({ id: ct.id, name: ct.name, label: ct.label });
       grouped.set(ct.project_id, list);
     });
 
-    const fallback: Record<string, { id: string; name: string; label?: string }> = {};
+    const fallback: Record<string, { id: string; name: string; label?: string | undefined }> = {};
     grouped.forEach((list, projectId) => {
-      if (list.length === 1) fallback[projectId] = list[0];
+      if (list.length === 1) fallback[projectId] = list[0]!;
     });
     return fallback;
   };
@@ -285,7 +285,7 @@ const CasesView = () => {
   const resolveCaseType = (
     cm: FormSettings["caseManagement"],
     projectId: string,
-    fallbackByProject: Record<string, { id: string; name: string; label?: string }>
+    fallbackByProject: Record<string, { id: string; name: string; label?: string | undefined }>
   ) => ({
     id: cm?.caseTypeId || fallbackByProject[projectId]?.id,
     name: cm?.caseType || fallbackByProject[projectId]?.name,
@@ -322,7 +322,7 @@ const CasesView = () => {
         .in("status", ["active", "draft"]);
 
       const catalog: Record<string, FollowUpForm[]> = {};
-      const regMeta: Record<string, { nameProperty?: string }> = {};
+      const regMeta: Record<string, { nameProperty?: string | undefined }> = {};
       (forms || []).forEach((f: any) => {
         const cm = (f.settings || {})?.caseManagement;
         if (!cm?.enabled) return;
@@ -361,7 +361,7 @@ const CasesView = () => {
 
         if (cm.action === "update" || cm.action === "close") {
           const fillableQuestions = toFillableFollowUpQuestions(ungroupedQuestions);
-          catalog[caseType.id].push({
+          catalog[caseType.id]!.push({
             id: makeModuleFormId(f.id),
             sourceFormId: f.id,
             sourceFormStatus: f.status,
@@ -387,7 +387,7 @@ const CasesView = () => {
           groupItems.forEach((group) => {
             const moduleQuestions = toFillableFollowUpQuestions((group.questions || []) as Question[]);
             if (moduleQuestions.length === 0) return;
-            catalog[caseType.id].push({
+            catalog[caseType.id!]!.push({
               id: makeModuleFormId(f.id, group.id),
               sourceFormId: f.id,
               sourceFormStatus: f.status,
@@ -554,8 +554,8 @@ const CasesView = () => {
         .update({
           status: "closed",
           closed_at: new Date().toISOString(),
-          closed_by: user?.id,
-          last_modified_by: user?.id,
+          closed_by: user?.id!,
+          last_modified_by: user?.id!,
         })
         .eq("id", caseId);
       if (error) throw error;
@@ -574,7 +574,7 @@ const CasesView = () => {
           status: "open",
           closed_at: null,
           closed_by: null,
-          last_modified_by: user?.id,
+          last_modified_by: user?.id!,
         })
         .eq("id", caseId);
       if (error) throw error;
@@ -595,7 +595,7 @@ const CasesView = () => {
       const { data: forms, error: formsError } = await supabase
         .from("forms")
         .select("id, name, settings, project_id")
-        .neq("settings", null);
+        .not("settings", "is", null);
 
       if (formsError) throw formsError;
 
@@ -821,7 +821,7 @@ const CasesView = () => {
       }
 
       if (regForms.length === 1) {
-        setFillingForm(regForms[0]);
+        setFillingForm(regForms[0]!);
         setFollowUpCase(null);
       } else {
         setRegistrationForms(regForms);
@@ -874,7 +874,7 @@ const CasesView = () => {
     if (inlineModules.length > 0) {
       setFollowUpForms(inlineModules);
       if (inlineModules.length === 1) {
-        launchFormFiller(inlineModules[0], resolvedCase);
+        launchFormFiller(inlineModules[0]!, resolvedCase);
       } else {
         setShowFormPicker(true);
       }
@@ -921,7 +921,7 @@ const CasesView = () => {
 
       if (matchingForms.length === 1) {
         setShowFormPicker(false);
-        launchFormFiller(matchingForms[0], resolvedCase);
+        launchFormFiller(matchingForms[0]!, resolvedCase);
       } else if (matchingForms.length === 0) {
         toast({
           title: "No Follow-up Forms",
@@ -1187,8 +1187,8 @@ const CasesView = () => {
           await supabase.from("cases").update({
             status: "closed",
             closed_at: new Date().toISOString(),
-            closed_by: user?.id,
-            last_modified_by: user?.id,
+            closed_by: user?.id!,
+            last_modified_by: user?.id!,
           }).eq("id", id);
           await supabase.from("case_activities").insert({
             case_id: id,
@@ -1202,7 +1202,7 @@ const CasesView = () => {
             status: "open",
             closed_at: null,
             closed_by: null,
-            last_modified_by: user?.id,
+            last_modified_by: user?.id!,
           }).eq("id", id);
           await supabase.from("case_activities").insert({
             case_id: id,
@@ -1297,7 +1297,7 @@ const CasesView = () => {
       const matchesCaseType = caseTypeFilter === "all" || c.caseTypeId === caseTypeFilter;
       const matchesStatus = statusFilter === "all" || c.status === statusFilter;
       const matchesPriority =
-        priorityFilter === "all" || (c.properties?.priority as string) === priorityFilter;
+        priorityFilter === "all" || (c.properties?.["priority"] as string) === priorityFilter;
       return matchesSearch && matchesCaseType && matchesPriority && (simulate ? matchesStatus : true);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1373,10 +1373,10 @@ const CasesView = () => {
 
   // ---- KPI + Insights derivations for the Case Management dashboard ----
   const activeFieldTeams = new Set(
-    filteredCases.map((c) => (c.properties?.assignee as string) || c.ownerName || c.ownerId),
+    filteredCases.map((c) => (c.properties?.["assignee"] as string) || c.ownerName || c.ownerId),
   ).size;
   const highPriorityCases = filteredCases.filter(
-    (c) => (c.properties?.priority as string) === "high",
+    (c) => (c.properties?.["priority"] as string) === "high",
   ).length;
 
   const insightsData: InsightsData = simulatedData
@@ -1384,7 +1384,7 @@ const CasesView = () => {
     : (() => {
         const stateCounts = new Map<string, number>();
         filteredCases.forEach((c) => {
-          const s = (c.properties?.state as string) || c.projectName || "Unspecified";
+          const s = (c.properties?.["state"] as string) || c.projectName || "Unspecified";
           const label = s === "FCT" ? "FCT (Abuja)" : s;
           stateCounts.set(label, (stateCounts.get(label) || 0) + 1);
         });
@@ -1435,7 +1435,7 @@ const CasesView = () => {
     const display = getCaseDisplayName(c);
     if (display.includes(" · ")) {
       const [code, ...rest] = display.split(" · ");
-      return { code, title: rest.join(" · ") };
+      return { code: code!, title: rest.join(" · ") };
     }
     return { code: c.caseTypeLabel || "CASE", title: display };
   };
@@ -1684,8 +1684,8 @@ const CasesView = () => {
             <Card key={kpi.label} className="border border-border/60 shadow-card hover:shadow-lg transition-shadow">
               <CardContent className="p-3.5 space-y-2">
                 <div className="flex items-center gap-2.5">
-                  <div className={`flex h-9 w-9 items-center justify-center rounded-lg ring-1 ${t.bg} ${t.ring}`}>
-                    <Icon className={`h-[18px] w-[18px] ${t.icon}`} />
+                  <div className={`flex h-9 w-9 items-center justify-center rounded-lg ring-1 ${t!.bg} ${t!.ring}`}>
+                    <Icon className={`h-[18px] w-[18px] ${t!.icon}`} />
                   </div>
                   <div className="min-w-0">
                     <p className="font-display text-xl font-bold text-foreground leading-none tabular-nums">
@@ -1819,13 +1819,13 @@ const CasesView = () => {
                           <tr><td colSpan={6} className="py-12 text-center text-sm text-muted-foreground">No cases found.</td></tr>
                         ) : pagedCases.map((caseItem) => {
                           const { code, title } = splitCaseName(caseItem);
-                          const assignee = (caseItem.properties?.assignee as string) || ownerProfiles.get(caseItem.ownerId) || caseItem.ownerName || "Unassigned";
-                          const role = (caseItem.properties?.role as string) || "Field Officer";
+                          const assignee = (caseItem.properties?.["assignee"] as string) || ownerProfiles.get(caseItem.ownerId) || caseItem.ownerName || "Unassigned";
+                          const role = (caseItem.properties?.["role"] as string) || "Field Officer";
                           const ds = getDisplayStatus(caseItem);
-                          const location = (caseItem.properties?.state as string)
-                            ? ((caseItem.properties.state as string) === "FCT" ? "Abuja (FCT)" : `${caseItem.properties.state} State`)
+                          const location = (caseItem.properties?.["state"] as string)
+                            ? ((caseItem.properties["state"] as string) === "FCT" ? "Abuja (FCT)" : `${caseItem.properties["state"]} State`)
                             : (caseItem.projectName || "—");
-                          const pchip = priorityChip(caseItem.properties?.priority as string);
+                          const pchip = priorityChip(caseItem.properties?.["priority"] as string);
                           return (
                             <tr
                               key={caseItem.id}

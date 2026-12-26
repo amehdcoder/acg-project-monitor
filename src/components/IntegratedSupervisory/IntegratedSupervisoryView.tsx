@@ -74,7 +74,7 @@ export default function IntegratedSupervisoryView() {
   /* Only a user-initiated sync spins the UI. Silent background syncs update the
      data in place without ever disturbing the dashboard. */
   const [manualSyncing, setManualSyncing] = useState(false);
-  const [syncError, setSyncError] = useState<{ message: string; hint?: string } | null>(null);
+  const [syncError, setSyncError] = useState<{ message: string; hint?: string | undefined } | null>(null);
   const [openAccess, setOpenAccess] = useState(false);
 
   /* ── Shared, State-scoped server feed (for granted non-admin users) ── */
@@ -367,7 +367,7 @@ export default function IntegratedSupervisoryView() {
 
           <div className="flex flex-wrap items-center gap-2">
             {connections.length > 0 && (
-              <Select value={activeId ?? undefined} onValueChange={switchTo}>
+              <Select value={(activeId ?? undefined)!} onValueChange={switchTo}>
                 <SelectTrigger className="h-9 w-[230px] text-xs">
                   <SelectValue placeholder="Select dashboard" />
                 </SelectTrigger>

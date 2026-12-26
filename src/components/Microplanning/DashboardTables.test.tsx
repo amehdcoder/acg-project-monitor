@@ -27,13 +27,13 @@ describe("large dashboard datasets", () => {
     expect(within(table).getAllByRole("spinbutton")).toHaveLength(60);
     expect(within(table).getByText("20,000")).toBeInTheDocument();
     const input = within(table).getAllByRole("spinbutton")[0];
-    fireEvent.change(input, { target: { value: "8" } });
+    fireEvent.change(input!, { target: { value: "8" } });
     const footer = screen.getByText("Page 1 of 100").parentElement;
     if (!footer) throw new Error("Missing paging controls");
     const buttons = within(footer).getAllByRole("button");
-    fireEvent.click(buttons[1]);
+    fireEvent.click(buttons[1]!);
     expect(within(table).getByText("Community 20")).toBeInTheDocument();
-    fireEvent.click(buttons[0]);
+    fireEvent.click(buttons[0]!);
     expect(within(table).getAllByRole("spinbutton")[0]).toHaveValue(8);
   });
   it("keeps reconciliation controls bounded without truncating allocated or used totals", () => {

@@ -18,7 +18,7 @@ import KoboMappingHistoryDialog from "./KoboMappingHistoryDialog";
 
 import { TARGET_FIELDS, computeAutoMap, type KoboField } from "@/lib/microplanning/koboAutoMap";
 
-type TestStep = { step: string; ok: boolean; detail?: string };
+type TestStep = { step: string; ok: boolean; detail?: string | undefined };
 
 
 interface FormConfig {

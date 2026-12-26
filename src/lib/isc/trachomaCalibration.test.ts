@@ -13,9 +13,9 @@ describe("fitting the model to an LGA's recorded TF surveys", () => {
     expect(fit.reproduced).toBe(3);
     fit.intervals.forEach((iv) => expect(Math.abs(iv.difference)).toBeLessThanOrEqual(HISTORY.tolerance));
     // A rise needs self-sustaining transmission; the falls either side do not.
-    expect(fit.intervals[1].r0).toBeGreaterThan(1);
-    expect(fit.intervals[1].r0).toBeGreaterThan(fit.intervals[0].r0);
-    expect(fit.intervals[2].r0).toBeLessThan(fit.intervals[1].r0);
+    expect(fit.intervals[1]!.r0).toBeGreaterThan(1);
+    expect(fit.intervals[1]!.r0).toBeGreaterThan(fit.intervals[0]!.r0);
+    expect(fit.intervals[2]!.r0).toBeLessThan(fit.intervals[1]!.r0);
     expect(fit.constant).not.toBeNull();
     expect(fit.constant!.rmse).toBeGreaterThan(fit.maxAbsDifference);
   });
@@ -26,23 +26,23 @@ describe("fitting the model to an LGA's recorded TF surveys", () => {
     const none = fitHistory([sv("A", 2017, 12), sv("A", 2020, 6, "impact", 0)]).intervals[0];
     const surveillance = fitHistory([sv("A", 2017, 4), sv("A", 2019, 3.5, "surveillance")]).intervals[0];
     expect(unknown).toMatchObject({ treatment: "unknown", rounds: 0, roundWeeks: [] });
-    expect(recorded.treatment).toBe("recorded");
-    expect(recorded.roundWeeks).toHaveLength(3);
+    expect(recorded!.treatment).toBe("recorded");
+    expect(recorded!.roundWeeks).toHaveLength(3);
     expect(none).toMatchObject({ treatment: "recorded", rounds: 0 });
     expect(surveillance).toMatchObject({ treatment: "surveillance", rounds: 0 });
     // The same fall with three recorded rounds implies stronger underlying transmission than with none.
-    expect(recorded.beta).toBeGreaterThan(unknown.beta);
-    expect(none.beta).toBeCloseTo(unknown.beta, 6);
+    expect(recorded!.beta).toBeGreaterThan(unknown!.beta);
+    expect(none!.beta).toBeCloseTo(unknown!.beta, 6);
   });
 
   it("reports a survey the model cannot reach instead of forcing agreement", () => {
     const fall = fitHistory([sv("A", 2020, 30), sv("A", 2021, 0.5)]).intervals[0];
-    expect(fall.reproduced).toBe(false);
-    expect(fall.bound).toBe("floor");
-    expect(fall.beta).toBe(0);
-    expect(fall.modelTf).toBeGreaterThan(0.5);
+    expect(fall!.reproduced).toBe(false);
+    expect(fall!.bound).toBe("floor");
+    expect(fall!.beta).toBe(0);
+    expect(fall!.modelTf).toBeGreaterThan(0.5);
     const low = fitHistory([sv("Fune", 2017, 6), sv("Fune", 2022, 0.04)]).intervals[0];
-    expect(low.modelTf).toBeGreaterThanOrEqual(MODEL.tfFloor - HISTORY.tolerance);
+    expect(low!.modelTf).toBeGreaterThanOrEqual(MODEL.tfFloor - HISTORY.tolerance);
   });
 
   it("uses one TF survey per year, ignores surveys without TF and needs two to fit", () => {
@@ -56,10 +56,10 @@ describe("fitting the model to an LGA's recorded TF surveys", () => {
     const record = [sv("A", 2017, 12), sv("A", 2020, 6)];
     const first = fitHistory(record);
     expect(fitHistory(record.map((s) => ({ ...s })))).toBe(first);
-    const corrected = fitHistory([record[0], { ...record[1], tf_prevalence: 9 }]);
+    const corrected = fitHistory([record[0]!, { ...record[1]!, tf_prevalence: 9 }]);
     expect(corrected).not.toBe(first);
-    expect(corrected.intervals[0].beta).toBeGreaterThan(first.intervals[0].beta);
-    expect(fitHistory([record[0], { ...record[1], mda_rounds_since: 2 }]).intervals[0].treatment).toBe("recorded");
+    expect(corrected.intervals[0]!.beta).toBeGreaterThan(first.intervals[0]!.beta);
+    expect(fitHistory([record[0]!, { ...record[1]!, mda_rounds_since: 2 }]).intervals[0]!.treatment).toBe("recorded");
   });
 });
 
@@ -94,16 +94,16 @@ describe("calibration summary across LGAs", () => {
   });
 
   it("draws a curve that starts and ends on the surveys", () => {
-    const fit = fitHistory(lgas[0].surveys);
+    const fit = fitHistory(lgas[0]!.surveys);
     const curve = fittedCurve(fit);
     expect(curve.segments).toHaveLength(2);
     curve.segments.forEach((s) => {
-      expect(s.points[0].year).toBe(s.interval.from.survey_year);
-      expect(s.points[0].tf).toBeCloseTo(s.interval.from.tf_prevalence!, 1);
-      expect(s.points[s.points.length - 1].tf).toBeCloseTo(s.interval.to.tf_prevalence!, 1);
+      expect(s.points[0]!.year).toBe(s.interval.from.survey_year);
+      expect(s.points[0]!.tf).toBeCloseTo(s.interval.from.tf_prevalence!, 1);
+      expect(s.points[s.points.length - 1]!.tf).toBeCloseTo(s.interval.to.tf_prevalence!, 1);
     });
-    expect(curve.constant![0].year).toBe(2017);
-    expect(curve.constant![curve.constant!.length - 1].year).toBeCloseTo(2026, 5);
+    expect(curve.constant![0]!.year).toBe(2017);
+    expect(curve.constant![curve.constant!.length - 1]!.year).toBeCloseTo(2026, 5);
   });
 });
 
@@ -111,8 +111,8 @@ describe("effect of the calibration on the projection", () => {
   const resolve = (_f: string, v: unknown) => String(v ?? "");
   const rows = (lga: string) => Array.from({ length: 30 }, (_, k) => ({ MDA_Campaign_Type: "trachoma", State: "Yobe", LGA: lga, swallow: "Swallowed", _id: `${lga}-${k}`, _parent_id: `${lga}-v` }));
   const run = (surveys: TrachomaSurvey[]) => {
-    const a = analyseTrachoma(rows(surveys[0].lga), surveys, resolve, 2026);
-    return runTransmissionModel(a.lgas.find((l) => l.lga === surveys[0].lga)!);
+    const a = analyseTrachoma(rows(surveys[0]!.lga), surveys, resolve, 2026);
+    return runTransmissionModel(a.lgas.find((l) => l.lga === surveys[0]!.lga)!);
   };
 
   it("carries the fitted level forward where TF rose, and leaves the projection unchanged where it fell", () => {

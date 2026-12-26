@@ -54,7 +54,7 @@ const waitForMainThread = () => new Promise<void>((resolve) => {
 export function buildCesTileRequests(
   bounds: CesTileBounds,
   sources: CesTileSource[],
-  opts: { currentZoom: number; zoomAhead?: number; zoomBack?: number; maxTiles?: number } = { currentZoom: 17 },
+  opts: { currentZoom: number; zoomAhead?: number | undefined; zoomBack?: number | undefined; maxTiles?: number | undefined } = { currentZoom: 17 },
 ): CesTileRequest[] {
   if (sources.length === 0) return [];
   const maxNativeZoom = Math.max(...sources.map((s) => s.maxNativeZoom));
@@ -74,16 +74,16 @@ export function buildCesTileRequests(
         for (let sourceIndex = 0; sourceIndex < sources.length; sourceIndex++) {
           if (requests.length >= maxTiles) break;
           const source = sources[sourceIndex];
-          const sub = source.subdomains[(x + y) % source.subdomains.length] ?? source.subdomains[0];
+          const sub = source!.subdomains[(x + y) % source!.subdomains.length] ?? source!.subdomains[0];
           requests.push({
-            mode: source.requestMode,
+            mode: source!.requestMode,
             z,
             x,
             y,
             sourceIndex,
-            sourceLabel: source.label,
-            url: source.url
-              .replace("{s}", sub)
+            sourceLabel: source!.label,
+            url: source!.url
+              .replace("{s}", sub!)
               .replace("{z}", String(z))
               .replace("{x}", String(x))
               .replace("{y}", String(y)),
@@ -98,10 +98,10 @@ export function buildCesTileRequests(
 export async function validateCesTileCache(
   expected: CesTileRequest[],
   opts: {
-    cacheName?: string;
-    sampleLimit?: number;
-    signal?: AbortSignal;
-    onProgress?: (checked: number, total: number) => void;
+    cacheName?: string | undefined;
+    sampleLimit?: number | undefined;
+    signal?: AbortSignal | undefined;
+    onProgress?: ((checked: number, total: number) => void) | undefined;
   } = {},
 ): Promise<CesTileValidationResult> {
   const cacheName = opts.cacheName ?? CES_MAP_TILE_CACHE;
@@ -132,9 +132,9 @@ export async function validateCesTileCache(
   for (let i = 0; i < sample.length; i++) {
     if (opts.signal?.aborted) break;
     const tile = sample[i];
-    const res = await cache.match(new Request(tile.url, { mode: tile.mode }));
+    const res = await cache.match(new Request(tile!.url, { mode: tile!.mode }));
     if (res) present++;
-    else if (missingSamples.length < 12) missingSamples.push(`${tile.sourceLabel} z${tile.z}/${tile.x}/${tile.y}`);
+    else if (missingSamples.length < 12) missingSamples.push(`${tile!.sourceLabel} z${tile!.z}/${tile!.x}/${tile!.y}`);
     if (i % 64 === 0) {
       opts.onProgress?.(i + 1, sample.length);
       await waitForMainThread();

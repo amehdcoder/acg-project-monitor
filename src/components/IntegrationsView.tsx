@@ -40,7 +40,7 @@ interface Form {
   id: string;
   name: string;
   project_id: string;
-  looker_dashboard_url?: string | null;
+  looker_dashboard_url?: string | null | undefined;
 }
 
 interface Project {
@@ -139,7 +139,7 @@ const IntegrationsView = () => {
 
   const extractSpreadsheetId = (url: string): string | null => {
     const match = url.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
-    return match ? match[1] : null;
+    return match ? match[1]! : null;
   };
 
   const handleConnect = () => {
@@ -248,8 +248,8 @@ const IntegrationsView = () => {
         const iterMatch = key.match(/^(.+)__(\d+)$/);
         let cleanKey: string;
         if (iterMatch) {
-          const baseName = iterMatch[1].replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-          cleanKey = `${baseName} [Iteration ${parseInt(iterMatch[2]) + 1}]`;
+          const baseName = iterMatch[1]!.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+          cleanKey = `${baseName} [Iteration ${parseInt(iterMatch[2]!) + 1}]`;
         } else {
           cleanKey = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
         }

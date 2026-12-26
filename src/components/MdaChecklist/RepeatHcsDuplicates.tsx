@@ -34,10 +34,10 @@ interface SurveyLike {
   state: string | null;
   lga: string | null;
   ward: string | null;
-  flhf_name?: string | null;
+  flhf_name?: string | null | undefined;
   community_name: string | null;
-  settlement_name?: string | null;
-  user_id?: string | null;
+  settlement_name?: string | null | undefined;
+  user_id?: string | null | undefined;
   target_households: number | null;
   completed_households: number | null;
   households: any[] | null;
@@ -47,7 +47,7 @@ interface SurveyLike {
 interface Props {
   surveys: SurveyLike[];
   /** called after a successful deletion so the parent can refresh */
-  onDeleted?: () => void;
+  onDeleted?: (() => void) | undefined;
 }
 
 const norm = (s: unknown) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -90,12 +90,12 @@ export default function RepeatHcsDuplicates({ surveys, onDeleted }: Props) {
       const f = ordered[0];
       out.push({
         key,
-        state: f.state || "—",
-        lga: f.lga || "—",
-        ward: f.ward || "—",
-        flhf: f.flhf_name || "—",
-        community: f.community_name || "—",
-        settlement: f.settlement_name || "",
+        state: f!.state || "—",
+        lga: f!.lga || "—",
+        ward: f!.ward || "—",
+        flhf: f!.flhf_name || "—",
+        community: f!.community_name || "—",
+        settlement: f!.settlement_name || "",
         members: ordered,
       });
     }
@@ -212,7 +212,7 @@ export default function RepeatHcsDuplicates({ surveys, onDeleted }: Props) {
                     return (
                       <div
                         key={m.id}
-                        className="relative flex flex-col overflow-hidden rounded-lg border bg-card shadow-sm"
+                        className="relative flex flex-col overflow-hidden rounded-lg border bg-card shadow-xs"
                         style={{ borderColor: `${tint}55` }}
                       >
                         <div className="flex items-center gap-2 px-3 py-2 text-white" style={{ background: tint }}>

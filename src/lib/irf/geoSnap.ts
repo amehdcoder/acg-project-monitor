@@ -38,8 +38,8 @@ function pointInRing(pt: LngLat, ring: Ring): boolean {
   const [x, y] = pt;
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i];
-    const [xj, yj] = ring[j];
+    const [xi, yi] = ring[i]!;
+    const [xj, yj] = ring[j]!;
     const intersect = yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi;
     if (intersect) inside = !inside;
   }
@@ -48,8 +48,8 @@ function pointInRing(pt: LngLat, ring: Ring): boolean {
 
 /** Point inside a polygon (outer ring minus holes). */
 function pointInPolygon(pt: LngLat, rings: PolygonRings): boolean {
-  if (!rings.length || !pointInRing(pt, rings[0])) return false;
-  for (let h = 1; h < rings.length; h++) if (pointInRing(pt, rings[h])) return false;
+  if (!rings.length || !pointInRing(pt, rings[0]!)) return false;
+  for (let h = 1; h < rings.length; h++) if (pointInRing(pt, rings[h]!)) return false;
   return true;
 }
 
@@ -60,7 +60,7 @@ export function pointInShape(pt: LngLat, shape: LgaShape): boolean {
 
 function ringBbox(rings: PolygonRings[]): [number, number, number, number] {
   let minLng = Infinity, minLat = Infinity, maxLng = -Infinity, maxLat = -Infinity;
-  for (const poly of rings) for (const [lng, lat] of poly[0]) {
+  for (const poly of rings) for (const [lng, lat] of poly[0]!) {
     if (lng < minLng) minLng = lng;
     if (lat < minLat) minLat = lat;
     if (lng > maxLng) maxLng = lng;
@@ -83,7 +83,7 @@ function representativePoint(polygons: PolygonRings[], bbox: [number, number, nu
     let best = Infinity;
     for (const poly of polygons) for (const ring of poly) {
       for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-        best = Math.min(best, distToSegment(pt, ring[j], ring[i]));
+        best = Math.min(best, distToSegment(pt, ring[j]!, ring[i]!));
       }
     }
     return best;
@@ -164,7 +164,7 @@ function hashUnit(id: string): number {
   return ((h >>> 0) / 0xffffffff) * 2 - 1;
 }
 
-export interface RawPoint { id: string; lat: number; lng: number; reach: number; label: string; lga?: string | null }
+export interface RawPoint { id: string; lat: number; lng: number; reach: number; label: string; lga?: string | null | undefined }
 export interface PlacedPoint extends RawPoint { corrected: boolean }
 
 /**

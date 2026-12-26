@@ -16,7 +16,7 @@ export interface DonorGrant {
   label: string | null;
   active: boolean;
   created_at: string;
-  project?: { id: string; name: string } | null;
+  project?: { id: string; name: string } | null | undefined;
 }
 
 export interface DonorAggregates {
@@ -33,11 +33,11 @@ export interface DonorAggregates {
   registrations_by_month: { month: string; count: number }[];
   home_visits_completed: number;
   referrals_total: number;
-  referrals_completed?: number;
-  referral_completion_pct?: number;
-  risk_by_level?: Record<string, number>;
-  overdue_followups?: number;
-  overdue_home_visits?: number;
+  referrals_completed?: number | undefined;
+  referral_completion_pct?: number | undefined;
+  risk_by_level?: Record<string, number> | undefined;
+  overdue_followups?: number | undefined;
+  overdue_home_visits?: number | undefined;
   feedback_total: number;
 }
 
@@ -92,8 +92,8 @@ export async function loadDonorDashboard(projectId: string): Promise<{
 }> {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) throw new Error("Please sign in again.");
-  const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/external-api/v1/dashboard?project_id=${encodeURIComponent(projectId)}`, {
-    headers: { Authorization: `Bearer ${session.access_token}`, apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+  const response = await fetch(`${import.meta.env["VITE_SUPABASE_URL"]}/functions/v1/external-api/v1/dashboard?project_id=${encodeURIComponent(projectId)}`, {
+    headers: { Authorization: `Bearer ${session.access_token}`, apikey: import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] },
   });
   const body = await response.json();
   if (!response.ok) throw new Error(body.error ?? "Could not load donor dashboard.");
@@ -139,8 +139,8 @@ export async function loadDonorLogframe(projectId: string): Promise<ProjectLogfr
 // ---- Admin management (project admins / Owner / Co-owner / Super Admin) ----
 
 export interface DonorGrantRow extends DonorGrant {
-  email?: string;
-  name?: string;
+  email?: string | undefined;
+  name?: string | undefined;
 }
 
 export async function listProjectDonors(projectId: string): Promise<DonorGrantRow[]> {
@@ -156,7 +156,7 @@ export async function listProjectDonors(projectId: string): Promise<DonorGrantRo
     .from("profiles")
     .select("user_id, first_name, last_name, email")
     .in("user_id", rows.map((r) => r.user_id));
-  const profileRows = (profiles ?? []) as { user_id: string; first_name?: string | null; last_name?: string | null; email?: string | null }[];
+  const profileRows = (profiles ?? []) as { user_id: string; first_name?: string | null | undefined; last_name?: string | null | undefined; email?: string | null | undefined }[];
   const byUser = new Map(profileRows.map((p) => [p.user_id, p]));
   return rows.map((r) => {
     const p = byUser.get(r.user_id);
@@ -202,10 +202,10 @@ export async function removeDonorAccess(grantId: string): Promise<void> {
 }
 
 /** Nigeria choropleth cells from aggregate state/LGA counts (blue scale). */
-export function choroplethCells(agg: DonorAggregates): Map<string, { fill: string; popupHtml?: string }> {
+export function choroplethCells(agg: DonorAggregates): Map<string, { fill: string; popupHtml?: string | undefined }> {
   const entries = Object.entries(agg.by_lga ?? {});
   const max = Math.max(1, ...entries.map(([, n]) => n));
-  const cells = new Map<string, { fill: string; popupHtml?: string }>();
+  const cells = new Map<string, { fill: string; popupHtml?: string | undefined }>();
   for (const [key, n] of entries) {
     const [state, lga] = key.split(" / ");
     if (!state || !lga) continue;

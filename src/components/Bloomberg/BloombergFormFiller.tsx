@@ -46,9 +46,9 @@ const bloombergDraftKey = (uid?: string | null) =>
 
 interface Props {
   onClose: () => void;
-  projectId?: string | null;
-  savedEntry?: SavedFormEntry | null;
-  onSavedLocally?: () => void;
+  projectId?: string | null | undefined;
+  savedEntry?: SavedFormEntry | null | undefined;
+  onSavedLocally?: (() => void) | undefined;
 }
 
 const uniq = (rows: BloombergSchool[], val: keyof BloombergSchool, lbl: keyof BloombergSchool) => {
@@ -86,7 +86,7 @@ export default function BloombergFormFiller({ onClose, projectId = null, savedEn
   const [ward, setWard] = useState("");
   const [location, setLocation] = useState("");
   const [schoolKey, setSchoolKey] = useState("");
-  const [gps, setGps] = useState<{ lat: number; lng: number; accuracy?: number } | null>(null);
+  const [gps, setGps] = useState<{ lat: number; lng: number; accuracy?: number | undefined } | null>(null);
   // User-typed names for any School Information field whose chosen cascade option
   // is "Not Specified in the LGA School Enrolment Dataset".
   const [specified, setSpecified] = useState<Record<string, string>>({});
@@ -134,35 +134,35 @@ export default function BloombergFormFiller({ onClose, projectId = null, savedEn
   // Which "specify" inputs are required & still empty.
   const specifyMissing = useMemo(() => {
     const out: string[] = [];
-    if (needState && !specified.state?.trim()) out.push("State");
-    if (needLga && !specified.lga?.trim()) out.push("LGA");
-    if (needWard && !specified.ward?.trim()) out.push("Ward");
-    if (needLocation && !specified.location?.trim()) out.push("Community / Location");
-    if (needSchool && !specified.school?.trim()) out.push("School Name");
+    if (needState && !specified["state"]?.trim()) out.push("State");
+    if (needLga && !specified["lga"]?.trim()) out.push("LGA");
+    if (needWard && !specified["ward"]?.trim()) out.push("Ward");
+    if (needLocation && !specified["location"]?.trim()) out.push("Community / Location");
+    if (needSchool && !specified["school"]?.trim()) out.push("School Name");
     return out;
   }, [needState, needLga, needWard, needLocation, needSchool, specified]);
 
   useEffect(() => {
     if (!savedEntry) return;
     const r = savedEntry.responses || {};
-    setState(r.state || "");
-    setLga(r.lga || "");
-    setWard(r.ward || "");
-    setLocation(r.location || "");
-    setSchoolKey(r.schoolKey || "");
-    setSpecified(r.specified_locations || r.specified || {});
-    setGps(r.gps || savedEntry.gps || null);
-    setSchoolExists(r.verification?.school_exists || "");
-    setNotFoundReason(r.verification?.not_found_reason || "");
-    setOperationalStatus(r.verification?.operational_status || "operational");
-    setHeadTeacher(r.verification?.head_teacher || "");
-    setHeadPhone(r.verification?.head_phone || "");
-    setDateOfVisit(r.verification?.date_of_visit || new Date().toISOString().slice(0, 10));
-    setRegisterAvailable(r.verification?.register_available ?? true);
-    setEnrol({ ...emptyEnrolment(), ...(r.enrolment || {}) });
-    setEvidence(r.evidence || {});
-    setRemarks(r.remarks || "");
-    setConfirmed(!!r.confirmed);
+    setState(r["state"] || "");
+    setLga(r["lga"] || "");
+    setWard(r["ward"] || "");
+    setLocation(r["location"] || "");
+    setSchoolKey(r["schoolKey"] || "");
+    setSpecified(r["specified_locations"] || r["specified"] || {});
+    setGps(r["gps"] || savedEntry.gps || null);
+    setSchoolExists(r["verification"]?.school_exists || "");
+    setNotFoundReason(r["verification"]?.not_found_reason || "");
+    setOperationalStatus(r["verification"]?.operational_status || "operational");
+    setHeadTeacher(r["verification"]?.head_teacher || "");
+    setHeadPhone(r["verification"]?.head_phone || "");
+    setDateOfVisit(r["verification"]?.date_of_visit || new Date().toISOString().slice(0, 10));
+    setRegisterAvailable(r["verification"]?.register_available ?? true);
+    setEnrol({ ...emptyEnrolment(), ...(r["enrolment"] || {}) });
+    setEvidence(r["evidence"] || {});
+    setRemarks(r["remarks"] || "");
+    setConfirmed(!!r["confirmed"]);
   }, [savedEntry?.id]);
 
   // ---- Crash/reload-safe draft persistence ----------------------------------
@@ -242,7 +242,7 @@ export default function BloombergFormFiller({ onClose, projectId = null, savedEn
 
   const setCount = (key: string, sex: "male" | "female", v: string) => {
     const n = v === "" ? null : Math.max(0, parseInt(v, 10) || 0);
-    setEnrol((e) => ({ ...e, [key]: { ...e[key], [sex]: n } }));
+    setEnrol((e) => ({ ...e!, [key]: { ...e[key]!, [sex]: n } }));
   };
 
   const handlePhoto = async (slot: string, file: File | null) => {
@@ -329,11 +329,11 @@ export default function BloombergFormFiller({ onClose, projectId = null, savedEn
       };
       // Only persist specify values for fields whose option was the "Not Specified" placeholder.
       const specifiedLocations: Record<string, string> = {};
-      if ((needState || specified.state) && specified.state?.trim()) specifiedLocations.state = specified.state.trim();
-      if ((needLga || specified.lga) && specified.lga?.trim()) specifiedLocations.lga = specified.lga.trim();
-      if ((needWard || specified.ward) && specified.ward?.trim()) specifiedLocations.ward = specified.ward.trim();
-      if ((needLocation || specified.location) && specified.location?.trim()) specifiedLocations.location = specified.location.trim();
-      if ((needSchool || specified.school) && specified.school?.trim()) specifiedLocations.school = specified.school.trim();
+      if ((needState || specified["state"]) && specified["state"]?.trim()) specifiedLocations["state"] = specified["state"].trim();
+      if ((needLga || specified["lga"]) && specified["lga"]?.trim()) specifiedLocations["lga"] = specified["lga"].trim();
+      if ((needWard || specified["ward"]) && specified["ward"]?.trim()) specifiedLocations["ward"] = specified["ward"].trim();
+      if ((needLocation || specified["location"]) && specified["location"]?.trim()) specifiedLocations["location"] = specified["location"].trim();
+      if ((needSchool || specified["school"]) && specified["school"]?.trim()) specifiedLocations["school"] = specified["school"].trim();
       const submissionData = {
         validator_id: user.id,
         school_key: schoolKey || null,
@@ -472,18 +472,18 @@ export default function BloombergFormFiller({ onClose, projectId = null, savedEn
           <motion.div key={step} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} className="mx-auto max-w-2xl space-y-4">
             {/* STEP 1 */}
             {step === 0 && (
-              <div className="rounded-2xl bg-white p-4 shadow-sm">
+              <div className="rounded-2xl bg-white p-4 shadow-xs">
                 <div className="mb-3 flex items-center gap-2 text-[#1f6feb]"><SchoolIcon className="h-5 w-5" /><h3 className="text-sm font-bold uppercase tracking-wide">School Information</h3></div>
                 <p className="mb-4 rounded-lg bg-[#eef4ff] p-3 text-xs text-[#1f6feb]">Select the assigned school. LEA baseline enrolment figures are hidden from validators.</p>
                 <div className="space-y-3">
                   <Field label="State" required><Sel value={state} onChange={(v) => { setState(v); setLga(""); setWard(""); setLocation(""); setSchoolKey(""); }} options={stateOpts} placeholder="Select state" /></Field>
-                  {(needState || !!specified.state) && <SpecifyInput label="State" value={specified.state || ""} onChange={(v) => setSpec("state", v)} />}
+                  {(needState || !!specified["state"]) && <SpecifyInput label="State" value={specified["state"] || ""} onChange={(v) => setSpec("state", v)} />}
                   <Field label="LGA" required><Sel value={lga} onChange={(v) => { setLga(v); setWard(""); setLocation(""); setSchoolKey(""); }} options={lgaOpts} placeholder="Select LGA" disabled={!state} /></Field>
-                  {(needLga || !!specified.lga) && <SpecifyInput label="LGA" value={specified.lga || ""} onChange={(v) => setSpec("lga", v)} />}
+                  {(needLga || !!specified["lga"]) && <SpecifyInput label="LGA" value={specified["lga"] || ""} onChange={(v) => setSpec("lga", v)} />}
                   <Field label="Ward" required><Sel value={ward} onChange={(v) => { setWard(v); setLocation(""); setSchoolKey(""); }} options={wardOpts} placeholder="Select ward" disabled={!lga} /></Field>
-                  {(needWard || !!specified.ward) && <SpecifyInput label="Ward" value={specified.ward || ""} onChange={(v) => setSpec("ward", v)} />}
+                  {(needWard || !!specified["ward"]) && <SpecifyInput label="Ward" value={specified["ward"] || ""} onChange={(v) => setSpec("ward", v)} />}
                   <Field label="Community / Location" required><Sel value={location} onChange={(v) => { setLocation(v); setSchoolKey(""); }} options={locOpts} placeholder="Select community or location" disabled={!ward} /></Field>
-                  {(needLocation || !!specified.location) && <SpecifyInput label="Community / Location" value={specified.location || ""} onChange={(v) => setSpec("location", v)} />}
+                  {(needLocation || !!specified["location"]) && <SpecifyInput label="Community / Location" value={specified["location"] || ""} onChange={(v) => setSpec("location", v)} />}
                   <Field label="School Name" required>
                     <SchoolSearchCombobox
                       schools={schoolOpts}
@@ -491,7 +491,7 @@ export default function BloombergFormFiller({ onClose, projectId = null, savedEn
                       onChange={(v) => setSchoolKey(v)}
                     />
                   </Field>
-                  {(needSchool || !!specified.school) && <SpecifyInput label="School Name" value={specified.school || ""} onChange={(v) => setSpec("school", v)} />}
+                  {(needSchool || !!specified["school"]) && <SpecifyInput label="School Name" value={specified["school"] || ""} onChange={(v) => setSpec("school", v)} />}
                   {selectedSchool && (
                     <div className="grid grid-cols-2 gap-2 rounded-lg bg-[#f4f6fb] p-3 text-sm">
                       <span className="text-muted-foreground">Code</span><span className="font-semibold">{selectedSchool.school_code || "—"}</span>
@@ -517,7 +517,7 @@ export default function BloombergFormFiller({ onClose, projectId = null, savedEn
 
             {/* STEP 2 */}
             {step === 1 && (
-              <div className="rounded-2xl bg-white p-4 shadow-sm">
+              <div className="rounded-2xl bg-white p-4 shadow-xs">
                 <div className="mb-3 flex items-center gap-2 text-[#1f6feb]"><ClipboardCheck className="h-5 w-5" /><h3 className="text-sm font-bold uppercase tracking-wide">School Verification</h3></div>
                 <p className="mb-2 text-sm font-medium text-[#0c2340]">Does the school exist at this location?</p>
                 <div className="mb-4 grid grid-cols-2 gap-3">
@@ -563,7 +563,7 @@ export default function BloombergFormFiller({ onClose, projectId = null, savedEn
 
             {/* STEP 4 */}
             {step === 3 && (
-              <div className="rounded-2xl bg-white p-4 shadow-sm">
+              <div className="rounded-2xl bg-white p-4 shadow-xs">
                 <div className="mb-3 flex items-center gap-2 text-[#1f6feb]"><ImageIcon className="h-5 w-5" /><h3 className="text-sm font-bold uppercase tracking-wide">Required Photo Evidence</h3></div>
                 <div className="space-y-3">
                   {[
@@ -580,7 +580,7 @@ export default function BloombergFormFiller({ onClose, projectId = null, savedEn
                         <p className="truncate text-sm font-medium">{p.label}</p>
                         <span className={`text-[11px] ${p.required ? "text-[#dc2626]" : "text-muted-foreground"}`}>{p.required ? "Required" : "Optional"}</span>
                       </div>
-                      <input ref={(el) => (fileRefs.current[p.slot] = el)} type="file" accept="image/*" capture="environment" hidden onChange={(e) => handlePhoto(p.slot, e.target.files?.[0] || null)} />
+                      <input ref={(el) => { fileRefs.current[p.slot] = el; }} type="file" accept="image/*" capture="environment" hidden onChange={(e) => handlePhoto(p.slot, e.target.files?.[0] || null)} />
                       <Button type="button" variant="outline" size="sm" onClick={() => fileRefs.current[p.slot]?.click()} disabled={uploading === p.slot}>
                         {uploading === p.slot ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}<span className="ml-1">{evidence[p.slot] ? "Retake" : "Take Photo"}</span>
                       </Button>
@@ -615,7 +615,7 @@ export default function BloombergFormFiller({ onClose, projectId = null, savedEn
   );
 }
 
-const Field = ({ label, children, className = "", required = false }: { label: string; children: React.ReactNode; className?: string; required?: boolean }) => (
+const Field = ({ label, children, className = "", required = false }: { label: string; children: React.ReactNode; className?: string | undefined; required?: boolean | undefined }) => (
   <div className={className}>
     <label className="mb-1.5 block text-base font-semibold text-[#0c2340]">
       {label}{required && <span className="ml-0.5 text-[#dc2626]">*</span>}
@@ -624,8 +624,8 @@ const Field = ({ label, children, className = "", required = false }: { label: s
   </div>
 );
 
-const Sel = ({ value, onChange, options, placeholder, disabled }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; placeholder?: string; disabled?: boolean }) => (
-  <Select value={value} onValueChange={onChange} disabled={disabled}>
+const Sel = ({ value, onChange, options, placeholder, disabled }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; placeholder?: string | undefined; disabled?: boolean | undefined }) => (
+  <Select value={value} onValueChange={onChange} disabled={disabled!}>
     <SelectTrigger className="h-[3.25rem] text-lg"><SelectValue placeholder={placeholder} /></SelectTrigger>
     <SelectContent className="max-h-72">
       {options.map((o) => <SelectItem key={o.value} value={o.value} className="text-lg">{o.label}</SelectItem>)}
@@ -639,7 +639,7 @@ const toTitleCase = (str: string) =>
   str
     .toLowerCase()
     .split(" ")
-    .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : ""))
+    .map((w) => (w ? w[0]!.toUpperCase() + w.slice(1) : ""))
     .join(" ");
 
 const SpecifyInput = ({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) => (
@@ -661,14 +661,14 @@ const SpecifyInput = ({ label, value, onChange }: { label: string; value: string
 );
 
 const Stat = ({ label, value, color }: { label: string; value: number; color: string }) => (
-  <div className="rounded-xl bg-white p-3 shadow-sm">
+  <div className="rounded-xl bg-white p-3 shadow-xs">
     <div className="text-lg font-bold" style={{ color }}>{value.toLocaleString()}</div>
     <div className="text-[11px] text-muted-foreground">{label}</div>
   </div>
 );
 
 const EnrolTable = ({ title, classes, enrol, onChange, totals }: { title: string; classes: ClassDef[]; enrol: EnrolmentCounts; onChange: (k: string, s: "male" | "female", v: string) => void; totals: { male: number; female: number; total: number } }) => (
-  <div className="overflow-hidden rounded-2xl bg-white shadow-sm">
+  <div className="overflow-hidden rounded-2xl bg-white shadow-xs">
     <div className="bg-[#eef4ff] px-4 py-2.5 text-sm font-bold uppercase tracking-wide text-[#1f6feb]">{title}</div>
     <table className="w-full text-base">
       <thead><tr className="border-b text-sm font-semibold text-[#0c2340]"><th className="px-3 py-2.5 text-left">Class</th><th className="px-3 py-2.5 text-center">Male</th><th className="px-3 py-2.5 text-center">Female</th><th className="px-3 py-2.5 text-center">Total</th></tr></thead>
@@ -676,9 +676,9 @@ const EnrolTable = ({ title, classes, enrol, onChange, totals }: { title: string
         {classes.map((c) => (
           <tr key={c.key} className="border-b last:border-0">
             <td className="px-3 py-1.5 text-base font-semibold">{c.label}</td>
-            <td className="px-2 py-1.5"><Input type="number" min={0} inputMode="numeric" value={enrol[c.key].male ?? ""} onChange={(e) => onChange(c.key, "male", e.target.value)} className="h-12 text-center text-lg" /></td>
-            <td className="px-2 py-1.5"><Input type="number" min={0} inputMode="numeric" value={enrol[c.key].female ?? ""} onChange={(e) => onChange(c.key, "female", e.target.value)} className="h-12 text-center text-lg" /></td>
-            <td className="px-3 py-1.5 text-center text-base font-bold">{(enrol[c.key].male ?? 0) + (enrol[c.key].female ?? 0)}</td>
+            <td className="px-2 py-1.5"><Input type="number" min={0} inputMode="numeric" value={enrol[c.key]!.male ?? ""} onChange={(e) => onChange(c.key, "male", e.target.value)} className="h-12 text-center text-lg" /></td>
+            <td className="px-2 py-1.5"><Input type="number" min={0} inputMode="numeric" value={enrol[c.key]!.female ?? ""} onChange={(e) => onChange(c.key, "female", e.target.value)} className="h-12 text-center text-lg" /></td>
+            <td className="px-3 py-1.5 text-center text-base font-bold">{(enrol[c.key]!.male ?? 0) + (enrol[c.key]!.female ?? 0)}</td>
           </tr>
         ))}
         <tr className="bg-[#f4f6fb] text-base font-bold"><td className="px-3 py-2.5">Total</td><td className="px-3 py-2.5 text-center text-[#2563eb]">{totals.male}</td><td className="px-3 py-2.5 text-center text-[#db2777]">{totals.female}</td><td className="px-3 py-2.5 text-center text-[#16a34a]">{totals.total}</td></tr>
@@ -696,7 +696,7 @@ const SchoolSearchCombobox = ({
   schools: BloombergSchool[];
   value: string;
   onChange: (v: string) => void;
-  disabled?: boolean;
+  disabled?: boolean | undefined;
 }) => {
   const [open, setOpen] = useState(false);
   const selected = useMemo(() => schools.find((s) => s.school_key === value), [schools, value]);
@@ -708,7 +708,7 @@ const SchoolSearchCombobox = ({
           type="button"
           disabled={disabled}
           className={cn(
-            "flex h-[3.25rem] w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-lg ring-offset-background transition-colors hover:bg-accent/50 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
+            "flex h-[3.25rem] w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-lg ring-offset-background transition-colors hover:bg-accent/50 focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
             !value && "text-muted-foreground"
           )}
         >
@@ -721,7 +721,7 @@ const SchoolSearchCombobox = ({
         </button>
       </PopoverTrigger>
       <PopoverContent
-        className="w-[--radix-popover-trigger-width] p-0"
+        className="w-[var(--radix-popover-trigger-width)] p-0"
         align="start"
         sideOffset={4}
       >

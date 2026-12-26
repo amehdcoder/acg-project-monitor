@@ -24,9 +24,9 @@ import type { QuizKoboConfig } from "@/hooks/useQuizKobo";
 export interface IdentityRepairResult {
   repaired: boolean;
   rescored: number;
-  restoredQuestions?: number;
-  nameField?: string | null;
-  reason?: string;
+  restoredQuestions?: number | undefined;
+  nameField?: string | null | undefined;
+  reason?: string | undefined;
 }
 
 /** A field only qualifies as the participant identifier by its NAME. */

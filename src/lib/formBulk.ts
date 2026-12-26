@@ -15,8 +15,8 @@ import type { Question, FormGroup } from "@/components/FormBuilder/types";
 export interface BulkForm {
   id: string;
   name: string;
-  questions?: Question[];
-  groups?: FormGroup[];
+  questions?: Question[] | undefined;
+  groups?: FormGroup[] | undefined;
 }
 
 // Question types that hold no answer / can't be filled via spreadsheet.

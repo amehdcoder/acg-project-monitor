@@ -276,7 +276,7 @@ const VoiceCloningManager = () => {
                             <Volume2 className="h-3 w-3" /> Active
                           </Badge>
                         )}
-                        <Badge variant={status.variant}>{status.label}</Badge>
+                        <Badge variant={status!.variant}>{status!.label}</Badge>
                       </div>
                     </div>
                     <div className="flex flex-wrap gap-2">

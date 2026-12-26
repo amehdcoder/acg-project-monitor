@@ -139,7 +139,7 @@ describe("safe, responsive app updates", () => {
     expect(a).toBe(b);
     expect(await a).toBe(true);
     expect(replace).toHaveBeenCalledTimes(1);
-    const destination = new URL(replace.mock.calls[0][0]);
+    const destination = new URL(replace.mock.calls[0]![0]);
     expect(destination.searchParams.get("project")).toBe("test");
     expect(destination.searchParams.get("tab")).toBe("forms");
     expect(destination.hash).toBe("#section");

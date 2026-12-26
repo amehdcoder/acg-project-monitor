@@ -4,13 +4,13 @@
  * settlements is represented by its settlements (never counted twice).
  */
 export interface SettlementUnitRow {
-  state?: string | null; lga?: string | null; ward?: string | null;
-  flhf_name?: string | null; community_name?: string | null; settlement_name?: string | null;
-  project_id?: string | null;
-  community_latitude?: number | null; community_longitude?: number | null;
-  settlement_latitude?: number | null; settlement_longitude?: number | null;
-  community_lat_override?: number | null; community_lng_override?: number | null;
-  settlement_lat_override?: number | null; settlement_lng_override?: number | null;
+  state?: string | null | undefined; lga?: string | null | undefined; ward?: string | null | undefined;
+  flhf_name?: string | null | undefined; community_name?: string | null | undefined; settlement_name?: string | null | undefined;
+  project_id?: string | null | undefined;
+  community_latitude?: number | null | undefined; community_longitude?: number | null | undefined;
+  settlement_latitude?: number | null | undefined; settlement_longitude?: number | null | undefined;
+  community_lat_override?: number | null | undefined; community_lng_override?: number | null | undefined;
+  settlement_lat_override?: number | null | undefined; settlement_lng_override?: number | null | undefined;
   extra_metadata?: unknown;
 }
 
@@ -53,7 +53,7 @@ function validPoint(lat: unknown, lng: unknown): [number, number] | null {
 /** Settlement-owned GPS first; legacy community evidence remains usable, but
  * a nested settlement must never inherit its parent's location. No FLHF GPS. */
 function planningPoint(r: SettlementUnitRow): [number, number] | null {
-  const metadata = r.extra_metadata as { ame_microplan?: { kind?: string } } | null;
+  const metadata = r.extra_metadata as { ame_microplan?: { kind?: string | undefined } | undefined } | null;
   const nested = metadata?.ame_microplan?.kind === "settlement";
   const own = validPoint(r.settlement_lat_override, r.settlement_lng_override)
     ?? validPoint(r.settlement_latitude, r.settlement_longitude);

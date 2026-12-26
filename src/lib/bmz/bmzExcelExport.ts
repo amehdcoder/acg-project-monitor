@@ -49,7 +49,7 @@ interface Column {
   key: string;
   header: string;
   width: number;
-  numeric?: boolean;
+  numeric?: boolean | undefined;
   extract: (r: BmzRow, i: number) => any;
 }
 
@@ -61,7 +61,7 @@ const COLUMNS: Column[] = [
   { key: "ward", header: "Community / Ward", width: 22, extract: (r) => r.community_ward || "—" },
   { key: "supervisor", header: "State supervisor", width: 20, extract: (r) => r.state_supervisor || "—" },
   { key: "cadre", header: "Cadre", width: 16, extract: (r) => cadreLabel(r.cadre || "") },
-  { key: "sex", header: "Sex", width: 8, extract: (r) => (r.sex ? r.sex[0].toUpperCase() + r.sex.slice(1) : "—") },
+  { key: "sex", header: "Sex", width: 8, extract: (r) => (r.sex ? r.sex[0]!.toUpperCase() + r.sex.slice(1) : "—") },
   { key: "trained", header: "Trained on eye care", width: 12, extract: (r) => yesNo(r.trained_eye_care) },
   { key: "lastTrain", header: "Last training date", width: 14, extract: (r) => dateStr(r.last_training_date) },
   { key: "refresh", header: "Refresher status", width: 14, extract: (r) => refresherLabel(r.refresher_status || "") },
@@ -135,7 +135,7 @@ function narrativeFindings(k: ReturnType<typeof computeKeyFindings>): string[] {
   );
   out.push(
     `Screening kits are actively in use in ${k.kitsInUsePct}% of visits, while ${k.kitsMissingPct}% report kits as "not available" — ` +
-      `procurement should prioritise the ${k.weakest.length ? k.weakest[0].lga : ""} corridor first.`,
+      `procurement should prioritise the ${k.weakest.length ? k.weakest[0]!.lga : ""} corridor first.`,
   );
   out.push(
     `Service throughput: ${k.screened.toLocaleString()} persons screened yielded ${k.referralsMade.toLocaleString()} referrals ` +

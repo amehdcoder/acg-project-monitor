@@ -110,7 +110,7 @@ describe("fetchScopedSubmissions — edge-function responses", () => {
 
     expect(res.scopeStates).toEqual(["Jigawa"]);
     expect(statesOf(res.cache.results as Record<string, unknown>[])).toEqual(["jigawa"]);
-    const cached = saveKoboCache.mock.calls[0][0];
+    const cached = saveKoboCache.mock.calls[0]![0];
     expect(statesOf(cached.results)).toEqual(["jigawa"]);
   });
 

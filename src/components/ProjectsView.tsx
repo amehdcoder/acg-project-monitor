@@ -62,14 +62,14 @@ interface Project {
   start_date: string | null;
   end_date: string | null;
   created_at: string;
-  forms_count?: number;
-  members_count?: number;
-  entries_count?: number;
-  recent_entries_count?: number;
-  last_submission_at?: string | null;
-  location_info?: string | null;
+  forms_count?: number | undefined;
+  members_count?: number | undefined;
+  entries_count?: number | undefined;
+  recent_entries_count?: number | undefined;
+  last_submission_at?: string | null | undefined;
+  location_info?: string | null | undefined;
   /** Owner/Co-Owner lock: project shows only the Beneficiary Records system. */
-  records_only?: boolean;
+  records_only?: boolean | undefined;
 }
 
 // Component to show chat button with unread badge
@@ -92,9 +92,9 @@ function ProjectChatButton({ projectId, projectName, onOpenChat }: {
 }
 
 interface ProjectsViewProps {
-  onSelectProject?: (projectId: string) => void;
+  onSelectProject?: ((projectId: string) => void) | undefined;
   /** Opens the Longitudinal Beneficiary Records system for a locked project. */
-  onOpenRecords?: (projectId: string) => void;
+  onOpenRecords?: ((projectId: string) => void) | undefined;
 }
 
 const ProjectsView = ({ onSelectProject, onOpenRecords }: ProjectsViewProps) => {
@@ -295,7 +295,7 @@ const ProjectsView = ({ onSelectProject, onOpenRecords }: ProjectsViewProps) => 
         description: newProject.description || null,
         start_date: newProject.start_date || null,
         end_date: newProject.end_date || null,
-        created_by: user?.id,
+        created_by: user?.id!,
         scope_states: newScope.states,
         scope_lgas: newScope.lgas,
         scope_wards: newScope.wards,

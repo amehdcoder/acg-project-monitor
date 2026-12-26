@@ -11,9 +11,9 @@ import type { NarrativeQuestion, NarrativeSubmission } from "@/lib/narrativeInsi
 interface Props {
   submissions: NarrativeSubmission[];
   questions: NarrativeQuestion[];
-  options?: AdvancedAnalyticsOptions;
-  accent?: string;
-  className?: string;
+  options?: AdvancedAnalyticsOptions | undefined;
+  accent?: string | undefined;
+  className?: string | undefined;
 }
 
 const Bar = ({ value, accent }: { value: number; accent: string }) => (

@@ -22,11 +22,11 @@ export interface FencedCommunity {
 
 interface Props {
   projectId: string;
-  state?: string;
-  lga?: string;
-  ward?: string;
-  onUse?: (c: FencedCommunity) => void;
-  className?: string;
+  state?: string | undefined;
+  lga?: string | undefined;
+  ward?: string | undefined;
+  onUse?: ((c: FencedCommunity) => void) | undefined;
+  className?: string | undefined;
 }
 
 /**

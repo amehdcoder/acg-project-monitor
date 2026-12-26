@@ -23,9 +23,9 @@ interface Options<T extends KeysetRow> {
   /** Stable dependency array; changing any entry resets the list. */
   deps: readonly unknown[];
   /** Page size — defaults to 20 per product spec. */
-  pageSize?: number;
+  pageSize?: number | undefined;
   /** Whether the hook should fetch at all. */
-  enabled?: boolean;
+  enabled?: boolean | undefined;
   fetchPage: (cursor: KeysetCursor | null, pageSize: number) => Promise<T[]>;
 }
 

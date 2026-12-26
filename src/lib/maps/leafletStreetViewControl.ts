@@ -1,7 +1,7 @@
 import L from "leaflet";
 
 interface StreetViewControlOptions {
-  position?: L.ControlPosition;
+  position?: L.ControlPosition | undefined;
   onPick: (lat: number, lng: number) => void;
 }
 

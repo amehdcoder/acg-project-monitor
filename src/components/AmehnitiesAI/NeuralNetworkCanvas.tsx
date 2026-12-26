@@ -18,7 +18,7 @@
 import { useEffect, useRef } from "react";
 import type { Telemetry } from "@/hooks/useAmehnitiesBrain";
 
-interface Props { telemetry: Telemetry | null; running: boolean; height?: number }
+interface Props { telemetry: Telemetry | null; running: boolean; height?: number | undefined }
 
 function cssHsl(name: string, fallback: string) {
   if (typeof window === "undefined") return fallback;
@@ -55,7 +55,7 @@ export default function NeuralNetworkCanvas({ telemetry, running, height = 420 }
     let growthPulse = -1;      // seconds since the last structural change
     let displayParams = 0;     // parameter counter ticks up smoothly
 
-    const io = new IntersectionObserver(([e]) => { visibleRef.current = e.isIntersecting; }, { threshold: 0.05 });
+    const io = new IntersectionObserver(([e]) => { visibleRef.current = e!.isIntersecting; }, { threshold: 0.05 });
     io.observe(canvas);
 
     const resize = () => {
@@ -171,10 +171,10 @@ export default function NeuralNetworkCanvas({ telemetry, running, height = 420 }
       ctx.lineWidth = 1;
       for (let c = 0; c < cols.length - 1; c++) {
         const a = cols[c], b = cols[c + 1];
-        if (!a.length || !b.length) continue;
+        if (!a!.length || !b!.length) continue;
         ctx.strokeStyle = accentLine;
         ctx.beginPath();
-        for (const p of a) for (const q of b) {
+        for (const p of a!) for (const q of b!) {
           ctx.moveTo(p.x, p.y);
           ctx.bezierCurveTo(p.x + colW * 0.45, p.y, q.x - colW * 0.45, q.y, q.x, q.y);
         }
@@ -190,14 +190,14 @@ export default function NeuralNetworkCanvas({ telemetry, running, height = 420 }
         const gradHue = "hsl(18 95% 58%)"; // warm orange = gradient descent
         for (let c = 0; c < cols.length - 1; c++) {
           const a = cols[c], b = cols[c + 1];
-          if (!a.length || !b.length) continue;
+          if (!a!.length || !b!.length) continue;
           const phase = (t * 0.55 + c * 0.12) % 1;
           // during backprop the pulse travels from the deeper column back
-          const p = backward ? b[(c * 5) % b.length] : a[(c * 3) % a.length];
-          const q = backward ? a[(c * 3) % a.length] : b[(c * 5) % b.length];
+          const p = backward ? b![(c * 5) % b!.length] : a![(c * 3) % a!.length];
+          const q = backward ? a![(c * 3) % a!.length] : b![(c * 5) % b!.length];
           const mt = phase;
-          const x = (1 - mt) ** 3 * p.x + 3 * (1 - mt) ** 2 * mt * (p.x + colW * 0.45) + 3 * (1 - mt) * mt ** 2 * (q.x - colW * 0.45) + mt ** 3 * q.x;
-          const y = (1 - mt) ** 3 * p.y + 3 * (1 - mt) ** 2 * mt * p.y + 3 * (1 - mt) * mt ** 2 * q.y + mt ** 3 * q.y;
+          const x = (1 - mt) ** 3 * p!.x + 3 * (1 - mt) ** 2 * mt * (p!.x + colW * 0.45) + 3 * (1 - mt) * mt ** 2 * (q!.x - colW * 0.45) + mt ** 3 * q!.x;
+          const y = (1 - mt) ** 3 * p!.y + 3 * (1 - mt) ** 2 * mt * p!.y + 3 * (1 - mt) * mt ** 2 * q!.y + mt ** 3 * q!.y;
           const intensity = backward ? 0.25 + 0.75 * Math.max(gradAt(c), gradAt(c + 1)) : 1;
           const size = backward ? 8 + 8 * intensity : 12;
           ctx.globalAlpha = intensity;
@@ -216,10 +216,10 @@ export default function NeuralNetworkCanvas({ telemetry, running, height = 420 }
             const gi = gradAt(c);
             if (gi < 0.05) continue;
             const a = cols[c], b = cols[c + 1];
-            if (!a.length || !b.length) continue;
+            if (!a!.length || !b!.length) continue;
             ctx.strokeStyle = `hsl(18 95% 58% / ${(0.05 + gi * 0.3).toFixed(3)})`;
             ctx.beginPath();
-            for (const p of a) for (const q of b) {
+            for (const p of a!) for (const q of b!) {
               ctx.moveTo(p.x, p.y);
               ctx.bezierCurveTo(p.x + colW * 0.45, p.y, q.x - colW * 0.45, q.y, q.x, q.y);
             }
@@ -231,22 +231,22 @@ export default function NeuralNetworkCanvas({ telemetry, running, height = 420 }
       // ---- nodes
       for (let c = 0; c < cols.length; c++) {
         const meta = colMeta[c];
-        if (!cols[c].length) continue;
-        for (const n of cols[c]) {
+        if (!cols[c]!.length) continue;
+        for (const n of cols[c]!) {
           const glow = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, n.r * 2.6);
           glow.addColorStop(0, cssHsla("--primary", Math.min(0.4, n.a), "rgba(90,150,255,.4)"));
           glow.addColorStop(1, "transparent");
           ctx.fillStyle = glow;
           ctx.beginPath(); ctx.arc(n.x, n.y, n.r * 2.6, 0, Math.PI * 2); ctx.fill();
 
-          ctx.fillStyle = meta.kind === "attn" ? primary : cssHsla("--foreground", Math.min(1, n.a + 0.2), fg);
+          ctx.fillStyle = meta!.kind === "attn" ? primary : cssHsla("--foreground", Math.min(1, n.a + 0.2), fg);
           ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2); ctx.fill();
         }
-        ctx.globalAlpha = meta.fresh;
+        ctx.globalAlpha = meta!.fresh;
         ctx.fillStyle = muted;
         ctx.font = "10px ui-sans-serif, system-ui, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText(meta.label, cols[c][0].x, H - 10);
+        ctx.fillText(meta!.label, cols[c]![0]!.x, H - 10);
         ctx.globalAlpha = 1;
       }
 

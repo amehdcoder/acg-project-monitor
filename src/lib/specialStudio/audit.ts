@@ -71,9 +71,9 @@ export async function recordStudioAudit(params: {
   formName: string;
   action: "created" | "updated" | "published";
   changes: StudioChange[];
-  userId?: string | null;
-  userName?: string | null;
-  userEmail?: string | null;
+  userId?: string | null | undefined;
+  userName?: string | null | undefined;
+  userEmail?: string | null | undefined;
 }): Promise<void> {
   try {
     const summary = params.changes.length

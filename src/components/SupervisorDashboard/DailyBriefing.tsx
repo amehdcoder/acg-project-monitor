@@ -18,8 +18,8 @@ interface Props {
   dailySummary: DailyActivitySummary | null;
   projectSummaries: ProjectSummary[];
   /** Optional scope label, e.g. selected project name. */
-  scopeLabel?: string;
-  scopeProjectIds?: string[];
+  scopeLabel?: string | undefined;
+  scopeProjectIds?: string[] | undefined;
 }
 
 const CATEGORY_LABELS: Record<string, string> = {

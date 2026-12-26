@@ -20,7 +20,7 @@ describe("Coverage Excel exchange",()=>{
  });
  it("saves a supplied target without creating total population or age counts",()=>{
   const patch=coveragePatch({...row,targetPopulation:100});
-  expect(patch.coverage_target_population).toBe(100);expect(patch).not.toHaveProperty("estimated_total_population");expect(patch).not.toHaveProperty("estimated_children_5_14");
+  expect(patch["coverage_target_population"]).toBe(100);expect(patch).not.toHaveProperty("estimated_total_population");expect(patch).not.toHaveProperty("estimated_children_5_14");
  });
  it("uses a saved explicit Coverage target, including zero, and preserves derived targets otherwise",()=>{
   expect(coverageTargetPopulation({...entry,coverage_target_population:120},90)).toBe(120);
@@ -29,7 +29,7 @@ describe("Coverage Excel exchange",()=>{
  });
  it("leaves unchanged prefilled target populations derived",()=>{
   expect(coveragePatch({...row,entryId:"one",targetPopulation:100},entry,100)).not.toHaveProperty("coverage_target_population");
-  expect(coveragePatch({...row,entryId:"one",targetPopulation:120},entry,100).coverage_target_population).toBe(120);
+  expect(coveragePatch({...row,entryId:"one",targetPopulation:120},entry,100)["coverage_target_population"]).toBe(120);
  });
  it("validates typed targets and their relation to treated and total population",()=>{
   expect(validateCoverageRow({...row,targetPopulation:79})).toContain("Total Treated cannot exceed Target Population.");
@@ -48,7 +48,7 @@ describe("Coverage Excel exchange",()=>{
  });
  it("requires explicit zeroes and accepts a fully zero stock report",()=>{expect(validateCoverageRow({...stockRow,stock:{received:0,used:0,lost:0,expired:0,returned:0}})).toEqual([]);expect(validateCoverageRow({...stockRow,stock:{received:0,used:0}}).length).toBeGreaterThan(0);});
  it("persists all five quantities without modifying saved allocation",()=>{
-  const patch=coveragePatch(stockRow);expect(patch.medicine_used).toBe(160);expect(patch.medicine_returns).toEqual([{name:"Reported medicine quantities",unit:"units",received:200,used:160,lost:5,expired:5,returned:30,damaged:10}]);expect(patch.medicine_reversed_to).toBe("FLHF");expect(patch).not.toHaveProperty("allocation");
+  const patch=coveragePatch(stockRow);expect(patch["medicine_used"]).toBe(160);expect(patch["medicine_returns"]).toEqual([{name:"Reported medicine quantities",unit:"units",received:200,used:160,lost:5,expired:5,returned:30,damaged:10}]);expect(patch["medicine_reversed_to"]).toBe("FLHF");expect(patch).not.toHaveProperty("allocation");
  });
  it("accounts lost and expired once and preserves old damage accounting",()=>{expect(medicineAccounted({name:"A",unit:"units",used:160,returned:30,damaged:10,lost:5,expired:5})).toBe(40);expect(medicineAccounted({name:"A",unit:"units",used:160,returned:30,damaged:10})).toBe(40);expect(medicineReceived([{name:"A",unit:"units",used:160,returned:30,damaged:10,received:200}])).toBe(200);});
  it("rejects treated population overflow and invalid reporting years",()=>{expect(validateCoverageRow({...row,population:79})).toContain("Total Treated cannot exceed Total Population.");expect(validateCoverageRow({...row,year:2026.5}).length).toBeGreaterThan(0);});
@@ -62,6 +62,6 @@ describe("Coverage Excel exchange",()=>{
  it("rejects household totals below treated households",()=>expect(validateCoverageRow({...row,households:14})).toContain("Treated HHs cannot exceed Total HHs."));
  it("checks partial household uploads against saved values",()=>expect(()=>coveragePatch({...row,households:undefined,treatedHouseholds:15},entry)).toThrow("saved Total HHs"));
  it("rejects negative or fractional treatment totals",()=>{expect(validateCoverageRow({...row,treated:-1}).length).toBeGreaterThan(0);expect(validateCoverageRow({...row,treated:1.5}).length).toBeGreaterThan(0);});
- it("saves medicine-specific usage and rejects inconsistent sums",()=>{const r={...row,medicineUsed:undefined,medicines:[{name:"Albendazole",unit:"Tablets",used:120,returned:20,damaged:3}]};expect(coveragePatch(r).medicine_used).toBe(120);expect(coveragePatch(r).medicine_returns).toEqual(r.medicines);expect(()=>coveragePatch({...r,medicineUsed:121})).toThrow("sum");});
+ it("saves medicine-specific usage and rejects inconsistent sums",()=>{const r={...row,medicineUsed:undefined,medicines:[{name:"Albendazole",unit:"Tablets",used:120,returned:20,damaged:3}]};expect(coveragePatch(r)["medicine_used"]).toBe(120);expect(coveragePatch(r)["medicine_returns"]).toEqual(r.medicines);expect(()=>coveragePatch({...r,medicineUsed:121})).toThrow("sum");});
  it("retains latest allocation IDs and untouched saved allocations on upload",()=>expect(mergeAllocationPlan([{id:"saved",lga:"Dala",amount:"100"},{id:"kept",lga:"Bichi",amount:"200"}],[{lga:"DALA",amount:"150"}])).toEqual([{id:"saved",lga:"DALA",amount:"150"},{id:"kept",lga:"Bichi",amount:"200"}]));
 });

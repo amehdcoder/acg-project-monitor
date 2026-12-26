@@ -44,8 +44,8 @@ interface Props {
   beneficiaryId: string;
   projectId: string;
   moduleId: string;
-  componentKey?: string;
-  canRecord?: boolean;
+  componentKey?: string | undefined;
+  canRecord?: boolean | undefined;
 }
 
 interface AssessmentRow {
@@ -480,7 +480,7 @@ const LesionStagingPanel = ({
                     </p>
                     {learned.ranked.length > 1 && (
                       <p className="mt-1 text-[11px] text-teal-800">
-                        Next most likely: {learned.ranked[1].label} ({Math.round(learned.ranked[1].probability * 100)}%).
+                        Next most likely: {learned.ranked[1]!.label} ({Math.round(learned.ranked[1]!.probability * 100)}%).
                       </p>
                     )}
                   </div>

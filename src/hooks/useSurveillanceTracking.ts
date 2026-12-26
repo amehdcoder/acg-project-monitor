@@ -271,16 +271,16 @@ function getDeviceInfo(ua: string) {
   let deviceModel = "";
   if (isAndroid) {
     const avMatch = ua.match(/Android\s+([\d.]+)/);
-    if (avMatch) androidVersion = avMatch[1];
+    if (avMatch) androidVersion = avMatch[1]!;
     const modelMatch = ua.match(/;\s*([^;)]+)\s*Build/);
-    if (modelMatch) deviceModel = modelMatch[1].trim();
+    if (modelMatch) deviceModel = modelMatch[1]!.trim();
   }
 
   // Extract iOS version
   let iosVersion = "";
   if (isIOS) {
     const ivMatch = ua.match(/OS\s+([\d_]+)/);
-    if (ivMatch) iosVersion = ivMatch[1].replace(/_/g, ".");
+    if (ivMatch) iosVersion = ivMatch[1]!.replace(/_/g, ".");
   }
 
   // Extract browser

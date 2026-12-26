@@ -29,8 +29,8 @@ interface RecognitionResult {
 }
 
 interface ImageRecognitionCaptureProps {
-  onDataExtracted?: (data: Record<string, string>) => void;
-  context?: "form" | "standalone";
+  onDataExtracted?: ((data: Record<string, string>) => void) | undefined;
+  context?: "form" | "standalone" | undefined;
 }
 
 const ImageRecognitionCapture = ({ onDataExtracted, context = "standalone" }: ImageRecognitionCaptureProps) => {

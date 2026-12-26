@@ -27,7 +27,7 @@ export interface SchemaDrift {
   added: { name: string; label: string; type: string }[];
   removed: { name: string; label: string; type: string }[];
   changed: { name: string; from: string; to: string }[];
-  at?: string;
+  at?: string | undefined;
 }
 
 export interface SeeClearSchema {
@@ -40,7 +40,7 @@ export interface SeeClearSchema {
   submission_count: number | null;
   last_synced_at: string | null;
   last_error: string | null;
-  updated_at?: string | null;
+  updated_at?: string | null | undefined;
 }
 
 const EMPTY_DRIFT: SchemaDrift = { added: [], removed: [], changed: [] };
@@ -58,8 +58,8 @@ export function useSeeClearKoboSchema(enabled = true) {
     // A selected version wins over live changes until the user downloads an update.
     if (user?.id) {
       const saved = await readDownloadedForm(user.id, "seeclear_form");
-      if (saved?.specialContext?.schema) {
-        setSchema(saved.specialContext.schema as SeeClearSchema);
+      if (saved?.["specialContext"]?.schema) {
+        setSchema(saved["specialContext"].schema as SeeClearSchema);
         setError(null); setLoading(false); return;
       }
     }

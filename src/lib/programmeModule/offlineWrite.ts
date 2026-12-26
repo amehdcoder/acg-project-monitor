@@ -15,14 +15,14 @@ export type OpAction = "insert" | "update" | "delete" | "graduation" | "batch" |
 export interface OpPayload {
   table: string;
   action: OpAction;
-  values?: Record<string, unknown> | Record<string, unknown>[];
-  id?: string;
-  operations?: OpPayload[];
-  userId?: string;
+  values?: Record<string, unknown> | Record<string, unknown>[] | undefined;
+  id?: string | undefined;
+  operations?: OpPayload[] | undefined;
+  userId?: string | undefined;
 }
 
 const isNetworkError = (e: unknown): boolean => {
-  const msg = String((e as { message?: string })?.message || e || "");
+  const msg = String((e as { message?: string | undefined })?.message || e || "");
   return e instanceof TypeError || /failed to fetch|network|load failed|timeout|fetch/i.test(msg);
 };
 
@@ -38,7 +38,7 @@ export async function runOp(op: OpPayload): Promise<void> {
     if (!data) throw new Error("Graduation decision was not saved.");
     return;
   }
-  let res: { error: { code?: string; message: string } | null };
+  let res: { error: { code?: string | undefined; message: string } | null };
   if (op.action === "insert") res = await db.from(op.table).insert(op.values);
   else if (op.action === "upsert") {
     // Retried envelopes overwrite the same stable id with the latest values.
@@ -66,14 +66,14 @@ export async function currentUserId(): Promise<string | undefined> {
  * Saves a change, queuing it on the device when offline. Returns the row id
  * (generated for inserts) and whether it was queued.
  */
-export async function offlineMutate(op: OpPayload & { forceQueue?: boolean }): Promise<{ id?: string; queued: boolean }> {
+export async function offlineMutate(op: OpPayload & { forceQueue?: boolean | undefined }): Promise<{ id?: string | undefined; queued: boolean }> {
   const { forceQueue: _f, ...rest } = op;
   const prepared: OpPayload = { ...rest };
   if (op.action === "insert") {
-    const add = (v: Record<string, unknown>) => ({ ...v, id: (v.id as string) || newUuid() });
+    const add = (v: Record<string, unknown>) => ({ ...v, id: (v["id"] as string) || newUuid() });
     prepared.values = Array.isArray(op.values) ? op.values.map(add) : add(op.values || {});
   }
-  const id = op.action === "insert" && !Array.isArray(prepared.values) ? (prepared.values as Record<string, unknown>).id as string : op.id;
+  const id = op.action === "insert" && !Array.isArray(prepared.values) ? (prepared.values as Record<string, unknown>)["id"] as string : op.id;
   if (op.action === "update" && op.id && op.values && !Array.isArray(op.values)) rememberLocalEdit(op.id, op.values);
   const patchCache = async () => {
     const prefix = CACHE_PREFIX[op.table];

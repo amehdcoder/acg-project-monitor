@@ -67,46 +67,46 @@ export const TEAM_DESIGNATIONS = [
 ];
 
 export interface TeamPermissions {
-  view_records?: boolean;
-  edit_records?: boolean;
-  record_services?: boolean;
-  confirm_cases?: boolean;
-  manage_cdds?: boolean;
-  manage_households?: boolean;
-  home_visits?: boolean;
-  dispatch_visits?: boolean;
-  accept_referrals?: boolean;
-  assess_livelihood?: boolean;
-  verify_livelihood?: boolean;
-  manage_livelihood?: boolean;
-  manage_facilities?: boolean;
-  view_dashboards?: boolean;
-  view_safeguarding?: boolean;
-  export_data?: boolean;
-  manage_team?: boolean;
-  configure_module?: boolean;
+  view_records?: boolean | undefined;
+  edit_records?: boolean | undefined;
+  record_services?: boolean | undefined;
+  confirm_cases?: boolean | undefined;
+  manage_cdds?: boolean | undefined;
+  manage_households?: boolean | undefined;
+  home_visits?: boolean | undefined;
+  dispatch_visits?: boolean | undefined;
+  accept_referrals?: boolean | undefined;
+  assess_livelihood?: boolean | undefined;
+  verify_livelihood?: boolean | undefined;
+  manage_livelihood?: boolean | undefined;
+  manage_facilities?: boolean | undefined;
+  view_dashboards?: boolean | undefined;
+  view_safeguarding?: boolean | undefined;
+  export_data?: boolean | undefined;
+  manage_team?: boolean | undefined;
+  configure_module?: boolean | undefined;
   /** Health worker cadre — limits the person to MMDP/NTD and mental health work. */
-  health_worker?: string;
+  health_worker?: string | undefined;
   /** Programme staff cadre — limits the person to the programme areas below. */
-  programme_staff?: string;
+  programme_staff?: string | undefined;
   /** Programme areas a programme staff member works on. */
-  programme_areas?: ProgrammeArea[];
+  programme_areas?: ProgrammeArea[] | undefined;
   /** Component keys the member can see and report for (empty = every component). */
-  components?: string[];
+  components?: string[] | undefined;
   /** Overview dashboard keys the member may open (empty = every dashboard). */
-  dashboards?: string[];
+  dashboards?: string[] | undefined;
   /** May see and share the Community feedback QR code and public link — never the reports. */
-  feedback_share?: boolean;
+  feedback_share?: boolean | undefined;
   /** Workspace pages and tabs hidden for this person (Access studio). */
-  hidden_views?: string[];
+  hidden_views?: string[] | undefined;
   /** Beneficiary profile sections hidden for this person (Access studio). */
-  hidden_sections?: string[];
+  hidden_sections?: string[] | undefined;
   /** Individual beneficiary records this member is limited to (empty = all in scope). */
-  beneficiary_ids?: string[];
+  beneficiary_ids?: string[] | undefined;
   /** Record only: may add and update, but sees only records they registered. */
-  record_only?: boolean;
+  record_only?: boolean | undefined;
   /** Access studio category this member follows. */
-  access_category?: string;
+  access_category?: string | undefined;
 }
 
 export type ProgrammeArea = "ntd" | "mental" | "wash" | "livelihood" | "eye";
@@ -148,7 +148,7 @@ const AREA_PATTERNS: Record<ProgrammeArea, RegExp> = {
 };
 
 /** Whether a programme component belongs to any of the given areas. */
-export const componentInAreas = (areas: ProgrammeArea[]) => (c: { key: string; label?: string }) =>
+export const componentInAreas = (areas: ProgrammeArea[]) => (c: { key: string; label?: string | undefined }) =>
   areas.some((a) => AREA_PATTERNS[a].test(`${c.key} ${c.label || ""}`));
 
 export const HEALTH_WORKER_CADRES = [
@@ -174,7 +174,7 @@ export const HEALTH_WORKER_CADRES = [
 ];
 
 /** Components a health worker may open: every health component (not livelihood/economic). */
-export const isHealthWorkerComponent = (c: { key: string; label?: string }) =>
+export const isHealthWorkerComponent = (c: { key: string; label?: string | undefined }) =>
   !AREA_PATTERNS.livelihood.test(`${c.key} ${c.label || ""}`);
 
 /** Overview dashboards a team member can be granted, one by one. */
@@ -198,7 +198,7 @@ export const memberComponentFilter = (perms: TeamPermissions | null | undefined)
   const list = perms?.components;
   if (!list || !list.length) return undefined;
   const allowed = new Set(list);
-  return (c: { key: string; label?: string }) => allowed.has(c.key);
+  return (c: { key: string; label?: string | undefined }) => allowed.has(c.key);
 };
 
 export type PermissionKey = keyof TeamPermissions;

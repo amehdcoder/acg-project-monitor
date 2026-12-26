@@ -92,15 +92,15 @@ export class Normaliser {
   update(e: Encoded) {
     for (let j = 0; j < e.t.length; j++) {
       if (!e.m[j]) continue;
-      this.n[j]++;
-      const d = e.t[j] - this.mean[j];
-      this.mean[j] += d / this.n[j];
-      this.m2[j] += d * (e.t[j] - this.mean[j]);
+      this.n[j]!++;
+      const d = e.t[j]! - this.mean[j]!;
+      this.mean[j]! += d / this.n[j]!;
+      this.m2[j]! += d * (e.t[j]! - this.mean[j]!);
     }
   }
-  std(j: number) { return this.n[j] > 1 ? Math.max(Math.sqrt(this.m2[j] / (this.n[j] - 1)), 0.05) : 1; }
-  z(j: number, t: number) { const v = (t - this.mean[j]) / this.std(j); return v > 8 ? 8 : v < -8 ? -8 : v; }
-  unz(j: number, z: number) { return z * this.std(j) + this.mean[j]; }
+  std(j: number) { return this.n[j]! > 1 ? Math.max(Math.sqrt(this.m2[j]! / (this.n[j]! - 1)), 0.05) : 1; }
+  z(j: number, t: number) { const v = (t - this.mean[j]!) / this.std(j); return v > 8 ? 8 : v < -8 ? -8 : v; }
+  unz(j: number, z: number) { return z * this.std(j) + this.mean[j]!; }
   toJSON() { return { n: Array.from(this.n), mean: Array.from(this.mean), m2: Array.from(this.m2) }; }
   static from(o: any, T: number) {
     const x = new Normaliser(T);

@@ -68,7 +68,7 @@ const ProjectSubmissionsBrowser = forwardRef<ProjectSubmissionsBrowserHandle>((_
       const formsByProject: Record<string, FormAnalytics[]> = {};
       (formsData || []).forEach((f: any) => {
         if (!formsByProject[f.project_id]) formsByProject[f.project_id] = [];
-        formsByProject[f.project_id].push({
+        formsByProject[f.project_id]!.push({
           id: f.id,
           name: f.name,
           total_submissions: countMap[f.id] || 0,
@@ -145,7 +145,7 @@ const ProjectSubmissionsBrowser = forwardRef<ProjectSubmissionsBrowserHandle>((_
         const projectTotal = project.forms.reduce((s, f) => s + f.total_submissions, 0);
 
         return (
-          <Card key={project.id} className="border shadow-sm">
+          <Card key={project.id} className="border shadow-xs">
             <button
               className="w-full flex items-center justify-between p-4 hover:bg-muted/30 transition-colors text-left"
               onClick={() => toggleProject(project.id)}

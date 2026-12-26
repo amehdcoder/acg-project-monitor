@@ -992,7 +992,7 @@ const AdvancedQuestionSettings = ({ question, onUpdate }: Props) => {
                       .filter(Boolean)
                       .map((line) => {
                         const [id, ...rest] = line.split("|");
-                        return { id: id.trim(), label: (rest.join("|") || id).trim() };
+                        return { id: id!.trim(), label: (rest.join("|") || id)!.trim() };
                       });
                     onUpdate(patchBucket(question, "matrix", { rows }));
                   }}
@@ -1015,9 +1015,9 @@ const AdvancedQuestionSettings = ({ question, onUpdate }: Props) => {
                       .map((line) => {
                         const [value, ...rest] = line.split("|");
                         return {
-                          id: value.trim(),
-                          value: value.trim(),
-                          label: (rest.join("|") || value).trim(),
+                          id: value!.trim(),
+                          value: value!.trim(),
+                          label: (rest.join("|") || value)!.trim(),
                         };
                       });
                     onUpdate(patchBucket(question, "matrix", { columns }));

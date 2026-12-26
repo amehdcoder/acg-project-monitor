@@ -61,14 +61,14 @@ function parsePoint(v: unknown): { lat: number; lng: number; accuracy: number | 
   if (!v) return null;
   if (typeof v === "object") {
     const o = v as Record<string, unknown>;
-    lat = Number(o.lat ?? o.latitude);
-    lng = Number(o.long ?? o.lon ?? o.longitude);
-    accuracy = recordedChecklistAccuracy(o.accuracy);
+    lat = Number(o["lat"] ?? o["latitude"]);
+    lng = Number(o["long"] ?? o["lon"] ?? o["longitude"]);
+    accuracy = recordedChecklistAccuracy(o["accuracy"]);
   } else {
     const p = s(v).split(/[\s,]+/).map(Number);
     if (p.length < 2) return null;
-    [lat, lng] = p;
-    accuracy = p.length >= 4 && Number.isFinite(p[3]) && p[3] >= 0 ? p[3] : null;
+    lat = p[0]!; lng = p[1]!;
+    accuracy = (p.length >= 4 && Number.isFinite(p[3]) && p[3]! >= 0 ? p[3] : null)!;
   }
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0)) return null;
   return { lat, lng, accuracy };
@@ -77,10 +77,10 @@ function parsePoint(v: unknown): { lat: number; lng: number; accuracy: number | 
 function auditInput(id: string, row: Row, gps: { lat: number; lng: number; accuracy: number | null }): ChecklistLocationAuditInput {
   const people = checklistPeople(row);
   return {
-    id, sourceRecordId: s(row._uuid) || s(row._id), lat: gps.lat, lng: gps.lng, accuracy: gps.accuracy,
-    reportedState: s(row.State), reportedLga: s(row.LGA), reportedWard: s(row.Ward),
-    reportedCommunity: s(row.COMMUNITIES), monitor: people.monitor, supervisor: people.supervisor,
-    designation: people.designation, submitted: s(row._submission_time),
+    id, sourceRecordId: s(row["_uuid"]) || s(row["_id"]), lat: gps.lat, lng: gps.lng, accuracy: gps.accuracy,
+    reportedState: s(row["State"]), reportedLga: s(row["LGA"]), reportedWard: s(row["Ward"]),
+    reportedCommunity: s(row["COMMUNITIES"]), monitor: people.monitor, supervisor: people.supervisor,
+    designation: people.designation, submitted: s(row["_submission_time"]),
   };
 }
 
@@ -127,16 +127,16 @@ export interface ChecklistMapPoint {
   color: string;
   kind: "dot" | "tick" | "cross";
   popup: string;
-  count?: number;
-  offered?: boolean;
-  community?: string;
-  lga?: string;
-  attention?: ChecklistMapAttention;
-  people?: string[];
-  auditInput?: ChecklistLocationAuditInput;
-  audit?: ChecklistLocationAuditFinding;
+  count?: number | undefined;
+  offered?: boolean | undefined;
+  community?: string | undefined;
+  lga?: string | undefined;
+  attention?: ChecklistMapAttention | undefined;
+  people?: string[] | undefined;
+  auditInput?: ChecklistLocationAuditInput | undefined;
+  audit?: ChecklistLocationAuditFinding | undefined;
   /** Original GPS records, never the averaged overview centre. */
-  captures?: CapturedImageryPoint[];
+  captures?: CapturedImageryPoint[] | undefined;
 }
 
 /** Cluster badge coloured by the dominant marker colour it aggregates. */
@@ -203,7 +203,7 @@ function markerIcon(p: ChecklistMapPoint): L.DivIcon {
 
 export function GeoMap({
   points, filters, dataStates, height = 460, recordCount,
-}: { points: ChecklistMapPoint[]; filters: ChecklistFilterState; dataStates: string[]; height?: number; recordCount?: number }) {
+}: { points: ChecklistMapPoint[]; filters: ChecklistFilterState; dataStates: string[]; height?: number | undefined; recordCount?: number | undefined }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markerRef = useRef<L.LayerGroup | null>(null);
@@ -254,7 +254,8 @@ export function GeoMap({
       return () => ro.disconnect();
     }
     init();
-  }, []);
+  return undefined;
+}, []);
 
   useEffect(() => () => { basemapCleanupRef.current?.(); mapRef.current?.remove(); mapRef.current = null; }, []);
 
@@ -308,7 +309,7 @@ export function GeoMap({
       ? `<div class="checklist-popup-stack">${p.popup}${checklistLocationAuditPopup(p.audit)}</div>`
       : p.popup;
     const popup = (p: ChecklistMapPoint) => () => pointImageryPopup(
-      popupHtml(p), p.captures ?? (p.count > 1 ? [] : [{ ...p, ...p.audit, accuracy: p.auditInput?.accuracy ?? p.audit?.accuracy ?? null }]),
+      popupHtml(p), p.captures ?? (p.count! > 1 ? [] : [{ ...p, ...p.audit, accuracy: p.auditInput?.accuracy ?? p.audit?.accuracy ?? null }]),
       (point) => { map.closePopup(); setImageryPoint(point); },
     );
     const ordinaryPoints = points.filter((p) => !p.attention && !p.audit);
@@ -323,7 +324,7 @@ export function GeoMap({
         : L.layerGroup();
 
       const markers = ordinaryPoints.map((p) =>
-        L.marker([p.lat, p.lng], { icon: markerIcon(p), title: p.count > 1 ? `${p.count} captured locations` : `Captured GPS: ${p.community || "Field record"}`, ptKind: p.kind, ptColor: p.color, ptCount: p.count ?? 1 } as any)
+        L.marker([p.lat, p.lng], { icon: markerIcon(p), title: p.count! > 1 ? `${p.count} captured locations` : `Captured GPS: ${p.community || "Field record"}`, ptKind: p.kind, ptColor: p.color, ptCount: p.count ?? 1 } as any)
           .bindPopup(popup(p), { maxWidth: 360, className: "checklist-detail-popup" }),
       );
       if ((cluster as any).addLayers) (cluster as any).addLayers(markers);
@@ -410,7 +411,7 @@ export function GeoMap({
   );
 }
 
-const Legend = ({ items }: { items: { color: string; label: string; glyph?: string }[] }) => (
+const Legend = ({ items }: { items: { color: string; label: string; glyph?: string | undefined }[] }) => (
   <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-border/60 bg-muted/30 px-3 py-2.5 text-xs font-medium text-muted-foreground">
     {items.map((i) => (
       <span key={i.label} className="flex items-center gap-1">
@@ -432,17 +433,17 @@ export default function ChecklistMaps({
   const communitySourcePoints = useMemo<ChecklistMapPoint[]>(() => {
     const out: ChecklistMapPoint[] = [];
     parents.forEach((p, index) => {
-      const g = parsePoint(p.GPS ?? p._geolocation);
+      const g = parsePoint(p["GPS"] ?? p["_geolocation"]);
       if (!g) return;
-      const status = lbl("Status_of_MDA", p.Status_of_MDA) || "Unspecified";
+      const status = lbl("Status_of_MDA", p["Status_of_MDA"]) || "Unspecified";
       const attention = statusAttention(status);
-      const id = `community:${s(p._id) || s(p._uuid) || index}`;
+      const id = `community:${s(p["_id"]) || s(p["_uuid"]) || index}`;
       out.push({
         lat: g.lat, lng: g.lng, kind: "dot", color: statusColor(status), attention,
-        community: s(p.COMMUNITIES) || "Community",
+        community: s(p["COMMUNITIES"]) || "Community",
         auditInput: auditInput(id, p, g),
         popup: checklistMapPopup({
-          title: s(p.COMMUNITIES) || "Community",
+          title: s(p["COMMUNITIES"]) || "Community",
           status,
           attention,
           details: checklistRowDetails(p),
@@ -455,33 +456,33 @@ export default function ChecklistMaps({
   const householdSourcePoints = useMemo<ChecklistMapPoint[]>(() => {
     const out: ChecklistMapPoint[] = [];
     respondents.forEach((r, index) => {
-      const g = parsePoint(r.GPS_of_Household);
+      const g = parsePoint(r["GPS_of_Household"]);
       if (!g) return;
-      const raw = r.Were_you_OFFERED_the_medicine_s;
+      const raw = r["Were_you_OFFERED_the_medicine_s"];
       const offeredLabel = lbl("Were_you_OFFERED_the_medicine_s", raw);
       const offered = isOffered(raw, offeredLabel);
       const attention = explicitNotOffered(raw, offeredLabel) ? "not-offered" as const : undefined;
       const people = checklistPeople(r);
-      const id = `household:${s(r._id) || s(r._uuid) || `${s(r.parent_uuid)}-${r.respondent_index ?? index}`}`;
+      const id = `household:${s(r["_id"]) || s(r["_uuid"]) || `${s(r["parent_uuid"])}-${r["respondent_index"] ?? index}`}`;
       out.push({
         lat: g.lat, lng: g.lng,
         kind: offered ? "tick" : "cross",
         color: offered ? OFFERED_COLOR : NOT_OFFERED_COLOR,
         offered,
         attention,
-        community: s(r.COMMUNITIES) || "Household",
-        lga: s(r.LGA),
+        community: s(r["COMMUNITIES"]) || "Household",
+        lga: s(r["LGA"]),
         auditInput: auditInput(id, r, g),
         people: [
           people.monitor ? `Independent Monitor: ${people.monitor}` : "",
           people.supervisor ? `Supervisor: ${people.supervisor}` : "",
         ].filter(Boolean),
         popup: checklistMapPopup({
-          title: s(r.COMMUNITIES) || "Household / class",
+          title: s(r["COMMUNITIES"]) || "Household / class",
           status: `Medicine offer: ${offeredLabel || "Not recorded"}`,
           attention,
           details: [
-            { label: "Swallowed", value: lbl("swallow", r.swallow) },
+            { label: "Swallowed", value: lbl("swallow", r["swallow"]) },
             ...checklistRowDetails(r),
           ],
         }),
@@ -557,7 +558,7 @@ export default function ChecklistMaps({
   const dataStates = useMemo(() => {
     const set = new Map<string, string>();
     for (const r of [...parents, ...respondents]) {
-      const st = s((r as Row).State);
+      const st = s((r as Row)["State"]);
       if (st && !set.has(clean(st))) set.set(clean(st), st);
     }
     return [...set.values()].sort((a, b) => a.localeCompare(b));
@@ -580,7 +581,7 @@ export default function ChecklistMaps({
     <div className="space-y-4">
       <ChecklistLocationAuditPanel audit={locationAudit} />
       <div className="grid gap-4 xl:grid-cols-2">
-      <Card className="flex min-w-0 flex-col overflow-hidden rounded-2xl border-border/70 shadow-sm">
+      <Card className="flex min-w-0 flex-col overflow-hidden rounded-2xl border-border/70 shadow-xs">
         <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b bg-gradient-to-r from-primary/10 to-card px-4 py-4">
           <CardTitle className="flex min-w-0 items-center gap-2">
             <MapPin className="h-4 w-4 shrink-0 text-primary" />
@@ -595,7 +596,7 @@ export default function ChecklistMaps({
         </CardContent>
       </Card>
 
-      <Card className="flex min-w-0 flex-col overflow-hidden rounded-2xl border-border/70 shadow-sm">
+      <Card className="flex min-w-0 flex-col overflow-hidden rounded-2xl border-border/70 shadow-xs">
         <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b bg-gradient-to-r from-primary/10 to-card px-4 py-4">
           <CardTitle className="flex min-w-0 items-center gap-2">
             <Users className="h-4 w-4 shrink-0 text-primary" />

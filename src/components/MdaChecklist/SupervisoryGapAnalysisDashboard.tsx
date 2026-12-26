@@ -54,30 +54,30 @@ import { sanitizeCsvText } from "@/lib/security/csvSafe";
 // ───────────────────────── Types ─────────────────────────
 export interface MdaSubmissionLite {
   id: string;
-  state?: string | null;
-  lga?: string | null;
-  ward?: string | null;
-  submitter?: string | null;
-  submittedAt?: string | null;
-  location?: { latitude?: number; longitude?: number } | null;
-  status?: string | null;
-  data?: Record<string, any>;
+  state?: string | null | undefined;
+  lga?: string | null | undefined;
+  ward?: string | null | undefined;
+  submitter?: string | null | undefined;
+  submittedAt?: string | null | undefined;
+  location?: { latitude?: number | undefined; longitude?: number | undefined } | null | undefined;
+  status?: string | null | undefined;
+  data?: Record<string, any> | undefined;
 }
 
 interface FormQuestion {
   id: string;
-  name?: string;
-  label?: string;
-  type?: string;
-  options?: { label: string; value: string }[];
+  name?: string | undefined;
+  label?: string | undefined;
+  type?: string | undefined;
+  options?: { label: string; value: string }[] | undefined;
 }
 
 interface Props {
   submissions: MdaSubmissionLite[];
   questions: FormQuestion[];
-  formName?: string;
-  mdaRound?: string;          // e.g. "MDA 2025"
-  teamsDeployed?: number;     // optional override (e.g. from teams table)
+  formName?: string | undefined;
+  mdaRound?: string | undefined;          // e.g. "MDA 2025"
+  teamsDeployed?: number | undefined;     // optional override (e.g. from teams table)
 }
 
 // ───────────────────────── Constants ─────────────────────
@@ -181,9 +181,9 @@ function severityFor(gapCount: number): Severity {
 }
 
 function wardKey(s: MdaSubmissionLite): string | null {
-  const state = (s.state || s.data?.state || s.data?.State || "").toString().trim();
-  const lga = (s.lga || s.data?.lga || s.data?.LGA || s.data?.local_government_area || "").toString().trim();
-  const ward = (s.ward || s.data?.ward || s.data?.Ward || "").toString().trim();
+  const state = (s.state || s.data?.["state"] || s.data?.["State"] || "").toString().trim();
+  const lga = (s.lga || s.data?.["lga"] || s.data?.["LGA"] || s.data?.["local_government_area"] || "").toString().trim();
+  const ward = (s.ward || s.data?.["ward"] || s.data?.["Ward"] || "").toString().trim();
   if (!state && !lga) return null;
   return `${state}|${lga}|${ward}`.toLowerCase();
 }
@@ -221,7 +221,7 @@ export default function SupervisoryGapAnalysisDashboard({
       .filter((s) => s.submittedAt)
       .sort((a, b) => (a.submittedAt! < b.submittedAt! ? -1 : 1));
     if (dated.length === 0) return { currentRound: [] as MdaSubmissionLite[], previousRound: [] as MdaSubmissionLite[], currentWindow: null as null | { start: Date; end: Date } };
-    const last = new Date(dated[dated.length - 1].submittedAt!);
+    const last = new Date(dated[dated.length - 1]!.submittedAt!);
     // Current round = last 28 days (4 weeks); Previous = the 28 days before that.
     const currentStart = new Date(last); currentStart.setDate(currentStart.getDate() - 27); currentStart.setHours(0, 0, 0, 0);
     const prevEnd = new Date(currentStart); prevEnd.setMilliseconds(prevEnd.getMilliseconds() - 1);
@@ -244,9 +244,9 @@ export default function SupervisoryGapAnalysisDashboard({
     gapCount: number;
     severity: Severity;
     populationAffected: number; // best-effort: sum of pop fields in submissions
-    lat?: number; lng?: number;
+    lat?: number | undefined; lng?: number | undefined;
     domainGaps: Record<string, number>;
-    latestVisit?: string;
+    latestVisit?: string | undefined;
     supervisionStatus: keyof typeof SUPERVISION_POINT_COLOR;
   };
 
@@ -373,12 +373,12 @@ export default function SupervisoryGapAnalysisDashboard({
   const domainData = useMemo(() => {
     const totals = Object.fromEntries(ALL_DOMAINS.map((d) => [d, 0])) as Record<string, number>;
     wardMap.forEach((w) => {
-      ALL_DOMAINS.forEach((d) => { totals[d] += w.domainGaps[d] || 0; });
+      ALL_DOMAINS.forEach((d) => { totals[d]! += w.domainGaps[d] || 0; });
     });
     const sum = Object.values(totals).reduce((s, n) => s + n, 0) || 1;
     return ALL_DOMAINS
-      .map((d) => ({ domain: d, count: totals[d], pct: (totals[d] / sum) * 100 }))
-      .sort((a, b) => b.count - a.count);
+      .map((d) => ({ domain: d, count: totals[d], pct: (totals[d]! / sum) * 100 }))
+      .sort((a, b) => b.count! - a.count!);
   }, [wardMap]);
 
   // ───────── Top 5 LGAs by critical gaps ─────────
@@ -438,7 +438,7 @@ export default function SupervisoryGapAnalysisDashboard({
         if (seen.has(k)) continue; seen.add(k);
         const t = new Date(s.submittedAt!).getTime();
         const weekIdx = Math.min(3, Math.max(0, Math.floor((t - windowStart.getTime()) / (7 * 86400000))));
-        for (let i = weekIdx; i < 4; i++) buckets[i] += 1;
+        for (let i = weekIdx; i < 4; i++) buckets[i]! += 1;
       }
       return buckets.map((c) => (totalWards ? (c / totalWards) * 100 : 0));
     };
@@ -448,8 +448,8 @@ export default function SupervisoryGapAnalysisDashboard({
     const prev = cumByWeek(previousRound, prevWindowStart, total);
     return ["Week 1", "Week 2", "Week 3", "Week 4"].map((w, i) => ({
       week: w,
-      current: Math.round(cur[i]),
-      previous: Math.round(prev[i]),
+      current: Math.round(cur[i]!),
+      previous: Math.round(prev[i]!),
     }));
   }, [currentRound, previousRound, wardMap, currentWindow]);
 
@@ -465,7 +465,7 @@ export default function SupervisoryGapAnalysisDashboard({
     if (kpis.highPriority > 0) acts.push(`Prioritize ${kpis.highPriority} high priority gap ward${kpis.highPriority === 1 ? "" : "s"}`);
     if (kpis.coverage < 90) acts.push("Deploy additional supervision teams");
     const logIdx = domainData.findIndex((d) => d.domain === "Logistics & Supplies");
-    if (logIdx >= 0 && domainData[logIdx].count > 0) acts.push("Address logistics and supply constraints");
+    if (logIdx >= 0 && domainData[logIdx]!.count! > 0) acts.push("Address logistics and supply constraints");
     if (acts.length === 0) acts.push("Maintain current supervision tempo");
     return acts.slice(0, 3);
   }, [kpis, domainData]);
@@ -506,7 +506,7 @@ export default function SupervisoryGapAnalysisDashboard({
       v === true || v === 1 || ["true", "yes", "1"].includes(norm(v));
     const flagged = currentRound.filter((s) => {
       const d = s.data || {};
-      return truthy(d.community_not_in_microplan) || truthy(d.received_medicine_not_microplanned);
+      return truthy(d["community_not_in_microplan"]) || truthy(d["received_medicine_not_microplanned"]);
     });
     const places = new Map<string, {
       state: string; lga: string; ward: string; flhf: string;
@@ -903,7 +903,7 @@ export default function SupervisoryGapAnalysisDashboard({
 // ───────────────────── Sub-components ─────────────────────
 function KpiMini({ label, value, sub }: { label: string; value: string; sub: string }) {
   return (
-    <div className="rounded-xl border border-amber-200/70 bg-card p-3 shadow-sm dark:border-amber-800/40">
+    <div className="rounded-xl border border-amber-200/70 bg-card p-3 shadow-xs dark:border-amber-800/40">
       <div className="text-xs font-medium text-muted-foreground">{label}</div>
       <div className="mt-0.5 text-xl font-bold tabular-nums text-amber-700 dark:text-amber-300">{value}</div>
       <div className="mt-0.5 text-[10px] text-muted-foreground">{sub}</div>
@@ -915,10 +915,10 @@ function KpiCard({
   icon, tint, label, value, delta, deltaPositive = true, sub,
 }: {
   icon: React.ReactNode; tint: string; label: string; value: string;
-  delta?: string; deltaPositive?: boolean; sub: string;
+  delta?: string | undefined; deltaPositive?: boolean | undefined; sub: string;
 }) {
   return (
-    <div className="rounded-xl border border-border bg-card p-3 shadow-sm">
+    <div className="rounded-xl border border-border bg-card p-3 shadow-xs">
       <div className="flex items-center justify-between">
         <div className={`h-8 w-8 rounded-lg flex items-center justify-center ${tint}`}>{icon}</div>
       </div>

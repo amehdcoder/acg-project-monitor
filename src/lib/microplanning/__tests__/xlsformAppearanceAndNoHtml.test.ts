@@ -13,7 +13,7 @@ import { buildReconciliationXlsForm } from "../generateReconciliationXLSForm";
 const FORBIDDEN = /<\s*\/?\s*(font|b|span|div|br)(\s|>|\/)/i;
 
 const rowsOf = (wb: XLSX.WorkBook, sheet: string): string[][] =>
-  XLSX.utils.sheet_to_json<string[]>(wb.Sheets[sheet], { header: 1, defval: "" }) as string[][];
+  XLSX.utils.sheet_to_json<string[]>(wb.Sheets[sheet]!, { header: 1, defval: "" }) as string[][];
 
 async function loadBooks() {
   const microplan = await buildMicroplanningXlsForm(undefined, {
@@ -37,9 +37,9 @@ describe.each([
     const wb = books[which];
     const survey = rowsOf(wb, "survey");
     const h = survey[0];
-    const typeIdx = h.indexOf("type");
-    const appIdx = h.indexOf("appearance");
-    const nameIdx = h.indexOf("name");
+    const typeIdx = h!.indexOf("type");
+    const appIdx = h!.indexOf("appearance");
+    const nameIdx = h!.indexOf("name");
 
     const offenders: string[] = [];
     for (const r of survey.slice(1)) {
@@ -57,9 +57,9 @@ describe.each([
     const wb = books[which];
     const survey = rowsOf(wb, "survey");
     const h = survey[0];
-    const typeIdx = h.indexOf("type");
-    const appIdx = h.indexOf("appearance");
-    const nameIdx = h.indexOf("name");
+    const typeIdx = h!.indexOf("type");
+    const appIdx = h!.indexOf("appearance");
+    const nameIdx = h!.indexOf("name");
     const offenders: string[] = [];
     for (const r of survey.slice(1)) {
       if (String(r[typeIdx] ?? "").trim() !== "begin_group") continue;

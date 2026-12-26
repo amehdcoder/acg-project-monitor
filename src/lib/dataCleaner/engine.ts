@@ -38,13 +38,13 @@ function statusOf(r: Pick<RowResult, "issues" | "autoCorrected" | "rowScore">, q
 export function buildResult(config: MdaConfig, raw: Record<string, any>[], scored: ScoredRow[]): ValidationResult {
   const rows: RowResult[] = raw.map((r, idx) => {
     const sc = scored[idx];
-    const issues: CellIssue[] = sc.cells.map((c) => ({
+    const issues: CellIssue[] = sc!.cells.map((c) => ({
       rowIndex: idx, col: c.col, category: CAT[c.kind], severity: c.severity, message: c.message,
       suggestedFix: c.suggested !== undefined ? `Model reconstruction: ${c.suggested}` : "Verify against source",
       original: c.original, autoFix: c.suggested, score: c.score,
     }));
-    const row: RowResult = { index: idx, values: { ...r }, original: { ...r }, issues, autoCorrected: false, rowScore: sc.rowScore, status: "Validated" };
-    row.status = statusOf(row, sc.rowQ95, sc.rowQ995);
+    const row: RowResult = { index: idx, values: { ...r }, original: { ...r }, issues, autoCorrected: false, rowScore: sc!.rowScore, status: "Validated" };
+    row.status = statusOf(row, sc!.rowQ95, sc!.rowQ995);
     return row;
   });
   return finalize(config, rows, scored[0]?.rowQ95 ?? 1, scored[0]?.rowQ995 ?? 2);

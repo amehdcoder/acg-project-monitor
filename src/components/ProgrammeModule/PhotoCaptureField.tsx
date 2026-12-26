@@ -13,13 +13,13 @@ import { fileToDataUrl, uploadBeneficiaryMedia, useMediaUrl } from "@/lib/progra
 
 interface Props {
   label: string;
-  hint?: string;
-  value?: string | null;
+  hint?: string | undefined;
+  value?: string | null | undefined;
   projectId: string;
   beneficiaryId: string;
   /** Called with the stored path (online) or a data URL (offline). */
   onChange: (value: string | null, dataUrl: string | null) => void;
-  className?: string;
+  className?: string | undefined;
 }
 
 const PhotoCaptureField = ({

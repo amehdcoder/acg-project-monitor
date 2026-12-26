@@ -12,12 +12,12 @@ interface FormInfo {
   name: string;
   description: string | null;
   project_id: string;
-  project_name?: string;
+  project_name?: string | undefined;
   status: string;
 }
 
 interface AdminDashboardBuilderProps {
-  onBack?: () => void;
+  onBack?: (() => void) | undefined;
 }
 
 const AdminDashboardBuilder = ({ onBack }: AdminDashboardBuilderProps) => {

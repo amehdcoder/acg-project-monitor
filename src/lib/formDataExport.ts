@@ -16,15 +16,15 @@ const WHITE = "FFFFFFFF";
 export interface ExportSubmission {
   id: string;
   form_id: string;
-  form_name?: string;
+  form_name?: string | undefined;
   data: Record<string, any>;
   status: string;
-  location?: { lat?: number; lng?: number; latitude?: number; longitude?: number } | null;
-  within_geofence?: boolean | null;
+  location?: { lat?: number | undefined; lng?: number | undefined; latitude?: number | undefined; longitude?: number | undefined } | null | undefined;
+  within_geofence?: boolean | null | undefined;
   created_at: string;
-  submitted_at?: string | null;
-  synced_at?: string | null;
-  isPending?: boolean;
+  submitted_at?: string | null | undefined;
+  synced_at?: string | null | undefined;
+  isPending?: boolean | undefined;
 }
 
 const STATUS_FILL: Record<string, string> = {
@@ -198,7 +198,7 @@ function buildSheet(
     const stCell = row.getCell(2);
     if (STATUS_FILL[sk]) {
       stCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: STATUS_FILL[sk] } };
-      stCell.font = { size: 9, bold: true, color: { argb: STATUS_FG[sk] } };
+      stCell.font = { size: 9, bold: true, color: { argb: STATUS_FG[sk]! } };
     }
   });
 
@@ -253,7 +253,7 @@ export async function exportFormDataToExcel(
     let ri = 4;
     for (const [key, rows] of byForm) {
       const name = rows[0]?.form_name || "Unknown Form";
-      buildSheet(wb, name, rows, labelMaps[key] || labelMaps[rows[0]?.form_id]);
+      buildSheet(wb, name, rows, labelMaps[key] || labelMaps[rows[0]?.form_id!]);
       const r = cover.getRow(ri++);
       r.getCell(1).value = name;
       r.getCell(1).font = { size: 10 };

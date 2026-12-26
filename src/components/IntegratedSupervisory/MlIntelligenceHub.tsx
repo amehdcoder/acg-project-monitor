@@ -51,7 +51,7 @@ function KpiCard({
   label, value, sub, accent, icon: Icon, badge, action, onAction,
 }: {
   label: string; value: string; sub: string; accent: string;
-  icon: React.ElementType; badge?: string; action?: string; onAction?: () => void;
+  icon: React.ElementType; badge?: string | undefined; action?: string | undefined; onAction?: (() => void) | undefined;
 }) {
   return (
     <div className={`${surface} flex flex-col gap-2 p-4`}>
@@ -79,7 +79,7 @@ function KpiCard({
 function SpatialModule({
   points, spots, onDispatch,
 }: { points: ReturnType<typeof mapPoints>; spots: Coldspot[]; onDispatch: () => void }) {
-  const spotSort = useTableSort(spots, ['lga','ward','state','progress','households','teams','risk'].map(key=>({key,label:({lga:'LGA',ward:'Ward',state:'State',progress:'Swallow %',households:'Households',teams:'Teams',risk:'Risk'})[key],value:(r:typeof spots[number])=>r[key]})), 'ward-cold-spots');
+  const spotSort = useTableSort(spots, ['lga','ward','state','progress','households','teams','risk'].map(key=>({key,label:({lga:'LGA',ward:'Ward',state:'State',progress:'Swallow %',households:'Households',teams:'Teams',risk:'Risk'})[key]!,value:(r:typeof spots[number])=>(r as Record<string, any>)[key]}))!, 'ward-cold-spots');
   const locationAuditInputs = useMemo(() => points.map((r) => ({
     id: `intelligence:${r.key}`, sourceRecordId: r.sourceId, lat: r.lat, lng: r.long, accuracy: r.accuracy > 0 ? r.accuracy : null,
     reportedState: r.state === "—" ? "" : r.state, reportedLga: r.lga === "—" ? "" : r.lga,
@@ -369,7 +369,7 @@ function WashModule({
   onExport: () => void;
 }) {
   const matrixSort = useTableSort(matrix.rows, [{key:'source',label:'Water source',value:r=>r.source},...matrix.columns.map(c=>({key:c,label:c+' swallowing %',value:(r:typeof matrix.rows[number])=>r.cells.find(v=>v.latrine===c)?.pct}))], 'wash-risk-grid');
-  const hotspotSort = useTableSort(hotspots, ['lga','ward','state','community','water','latrine','compliance','households'].map(key=>({key,label:({lga:'LGA',ward:'Ward',state:'State',community:'Community',water:'Water',latrine:'Latrine',compliance:'Compliance %',households:'Households'})[key],value:(r:typeof hotspots[number])=>r[key]})), 'wash-hotspots');
+  const hotspotSort = useTableSort(hotspots, ['lga','ward','state','community','water','latrine','compliance','households'].map(key=>({key,label:({lga:'LGA',ward:'Ward',state:'State',community:'Community',water:'Water',latrine:'Latrine',compliance:'Compliance %',households:'Households'})[key]!,value:(r:typeof hotspots[number])=>(r as Record<string, any>)[key]}))!, 'wash-hotspots');
   return (
     <div className="grid gap-4 xl:grid-cols-[1fr_1fr]">
       <div className={`${surface} p-4`}>
@@ -465,7 +465,7 @@ function IntegrityModule({
   decisions: Record<string, "Approved" | "Quarantined">;
   onDecide: (id: string, status: "Approved" | "Quarantined") => void;
 }) {
-  const sort = useTableSort(rows,['submission','enumerator','ward','reason','score'].map(key=>({key,label:({submission:'Submission',enumerator:'Monitor',ward:'Ward',reason:'Anomaly reason',score:'Score'})[key],value:(r:AnomalyRow)=>r[key]})), 'anomaly-log');
+  const sort = useTableSort(rows,['submission','enumerator','ward','reason','score'].map(key=>({key,label:({submission:'Submission',enumerator:'Monitor',ward:'Ward',reason:'Anomaly reason',score:'Score'})[key]!,value:(r:AnomalyRow)=>(r as Record<string, any>)[key]}))!, 'anomaly-log');
   const pending = rows.filter((r) => !decisions[r.id]).length;
   return (
     <div className={`${surface} overflow-hidden`}>
@@ -543,12 +543,12 @@ export default function MlIntelligenceHub({
 }: {
   parents: Row[];
   respondents: Row[];
-  lastSyncLabel?: string;
-  filterSummary?: string;
+  lastSyncLabel?: string | undefined;
+  filterSummary?: string | undefined;
   /** Timestamp of the last shared Kobo sync. */
-  syncedAt?: string | number;
-  onRefresh?: () => void;
-  syncing?: boolean;
+  syncedAt?: string | number | undefined;
+  onRefresh?: (() => void) | undefined;
+  syncing?: boolean | undefined;
 }) {
   const [activeTab, setActiveTab] = useState("a");
   const cov = useMemo(() => coverage(respondents), [respondents]);

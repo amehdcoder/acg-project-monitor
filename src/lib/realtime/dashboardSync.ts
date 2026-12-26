@@ -18,18 +18,18 @@ import { supabase } from "@/integrations/supabase/client";
 
 export type SubmissionChange = {
   eventType: "INSERT" | "UPDATE" | "DELETE";
-  formId?: string | null;
+  formId?: string | null | undefined;
 };
 
 export interface SubscribeOptions {
   /** Restrict to a single form; omit to listen to every form's submissions. */
-  formId?: string | null;
+  formId?: string | null | undefined;
   /** Called (debounced) whenever a relevant submission change arrives. */
   onChange: (change: SubmissionChange) => void;
   /** Debounce window in ms to coalesce bursts. Default 800ms. */
-  debounceMs?: number;
+  debounceMs?: number | undefined;
   /** Optional channel-name suffix to keep multiple mounts isolated. */
-  channelSuffix?: string;
+  channelSuffix?: string | undefined;
 }
 
 /**
@@ -56,7 +56,7 @@ export function subscribeToFormSubmissionChanges({
     .on(
       "postgres_changes",
       { event: "*", schema: "public", table: "form_submissions", ...(filter ? { filter } : {}) },
-      (payload: { eventType?: string; new?: { form_id?: string }; old?: { form_id?: string } }) => {
+      (payload: { eventType?: string | undefined; new?: { form_id?: string | undefined } | undefined; old?: { form_id?: string | undefined } | undefined }) => {
         fire({
           eventType: (payload.eventType as SubmissionChange["eventType"]) ?? "UPDATE",
           formId: payload.new?.form_id ?? payload.old?.form_id ?? formId ?? null,

@@ -45,11 +45,11 @@ export interface GeoPoint {
   lat: number;
   lng: number;
   title: string;
-  state?: string | null;
-  lga?: string | null;
-  submitterName?: string;
-  submittedAt?: string;
-  data?: Record<string, any>;
+  state?: string | null | undefined;
+  lga?: string | null | undefined;
+  submitterName?: string | undefined;
+  submittedAt?: string | undefined;
+  data?: Record<string, any> | undefined;
 }
 
 export interface InsightsResult {
@@ -78,8 +78,8 @@ const isGeoVal = (v: any): { lat: number; lng: number } | null => {
   }
   if (typeof v === "string") {
     const parts = v.split(/[ ,]+/).map(Number).filter((n) => !isNaN(n));
-    if (parts.length >= 2 && isFinite(parts[0]) && isFinite(parts[1])) {
-      return { lat: parts[0], lng: parts[1] };
+    if (parts.length >= 2 && isFinite(parts[0]!) && isFinite(parts[1]!)) {
+      return { lat: parts[0]!, lng: parts[1]! };
     }
   }
   return null;
@@ -142,7 +142,7 @@ export function computeInsights(
         submissions: c.count,
         daysWorked: c.days.size,
         firstDay: sorted[0] ? dayKey(sorted[0]) : "",
-        lastDay: sorted[sorted.length - 1] ? dayKey(sorted[sorted.length - 1]) : "",
+        lastDay: sorted[sorted.length - 1] ? dayKey(sorted[sorted.length - 1]!) : "",
         avgPerDay: c.days.size ? Math.round((c.count / c.days.size) * 10) / 10 : 0,
       };
     })
@@ -195,30 +195,30 @@ export function computeInsights(
       const max = nums[nums.length - 1];
       // histogram (up to 8 bins)
       const bins = Math.min(8, Math.max(3, Math.ceil(Math.sqrt(nums.length))));
-      const range = max - min || 1;
+      const range = max! - min! || 1;
       const binSize = range / bins;
       const hist = Array.from({ length: bins }, (_, i) => ({
         name:
           binSize >= 1
-            ? `${Math.round(min + i * binSize)}-${Math.round(min + (i + 1) * binSize)}`
-            : `${(min + i * binSize).toFixed(1)}`,
+            ? `${Math.round(min! + i * binSize)}-${Math.round(min! + (i + 1) * binSize)}`
+            : `${(min! + i * binSize).toFixed(1)}`,
         value: 0,
       }));
       for (const n of nums) {
-        let idx = Math.floor((n - min) / binSize);
+        let idx = Math.floor((n - min!) / binSize);
         if (idx >= bins) idx = bins - 1;
         if (idx < 0) idx = 0;
-        hist[idx].value++;
+        hist[idx]!.value++;
       }
       numeric.push({
         kind: "numeric",
         questionId: qid,
         label,
         count: nums.length,
-        min,
-        max,
+        min: min!,
+        max: max!,
         mean: Math.round(mean * 100) / 100,
-        median,
+        median: median!,
         sum: Math.round(sum * 100) / 100,
         histogram: hist,
       });
@@ -262,7 +262,7 @@ export function computeInsights(
         lng: g.lng,
         title: s.submitter_name || s.form_name || "Submission",
         state: s.state,
-        lga: (s.data?.lga as string) || null,
+        lga: (s.data?.["lga"] as string) || null,
         submitterName: s.submitter_name,
         submittedAt: s.submitted_at,
         data: s.data,

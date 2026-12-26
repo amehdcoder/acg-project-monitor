@@ -9,11 +9,11 @@ describe("Training decision evidence", () => {
   });
   it("uses the latest completed post and latest preceding baseline without counting repeat attempts", () => {
     const s = trainingInsights([row("app:1", "pre_test", 10), row("app:1", "pre_test", 40, 2), row("app:1", "post_test", 90, 3), row("app:1", "post_test", 60, 4)], quizzes);
-    expect(s.gain).toBe(20); expect(s.postCount).toBe(1); expect(s.repeats).toBe(2); expect(s.participants[0].postPass).toBe(false);
+    expect(s.gain).toBe(20); expect(s.postCount).toBe(1); expect(s.repeats).toBe(2); expect(s.participants[0]!.postPass).toBe(false);
   });
   it("does not pair a baseline taken after the post-test or invent missing zeros", () => {
     const s = trainingInsights([row("kobo:1", "post", 80), row("kobo:1", "pre", 20, 2)], quizzes);
-    expect(s.pairs).toHaveLength(0); expect(s.chronology).toBe(1); expect(s.participants[0].pre).toBeNull();
+    expect(s.pairs).toHaveLength(0); expect(s.chronology).toBe(1); expect(s.participants[0]!.pre).toBeNull();
   });
   it("classifies equality at each quiz's own threshold and all four pass transitions", () => {
     const s = trainingInsights([row("a", "pre_test", 60), row("a", "post_test", 80, 2), row("b", "pre_test", 80), row("b", "post_test", 90, 2), row("c", "pre_test", 30), row("c", "post_test", 79.99, 2), row("d", "pre_test", 90), row("d", "post_test", 50, 2), row("e", "post_test", 60, 2, "q2")], quizzes);
@@ -34,7 +34,7 @@ describe("Training decision evidence", () => {
   it("keeps items in distinct sets and measures paired misconceptions without using unscored items", () => {
     const items = (correct: boolean) => [{ key: "set1/q", label: "Dose", correct, answer: "B" }, { key: "set2/q", label: "Referral", correct: true }, { key: "unkeyed", label: "Unknown key", correct: null }];
     const s = trainingInsights([{ ...row("a", "pre", 50), items: items(false) }, { ...row("a", "post", 60, 2), items: items(false) }], quizzes);
-    expect(s.questionGaps).toHaveLength(2); expect(s.questionGaps[0].persistent).toBe(1); expect(s.questionGaps[0].commonWrong).toEqual(["B", 1]); expect(s.questionGaps[1].postRate).toBe(100);
+    expect(s.questionGaps).toHaveLength(2); expect(s.questionGaps[0]!.persistent).toBe(1); expect(s.questionGaps[0]!.commonWrong).toEqual(["B", 1]); expect(s.questionGaps[1]!.postRate).toBe(100);
   });
   it("flags an item only below 70% with at least five post observations", () => {
     const records = Array.from({ length: 5 }, (_, i) => ({ ...row(`person:${i}`, "post", 80), items: [{ key: "dose", label: "Dose", correct: i < 3 }] }));

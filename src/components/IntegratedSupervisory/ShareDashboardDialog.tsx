@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 /**
  * Granular publish/share modal — writes into the existing dashboard_shares table.
  * Access levels: PUBLIC_LINK, AUTHENTICATED, PROJECT_MEMBER, RESTRICTED.
@@ -19,7 +20,7 @@ interface Props {
   open: boolean;
   onClose: () => void;
   dashboardId: string;
-  dashboardLabel?: string;
+  dashboardLabel?: string | undefined;
 }
 
 const genToken = () => (crypto as any)?.randomUUID?.() ?? Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -77,7 +78,7 @@ export default function ShareDashboardDialog({ open, onClose, dashboardId, dashb
         allowed_emails: level === "RESTRICTED" ? emails : [],
         label: dashboardLabel ?? "Kobo Supervisory Dashboard",
         is_active: true,
-        created_by: userData?.user?.id,
+        created_by: userData?.user?.id!,
       }, { onConflict: "token" });
       if (error) throw error;
       toast.success("Share settings saved");

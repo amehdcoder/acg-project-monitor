@@ -66,10 +66,10 @@ const pct = (n: number, d: number) => (d > 0 ? Math.round((n / d) * 100) : 0);
 interface Props {
   submissions: ASubmission[];
   questions: AQuestion[];
-  projectName?: string;
-  followUpFields?: Set<string>;
+  projectName?: string | undefined;
+  followUpFields?: Set<string> | undefined;
   /** When true, renders an "offline — showing cached data" banner. */
-  offline?: boolean;
+  offline?: boolean | undefined;
 }
 
 // ── Small UI atoms ──
@@ -80,7 +80,7 @@ function InfoTip({ children }: { children: React.ReactNode }) {
         <button
           type="button"
           aria-label="What does this mean?"
-          className="inline-flex h-4 w-4 items-center justify-center rounded-full text-muted-foreground/70 hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="inline-flex h-4 w-4 items-center justify-center rounded-full text-muted-foreground/70 hover:text-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary"
         >
           <HelpCircle className="h-3.5 w-3.5" />
         </button>
@@ -105,7 +105,7 @@ function Pill2({ text, tone }: { text: string; tone: Tone }) {
 
 function StatCallout({
   icon: Icon, title, tint, info, children,
-}: { icon: any; title: string; tint: string; info?: React.ReactNode; children: React.ReactNode }) {
+}: { icon: any; title: string; tint: string; info?: React.ReactNode | undefined; children: React.ReactNode }) {
   return (
     <div className="flex items-start gap-2.5 rounded-xl border border-border bg-card p-3" style={{ background: `linear-gradient(135deg, ${tint}0d, transparent 70%)` }}>
       <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg" style={{ background: `${tint}1a`, color: tint }}>
@@ -123,7 +123,7 @@ function StatCallout({
 }
 
 /** A clickable "drill" affordance shown in card headers / rows. */
-function DrillCue({ count, label = "View submissions" }: { count?: number; label?: string }) {
+function DrillCue({ count, label = "View submissions" }: { count?: number | undefined; label?: string | undefined }) {
   return (
     <span className="inline-flex items-center gap-0.5 text-[11px] font-medium text-primary opacity-80 transition group-hover:opacity-100">
       {label}{typeof count === "number" ? ` (${fmt(count)})` : ""}
@@ -132,9 +132,9 @@ function DrillCue({ count, label = "View submissions" }: { count?: number; label
   );
 }
 
-function SectionTable({ headers, children, align }: { headers: string[]; children: React.ReactNode; align?: Record<number, "right" | "center"> }) {
+function SectionTable({ headers, children, align }: { headers: string[]; children: React.ReactNode; align?: Record<number, "right" | "center"> | undefined }) {
   return (
-    <div className="max-h-[420px] overflow-auto rounded-lg border border-border shadow-sm">
+    <div className="max-h-[420px] overflow-auto rounded-lg border border-border shadow-xs">
       <table className="w-full text-xs">
         <thead
           className="sticky top-0 z-10"
@@ -614,12 +614,12 @@ export default function MdaAdvancedAnalyses({ submissions, questions, projectNam
                   <XAxis dataKey="date" tick={{ fontSize: 10 }} />
                   <YAxis tick={{ fontSize: 10 }} allowDecimals={false} />
                   <RTooltip />
-                  <Legend wrapperStyle={{ fontSize: 11, cursor: "pointer" }} onClick={(e: any) => e?.value && drillLga(e.value, LINE_COLORS[0])} />
+                  <Legend wrapperStyle={{ fontSize: 11, cursor: "pointer" }} onClick={(e: any) => e?.value && drillLga(e.value, LINE_COLORS[0]!)} />
                   {trendLgas.map((lga, i) => (
                     <Line
                       key={lga} type="monotone" dataKey={lga} stroke={LINE_COLORS[i % LINE_COLORS.length]}
                       strokeWidth={2.5} dot={{ r: 2.5 }} style={{ cursor: "pointer" }}
-                      onClick={() => drillLga(lga, LINE_COLORS[i % LINE_COLORS.length])}
+                      onClick={() => drillLga(lga, LINE_COLORS[i % LINE_COLORS.length]!)}
                     />
                   ))}
                 </LineChart>

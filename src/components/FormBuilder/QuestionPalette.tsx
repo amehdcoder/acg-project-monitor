@@ -28,7 +28,7 @@ import {
 import { QUESTION_TYPES, QuestionType } from "./types";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
-const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
+const iconMap: Record<string, React.ComponentType<{ className?: string | undefined }>> = {
   Type,
   Hash,
   StickyNote,
@@ -57,7 +57,7 @@ interface DraggableQuestionProps {
   type: QuestionType;
   label: string;
   icon: string;
-  onAdd?: () => void;
+  onAdd?: (() => void) | undefined;
 }
 
 const DraggableQuestion = ({ type, label, icon, onAdd }: DraggableQuestionProps) => {
@@ -90,7 +90,7 @@ const DraggableQuestion = ({ type, label, icon, onAdd }: DraggableQuestionProps)
 };
 
 interface QuestionPaletteProps {
-  onAddQuestion?: (type: QuestionType) => void;
+  onAddQuestion?: ((type: QuestionType) => void) | undefined;
 }
 
 const QuestionPalette = ({ onAddQuestion }: QuestionPaletteProps) => {

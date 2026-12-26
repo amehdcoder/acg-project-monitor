@@ -11,8 +11,8 @@ export const AGE_SPLIT = { c04: 0.2, c514: 0.28, a15: 0.52 };
 
 interface Props {
   entries: any[];
-  readOnly?: boolean;
-  onRefresh?: () => void;
+  readOnly?: boolean | undefined;
+  onRefresh?: (() => void) | undefined;
 }
 
 const n = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);

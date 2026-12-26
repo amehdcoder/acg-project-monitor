@@ -25,7 +25,7 @@ export interface LogicCondition {
   /** XLSForm `name` of the question this condition depends on. */
   ref: string;
   operator: LogicOperator;
-  value?: string;
+  value?: string | undefined;
 }
 
 export type LogicMode = "all" | "any";
@@ -129,21 +129,21 @@ export function parseRelevant(relevant?: string | null): LogicRule {
 function parseFragment(frag: string): LogicCondition | null {
   let m: RegExpMatchArray | null;
   m = frag.match(/not\s*\(\s*selected\s*\(\s*\$\{(.+?)\}\s*,\s*['"](.+?)['"]\s*\)\s*\)/);
-  if (m) return { id: rid(), ref: m[1], operator: "not_selected", value: m[2] };
+  if (m) return { id: rid(), ref: m[1]!, operator: "not_selected", value: m[2] };
   m = frag.match(/selected\s*\(\s*\$\{(.+?)\}\s*,\s*['"](.+?)['"]\s*\)/);
-  if (m) return { id: rid(), ref: m[1], operator: "selected", value: m[2] };
+  if (m) return { id: rid(), ref: m[1]!, operator: "selected", value: m[2] };
   m = frag.match(/\$\{(.+?)\}\s*!=\s*['"]?\s*['"]?$/);
   if (m && /!=\s*['"]?\s*['"]?$/.test(frag) && !/!=\s*['"].+['"]/.test(frag))
-    return { id: rid(), ref: m[1], operator: "answered" };
+    return { id: rid(), ref: m[1]!, operator: "answered" };
   m = frag.match(/\$\{(.+?)\}\s*=\s*['"]?\s*['"]?$/);
   if (m && /=\s*['"]?\s*['"]?$/.test(frag) && !/=\s*['"].+['"]/.test(frag))
-    return { id: rid(), ref: m[1], operator: "empty" };
+    return { id: rid(), ref: m[1]!, operator: "empty" };
   m = frag.match(/\$\{(.+?)\}\s*(=|!=)\s*['"](.+?)['"]/);
-  if (m) return { id: rid(), ref: m[1], operator: m[2] === "=" ? "equals" : "not_equals", value: m[3] };
+  if (m) return { id: rid(), ref: m[1]!, operator: m[2] === "=" ? "equals" : "not_equals", value: m[3] };
   m = frag.match(/\$\{(.+?)\}\s*(>=|<=|>|<)\s*(-?\d+(?:\.\d+)?)/);
   if (m) {
     const op = ({ ">": "gt", ">=": "gte", "<": "lt", "<=": "lte" } as const)[m[2] as ">" | ">=" | "<" | "<="];
-    return { id: rid(), ref: m[1], operator: op, value: m[3] };
+    return { id: rid(), ref: m[1]!, operator: op, value: m[3] };
   }
   return null;
 }

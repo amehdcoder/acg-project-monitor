@@ -76,11 +76,11 @@ export default function ChecklistDataTable({ cache }: { cache: KoboCache | null 
     const fromTs = from ? new Date(from).getTime() : null;
     const toTs = to ? new Date(to).getTime() + 86_400_000 : null;
     return rows.filter((r) => {
-      if (fState !== "__all" && String(r.State ?? "") !== fState) return false;
-      if (fLga !== "__all" && String(r.LGA ?? "") !== fLga) return false;
-      if (fStatus !== "__all" && String(r.Status_of_MDA ?? "") !== fStatus) return false;
+      if (fState !== "__all" && String(r["State"] ?? "") !== fState) return false;
+      if (fLga !== "__all" && String(r["LGA"] ?? "") !== fLga) return false;
+      if (fStatus !== "__all" && String(r["Status_of_MDA"] ?? "") !== fStatus) return false;
       if (fromTs || toTs) {
-        const t = new Date(String(r._submission_time ?? "")).getTime();
+        const t = new Date(String(r["_submission_time"] ?? "")).getTime();
         if (!Number.isFinite(t)) return false;
         if (fromTs && t < fromTs) return false;
         if (toTs && t >= toTs) return false;
@@ -151,7 +151,7 @@ export default function ChecklistDataTable({ cache }: { cache: KoboCache | null 
       {error && <div role="alert" className="flex flex-wrap items-center gap-3 p-3 text-sm text-destructive"><p>{error}</p><Button variant="outline" onClick={retry}>Retry checklist preparation</Button></div>}
       {/* Controls */}
       <div className="p-3">
-        <div className="bg-background rounded-lg p-3 shadow-sm flex flex-wrap items-end gap-3">
+        <div className="bg-background rounded-lg p-3 shadow-xs flex flex-wrap items-end gap-3">
           <FilterSelect label="State" value={fState} onChange={setFState} options={stateOpts} placeholder="All States" />
           <FilterSelect label="LGA" value={fLga} onChange={setFLga} options={lgaOpts} placeholder="All LGAs" />
           <FilterSelect label="MDA Status" value={fStatus} onChange={setFStatus} options={statusOpts} placeholder="All Statuses" />

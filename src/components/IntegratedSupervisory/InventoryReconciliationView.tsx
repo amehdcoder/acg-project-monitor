@@ -38,7 +38,7 @@ function ReconTable({
   summary, inLabel, outLabel, holderLabel, title, subtitle, accent, filename, showFacility,
 }: {
   summary: ReconSummary; inLabel: string; outLabel: string; holderLabel: string;
-  title: string; subtitle: string; accent: string; filename: string; showFacility?: boolean;
+  title: string; subtitle: string; accent: string; filename: string; showFacility?: boolean | undefined;
 }) {
   const [q, setQ] = useState("");
   const [onlyIssues, setOnlyIssues] = useState(false);

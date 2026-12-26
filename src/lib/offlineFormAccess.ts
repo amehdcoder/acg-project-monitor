@@ -20,7 +20,7 @@ export function canOpenOfflineForm(userId: string | null | undefined, formId: st
 export function ownedOfflineForm<T extends { id: string; project_id: string }>(form: T, userId: string) {
   return { ...form, id: offlineFormKey(userId, form.id), form_id: form.id, owner_user_id: userId };
 }
-export function visibleOfflineForms<T extends { id: string; project_id: string; form_id?: string; owner_user_id?: string }>(forms: T[], userId?: string | null): T[] {
+export function visibleOfflineForms<T extends { id: string; project_id: string; form_id?: string | undefined; owner_user_id?: string | undefined }>(forms: T[], userId?: string | null): T[] {
   if (!userId) return [];
   const projects = new Set(readFormsMemberProjects(userId).map(p => p.id));
   return forms.filter(f => f.owner_user_id === userId && !!f.form_id && projects.has(f.project_id) && canOpenOfflineForm(userId, f.form_id, f.project_id))

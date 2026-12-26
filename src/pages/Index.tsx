@@ -1,6 +1,7 @@
+import type { JSX } from "react";
 // Index page - main app shell
 import React, { useState, useEffect, useCallback, Suspense } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "@/lib/router-compat";
 
 import { useAuth } from "@/hooks/useAuth";
 import { usePageAccess } from "@/hooks/usePageAccess";
@@ -187,7 +188,7 @@ const Index = () => {
 
   useEffect(() => {
     const handler = (event: Event) => {
-      const tab = (event as CustomEvent<{ tab?: string }>).detail?.tab;
+      const tab = (event as CustomEvent<{ tab?: string | undefined }>).detail?.tab;
       if (tab) handleTabChange(tab);
     };
     window.addEventListener("amehnities:navigate-tab", handler);

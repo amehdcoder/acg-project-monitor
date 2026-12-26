@@ -173,7 +173,7 @@ const ARCameraOverlay = ({ projectId, formId }: Props) => {
           if (f.geofence && (f.geofence as any).coordinates?.length >= 3) {
             const coords = (f.geofence as any).coordinates;
             const centroid = coords.reduce(
-              (acc: number[], c: number[]) => [acc[0] + c[0] / coords.length, acc[1] + c[1] / coords.length],
+              (acc: number[], c: number[]) => [acc[0]! + c[0]! / coords.length, acc[1]! + c[1]! / coords.length],
               [0, 0]
             );
             const dist = haversine(userPosition.lat, userPosition.lng, centroid[0], centroid[1]);

@@ -39,7 +39,7 @@ const XLSFormImportDialog = ({
   const [parseResult, setParseResult] = useState<{
     questions: Question[];
     groups: FormGroup[];
-    formName?: string;
+    formName?: string | undefined;
     errors: string[];
     warnings: string[];
   } | null>(null);

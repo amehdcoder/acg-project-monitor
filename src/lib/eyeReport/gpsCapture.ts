@@ -6,19 +6,19 @@ export class EyeGpsError extends Error {
 }
 
 export interface EyeGpsCaptureOptions {
-  geolocation?: Pick<Geolocation, "watchPosition" | "getCurrentPosition" | "clearWatch"> | null;
+  geolocation?: Pick<Geolocation, "watchPosition" | "getCurrentPosition" | "clearWatch"> | null | undefined;
   /** A fix the app already holds (shared warm watch); used only when recent. */
-  warmFix?: () => { lat: number; lng: number; accuracy: number; timestamp: number } | null;
+  warmFix?: (() => { lat: number; lng: number; accuracy: number; timestamp: number } | null) | undefined;
   /** Called with every fix that improves on the last, so the form can keep it straight away. */
-  onProgress?: (gps: EyeGps) => void;
-  signal?: AbortSignal;
+  onProgress?: ((gps: EyeGps) => void) | undefined;
+  signal?: AbortSignal | undefined;
   /** Stop as soon as a fix is at least this precise (metres). */
-  goodEnoughM?: number;
+  goodEnoughM?: number | undefined;
   /** After this long, settle for the best fix seen so far. */
-  settleMs?: number;
+  settleMs?: number | undefined;
   /** Give up when nothing at all has arrived by then. */
-  timeoutMs?: number;
-  warmMaxAgeMs?: number;
+  timeoutMs?: number | undefined;
+  warmMaxAgeMs?: number | undefined;
 }
 
 /**

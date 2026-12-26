@@ -10,11 +10,11 @@ export interface Household3D {
   lng: number;
   roofHeightM: number;
   coverageStatus: "unassessed" | "covered" | "missed" | "refused" | "revisit";
-  label?: string | null;
-  hh_number?: string | null;
-  intervention_status?: string | null;
-  eligible_persons?: number | null;
-  treated_persons?: number | null;
+  label?: string | null | undefined;
+  hh_number?: string | null | undefined;
+  intervention_status?: string | null | undefined;
+  eligible_persons?: number | null | undefined;
+  treated_persons?: number | null | undefined;
 }
 
 
@@ -23,11 +23,11 @@ export interface Village3DMapProps {
   centerLng: number;
   perimeter: Array<{ lat: number; lng: number }>;
   households: Household3D[];
-  segments?: Segment[];
-  inferredCoverage?: Record<string, number>; // label -> 0..1
+  segments?: Segment[] | undefined;
+  inferredCoverage?: Record<string, number> | undefined; // label -> 0..1
   onTapHousehold: (id: string) => void;
-  onAddHouseholdAt?: (lat: number, lng: number) => void;
-  selectedId?: string | null;
+  onAddHouseholdAt?: ((lat: number, lng: number) => void) | undefined;
+  selectedId?: string | null | undefined;
 }
 
 const STATUS_COLORS: Record<Household3D["coverageStatus"], string> = {
@@ -72,7 +72,7 @@ function House({
   height: number;
   color: string;
   selected: boolean;
-  label?: string | null;
+  label?: string | null | undefined;
   onTap: () => void;
 }) {
   const [hovered, setHovered] = useState(false);
@@ -160,7 +160,7 @@ function SegmentPolygon({
       return new THREE.Vector3(x, 0.03, z);
     });
     // Close the ring back to the first vertex.
-    const first = toLocalMeters(poly[0].lat, poly[0].lng, centerLat, centerLng);
+    const first = toLocalMeters(poly[0]!.lat, poly[0]!.lng, centerLat, centerLng);
     verts.push(new THREE.Vector3(first.x, 0.03, first.z));
     return verts;
   }, [segment, centerLat, centerLng]);
@@ -221,7 +221,7 @@ function PerimeterLine({
   if (points.length < 2) return null;
 
   const geometry = useMemo(
-    () => new THREE.BufferGeometry().setFromPoints(points.concat([points[0]])),
+    () => new THREE.BufferGeometry().setFromPoints(points.concat([points[0]!])),
     [points],
   );
 
@@ -240,7 +240,7 @@ function MapGround({
   centerLat,
   centerLng,
 }: {
-  onClick?: (lat: number, lng: number) => void;
+  onClick?: ((lat: number, lng: number) => void) | undefined;
   centerLat: number;
   centerLng: number;
 }) {

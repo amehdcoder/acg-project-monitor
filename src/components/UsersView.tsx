@@ -101,7 +101,7 @@ interface UserProfile {
   is_owner: boolean;
   approval_status: string | null;
   created_at: string | null;
-  has_quiz_access?: boolean;
+  has_quiz_access?: boolean | undefined;
 }
 
 interface UserRole {
@@ -533,7 +533,7 @@ const UsersView = () => {
   const { role: currentUserRole, profile: currentUserProfile, isOwner, isCoOwner, isAdmin } = useAuth();
   const { startImpersonation, isImpersonating } = useImpersonation();
   const { logAction } = useAdminSurveillance();
-  const [users, setUsers] = useState<(UserProfile & { role?: UserRole })[]>([]);
+  const [users, setUsers] = useState<(UserProfile & { role?: UserRole | undefined })[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [forms, setForms] = useState<Form[]>([]);
   const [loading, setLoading] = useState(true);
@@ -541,7 +541,7 @@ const UsersView = () => {
   const [assignmentError, setAssignmentError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterDesignation, setFilterDesignation] = useState<"all" | "adhoc">("all");
-  const [selectedUser, setSelectedUser] = useState<(UserProfile & { role?: UserRole }) | null>(null);
+  const [selectedUser, setSelectedUser] = useState<(UserProfile & { role?: UserRole | undefined }) | null>(null);
   const [showRoleDialog, setShowRoleDialog] = useState(false);
   const [showAssignDialog, setShowAssignDialog] = useState(false);
   const [showEditProfileDialog, setShowEditProfileDialog] = useState(false);
@@ -693,7 +693,7 @@ const UsersView = () => {
         role: rolesByUser.get(profile.user_id),
       })) || [];
 
-      setUsers(usersWithRoles);
+      setUsers(usersWithRoles!);
       setLoadError(null);
     } catch (error: any) {
       console.error("Error fetching users:", error);
@@ -779,10 +779,10 @@ const UsersView = () => {
     async (
       rows: {
         target_user_id: string;
-        project_id?: string | null;
-        form_code?: string | null;
+        project_id?: string | null | undefined;
+        form_code?: string | null | undefined;
         action: "assigned" | "restricted" | "minimal_lock" | "unassigned";
-        detail?: string | null;
+        detail?: string | null | undefined;
       }[],
     ) => {
       if (!rows.length || !currentUserProfile?.user_id) return;
@@ -808,7 +808,7 @@ const UsersView = () => {
   // Best-effort: never blocks the assignment flow.
   const notifyAssignment = useCallback(
     async (
-      user: { user_id: string; email?: string | null; first_name?: string | null } | null | undefined,
+      user: { user_id: string; email?: string | null | undefined; first_name?: string | null | undefined } | null | undefined,
       kind: "project" | "form",
       items: string[],
     ) => {
@@ -829,7 +829,7 @@ const UsersView = () => {
     projectSaveLock.current = true;
     setAssigningProject(true);
     try {
-      await assignProjectVerified(selectedUser.user_id, selectedProject, currentUserProfile?.user_id);
+      await assignProjectVerified(selectedUser.user_id, selectedProject, currentUserProfile?.user_id!);
       setProjectAssign(prev => ({ ...prev, [selectedUser.user_id]: [...new Set([...(prev[selectedUser.user_id] || []), selectedProject])] }));
       toast({ title: "Project Assigned", description: "The saved project assignment has been confirmed." });
       notifyAssignment(selectedUser, "project", [projectById.get(selectedProject)?.name || "a project"]);
@@ -872,10 +872,10 @@ const UsersView = () => {
     // Collected audit rows for standard-form assignments / restrictions.
     const auditRows: {
       target_user_id: string;
-      project_id?: string | null;
-      form_code?: string | null;
+      project_id?: string | null | undefined;
+      form_code?: string | null | undefined;
       action: "assigned" | "restricted" | "minimal_lock" | "unassigned";
-      detail?: string | null;
+      detail?: string | null | undefined;
     }[] = [];
     // Roles that keep full default access regardless of restriction toggle.
     const adminRoles = new Set(["super_admin", "systems_admin"]);
@@ -886,7 +886,7 @@ const UsersView = () => {
       let ok = true;
       try {
         if (bulkProject) {
-          await assignProjectVerified(u.user_id, bulkProject, currentUserProfile?.user_id);
+          await assignProjectVerified(u.user_id, bulkProject, currentUserProfile?.user_id!);
           setProjectAssign(prev => ({ ...prev, [u.user_id]: [...new Set([...(prev[u.user_id] || []), bulkProject])] }));
           parts.push(projName);
         }
@@ -894,7 +894,7 @@ const UsersView = () => {
           const { error } = await supabase
             .from("user_form_assignments")
             .upsert(
-              formIds.map((fid) => ({ user_id: u.user_id, form_id: fid, assigned_by: currentUserProfile?.user_id })),
+              formIds.map((fid) => ({ user_id: u.user_id, form_id: fid, assigned_by: currentUserProfile?.user_id! }))!,
               { onConflict: "user_id,form_id", ignoreDuplicates: true }
             );
           if (error) throw error;
@@ -967,8 +967,8 @@ const UsersView = () => {
                 toGrant.map((pid) => ({
                   user_id: u.user_id,
                   page_id: pid,
-                  granted_by: currentUserProfile?.user_id,
-                }))
+                  granted_by: currentUserProfile?.user_id!,
+                }))!
               );
             if (error && error.code !== "23505") throw error;
           }
@@ -1135,7 +1135,7 @@ const UsersView = () => {
         .insert({
           user_id: selectedUser.user_id,
           form_id: selectedForm,
-          assigned_by: currentUserProfile?.user_id,
+          assigned_by: currentUserProfile?.user_id!,
         });
 
       if (error) throw error;
@@ -1193,7 +1193,7 @@ const UsersView = () => {
     }
   };
 
-  const handleToggleActive = async (userToToggle: UserProfile & { role?: UserRole }) => {
+  const handleToggleActive = async (userToToggle: UserProfile & { role?: UserRole | undefined }) => {
     if (userToToggle.is_owner) {
       toast({
         title: "Cannot deactivate owner",
@@ -1246,7 +1246,7 @@ const UsersView = () => {
     }
   };
 
-  const handleToggleQuizAccess = async (userToToggle: UserProfile & { role?: UserRole }) => {
+  const handleToggleQuizAccess = async (userToToggle: UserProfile & { role?: UserRole | undefined }) => {
     const newState = !userToToggle.has_quiz_access;
 
     // Optimistic UI update — reflects instantly.
@@ -1401,11 +1401,11 @@ const UsersView = () => {
   const clearSelection = () => setSelectedIds(new Set());
 
   // Select / deselect every selectable (non-owner) user within a group at once.
-  const groupIsAllSelected = (groupUsers: { user_id: string; is_owner?: boolean }[]) => {
+  const groupIsAllSelected = (groupUsers: { user_id: string; is_owner?: boolean | undefined }[]) => {
     const ids = groupUsers.filter((u) => !u.is_owner).map((u) => u.user_id);
     return ids.length > 0 && ids.every((id) => selectedIds.has(id));
   };
-  const toggleSelectGroup = (groupUsers: { user_id: string; is_owner?: boolean }[]) => {
+  const toggleSelectGroup = (groupUsers: { user_id: string; is_owner?: boolean | undefined }[]) => {
     const ids = groupUsers.filter((u) => !u.is_owner).map((u) => u.user_id);
     setSelectedIds((prev) => {
       const next = new Set(prev);
@@ -1439,7 +1439,7 @@ const UsersView = () => {
   }, [forms]);
   const projectColorById = useMemo(() => {
     const m = new Map<string, typeof PROJECT_PALETTE[number]>();
-    projects.forEach((p, idx) => m.set(p.id, PROJECT_PALETTE[idx % PROJECT_PALETTE.length]));
+    projects.forEach((p, idx) => m.set(p.id, PROJECT_PALETTE[idx % PROJECT_PALETTE.length]!));
     return m;
   }, [projects]);
 
@@ -1508,7 +1508,7 @@ const UsersView = () => {
     const byKey = new Map<string, { key: string; name: string; color: typeof NO_ACCESS; users: typeof filteredUsers }>();
     const sortedProjects = [...projects].sort((a, b) => a.name.localeCompare(b.name));
     sortedProjects.forEach((p) =>
-      byKey.set(p.id, { key: p.id, name: p.name, color: colorForProject(p.id), users: [] }),
+      byKey.set(p.id, { key: p.id, name: p.name, color: colorForProject(p.id)!, users: [] }),
     );
     const noAccess = { key: "__none__", name: "No Project Access", color: NO_ACCESS, users: [] as typeof filteredUsers };
     filteredUsers.forEach((u) => {

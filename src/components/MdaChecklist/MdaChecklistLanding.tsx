@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "@/lib/router-compat";
 import {
   ArrowLeft,
   ChevronRight,
@@ -59,7 +59,7 @@ interface VisitedCommunity {
   flhf: string;
   community: string;
   data: Record<string, any>;
-  location?: { lat?: number; lng?: number; latitude?: number; longitude?: number; accuracy?: number } | null;
+  location?: { lat?: number | undefined; lng?: number | undefined; latitude?: number | undefined; longitude?: number | undefined; accuracy?: number | undefined } | null | undefined;
 }
 
 interface MdaChecklistLandingProps {
@@ -67,12 +67,12 @@ interface MdaChecklistLandingProps {
   formName: string;
   formDescription: string;
   questions: Question[];
-  groups?: FormGroup[];
+  groups?: FormGroup[] | undefined;
   geofence?: any;
   userId: string;
   projectId: string;
-  requireLocation?: boolean;
-  settings?: Record<string, any>;
+  requireLocation?: boolean | undefined;
+  settings?: Record<string, any> | undefined;
   onClose: () => void;
 }
 
@@ -101,17 +101,17 @@ const asFinite = (value: any): number | undefined => {
 };
 
 const pickCoordinate = (d: Record<string, any>, location?: VisitedCommunity["location"]) => {
-  const meta = d?.form_metadata || {};
+  const meta = d?.["form_metadata"] || {};
   const autoGps = meta?.auto_gps || {};
   const gpsCandidates = [
     location,
     autoGps,
-    d?.gps,
-    d?.geopoint,
-    d?.location,
-    d?.coordinates,
-    d?.community_gps,
-    d?.settlement_gps,
+    d?.["gps"],
+    d?.["geopoint"],
+    d?.["location"],
+    d?.["coordinates"],
+    d?.["community_gps"],
+    d?.["settlement_gps"],
   ].filter(Boolean);
   for (const c of gpsCandidates) {
     const lat = asFinite((c as any).lat ?? (c as any).latitude);
@@ -120,9 +120,9 @@ const pickCoordinate = (d: Record<string, any>, location?: VisitedCommunity["loc
       return { lat, lng, accuracy: asFinite((c as any).accuracy ?? (c as any).gps_accuracy_m) };
     }
   }
-  const lat = asFinite(d?.lat ?? d?.latitude ?? d?.community_latitude ?? d?.settlement_latitude);
-  const lng = asFinite(d?.lng ?? d?.lon ?? d?.long ?? d?.longitude ?? d?.community_longitude ?? d?.settlement_longitude);
-  if (lat !== undefined && lng !== undefined) return { lat, lng, accuracy: asFinite(d?.accuracy ?? d?.gps_accuracy_m) };
+  const lat = asFinite(d?.["lat"] ?? d?.["latitude"] ?? d?.["community_latitude"] ?? d?.["settlement_latitude"]);
+  const lng = asFinite(d?.["lng"] ?? d?.["lon"] ?? d?.["long"] ?? d?.["longitude"] ?? d?.["community_longitude"] ?? d?.["settlement_longitude"]);
+  if (lat !== undefined && lng !== undefined) return { lat, lng, accuracy: asFinite(d?.["accuracy"] ?? d?.["gps_accuracy_m"]) };
   return {};
 };
 
@@ -831,7 +831,7 @@ export default function MdaChecklistLanding(props: MdaChecklistLandingProps) {
                         src={imgFor(t)}
                         alt={t.title}
                         loading="lazy"
-                        className={`h-full w-full object-contain drop-shadow-sm ${
+                        className={`h-full w-full object-contain drop-shadow-xs ${
                           isHcs ? "opacity-60 grayscale" : ""
                         }`}
                       />
@@ -1019,8 +1019,8 @@ const ACCENTS: Record<AccentKey, {
 const initialsOf = (s: string): string => {
   const parts = s.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "•";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
+  return (parts[0]![0]! + parts[parts.length - 1]![0]!).toUpperCase();
 };
 
 function CommunityListView({
@@ -1044,20 +1044,20 @@ function CommunityListView({
   projectId: string;
   title: string;
   subtitle: string;
-  accent?: AccentKey;
-  filterExpr?: string;
-  nameMap?: NameToIdMap;
+  accent?: AccentKey | undefined;
+  filterExpr?: string | undefined;
+  nameMap?: NameToIdMap | undefined;
   /** Raw question tree (groups + questions) for canonicalizing answers. */
-  questions?: any[];
+  questions?: any[] | undefined;
   /** Canonical key(s) of the "Status of MDA" question. */
-  statusKeys?: string[];
+  statusKeys?: string[] | undefined;
   /** Canonical key(s) of the SAE-complaint question. */
-  saeKeys?: string[];
+  saeKeys?: string[] | undefined;
   /** Hide communities whose latest Status of MDA is "Completed". */
-  excludeCompleted?: boolean;
+  excludeCompleted?: boolean | undefined;
   /** Only show communities with a reported adverse reaction (SAE = Yes). */
-  requireSae?: boolean;
-  onConfigure?: () => void;
+  requireSae?: boolean | undefined;
+  onConfigure?: (() => void) | undefined;
   onBack: () => void;
   onSelect: (c: VisitedCommunity) => void;
 }) {
@@ -1242,7 +1242,7 @@ function CommunityListView({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search LGA, Ward, FLHF or Community"
-            className={`w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-base shadow-sm outline-none ring-0 transition focus:ring-2 ${a.ring}`}
+            className={`w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-base shadow-xs outline-hidden ring-0 transition focus:ring-2 ${a.ring}`}
           />
         </div>
 
@@ -1266,9 +1266,9 @@ function CommunityListView({
               <li key={r.id}>
                 <button
                   onClick={() => onSelect(r)}
-                  className={`group flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-sm transition ${a.hover} ${a.active} hover:shadow-md`}
+                  className={`group flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-xs transition ${a.hover} ${a.active} hover:shadow-md`}
                 >
-                  <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${a.avatarFrom} ${a.avatarTo} text-sm font-bold text-white shadow-sm`}>
+                  <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${a.avatarFrom} ${a.avatarTo} text-sm font-bold text-white shadow-xs`}>
                     {initialsOf(r.community || r.ward || r.lga)}
                   </span>
                   <div className="min-w-0 flex-1">

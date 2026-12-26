@@ -15,9 +15,9 @@ import FieldMappingStatusPanel from "./FieldMappingStatusPanel";
 interface Props {
   open: boolean;
   onOpenChange: (o: boolean) => void;
-  onSynced?: () => void;
+  onSynced?: (() => void) | undefined;
   /** Integration being edited. Omit / pass "new" to create another dashboard integration. */
-  connectionId?: string | null;
+  connectionId?: string | null | undefined;
 }
 
 export default function KoboSyncDialog({ open, onOpenChange, onSynced, connectionId }: Props) {

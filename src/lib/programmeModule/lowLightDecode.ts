@@ -3,10 +3,10 @@ import jsQR from "jsqr";
 /** 3×3 average of the grey channel, in place (RGBA): removes the grain of dark camera pictures. */
 export function smoothGrain(px: Uint8ClampedArray, w: number, h: number): void {
   const g = new Float32Array(w * h);
-  for (let i = 0; i < g.length; i++) g[i] = (px[i * 4] * 77 + px[i * 4 + 1] * 150 + px[i * 4 + 2] * 29) / 256;
+  for (let i = 0; i < g.length; i++) g[i] = (px[i * 4]! * 77 + px[i * 4 + 1]! * 150 + px[i * 4 + 2]! * 29) / 256;
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
     let s = 0;
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) s += g[(y + dy) * w + x + dx];
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) s += g[(y + dy) * w + x + dx]!;
     const i = (y * w + x) * 4;
     px[i] = px[i + 1] = px[i + 2] = s / 9;
   }
@@ -17,16 +17,16 @@ export function stretchContrast(px: Uint8ClampedArray): void {
   const hist = new Uint32Array(256);
   const n = px.length / 4;
   for (let i = 0; i < px.length; i += 4) {
-    const g = (px[i] * 77 + px[i + 1] * 150 + px[i + 2] * 29) >> 8;
-    px[i] = g; hist[g]++;
+    const g = (px[i]! * 77 + px[i + 1]! * 150 + px[i + 2]! * 29) >> 8;
+    px[i] = g; hist[g]!++;
   }
   let lo = 0, hi = 255, acc = 0;
-  for (; lo < 255 && (acc += hist[lo]) < n * 0.02; lo++);
+  for (; lo < 255 && (acc += hist[lo]!) < n * 0.02; lo++);
   acc = 0;
-  for (; hi > 0 && (acc += hist[hi]) < n * 0.02; hi--);
+  for (; hi > 0 && (acc += hist[hi]!) < n * 0.02; hi--);
   const span = Math.max(1, hi - lo);
   for (let i = 0; i < px.length; i += 4) {
-    const v = Math.max(0, Math.min(255, ((px[i] - lo) * 255) / span));
+    const v = Math.max(0, Math.min(255, ((px[i]! - lo) * 255) / span));
     px[i] = px[i + 1] = px[i + 2] = v; px[i + 3] = 255;
   }
 }

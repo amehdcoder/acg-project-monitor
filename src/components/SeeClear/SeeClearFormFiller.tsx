@@ -45,17 +45,17 @@ interface Props {
     deviceId: string;
     collectorLabel: string;
     projectId: string;
-    onSaved?: () => void;
-  };
+    onSaved?: (() => void) | undefined;
+  } | undefined;
   /** A previously saved device draft being reopened from "Drafts". */
   savedDraft?: {
     id: string;
-    submissionId?: string | null;
-    settings?: Record<string, any> | null;
-  } | null;
+    submissionId?: string | null | undefined;
+    settings?: Record<string, any> | null | undefined;
+  } | null | undefined;
 }
 
-const Field = ({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) => (
+const Field = ({ label, required, children }: { label: string; required?: boolean | undefined; children: React.ReactNode }) => (
   <div>
     <label className="mb-1 block text-xs font-medium text-[#0c2340]">
       {label} {required && <span className="text-red-500">*</span>}
@@ -154,7 +154,7 @@ export default function SeeClearFormFiller({ onClose, deviceMode, savedDraft }: 
   const [focalDesignation, setFocalDesignation] = useState("");
   const [focalPhone, setFocalPhone] = useState("");
   const [team, setTeam] = useState<{ name: string; role: string }[]>([]);
-  const [gps, setGps] = useState<{ lat: number; lng: number; accuracy?: number } | null>(null);
+  const [gps, setGps] = useState<{ lat: number; lng: number; accuracy?: number | undefined } | null>(null);
 
   // Step 2 — checklist
   const [general, setGeneral] = useState<YesNoAnswers>({});
@@ -185,35 +185,35 @@ export default function SeeClearFormFiller({ onClose, deviceMode, savedDraft }: 
   const hydrated = useRef(false);
   useEffect(() => {
     if (hydrated.current) return;
-    const d = savedDraft?.settings?.draftState as Record<string, any> | undefined | null;
+    const d = savedDraft?.settings?.["draftState"] as Record<string, any> | undefined | null;
     if (!d) return;
     hydrated.current = true;
-    if (d.dateOfVisit) setDateOfVisit(d.dateOfVisit);
-    setState(d.state ?? "");
-    setLga(d.lga ?? "");
-    setWard(d.ward ?? "");
-    setCommunity(d.community ?? "");
-    setFacilityName(d.facilityName ?? "");
-    if (d.level) setLevel(d.level);
-    if (d.ownership) setOwnership(d.ownership);
-    if (d.funcStatus) setFuncStatus(d.funcStatus);
-    setFocalName(d.focalName ?? "");
-    setFocalDesignation(d.focalDesignation ?? "");
-    setFocalPhone(d.focalPhone ?? "");
-    setTeam(Array.isArray(d.team) ? d.team : []);
-    if (d.gps) setGps(d.gps);
-    setGeneral(d.general ?? {});
-    setStaffOnDuty(d.staffOnDuty ?? "");
-    setHr(d.hr ?? {});
-    setInfra(d.infra ?? {});
-    setEquip(d.equip ?? {});
-    setEvidence(d.evidence ?? {});
-    setChallenges(Array.isArray(d.challenges) ? d.challenges : []);
-    setRecommendations(Array.isArray(d.recommendations) ? d.recommendations : []);
-    setRemarks(d.remarks ?? "");
-    setOfficerSig(d.officerSig ?? "");
-    setInchargeSig(d.inchargeSig ?? "");
-    const photos = savedDraft?.settings?.photos as Record<string, string> | undefined;
+    if (d["dateOfVisit"]) setDateOfVisit(d["dateOfVisit"]);
+    setState(d["state"] ?? "");
+    setLga(d["lga"] ?? "");
+    setWard(d["ward"] ?? "");
+    setCommunity(d["community"] ?? "");
+    setFacilityName(d["facilityName"] ?? "");
+    if (d["level"]) setLevel(d["level"]);
+    if (d["ownership"]) setOwnership(d["ownership"]);
+    if (d["funcStatus"]) setFuncStatus(d["funcStatus"]);
+    setFocalName(d["focalName"] ?? "");
+    setFocalDesignation(d["focalDesignation"] ?? "");
+    setFocalPhone(d["focalPhone"] ?? "");
+    setTeam(Array.isArray(d["team"]) ? d["team"] : []);
+    if (d["gps"]) setGps(d["gps"]);
+    setGeneral(d["general"] ?? {});
+    setStaffOnDuty(d["staffOnDuty"] ?? "");
+    setHr(d["hr"] ?? {});
+    setInfra(d["infra"] ?? {});
+    setEquip(d["equip"] ?? {});
+    setEvidence(d["evidence"] ?? {});
+    setChallenges(Array.isArray(d["challenges"]) ? d["challenges"] : []);
+    setRecommendations(Array.isArray(d["recommendations"]) ? d["recommendations"] : []);
+    setRemarks(d["remarks"] ?? "");
+    setOfficerSig(d["officerSig"] ?? "");
+    setInchargeSig(d["inchargeSig"] ?? "");
+    const photos = savedDraft?.settings?.["photos"] as Record<string, string> | undefined;
     if (photos) setDevicePhotos(photos);
   }, [savedDraft]);
 
@@ -300,7 +300,7 @@ export default function SeeClearFormFiller({ onClose, deviceMode, savedDraft }: 
         facility_level: level,
         ownership,
         functional_status: funcStatus,
-        is_functional: general.functional === "yes" || funcStatus === "fully",
+        is_functional: general["functional"] === "yes" || funcStatus === "fully",
         staff_on_duty: staffOnDuty === "" ? null : parseInt(staffOnDuty, 10),
         focal_name: focalName, focal_designation: focalDesignation, focal_phone: focalPhone,
         team_members: team,
@@ -310,8 +310,8 @@ export default function SeeClearFormFiller({ onClose, deviceMode, savedDraft }: 
         infra_score: infraScore.score, infra_max: infraScore.max,
         equipment: equip,
         equip_score: equipScore.score, equip_max: equipScore.max,
-        essential_supplies: general.supplies === "yes",
-        complete_records: general.records === "yes",
+        essential_supplies: general["supplies"] === "yes",
+        complete_records: general["records"] === "yes",
         referral_compliance: scores.overallPct >= 60,
         readiness_score: scores.overallPct,
         overall_score: scores.overallPct,
@@ -450,7 +450,7 @@ export default function SeeClearFormFiller({ onClose, deviceMode, savedDraft }: 
         <motion.div key={step} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} className="mx-auto max-w-2xl space-y-4">
           {/* Live Kobo form status + drift notice */}
           {schema && (
-            <div className="rounded-2xl border border-[#2563eb]/20 bg-white p-3 text-[11px] shadow-sm">
+            <div className="rounded-2xl border border-[#2563eb]/20 bg-white p-3 text-[11px] shadow-xs">
               <p className="font-semibold text-[#0c2340]">
                 Linked Kobo form: {schema.form_title || schema.form_uid}
               </p>
@@ -468,7 +468,7 @@ export default function SeeClearFormFiller({ onClose, deviceMode, savedDraft }: 
 
           {step === 0 && (
             <>
-              <div className="rounded-2xl bg-white p-4 shadow-sm">
+              <div className="rounded-2xl bg-white p-4 shadow-xs">
                 <div className="mb-3 flex items-center gap-2 text-[#2563eb]"><ClipboardCheck className="h-5 w-5" /><h3 className="text-sm font-bold uppercase tracking-wide">Visit Details</h3></div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <Field label="Date of Visit" required><Input type="date" value={dateOfVisit} onChange={(e) => setDateOfVisit(e.target.value)} className="h-11" /></Field>
@@ -494,7 +494,7 @@ export default function SeeClearFormFiller({ onClose, deviceMode, savedDraft }: 
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-white p-4 shadow-sm">
+              <div className="rounded-2xl bg-white p-4 shadow-xs">
                 <div className="mb-3 flex items-center gap-2 text-[#2563eb]"><Building2 className="h-5 w-5" /><h3 className="text-sm font-bold uppercase tracking-wide">Facility Information</h3></div>
                 <div className="space-y-3">
                   <Field label="Facility Name" required><Input value={facilityName} onChange={(e) => setFacilityName(e.target.value)} placeholder="Enter facility name" className="h-11" /></Field>
@@ -510,7 +510,7 @@ export default function SeeClearFormFiller({ onClose, deviceMode, savedDraft }: 
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-white p-4 shadow-sm">
+              <div className="rounded-2xl bg-white p-4 shadow-xs">
                 <div className="mb-3 flex items-center gap-2 text-[#2563eb]"><UserIcon className="h-5 w-5" /><h3 className="text-sm font-bold uppercase tracking-wide">Focal Person / PIEC</h3></div>
                 <div className="space-y-3">
                   <Field label="Name" required><Input value={focalName} onChange={(e) => setFocalName(e.target.value)} placeholder="Full name" className="h-11" /></Field>
@@ -521,7 +521,7 @@ export default function SeeClearFormFiller({ onClose, deviceMode, savedDraft }: 
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-white p-4 shadow-sm">
+              <div className="rounded-2xl bg-white p-4 shadow-xs">
                 <div className="mb-3 flex items-center justify-between">
                   <span className="flex items-center gap-2 text-[#2563eb]"><UserIcon className="h-5 w-5" /><h3 className="text-sm font-bold uppercase tracking-wide">Monitoring Team Members</h3></span>
                   <Button type="button" size="sm" variant="outline" onClick={() => setTeam([...team, { name: "", role: "" }])}><Plus className="mr-1 h-4 w-4" /> Add Member</Button>
@@ -550,7 +550,7 @@ export default function SeeClearFormFiller({ onClose, deviceMode, savedDraft }: 
           {/* STEP 2 — CHECKLIST */}
           {step === 1 && (
             <>
-              <div className="flex items-center justify-between rounded-xl bg-white p-3 shadow-sm">
+              <div className="flex items-center justify-between rounded-xl bg-white p-3 shadow-xs">
                 <p className="text-sm font-medium text-[#0c2340]">{facilityName || "Facility"} • {new Date(dateOfVisit).toLocaleDateString()}</p>
                 <span className="rounded-full px-3 py-1 text-sm font-bold text-white" style={{ background: band.color }}>Overall {scores.overallPct}%</span>
               </div>
@@ -611,12 +611,12 @@ export default function SeeClearFormFiller({ onClose, deviceMode, savedDraft }: 
           {/* STEP 3 — REVIEW */}
           {step === 2 && (
             <>
-              <div className="rounded-2xl bg-white p-4 shadow-sm">
+              <div className="rounded-2xl bg-white p-4 shadow-xs">
                 <div className="mb-3 flex items-center gap-2 text-[#2563eb]"><Camera className="h-5 w-5" /><h3 className="text-sm font-bold uppercase tracking-wide">Photo Evidence</h3></div>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   {EVIDENCE_SLOTS.map((p) => (
                     <div key={p.slot}>
-                      <input ref={(el) => (fileRefs.current[p.slot] = el)} type="file" accept="image/*" hidden onChange={(e) => handlePhoto(p.slot, e.target.files?.[0] || null)} />
+                      <input ref={(el) => { fileRefs.current[p.slot] = el; }} type="file" accept="image/*" hidden onChange={(e) => handlePhoto(p.slot, e.target.files?.[0] || null)} />
                       <button type="button" onClick={() => fileRefs.current[p.slot]?.click()} className="flex aspect-square w-full flex-col items-center justify-center rounded-lg border-2 border-dashed border-[#cdd7e6] bg-[#f4f6fb] text-muted-foreground">
                         {uploading === p.slot ? <Loader2 className="h-5 w-5 animate-spin" /> : evidence[p.slot] ? <Check className="h-6 w-6 text-[#16a34a]" /> : <Plus className="h-5 w-5" />}
                       </button>
@@ -626,23 +626,23 @@ export default function SeeClearFormFiller({ onClose, deviceMode, savedDraft }: 
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-white p-4 shadow-sm">
+              <div className="rounded-2xl bg-white p-4 shadow-xs">
                 <h3 className="mb-2 text-sm font-bold text-[#0c2340]">Challenges Identified <span className="text-red-500">*</span></h3>
                 <Chips options={live.challengeOptions} selected={challenges} onToggle={(v) => setChallenges(challenges.includes(v) ? challenges.filter((c) => c !== v) : [...challenges, v])} />
               </div>
 
-              <div className="rounded-2xl bg-white p-4 shadow-sm">
+              <div className="rounded-2xl bg-white p-4 shadow-xs">
                 <h3 className="mb-2 text-sm font-bold text-[#0c2340]">Recommendations <span className="text-red-500">*</span></h3>
                 <Chips options={live.recommendationOptions} selected={recommendations} onToggle={(v) => setRecommendations(recommendations.includes(v) ? recommendations.filter((c) => c !== v) : [...recommendations, v])} />
               </div>
 
-              <div className="rounded-2xl bg-white p-4 shadow-sm">
+              <div className="rounded-2xl bg-white p-4 shadow-xs">
                 <h3 className="mb-2 text-sm font-bold text-[#0c2340]">Remarks <span className="text-red-500">*</span></h3>
                 <Textarea value={remarks} onChange={(e) => setRemarks(e.target.value)} maxLength={500} placeholder="Enter additional comments" rows={3} />
                 <p className="mt-1 text-right text-[10px] text-muted-foreground">{remarks.length} / 500</p>
               </div>
 
-              <div className="rounded-2xl bg-white p-4 shadow-sm">
+              <div className="rounded-2xl bg-white p-4 shadow-xs">
                 <h3 className="mb-2 text-sm font-bold text-[#0c2340]">Sign-off</h3>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <Field label="Monitoring Officer Signature (name)" required><Input value={officerSig} onChange={(e) => setOfficerSig(e.target.value)} placeholder="Full name" className="h-11" /></Field>

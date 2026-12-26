@@ -11,8 +11,8 @@ export function overlaySurveyQueue(rows: SavedSurvey[], projectId: string, userI
   const map = new Map(rows.filter(r => !excluded.has(r.id)).map(r => [r.id, r]));
   for (const item of listQueued()) {
     const op = item.payload;
-    if (item.kind !== "op" || op.table !== "eye_who_surveys" || op.userId !== userId) continue;
-    const values = op.values as SavedSurvey | undefined;
+    if (item.kind !== "op" || op["table"] !== "eye_who_surveys" || op["userId"] !== userId) continue;
+    const values = op["values"] as SavedSurvey | undefined;
     if (values?.project_id === projectId && values.created_by === userId && !excluded.has(values.id)) map.set(values.id, values);
   }
   return [...map.values()];

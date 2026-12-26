@@ -89,10 +89,10 @@ export const analyseClinicalImage = async (src: string): Promise<ImageSignal> =>
     let n0 = 0; let n1 = 0;
     for (let p = 0; p < W * H; p += 1) {
       const r = data[p * 4]; const g = data[p * 4 + 1]; const b = data[p * 4 + 2];
-      const d0 = (r - c0[0]) ** 2 + (g - c0[1]) ** 2 + (b - c0[2]) ** 2;
-      const d1 = (r - c1[0]) ** 2 + (g - c1[1]) ** 2 + (b - c1[2]) ** 2;
-      if (d0 <= d1) { assign[p] = 0; s0[0] += r; s0[1] += g; s0[2] += b; n0 += 1; }
-      else { assign[p] = 1; s1[0] += r; s1[1] += g; s1[2] += b; n1 += 1; }
+      const d0 = (r! - c0[0]!) ** 2 + (g! - c0[1]!) ** 2 + (b! - c0[2]!) ** 2;
+      const d1 = (r! - c1[0]!) ** 2 + (g! - c1[1]!) ** 2 + (b! - c1[2]!) ** 2;
+      if (d0 <= d1) { assign[p] = 0; s0[0]! += r!; s0[1]! += g!; s0[2]! += b!; n0 += 1; }
+      else { assign[p] = 1; s1[0]! += r!; s1[1]! += g!; s1[2]! += b!; n1 += 1; }
     }
     if (n0) c0 = s0.map((v) => v / n0);
     if (n1) c1 = s1.map((v) => v / n1);
@@ -108,12 +108,12 @@ export const analyseClinicalImage = async (src: string): Promise<ImageSignal> =>
       const k = assign[p];
       const dx = (x - W / 2) / (W / 2);
       const dy = (y - H / 2) / (H / 2);
-      centreScore[k] += 1 - Math.min(1, Math.hypot(dx, dy));
-      counts[k] += 1;
+      centreScore[k!]! += 1 - Math.min(1, Math.hypot(dx, dy));
+      counts[k!]! += 1;
     }
   }
-  const mean0 = counts[0] ? centreScore[0] / counts[0] : 0;
-  const mean1 = counts[1] ? centreScore[1] / counts[1] : 0;
+  const mean0 = counts[0] ? centreScore[0]! / counts[0] : 0;
+  const mean1 = counts[1] ? centreScore[1]! / counts[1] : 0;
   const subject = mean1 > mean0 ? 1 : 0;
 
   let area = 0;
@@ -181,8 +181,8 @@ export const assessLimbProgress = (
 
   const sites = siteKeys
     .map((site) => {
-      const baseline = first.measurements.find((m) => m.site === site)?.cm ?? NaN;
-      const latest = last.measurements.find((m) => m.site === site)?.cm ?? NaN;
+      const baseline = first!.measurements.find((m) => m.site === site)?.cm ?? NaN;
+      const latest = last!.measurements.find((m) => m.site === site)?.cm ?? NaN;
       if (!Number.isFinite(baseline) || !Number.isFinite(latest) || baseline <= 0) return null;
       return {
         site, baseline, latest,
@@ -197,14 +197,14 @@ export const assessLimbProgress = (
     return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : NaN;
   };
   const series = withData.map(meanPer).filter((n) => Number.isFinite(n));
-  const percentChange = series.length >= 2 && series[0] > 0
-    ? ((series[series.length - 1] - series[0]) / series[0]) * 100
+  const percentChange = series.length >= 2 && series[0]! > 0
+    ? ((series[series.length - 1]! - series[0]!) / series[0]!) * 100
     : 0;
   const slopePerVisit = slope(series);
 
   const imgs = images.filter(Boolean) as ImageSignal[];
-  const imagePercentChange = imgs.length >= 2 && imgs[0].areaFraction > 0
-    ? ((imgs[imgs.length - 1].areaFraction - imgs[0].areaFraction) / imgs[0].areaFraction) * 100
+  const imagePercentChange = imgs.length >= 2 && imgs[0]!.areaFraction > 0
+    ? ((imgs[imgs.length - 1]!.areaFraction - imgs[0]!.areaFraction) / imgs[0]!.areaFraction) * 100
     : null;
 
   const verdict: ProgressVerdict =

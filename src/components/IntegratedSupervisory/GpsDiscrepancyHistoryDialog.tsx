@@ -22,12 +22,12 @@ interface Props {
   onOpenChange: (o: boolean) => void;
   point: {
     locKey: string; id: string; lat: number; lng: number;
-    community: string; ward?: string; lga?: string; state?: string; verify?: VerifyResult;
+    community: string; ward?: string | undefined; lga?: string | undefined; state?: string | undefined; verify?: VerifyResult | undefined;
   } | null;
   history: GpsHistoryRow[];
-  override?: GpsOverride | null;
+  override?: GpsOverride | null | undefined;
   isAdmin: boolean;
-  onSave: (p: { locKey: string; submissionId?: string; community: string; lat: number; lng: number; decision: OverrideDecision; correctedName?: string; note?: string }) => Promise<boolean>;
+  onSave: (p: { locKey: string; submissionId?: string | undefined; community: string; lat: number; lng: number; decision: OverrideDecision; correctedName?: string | undefined; note?: string | undefined }) => Promise<boolean>;
   onClear: (locKey: string) => Promise<void>;
 }
 
