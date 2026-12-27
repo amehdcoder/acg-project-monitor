@@ -42,6 +42,8 @@ import { Route as AmehnitiesAiCConversationIdRouteImport } from './routes/amehni
 import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
 import { Route as SharedDashboardTokenRouteImport } from './routes/shared/dashboard/$token'
 import { Route as WitnessSurveyIdHhIdRouteImport } from './routes/witness/$surveyId/$hhId'
+import { Route as ApiPublicMobileCaseSearchRouteImport } from './routes/api/public/mobile/case-search'
+import { Route as ApiPublicMobileFollowUpsRouteImport } from './routes/api/public/mobile/follow-ups'
 import { Route as ApiPublicMobileHomeRouteImport } from './routes/api/public/mobile/home'
 import { Route as ApiPublicMobileRecordSetupRouteImport } from './routes/api/public/mobile/record-setup'
 import { Route as ApiPublicMobileServicesRouteImport } from './routes/api/public/mobile/services'
@@ -52,6 +54,7 @@ import { Route as ApiPublicMobileMicroplanIndexRouteImport } from './routes/api/
 import { Route as ApiPublicMobileMicroplanProjectIdRouteImport } from './routes/api/public/mobile/microplan/$projectId'
 import { Route as ApiPublicMobileRecordsIndexRouteImport } from './routes/api/public/mobile/records/index'
 import { Route as ApiPublicMobileRecordsIdRouteImport } from './routes/api/public/mobile/records/$id'
+import { Route as ApiPublicMobileRecordsWorkRouteImport } from './routes/api/public/mobile/records/work'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -225,6 +228,18 @@ const WitnessSurveyIdHhIdRoute = WitnessSurveyIdHhIdRouteImport.update({
   path: '/witness/$surveyId/$hhId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicMobileCaseSearchRoute =
+  ApiPublicMobileCaseSearchRouteImport.update({
+    id: '/api/public/mobile/case-search',
+    path: '/api/public/mobile/case-search',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicMobileFollowUpsRoute =
+  ApiPublicMobileFollowUpsRouteImport.update({
+    id: '/api/public/mobile/follow-ups',
+    path: '/api/public/mobile/follow-ups',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicMobileHomeRoute = ApiPublicMobileHomeRouteImport.update({
   id: '/api/public/mobile/home',
   path: '/api/public/mobile/home',
@@ -282,6 +297,12 @@ const ApiPublicMobileRecordsIdRoute =
     path: '/api/public/mobile/records/$id',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicMobileRecordsWorkRoute =
+  ApiPublicMobileRecordsWorkRouteImport.update({
+    id: '/api/public/mobile/records/work',
+    path: '/api/public/mobile/records/work',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -317,6 +338,8 @@ export interface FileRoutesByFullPath {
   '/shared/dashboard/$token': typeof SharedDashboardTokenRoute
   '/witness/$surveyId/$hhId': typeof WitnessSurveyIdHhIdRoute
   '/__test/mda-lens/': typeof Char91__testChar93MdaLensIndexRoute
+  '/api/public/mobile/case-search': typeof ApiPublicMobileCaseSearchRoute
+  '/api/public/mobile/follow-ups': typeof ApiPublicMobileFollowUpsRoute
   '/api/public/mobile/home': typeof ApiPublicMobileHomeRoute
   '/api/public/mobile/record-setup': typeof ApiPublicMobileRecordSetupRoute
   '/api/public/mobile/services': typeof ApiPublicMobileServicesRoute
@@ -324,6 +347,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/forms/$id': typeof ApiPublicMobileFormsIdRoute
   '/api/public/mobile/microplan/$projectId': typeof ApiPublicMobileMicroplanProjectIdRoute
   '/api/public/mobile/records/$id': typeof ApiPublicMobileRecordsIdRoute
+  '/api/public/mobile/records/work': typeof ApiPublicMobileRecordsWorkRoute
   '/api/public/mobile/forms/': typeof ApiPublicMobileFormsIndexRoute
   '/api/public/mobile/microplan/': typeof ApiPublicMobileMicroplanIndexRoute
   '/api/public/mobile/records/': typeof ApiPublicMobileRecordsIndexRoute
@@ -362,6 +386,8 @@ export interface FileRoutesByTo {
   '/shared/dashboard/$token': typeof SharedDashboardTokenRoute
   '/witness/$surveyId/$hhId': typeof WitnessSurveyIdHhIdRoute
   '/__test/mda-lens': typeof Char91__testChar93MdaLensIndexRoute
+  '/api/public/mobile/case-search': typeof ApiPublicMobileCaseSearchRoute
+  '/api/public/mobile/follow-ups': typeof ApiPublicMobileFollowUpsRoute
   '/api/public/mobile/home': typeof ApiPublicMobileHomeRoute
   '/api/public/mobile/record-setup': typeof ApiPublicMobileRecordSetupRoute
   '/api/public/mobile/services': typeof ApiPublicMobileServicesRoute
@@ -369,6 +395,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/forms/$id': typeof ApiPublicMobileFormsIdRoute
   '/api/public/mobile/microplan/$projectId': typeof ApiPublicMobileMicroplanProjectIdRoute
   '/api/public/mobile/records/$id': typeof ApiPublicMobileRecordsIdRoute
+  '/api/public/mobile/records/work': typeof ApiPublicMobileRecordsWorkRoute
   '/api/public/mobile/forms': typeof ApiPublicMobileFormsIndexRoute
   '/api/public/mobile/microplan': typeof ApiPublicMobileMicroplanIndexRoute
   '/api/public/mobile/records': typeof ApiPublicMobileRecordsIndexRoute
@@ -408,6 +435,8 @@ export interface FileRoutesById {
   '/shared/dashboard/$token': typeof SharedDashboardTokenRoute
   '/witness/$surveyId/$hhId': typeof WitnessSurveyIdHhIdRoute
   '/__test/mda-lens/': typeof Char91__testChar93MdaLensIndexRoute
+  '/api/public/mobile/case-search': typeof ApiPublicMobileCaseSearchRoute
+  '/api/public/mobile/follow-ups': typeof ApiPublicMobileFollowUpsRoute
   '/api/public/mobile/home': typeof ApiPublicMobileHomeRoute
   '/api/public/mobile/record-setup': typeof ApiPublicMobileRecordSetupRoute
   '/api/public/mobile/services': typeof ApiPublicMobileServicesRoute
@@ -415,6 +444,7 @@ export interface FileRoutesById {
   '/api/public/mobile/forms/$id': typeof ApiPublicMobileFormsIdRoute
   '/api/public/mobile/microplan/$projectId': typeof ApiPublicMobileMicroplanProjectIdRoute
   '/api/public/mobile/records/$id': typeof ApiPublicMobileRecordsIdRoute
+  '/api/public/mobile/records/work': typeof ApiPublicMobileRecordsWorkRoute
   '/api/public/mobile/forms/': typeof ApiPublicMobileFormsIndexRoute
   '/api/public/mobile/microplan/': typeof ApiPublicMobileMicroplanIndexRoute
   '/api/public/mobile/records/': typeof ApiPublicMobileRecordsIndexRoute
@@ -455,6 +485,8 @@ export interface FileRouteTypes {
     | '/shared/dashboard/$token'
     | '/witness/$surveyId/$hhId'
     | '/__test/mda-lens/'
+    | '/api/public/mobile/case-search'
+    | '/api/public/mobile/follow-ups'
     | '/api/public/mobile/home'
     | '/api/public/mobile/record-setup'
     | '/api/public/mobile/services'
@@ -462,6 +494,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/forms/$id'
     | '/api/public/mobile/microplan/$projectId'
     | '/api/public/mobile/records/$id'
+    | '/api/public/mobile/records/work'
     | '/api/public/mobile/forms/'
     | '/api/public/mobile/microplan/'
     | '/api/public/mobile/records/'
@@ -500,6 +533,8 @@ export interface FileRouteTypes {
     | '/shared/dashboard/$token'
     | '/witness/$surveyId/$hhId'
     | '/__test/mda-lens'
+    | '/api/public/mobile/case-search'
+    | '/api/public/mobile/follow-ups'
     | '/api/public/mobile/home'
     | '/api/public/mobile/record-setup'
     | '/api/public/mobile/services'
@@ -507,6 +542,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/forms/$id'
     | '/api/public/mobile/microplan/$projectId'
     | '/api/public/mobile/records/$id'
+    | '/api/public/mobile/records/work'
     | '/api/public/mobile/forms'
     | '/api/public/mobile/microplan'
     | '/api/public/mobile/records'
@@ -545,6 +581,8 @@ export interface FileRouteTypes {
     | '/shared/dashboard/$token'
     | '/witness/$surveyId/$hhId'
     | '/__test/mda-lens/'
+    | '/api/public/mobile/case-search'
+    | '/api/public/mobile/follow-ups'
     | '/api/public/mobile/home'
     | '/api/public/mobile/record-setup'
     | '/api/public/mobile/services'
@@ -552,6 +590,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/forms/$id'
     | '/api/public/mobile/microplan/$projectId'
     | '/api/public/mobile/records/$id'
+    | '/api/public/mobile/records/work'
     | '/api/public/mobile/forms/'
     | '/api/public/mobile/microplan/'
     | '/api/public/mobile/records/'
@@ -591,6 +630,8 @@ export interface RootRouteChildren {
   SharedDashboardTokenRoute: typeof SharedDashboardTokenRoute
   WitnessSurveyIdHhIdRoute: typeof WitnessSurveyIdHhIdRoute
   Char91__testChar93MdaLensIndexRoute: typeof Char91__testChar93MdaLensIndexRoute
+  ApiPublicMobileCaseSearchRoute: typeof ApiPublicMobileCaseSearchRoute
+  ApiPublicMobileFollowUpsRoute: typeof ApiPublicMobileFollowUpsRoute
   ApiPublicMobileHomeRoute: typeof ApiPublicMobileHomeRoute
   ApiPublicMobileRecordSetupRoute: typeof ApiPublicMobileRecordSetupRoute
   ApiPublicMobileServicesRoute: typeof ApiPublicMobileServicesRoute
@@ -598,6 +639,7 @@ export interface RootRouteChildren {
   ApiPublicMobileFormsIdRoute: typeof ApiPublicMobileFormsIdRoute
   ApiPublicMobileMicroplanProjectIdRoute: typeof ApiPublicMobileMicroplanProjectIdRoute
   ApiPublicMobileRecordsIdRoute: typeof ApiPublicMobileRecordsIdRoute
+  ApiPublicMobileRecordsWorkRoute: typeof ApiPublicMobileRecordsWorkRoute
   ApiPublicMobileFormsIndexRoute: typeof ApiPublicMobileFormsIndexRoute
   ApiPublicMobileMicroplanIndexRoute: typeof ApiPublicMobileMicroplanIndexRoute
   ApiPublicMobileRecordsIndexRoute: typeof ApiPublicMobileRecordsIndexRoute
@@ -836,6 +878,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WitnessSurveyIdHhIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/mobile/case-search': {
+      id: '/api/public/mobile/case-search'
+      path: '/api/public/mobile/case-search'
+      fullPath: '/api/public/mobile/case-search'
+      preLoaderRoute: typeof ApiPublicMobileCaseSearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/follow-ups': {
+      id: '/api/public/mobile/follow-ups'
+      path: '/api/public/mobile/follow-ups'
+      fullPath: '/api/public/mobile/follow-ups'
+      preLoaderRoute: typeof ApiPublicMobileFollowUpsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/mobile/home': {
       id: '/api/public/mobile/home'
       path: '/api/public/mobile/home'
@@ -906,6 +962,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobileRecordsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/mobile/records/work': {
+      id: '/api/public/mobile/records/work'
+      path: '/api/public/mobile/records/work'
+      fullPath: '/api/public/mobile/records/work'
+      preLoaderRoute: typeof ApiPublicMobileRecordsWorkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -943,6 +1006,8 @@ const rootRouteChildren: RootRouteChildren = {
   SharedDashboardTokenRoute: SharedDashboardTokenRoute,
   WitnessSurveyIdHhIdRoute: WitnessSurveyIdHhIdRoute,
   Char91__testChar93MdaLensIndexRoute: Char91__testChar93MdaLensIndexRoute,
+  ApiPublicMobileCaseSearchRoute: ApiPublicMobileCaseSearchRoute,
+  ApiPublicMobileFollowUpsRoute: ApiPublicMobileFollowUpsRoute,
   ApiPublicMobileHomeRoute: ApiPublicMobileHomeRoute,
   ApiPublicMobileRecordSetupRoute: ApiPublicMobileRecordSetupRoute,
   ApiPublicMobileServicesRoute: ApiPublicMobileServicesRoute,
@@ -951,6 +1016,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMobileMicroplanProjectIdRoute:
     ApiPublicMobileMicroplanProjectIdRoute,
   ApiPublicMobileRecordsIdRoute: ApiPublicMobileRecordsIdRoute,
+  ApiPublicMobileRecordsWorkRoute: ApiPublicMobileRecordsWorkRoute,
   ApiPublicMobileFormsIndexRoute: ApiPublicMobileFormsIndexRoute,
   ApiPublicMobileMicroplanIndexRoute: ApiPublicMobileMicroplanIndexRoute,
   ApiPublicMobileRecordsIndexRoute: ApiPublicMobileRecordsIndexRoute,

@@ -6,15 +6,17 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ListSkeleton, LoadProblem, SavedCopyNote, StatusTag } from "@/components/states";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
-import { getBeneficiary } from "@/lib/api.gen";
+import { getBeneficiary, getRecordsSetup } from "@/lib/api.gen";
 import { formatDay } from "@/lib/dates";
 import { useEntries } from "@/lib/entries";
 import { listOf } from "@/lib/entries-core";
+import { OPEN_ACCESS } from "@/lib/records-core";
 import { useSaved } from "@/lib/saved";
 
 type Row =
   | { kind: "service"; id: string; title: string; detail: string; status: string | null; result: string | null; waiting: boolean }
   | { kind: "referral"; id: string; title: string; detail: string; status: string }
+  | { kind: "visit"; id: string; title: string; detail: string; note: string | null; waiting: boolean }
   | { kind: "field"; id: string; label: string; value: string }
   | { kind: "none"; id: string; text: string };
 
@@ -38,6 +40,9 @@ export default function RecordScreen() {
   );
 
   const person = record.data;
+  const projectId = person?.projectId ?? null;
+  const setup = useSaved(projectId ? `setup:${projectId}` : null, () => getRecordsSetup({ projectId: projectId ?? "" }));
+  const access = setup.data?.access ?? OPEN_ACCESS;
   const sections = useMemo(() => {
     if (!person) return [];
     const queued: Row[] = waiting
@@ -64,6 +69,25 @@ export default function RecordScreen() {
     const out: { title: string; data: Row[] }[] = [
       { title: "Services", data: allServices.length ? allServices : [{ kind: "none", id: "no-services", text: "No services recorded yet." }] },
     ];
+    const queuedVisits: Row[] = waiting
+      .filter((item) => item.kind === "followup" && item.payload?.["beneficiaryId"] === person.id)
+      .map((item) => ({ kind: "visit", id: item.id, title: item.detail ?? "Follow-up", detail: formatDay(String(item.payload?.["visitedOn"] ?? "")), note: null, waiting: true }));
+    const visits: Row[] = (person.followUps ?? []).map((visit) => ({
+      kind: "visit",
+      id: visit.id,
+      title: visit.outcomeLabel,
+      detail: [
+        visit.open ? (visit.dueDate ? `Visit due ${formatDay(visit.dueDate)}` : "Visit requested") : formatDay(visit.visitedOn),
+        visit.visitorName,
+        visit.nextAppointmentDate ? `next ${formatDay(visit.nextAppointmentDate)}` : null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      note: visit.notes,
+      waiting: false,
+    }));
+    const allVisits = [...queuedVisits, ...visits];
+    if (allVisits.length) out.push({ title: "Follow-ups", data: allVisits });
     if (person.referrals.length) {
       out.push({
         title: "Referrals",
@@ -97,7 +121,8 @@ export default function RecordScreen() {
     );
   }
 
-  const barHeight = 44 + 24 + insets.bottom;
+  const canAct = access.recordService || access.documentFollowUp;
+  const barHeight = canAct ? 44 + 24 + insets.bottom : insets.bottom;
 
   return (
     <View className="flex-1 bg-background">
@@ -150,6 +175,18 @@ export default function RecordScreen() {
               </View>
             );
           }
+          if (item.kind === "visit") {
+            return (
+              <View className={`mx-margin flex-row items-start gap-item py-item ${line}`}>
+                <View className="flex-1 gap-inline">
+                  <Text className="text-[17px]">{item.title}</Text>
+                  <Text className="text-[13px] text-muted-foreground">{item.detail}</Text>
+                  {item.note ? <Text className="text-[15px]">{item.note}</Text> : null}
+                </View>
+                {item.waiting ? <StatusTag value="due" label="Ready to send" /> : null}
+              </View>
+            );
+          }
           return (
             <View className={`mx-margin flex-row items-start gap-item py-item ${line}`}>
               <View className="flex-1 gap-inline">
@@ -162,11 +199,20 @@ export default function RecordScreen() {
           );
         }}
       />
-      <View className="absolute bottom-0 left-0 right-0 border-t-hairline border-border bg-background px-margin pt-item" style={{ paddingBottom: insets.bottom + 12 }}>
-        <Button onPress={() => router.push({ pathname: "/record/service", params: { beneficiaryId: person.id, projectId: person.projectId, name: person.fullName } })}>
-          Record a service
-        </Button>
-      </View>
+      {canAct ? (
+        <View className="absolute bottom-0 left-0 right-0 flex-row gap-stack border-t-hairline border-border bg-background px-margin pt-item" style={{ paddingBottom: insets.bottom + 12 }}>
+          {access.recordService ? (
+            <Button className="flex-1" onPress={() => router.push({ pathname: "/record/service", params: { beneficiaryId: person.id, projectId: person.projectId, name: person.fullName } })}>
+              Record a service
+            </Button>
+          ) : null}
+          {access.documentFollowUp ? (
+            <Button className="flex-1" variant={access.recordService ? "tinted" : "default"} onPress={() => router.push({ pathname: "/record/follow-up", params: { beneficiaryId: person.id, projectId: person.projectId, name: person.fullName } })}>
+              Follow-up
+            </Button>
+          ) : null}
+        </View>
+      ) : null}
     </View>
   );
 }

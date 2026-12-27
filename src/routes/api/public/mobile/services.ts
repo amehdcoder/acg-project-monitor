@@ -5,7 +5,7 @@ import { z } from "zod/v4";
 import type { Json } from "@/integrations/supabase/types";
 import { apiError, apiHandlers, apiPost } from "@/lib/api-route";
 import { MobileService } from "@/lib/api-schemas/mobile";
-import { loadRecordsSetup } from "@/lib/api-schemas/mobile-records.server";
+import { loadRecordsAccess, loadRecordsSetup } from "@/lib/api-schemas/mobile-records.server";
 
 export const Route = createFileRoute("/api/public/mobile/services")({
   server: {
@@ -30,9 +30,16 @@ export const Route = createFileRoute("/api/public/mobile/services")({
           const person = await supabase.from("beneficiaries").select("id, project_id, module_id").eq("id", input.beneficiaryId).maybeSingle();
           if (person.error) throw person.error;
           if (!person.data) throw apiError(404, "Record not found");
-          const setup = await loadRecordsSetup(supabase, person.data.project_id);
+          const [setup, facts] = await Promise.all([
+            loadRecordsSetup(supabase, person.data.project_id),
+            loadRecordsAccess(supabase, userId, person.data.project_id),
+          ]);
+          if (!facts.access.recordService) throw apiError(403, "Your account is not set up to record services on this project");
           const component = setup.components.find((item) => item.key === input.componentKey);
           if (!component) throw apiError(400, "That programme area is not available on this project");
+          if (facts.components && !facts.components.includes(component.key)) {
+            throw apiError(403, "Your account is not set up to record services for that programme area");
+          }
           if (setup.serviceStatuses.length && !setup.serviceStatuses.some((option) => option.value === input.status)) {
             throw apiError(400, "That service status is not available on this project");
           }

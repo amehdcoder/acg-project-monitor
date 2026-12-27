@@ -1,0 +1,86 @@
+// Beneficiary Records on the phone, as plain rules: what a person may do in a project, the choices a follow-up
+// offers, and how a work-list row reads. The choices mirror `src/lib/api-schemas/mobile-records.ts`; keep in step.
+
+export interface RecordsAccess {
+  viewRecords: boolean;
+  register: boolean;
+  recordService: boolean;
+  workLists: boolean;
+  documentFollowUp: boolean;
+  caseSearch: boolean;
+}
+
+/** Until the project's set-up has been read, and on a server that does not say, nothing is held back. */
+export const OPEN_ACCESS: RecordsAccess = { viewRecords: true, register: true, recordService: true, workLists: true, documentFollowUp: true, caseSearch: false };
+
+export type WorkListKey = "due" | "lost" | "unserved";
+
+export const WORK_LISTS: Record<WorkListKey, { title: string; empty: string; emptyDetail: string }> = {
+  due: { title: "Follow-ups due", empty: "No follow-ups due", emptyDetail: "People with a visit coming up in the next 7 days, or missed recently, appear here." },
+  lost: { title: "Lost to follow-up", empty: "No one lost to follow-up", emptyDetail: "People whose visit was missed long ago with no contact since appear here." },
+  unserved: { title: "No services yet", empty: "Everyone has a service", emptyDetail: "People registered without any service recorded appear here." },
+};
+
+export const VISIT_OUTCOMES = [
+  { value: "seen_rebooked", label: "Seen at home — appointment re-booked", found: true, rebook: true },
+  { value: "seen_attended", label: "Seen — already attended the facility", found: true, rebook: true },
+  { value: "seen_treated_home", label: "Seen — care given at home", found: true, rebook: true },
+  { value: "not_found", label: "Not found at home — call back", found: false, rebook: false },
+  { value: "travelled", label: "Travelled — expected back later", found: false, rebook: true },
+  { value: "relocated", label: "Has relocated out of the area", found: false, rebook: false },
+  { value: "refused", label: "Declined further care", found: true, rebook: false },
+  { value: "deceased", label: "Reported deceased", found: false, rebook: false },
+] as const;
+
+export const VISITOR_ROLES = [
+  { value: "cdd", label: "Community directed distributor (CDD)" },
+  { value: "focal_person", label: "Facility focal person" },
+  { value: "chew", label: "Community health extension worker" },
+  { value: "other", label: "Other team member" },
+] as const;
+
+const DAY = 86_400_000;
+const dayNumber = (value: string): number | null => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  return match ? Math.round(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])) / DAY) : null;
+};
+
+/** Whole days from today to a date: negative when it has passed. Null for anything that is not a date. */
+export function daysUntil(date: string | null, today: string): number | null {
+  if (!date) return null;
+  const then = dayNumber(date);
+  const now = dayNumber(today);
+  return then === null || now === null ? null : then - now;
+}
+
+/** A visit date as people say it: "Today", "In 3 days", "Missed 12 days ago". */
+export function dueLine(date: string | null, today: string): string | null {
+  const days = daysUntil(date, today);
+  if (days === null) return null;
+  if (days === 0) return "Due today";
+  if (days === 1) return "Due tomorrow";
+  if (days > 1) return `Due in ${days} days`;
+  return days === -1 ? "Missed yesterday" : `Missed ${-days} days ago`;
+}
+
+/** Reasons a follow-up cannot be saved yet, in the order the form asks; null when it can. */
+export function followUpProblem(input: { visitedOn: string; outcome: string; visitorRole: string; nextAppointment: string | null }, today: string): string | null {
+  if (!input.visitorRole) return "Choose who made the visit.";
+  if (!input.outcome) return "Choose what happened on the visit.";
+  if ((daysUntil(input.visitedOn, today) ?? 0) > 0) return "The visit date cannot be in the future.";
+  if (input.nextAppointment && input.nextAppointment < input.visitedOn) return "The next appointment cannot be before the visit.";
+  return null;
+}
+
+/** Reasons a potential case cannot be saved yet; null when it can. */
+export function caseProblem(input: { facilityId: string; fullName: string; condition: string; age: string; searchDate: string }, today: string): string | null {
+  if (!input.facilityId) return "Choose the health facility.";
+  if (!input.fullName.trim()) return "Enter the person's full name.";
+  if (!input.condition) return "Choose the condition found.";
+  if (input.age.trim()) {
+    const age = Number(input.age);
+    if (!Number.isInteger(age) || age < 0 || age > 130) return "Enter the age in whole years.";
+  }
+  if ((daysUntil(input.searchDate, today) ?? 0) > 0) return "The date found cannot be in the future.";
+  return null;
+}

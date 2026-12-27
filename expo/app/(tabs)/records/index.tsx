@@ -1,88 +1,103 @@
 import { router, Stack, useFocusEffect } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useCallback, useEffect, useRef, useState, useMemo } from "react";
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, RefreshControl, View } from "react-native";
+import type { AndroidSymbol, SFSymbol } from "expo-symbols";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Platform, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { homeHeaderLeft } from "@/components/back-button";
 import { useTabBarClearance } from "@/components/floating-tab-bar";
-import { EmptyState, HeaderActions, MenuButton } from "@/components/native";
-import { ListSkeleton, LoadProblem, SavedCopyNote, StatusTag } from "@/components/states";
-import { Input } from "@/components/ui/Input";
+import { EmptyState, MenuButton } from "@/components/native";
+import { ListSkeleton, SavedCopyNote } from "@/components/states";
 import { Text } from "@/components/ui/Text";
 import { WaitingStrip } from "@/components/waiting-strip";
-import { listBeneficiaries, type ListBeneficiariesOutput } from "@/lib/api.gen";
-import { formatDay } from "@/lib/dates";
+import { getRecordsSetup, listRecordsWork } from "@/lib/api.gen";
 import { recordsProjects, useHome } from "@/lib/home";
-import { useEntries } from "@/lib/entries";
-import { listOf } from "@/lib/entries-core";
+import { OPEN_ACCESS, WORK_LISTS, type WorkListKey } from "@/lib/records-core";
+import { useSaved } from "@/lib/saved";
 import { readJson, writeJson } from "@/lib/storage";
 import { symbolProps } from "@/lib/symbols";
 import { useThemeColors } from "@/lib/theme";
 
-type Person = ListBeneficiariesOutput["records"][number];
+const CHOSEN = "records:project";
 
-export default function RecordsScreen() {
+interface Row {
+  key: string;
+  label: string;
+  detail: string;
+  icon: SFSymbol;
+  android: AndroidSymbol;
+  count?: number | null;
+  /** Draws the count as something that needs attention when it is above zero. */
+  urgent?: boolean;
+  onPress: () => void;
+}
+
+function Section({ title, rows }: { title: string; rows: Row[] }) {
   const c = useThemeColors();
+  if (rows.length === 0) return null;
+  return (
+    <View className="gap-stack">
+      <Text accessibilityRole="header" className="text-[13px] font-semibold uppercase text-primary" style={{ letterSpacing: 0.6 }}>
+        {title}
+      </Text>
+      <View className="gap-stack">
+        {rows.map((row) => (
+          <Pressable
+            key={row.key}
+            accessibilityRole="button"
+            accessibilityLabel={typeof row.count === "number" ? `${row.label}, ${row.count}` : row.label}
+            onPress={row.onPress}
+            className="min-h-[64px] flex-row items-center gap-item rounded-card bg-card px-inset py-item active:bg-muted"
+          >
+            <SymbolView {...symbolProps(row.icon, { android: row.android })} size={26} tintColor={c.primary} />
+            <View className="flex-1 gap-inline">
+              <Text className="text-[17px] font-semibold">{row.label}</Text>
+              <Text className="text-[13px] text-muted-foreground">{row.detail}</Text>
+            </View>
+            {typeof row.count === "number" ? (
+              <Text
+                className={row.count > 0 && row.urgent ? "text-[19px] font-bold text-destructive" : row.count > 0 ? "text-[19px] font-bold text-primary" : "text-[17px] font-semibold text-muted-foreground"}
+                style={{ fontVariant: ["tabular-nums"] }}
+              >
+                {row.count}
+              </Text>
+            ) : null}
+            <SymbolView {...symbolProps("chevron.right")} size={16} tintColor={c.mutedForeground} />
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** Records: what there is to follow up, what this account may record, and the register, for one project. */
+export default function RecordsScreen() {
   const insets = useSafeAreaInsets();
   const clearance = useTabBarClearance();
   const home = useHome();
   const projects = recordsProjects(home.data);
-  const all = useEntries();
-  const waiting = useMemo(() => listOf(all, "ready"), [all]);
   const [projectId, setProjectId] = useState<string | null>(null);
   const project = projects.find((p) => p.id === projectId) ?? projects[0] ?? null;
 
-  const [search, setSearch] = useState("");
-  const [people, setPeople] = useState<Person[]>([]);
-  const [nextOffset, setNextOffset] = useState<number | null>(null);
-  const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
-  const [offline, setOffline] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const turn = useRef(0);
-
-  const load = useCallback(
-    async (text: string) => {
-      if (!project) return;
-      const mine = ++turn.current;
-      const query = text.trim();
-      const savedKey = `saved:records:${project.id}`;
-      try {
-        const page = await listBeneficiaries({ projectId: project.id, ...(query ? { search: query } : {}) });
-        if (mine !== turn.current) return;
-        setPeople(page.records);
-        setNextOffset(page.nextOffset);
-        setOffline(false);
-        setState("ready");
-        if (!query) void writeJson(savedKey, page.records);
-      } catch {
-        if (mine !== turn.current) return;
-        // Without signal the register still opens, from the copy saved on the last visit.
-        const saved = await readJson<Person[]>(savedKey);
-        if (mine !== turn.current) return;
-        if (saved) {
-          const needle = query.toLowerCase();
-          setPeople(needle ? saved.filter((p) => `${p.fullName} ${p.caseId}`.toLowerCase().includes(needle)) : saved);
-          setNextOffset(null);
-          setOffline(true);
-          setState("ready");
-        } else {
-          setState("failed");
-        }
-      }
-    },
-    [project?.id],
-  );
-
+  // The project last worked in is the one the tab opens on.
   useEffect(() => {
-    setState("loading");
-    setPeople([]);
-    void load("");
-    setSearch("");
-  }, [load]);
+    void readJson<string>(CHOSEN).then((saved) => {
+      if (saved) setProjectId((current) => current ?? saved);
+    });
+  }, []);
+  const choose = (id: string) => {
+    setProjectId(id);
+    void writeJson(CHOSEN, id);
+  };
 
-  // The register is shared: reload it whenever the screen comes back into view.
+  const id = project?.id ?? null;
+  const setup = useSaved(id ? `setup:${id}` : null, () => getRecordsSetup({ projectId: id ?? "" }));
+  const access = setup.data?.access ?? OPEN_ACCESS;
+  const lists = setup.data !== null && access.workLists;
+  const work = useSaved(id && lists ? `work:${id}:counts` : null, () => listRecordsWork({ projectId: id ?? "" }));
+
+  // Counts move as colleagues record services and visits: read them again whenever the tab comes back into view.
   const firstFocus = useRef(true);
   useFocusEffect(
     useCallback(() => {
@@ -90,39 +105,10 @@ export default function RecordsScreen() {
         firstFocus.current = false;
         return;
       }
-      void load(search);
-    }, [load, search]),
+      void setup.refresh();
+      void work.refresh();
+    }, [setup.refresh, work.refresh]),
   );
-
-  useEffect(() => {
-    if (state === "loading") return;
-    const timer = setTimeout(() => void load(search), 350);
-    return () => clearTimeout(timer);
-    // Only typing starts a search; the other reloads are started where they happen.
-  }, [search]);
-
-  const more = async () => {
-    if (!project || nextOffset === null || loadingMore) return;
-    setLoadingMore(true);
-    const mine = turn.current;
-    try {
-      const query = search.trim();
-      const page = await listBeneficiaries({ projectId: project.id, offset: nextOffset, ...(query ? { search: query } : {}) });
-      if (mine === turn.current) {
-        setPeople((current) => [...current, ...page.records.filter((p) => !current.some((existing) => existing.id === p.id))]);
-        setNextOffset(page.nextOffset);
-      }
-    } catch {
-      // The rows already shown stay; reaching the end again tries once more.
-    }
-    setLoadingMore(false);
-  };
-
-  const refresh = async () => {
-    setRefreshing(true);
-    await Promise.all([load(search), home.refresh()]);
-    setRefreshing(false);
-  };
 
   if (!project) {
     return (
@@ -133,98 +119,87 @@ export default function RecordsScreen() {
     );
   }
 
-  const queued = waiting.filter((item) => item.kind === "beneficiary" && item.payload?.["projectId"] === project.id);
+  const params = { projectId: project.id };
+  const counts = work.data?.counts ?? null;
+  const days = work.data?.lostAfterDays ?? 28;
+  const count = (key: WorkListKey) => (counts ? counts[key] : null);
+  const openList = (list: WorkListKey) => router.push({ pathname: "/record/work", params: { ...params, list } });
+
+  const follow: Row[] = lists
+    ? [
+        { key: "due", label: WORK_LISTS.due.title, detail: "Visits coming up or recently missed", icon: "calendar.badge.clock", android: "event_upcoming", count: count("due"), onPress: () => openList("due") },
+        { key: "lost", label: WORK_LISTS.lost.title, detail: `Visit missed more than ${days} days ago`, icon: "person.crop.circle.badge.exclamationmark", android: "person_alert", count: count("lost"), urgent: true, onPress: () => openList("lost") },
+        { key: "unserved", label: WORK_LISTS.unserved.title, detail: "Registered, nothing recorded for them", icon: "tray", android: "inbox", count: count("unserved"), onPress: () => openList("unserved") },
+      ]
+    : [];
+
+  const record: Row[] = [];
+  if (access.recordService && access.viewRecords) {
+    record.push({ key: "service", label: "Record a service", detail: "Choose the person, then what was offered", icon: "cross.case", android: "medical_services", onPress: () => router.push({ pathname: "/record/people", params: { ...params, mode: "service" } }) });
+  }
+  if (access.documentFollowUp && access.viewRecords) {
+    record.push({ key: "followup", label: "Document a follow-up", detail: "A home visit or call-back and what came of it", icon: "figure.walk", android: "directions_walk", onPress: () => router.push({ pathname: "/record/people", params: { ...params, mode: "followup" } }) });
+  }
+  if (access.caseSearch) {
+    record.push({ key: "case", label: "Document case search", detail: "Potential cases found in the community", icon: "magnifyingglass", android: "search", onPress: () => router.push({ pathname: "/record/case-search", params }) });
+  }
+  if (access.register) {
+    record.push({ key: "register", label: "Register a person", detail: "Add someone new to the register", icon: "person.badge.plus", android: "person_add", onPress: () => router.push({ pathname: "/record/new", params }) });
+  }
+
+  const register: Row[] = access.viewRecords
+    ? [{ key: "people", label: "All records", detail: "Find a person by name or case number", icon: "person.2", android: "group", onPress: () => router.push({ pathname: "/record/people", params }) }]
+    : [];
+
+  const nothing = setup.data !== null && follow.length + record.length + register.length === 0;
+  const refreshing = setup.refreshing || work.refreshing || home.refreshing;
+  const refresh = () => void Promise.all([setup.refresh(), work.refresh(), home.refresh()]);
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+    <>
       <Stack.Screen options={{ title: "Records", headerLeft: homeHeaderLeft }} />
-      <HeaderActions actions={[{ icon: "plus", label: "Register a person", onPress: () => router.push({ pathname: "/record/new", params: { projectId: project.id } }) }]} />
-      <FlatList
-        data={state === "ready" ? people : []}
-        keyExtractor={(person) => person.id}
+      <ScrollView
+        className="bg-background"
         contentInsetAdjustmentBehavior="automatic"
-        keyboardShouldPersistTaps="handled"
-        onEndReached={more}
-        onEndReachedThreshold={0.4}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
         contentContainerStyle={{
           paddingTop: Platform.OS === "ios" ? 8 : 12,
           paddingBottom: clearance + insets.bottom + 32,
+          gap: 32,
           width: "100%",
-          maxWidth: 640,
+          maxWidth: 560,
           alignSelf: "center",
-          flexGrow: 1,
         }}
-        ListHeaderComponent={
-          <View>
-            <View className="gap-item px-margin pb-inset">
-              {projects.length > 1 ? (
-                <View className="flex-row">
-                  <MenuButton label={project.name} actions={projects.map((p) => ({ label: p.name, onPress: () => setProjectId(p.id) }))} />
-                </View>
-              ) : (
-                <Text className="text-[15px] text-muted-foreground">{project.name}</Text>
-              )}
-              <Input value={search} onChangeText={setSearch} placeholder="Name or case number" autoCorrect={false} clearButtonMode="while-editing" returnKeyType="search" accessibilityLabel="Search records by name or case number" />
-            </View>
-            {offline ? <SavedCopyNote /> : null}
-            <WaitingStrip />
-            {queued.map((item) => (
-              <View key={item.id} className="min-h-[56px] flex-row items-center gap-item px-margin py-item">
-                <SymbolView {...symbolProps("icloud.and.arrow.up")} size={24} tintColor={c.accentForeground} />
-                <View className="flex-1 gap-inline">
-                  <Text className="text-[17px]">{item.title}</Text>
-                  <Text className="text-[13px] text-muted-foreground">Registered on this phone, ready to send</Text>
-                </View>
+      >
+        <View className="gap-item">
+          <View className="gap-inline px-margin">
+            {projects.length > 1 ? (
+              <View className="flex-row">
+                <MenuButton label={project.name} actions={projects.map((p) => ({ label: p.name, onPress: () => choose(p.id) }))} />
               </View>
-            ))}
-            {state === "loading" ? <ListSkeleton /> : null}
-            {state === "failed" ? <LoadProblem what="The register" onRetry={() => void load(search)} /> : null}
-          </View>
-        }
-        ListEmptyComponent={
-          state === "ready" && queued.length === 0 ? (
-            search.trim() ? (
-              <Text className="px-margin py-group text-center text-[15px] text-muted-foreground">No one matches “{search.trim()}”.</Text>
             ) : (
-              <EmptyState
-                title="No one registered yet"
-                description="People you register on this project appear here."
-                action={{ label: "Register a person", onPress: () => router.push({ pathname: "/record/new", params: { projectId: project.id } }) }}
-              />
-            )
-          ) : undefined
-        }
-        ListFooterComponent={loadingMore ? <ActivityIndicator style={{ paddingVertical: 16 }} /> : undefined}
-        renderItem={({ item, index }) => (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`${item.fullName}, case ${item.caseId}`}
-            onPress={() => router.push({ pathname: "/record/[id]", params: { id: item.id } })}
-            className="px-margin active:bg-muted"
-          >
-            <View className={index < people.length - 1 ? "min-h-[64px] flex-row items-center gap-item border-b-hairline border-border py-item" : "min-h-[64px] flex-row items-center gap-item py-item"}>
-              <View className="flex-1 gap-inline">
-                <Text className="text-[17px] font-semibold">{item.fullName}</Text>
-                <Text className="text-[13px] text-muted-foreground" style={{ fontFamily: Platform.select({ ios: "Menlo", default: "monospace" }) }}>
-                  {item.caseId}
-                </Text>
-              </View>
-              {item.nextFollowUpDate ? (
-                <View className="items-end">
-                  <Text className="text-[13px] text-muted-foreground">Follow-up</Text>
-                  <Text className="text-[15px]" style={{ fontVariant: ["tabular-nums"] }}>
-                    {formatDay(item.nextFollowUpDate)}
-                  </Text>
-                </View>
-              ) : item.status !== "active" ? (
-                <StatusTag value={item.status} />
-              ) : null}
-              <SymbolView {...symbolProps("chevron.right")} size={16} tintColor={c.mutedForeground} />
-            </View>
-          </Pressable>
+              <Text accessibilityRole="header" className="text-[22px] font-bold leading-[28px]">
+                {project.name}
+              </Text>
+            )}
+            {project.recordsTitle ? <Text className="text-[15px] text-muted-foreground">{project.recordsTitle}</Text> : null}
+          </View>
+          {setup.offline || (lists && work.offline) ? <SavedCopyNote /> : null}
+          <WaitingStrip />
+        </View>
+
+        {setup.loading ? (
+          <ListSkeleton rows={5} />
+        ) : nothing ? (
+          <Text className="px-margin text-[17px]">Your account is not set up to see or record beneficiary records on this project. An administrator can change that in Amehnities on the web.</Text>
+        ) : (
+          <View className="gap-group px-margin">
+            <Section title="To follow up" rows={follow} />
+            <Section title="Record" rows={record} />
+            <Section title="Register" rows={register} />
+          </View>
         )}
-      />
-    </KeyboardAvoidingView>
+      </ScrollView>
+    </>
   );
 }

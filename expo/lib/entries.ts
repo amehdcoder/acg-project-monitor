@@ -4,10 +4,14 @@ import { useSyncExternalStore } from "react";
 
 import {
   ApiError,
+  recordFollowUp,
+  recordPotentialCase,
   recordService,
   registerBeneficiary,
   submitForm,
   submitMicroplanEntry,
+  type RecordFollowUpInput,
+  type RecordPotentialCaseInput,
   type RecordServiceInput,
   type RegisterBeneficiaryInput,
   type SubmitFormInput,
@@ -117,6 +121,12 @@ async function sendOne(entry: Entry): Promise<SendResult> {
     } else if (entry.kind === "beneficiary") {
       const payload = entry.payload;
       await deliver(() => registerBeneficiary(payload as unknown as RegisterBeneficiaryInput));
+    } else if (entry.kind === "followup") {
+      const payload = entry.payload;
+      await deliver(() => recordFollowUp(payload as unknown as RecordFollowUpInput));
+    } else if (entry.kind === "casesearch") {
+      const payload = entry.payload;
+      await deliver(() => recordPotentialCase(payload as unknown as RecordPotentialCaseInput));
     } else {
       const payload = entry.payload;
       await deliver(() => recordService(payload as unknown as RecordServiceInput));

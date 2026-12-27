@@ -10,7 +10,7 @@ import { listOf, SENT_KEPT, type EntryKind } from "@/lib/entries-core";
 import { symbolProps } from "@/lib/symbols";
 import { useThemeColors } from "@/lib/theme";
 
-const KIND: Record<EntryKind, string> = { form: "Form", microplan: "Microplan entry", beneficiary: "Registration", service: "Service" };
+const KIND: Record<EntryKind, string> = { form: "Form", microplan: "Microplan entry", beneficiary: "Registration", service: "Service", followup: "Follow-up", casesearch: "Case search" };
 
 /** Sent: what this phone has handed to the server, newest first. */
 export default function SentScreen() {

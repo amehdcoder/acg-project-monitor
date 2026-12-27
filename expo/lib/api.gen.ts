@@ -42,11 +42,57 @@ export interface GetBeneficiaryOutput {
     referralDate: string;
     status: string;
   }[];
+  followUps?: {
+    id: string;
+    visitedOn: string | null;
+    outcome: string | null;
+    outcomeLabel: string;
+    visitorName: string | null;
+    nextAppointmentDate: string | null;
+    notes: string | null;
+    open: boolean;
+    dueDate: string | null;
+  }[];
 }
 /** One beneficiary record with its details, services and referrals */
 export function getBeneficiary(input: GetBeneficiaryInput): Promise<GetBeneficiaryOutput> {
   const { id, ...rest } = input;
   return api.get<GetBeneficiaryOutput>(`/api/public/mobile/records/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface GetCaseSearchInput {
+  projectId: string;
+}
+export interface GetCaseSearchOutput {
+  facilities: {
+    id: string;
+    name: string;
+  }[];
+  cdds: {
+    id: string;
+    name: string;
+    facilityId: string;
+  }[];
+  conditions: {
+    value: string;
+    label: string;
+  }[];
+  affectedSides: string[];
+  cases: {
+    id: string;
+    fullName: string;
+    condition: string;
+    conditionLabel: string;
+    status: string;
+    statusLabel: string;
+    searchDate: string;
+    community: string | null;
+    facilityName: string | null;
+  }[];
+}
+/** What is needed to document CDD case search in one project, and the cases found most recently */
+export function getCaseSearch(input: GetCaseSearchInput): Promise<GetCaseSearchOutput> {
+  return api.get<GetCaseSearchOutput>(`/api/public/mobile/case-search` + "?input=" + encodeURIComponent(JSON.stringify(input)));
 }
 
 export interface GetFormInput {
@@ -239,6 +285,14 @@ export interface GetRecordsSetupOutput {
       defaultToday: boolean;
     }[];
   }[];
+  access?: {
+    viewRecords: boolean;
+    register: boolean;
+    recordService: boolean;
+    workLists: boolean;
+    documentFollowUp: boolean;
+    caseSearch: boolean;
+  };
 }
 /** How Beneficiary Records is set up for one project: registration sections, programme areas and statuses */
 export function getRecordsSetup(input: GetRecordsSetupInput): Promise<GetRecordsSetupOutput> {
@@ -311,6 +365,95 @@ export interface ListMySubmissionsOutput {
 /** The caller's most recent sent forms */
 export function listMySubmissions(): Promise<ListMySubmissionsOutput> {
   return api.get<ListMySubmissionsOutput>(`/api/public/mobile/submissions`);
+}
+
+export interface ListRecordsWorkInput {
+  projectId: string;
+  list?: "due" | "lost" | "unserved";
+  offset?: number;
+}
+export interface ListRecordsWorkOutput {
+  records: {
+    id: string;
+    caseId: string;
+    fullName: string;
+    status: string;
+    riskLevel: string | null;
+    place: string | null;
+    nextDue: string | null;
+    lastContact: string | null;
+    serviceCount: number;
+  }[];
+  nextOffset: number | null;
+  counts: {
+    due: number;
+    lost: number;
+    unserved: number;
+  };
+  lostAfterDays: number;
+}
+/** People to act on in one project: follow-ups due, lost to follow-up, or no services yet, with the size of each list */
+export function listRecordsWork(input: ListRecordsWorkInput): Promise<ListRecordsWorkOutput> {
+  return api.get<ListRecordsWorkOutput>(`/api/public/mobile/records/work` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
+export interface RecordFollowUpInput {
+  id: string;
+  beneficiaryId: string;
+  visitedOn: string;
+  visitorRole: string;
+  visitorName?: string | null;
+  foundAtHome: boolean;
+  outcome: string;
+  nextAppointmentDate?: string | null;
+  actionTaken?: string | null;
+  notes?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+}
+export interface RecordFollowUpOutput {
+  id: string;
+  beneficiaryId: string;
+  visitedOn: string;
+  outcome: string;
+  outcomeLabel: string;
+  nextAppointmentDate: string | null;
+  recordUpdated: boolean;
+}
+/** Document one follow-up visit to a beneficiary; sending the same id again is safe */
+export function recordFollowUp(input: RecordFollowUpInput): Promise<RecordFollowUpOutput> {
+  return api.post<RecordFollowUpOutput>(`/api/public/mobile/follow-ups`, input);
+}
+
+export interface RecordPotentialCaseInput {
+  id: string;
+  projectId: string;
+  facilityId: string;
+  cddId?: string | null;
+  fullName: string;
+  sex?: string | null;
+  age?: number | null;
+  phone?: string | null;
+  community?: string | null;
+  address?: string | null;
+  condition: string;
+  affectedSide?: string | null;
+  durationYears?: number | null;
+  acuteAttacksLastYear?: number | null;
+  searchDate: string;
+  notes?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+}
+export interface RecordPotentialCaseOutput {
+  id: string;
+  fullName: string;
+  status: string;
+  statusLabel: string;
+}
+/** Document one potential case found during case search; sending the same id again is safe */
+export function recordPotentialCase(input: RecordPotentialCaseInput): Promise<RecordPotentialCaseOutput> {
+  return api.post<RecordPotentialCaseOutput>(`/api/public/mobile/case-search`, input);
 }
 
 export interface RecordServiceInput {

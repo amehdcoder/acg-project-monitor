@@ -4,6 +4,7 @@ import { z } from "zod/v4";
 
 import { apiError, apiGet, apiHandlers } from "@/lib/api-route";
 import { MobileBeneficiarySummary, MobileService, placeOf, toIso } from "@/lib/api-schemas/mobile";
+import { MobileFollowUp, outcomeLabel } from "@/lib/api-schemas/mobile-records";
 import { loadRecordsSetup, readableValue } from "@/lib/api-schemas/mobile-records.server";
 
 const Referral = z.object({
@@ -26,6 +27,8 @@ export const Route = createFileRoute("/api/public/mobile/records/$id")({
           details: z.array(z.object({ section: z.string(), fields: z.array(z.object({ label: z.string(), value: z.string() })) })),
           services: z.array(MobileService),
           referrals: z.array(Referral),
+          /** Follow-up visits, newest first. Absent from older servers. */
+          followUps: z.array(MobileFollowUp).optional(),
         }),
         handler: async ({ input, supabase, userId }) => {
           await requireActiveAccount(supabase, userId);
@@ -39,7 +42,7 @@ export const Route = createFileRoute("/api/public/mobile/records/$id")({
           if (error) throw error;
           if (!row) throw apiError(404, "Record not found");
 
-          const [setup, services, referrals] = await Promise.all([
+          const [setup, services, referrals, visits] = await Promise.all([
             loadRecordsSetup(supabase, row.project_id),
             supabase
               .from("beneficiary_services")
@@ -54,7 +57,15 @@ export const Route = createFileRoute("/api/public/mobile/records/$id")({
               .eq("beneficiary_id", row.id)
               .order("referral_date", { ascending: false })
               .limit(100),
+            supabase
+              .from("beneficiary_home_visits")
+              .select("id, status, outcome, outcome_notes, action_taken, visited_on, visitor_name, next_appointment_date, due_date, created_at")
+              .eq("beneficiary_id", row.id)
+              .neq("status", "cancelled")
+              .order("created_at", { ascending: false })
+              .limit(100),
           ]);
+          if (visits.error) throw visits.error;
           if (services.error) throw services.error;
           if (referrals.error) throw referrals.error;
 
@@ -94,6 +105,17 @@ export const Route = createFileRoute("/api/public/mobile/records/$id")({
               serviceDate: service.service_date,
               status: service.status,
               result: service.result,
+            })),
+            followUps: visits.data.map((visit) => ({
+              id: visit.id,
+              visitedOn: visit.visited_on,
+              outcome: visit.outcome,
+              outcomeLabel: visit.outcome ? outcomeLabel(visit.outcome) : "Awaiting report",
+              visitorName: visit.visitor_name,
+              nextAppointmentDate: visit.next_appointment_date,
+              notes: [visit.action_taken, visit.outcome_notes].filter(Boolean).join(" — ") || null,
+              open: visit.status !== "completed",
+              dueDate: visit.due_date,
             })),
             referrals: referrals.data.map((referral) => ({
               id: referral.id,

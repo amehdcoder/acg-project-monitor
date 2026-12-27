@@ -68,3 +68,35 @@ describe("where a beneficiary lives", () => {
     expect(placeOf({ village: null, ward: " ", lga: null, state: null })).toBeNull();
   });
 });
+
+import { allowedComponents, resolveAccess } from "./mobile-records";
+
+describe("records access on the phone", () => {
+  it("gives administrators and people not on the team register everything", () => {
+    for (const facts of [{ admin: true, permissions: { view_records: false } }, { admin: false, permissions: null }]) {
+      expect(resolveAccess({ ...facts, facilityCount: 1 })).toEqual({
+        viewRecords: true, register: true, recordService: true, workLists: true, documentFollowUp: true, caseSearch: true,
+      });
+    }
+  });
+
+  it("gives a listed member only what is ticked", () => {
+    const access = resolveAccess({ admin: false, permissions: { view_records: true, record_services: true }, facilityCount: 1 });
+    expect(access).toEqual({ viewRecords: true, register: false, recordService: true, workLists: true, documentFollowUp: false, caseSearch: true });
+  });
+
+  it("hides the pages an administrator hid, and case search without a facility to record at", () => {
+    const permissions = { view_records: true, home_visits: true, hidden_views: ["followups", "casesearch"] };
+    const access = resolveAccess({ admin: false, permissions, facilityCount: 2 });
+    expect(access.workLists).toBe(false);
+    expect(access.caseSearch).toBe(false);
+    expect(access.documentFollowUp).toBe(true);
+    expect(resolveAccess({ admin: false, permissions: null, facilityCount: 0 }).caseSearch).toBe(false);
+  });
+
+  it("limits a member to their programme areas only when some are named", () => {
+    expect(allowedComponents({ admin: false, permissions: { components: ["ntd"] } })).toEqual(["ntd"]);
+    expect(allowedComponents({ admin: false, permissions: { components: [] } })).toBeNull();
+    expect(allowedComponents({ admin: true, permissions: { components: ["ntd"] } })).toBeNull();
+  });
+});

@@ -112,6 +112,11 @@ export default function RootLayout() {
                           <Stack.Screen name="record/[id]" options={{ title: "Record" }} />
                           <Stack.Screen name="record/new" options={{ title: "Register a person" }} />
                           <Stack.Screen name="record/service" options={{ title: "Record a service" }} />
+                          <Stack.Screen name="record/people" options={{ title: "All records" }} />
+                          <Stack.Screen name="record/work" options={{ title: "Follow-ups" }} />
+                          <Stack.Screen name="record/follow-up" options={{ title: "Document a follow-up" }} />
+                          <Stack.Screen name="record/case-search" options={{ title: "Case search" }} />
+                          <Stack.Screen name="record/case-new" options={{ title: "Document a case" }} />
                           <Stack.Screen name="forms/start" options={{ title: "Start new form" }} />
                           <Stack.Screen name="forms/drafts" options={{ title: "Drafts" }} />
                           <Stack.Screen name="forms/ready" options={{ title: "Ready to send" }} />

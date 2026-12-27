@@ -16311,6 +16311,17 @@ export type Database = {
               ward: string
             }[]
           }
+      microplan_place_in_project_scope: {
+        Args: {
+          _lga: string
+          _lgas: string[]
+          _state: string
+          _states: string[]
+          _ward: string
+          _wards: string[]
+        }
+        Returns: boolean
+      }
       microplan_project_access_level: {
         Args: { _project: string; _uid: string }
         Returns: string
@@ -16507,6 +16518,35 @@ export type Database = {
           _user_agent?: string
         }
         Returns: string
+      }
+      records_follow_up_counts: {
+        Args: { _lost_after?: number; _project: string }
+        Returns: {
+          due: number
+          lost: number
+          unserved: number
+        }[]
+      }
+      records_follow_up_rows: {
+        Args: { _lost_after?: number; _project: string }
+        Returns: {
+          case_id: string
+          created_at: string
+          full_name: string
+          id: string
+          is_due: boolean
+          is_lost: boolean
+          is_unserved: boolean
+          last_contact: string
+          lga: string
+          next_due: string
+          risk_level: string
+          service_count: number
+          state: string
+          status: string
+          village: string
+          ward: string
+        }[]
       }
       register_confirmed_mmdp_case: {
         Args: { _case_id: string; _facility_id: string }

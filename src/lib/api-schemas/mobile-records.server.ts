@@ -5,6 +5,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { apiError } from "@/lib/api-route";
 
 import { toMobileQuestions, type MobileQuestionShape } from "./mobile";
+import { allowedComponents, resolveAccess, type RecordsAccessShape } from "./mobile-records";
 
 type Raw = Record<string, unknown>;
 const isObject = (value: unknown): value is Raw => !!value && typeof value === "object" && !Array.isArray(value);
@@ -87,4 +88,57 @@ export function readableValue(value: unknown): string | null {
     return parts.length ? parts.join(", ") : null;
   }
   return null;
+}
+
+export interface CaseFacility {
+  id: string;
+  name: string;
+  state: string | null;
+  lga: string | null;
+  ward: string | null;
+}
+
+/** Facilities of the project the caller may record at: every active one for administrators, otherwise those they hold record or manage access to. */
+export async function recordableFacilities(supabase: SupabaseClient<Database>, projectId: string, admin: boolean): Promise<CaseFacility[]> {
+  const { data, error } = await supabase
+    .from("health_facilities")
+    .select("id, name, state, lga, ward")
+    .eq("project_id", projectId)
+    .eq("is_active", true)
+    .order("name", { ascending: true })
+    .limit(200);
+  if (error) throw error;
+  if (admin) return data;
+  const levels = await Promise.all(data.map((facility) => supabase.rpc("facility_access_level", { _facility_id: facility.id })));
+  return data.filter((_, index) => {
+    const level = levels[index]?.data;
+    return level === "record" || level === "manage";
+  });
+}
+
+export interface RecordsAccessFacts {
+  admin: boolean;
+  access: RecordsAccessShape;
+  /** Programme areas the caller is limited to; null means every area. */
+  components: string[] | null;
+  facilities: CaseFacility[];
+}
+
+/** What the caller may see and record in one project's Beneficiary Records, by the web app's rule. */
+export async function loadRecordsAccess(supabase: SupabaseClient<Database>, userId: string, projectId: string): Promise<RecordsAccessFacts> {
+  const [adminCheck, effective] = await Promise.all([
+    supabase.rpc("is_admin", { _user_id: userId }),
+    supabase.rpc("effective_programme_permissions", { _uid: userId, _project: projectId }),
+  ]);
+  if (adminCheck.error) throw adminCheck.error;
+  if (effective.error) throw effective.error;
+  const admin = adminCheck.data === true;
+  const permissions = isObject(effective.data) ? effective.data : null;
+  const facilities = await recordableFacilities(supabase, projectId, admin);
+  return {
+    admin,
+    access: resolveAccess({ admin, permissions, facilityCount: facilities.length }),
+    components: allowedComponents({ admin, permissions }),
+    facilities,
+  };
 }

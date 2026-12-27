@@ -44,8 +44,14 @@ export function scopedPlaces(all: Places, scope: ProjectScope): Places {
     if (states.size && !states.has(state)) continue;
     const byLga: Record<string, string[]> = {};
     for (const [lga, list] of Object.entries(all[state] ?? {})) {
-      if (lgas.size && !lgas.has(`${state}|${lga}`)) continue;
-      const kept = wards.size ? list.filter((ward) => wards.has(`${state}|${lga}|${ward}`)) : list;
+      // The database's rule (`microplan_place_in_project_scope`): a level limits a place only where something
+      // under its parent was singled out, as long as that parent is itself listed.
+      const lgaListed = lgas.has(`${state}|${lga}`);
+      const stateHasLgas = [...lgas].some((key) => key.startsWith(`${state}|`));
+      if (lgas.size && !lgaListed && !(states.has(state) && !stateHasLgas)) continue;
+      const lgaHasWards = [...wards].some((key) => key.startsWith(`${state}|${lga}|`));
+      const open = (states.has(state) || lgaListed) && !lgaHasWards;
+      const kept = wards.size && !open ? list.filter((ward) => wards.has(`${state}|${lga}|${ward}`)) : list;
       if (kept.length) byLga[lga] = kept;
     }
     if (Object.keys(byLga).length) out[state] = byLga;

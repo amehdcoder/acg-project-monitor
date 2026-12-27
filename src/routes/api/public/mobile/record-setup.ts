@@ -4,7 +4,8 @@ import { z } from "zod/v4";
 
 import { apiGet, apiHandlers } from "@/lib/api-route";
 import { MobileComponent, MobileSection, MobileStatusOption } from "@/lib/api-schemas/mobile";
-import { loadRecordsSetup } from "@/lib/api-schemas/mobile-records.server";
+import { RecordsAccess } from "@/lib/api-schemas/mobile-records";
+import { loadRecordsAccess, loadRecordsSetup } from "@/lib/api-schemas/mobile-records.server";
 
 export const Route = createFileRoute("/api/public/mobile/record-setup")({
   server: {
@@ -21,10 +22,19 @@ export const Route = createFileRoute("/api/public/mobile/record-setup")({
           serviceStatuses: z.array(MobileStatusOption),
           components: z.array(MobileComponent),
           sections: z.array(MobileSection),
+          /** What this person may see and record here. Absent from older servers, where everything was offered. */
+          access: RecordsAccess.optional(),
         }),
         handler: async ({ input, supabase, userId }) => {
           await requireActiveAccount(supabase, userId);
-          return loadRecordsSetup(supabase, input.projectId);
+          const [setup, facts] = await Promise.all([loadRecordsSetup(supabase, input.projectId), loadRecordsAccess(supabase, userId, input.projectId)]);
+          const allowed = facts.components;
+          return {
+            ...setup,
+            // A member limited to some programme areas records services for those only.
+            components: allowed ? setup.components.filter((component) => allowed.includes(component.key)) : setup.components,
+            access: facts.access,
+          };
         },
       }),
     ),
