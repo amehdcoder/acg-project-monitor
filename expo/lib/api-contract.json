@@ -4258,7 +4258,7 @@
     "src/routes/api/public/mobile/forms/index.ts": "sha256:1afcbe681263de9150e5682baac1fde62f5b9ba6d7a685ae6ff3b1129dc1188e",
     "src/routes/api/public/mobile/home.ts": "sha256:3000514757f3b0e7a88d7c2b3ebad742958ae5b595604a5e27086846b54d0b76",
     "src/routes/api/public/mobile/livelihood/$id.ts": "sha256:8773835dea73b686ef8da87df83fb1268a050ec881877fe27319c14a14acf7f4",
-    "src/routes/api/public/mobile/livelihood/assessments.ts": "sha256:1eb3080703fd1aadbdaa52225fe6493dc3c4554b200e54cedd61e632305fc6a5",
+    "src/routes/api/public/mobile/livelihood/assessments.ts": "sha256:130be8514c539b5ebee38f9de44c10106f656d58dedd59a90757c039663258fc",
     "src/routes/api/public/mobile/livelihood/steps.ts": "sha256:8f2fc36efbef3f80cb117ee0fe03baf291df2a0fc0c76b6861d382ea29655ce9",
     "src/routes/api/public/mobile/livelihood/verifications.ts": "sha256:45d9c9bd18435d5af059263a86bd6c5663bfd5b1877f278a7324dd6030cc38cc",
     "src/routes/api/public/mobile/livelihood/work.ts": "sha256:a960c1fba2adcd362cd0fe513d75edc2b8d6f7c905adbfd93fd8161aa774acf0",
