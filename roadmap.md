@@ -2,7 +2,8 @@
 
 ## Move the app to the new Supabase database (user's decision, 2026-12-27)
 - [x] Rebuild every table, rule and helper in the new project: applied 2026-12-27 with `scripts/db-rehearsal/apply.py` (534 steps); live project has 284 tables, 1,021 rules, 59 storage rules; types regenerated, build OK.
-- [ ] Recreate storage buckets, scheduled jobs and server secrets; deploy the 87 server functions; repoint URLs that still name the old project.
+- [x] Storage buckets (15, 8 added privately on 2026-12-27) and all 87 server functions deployed to the new project; fallback URL repointed.
+- [ ] Still missing in the new project: scheduled jobs created outside the history (brain-train, WhatsApp/SMS reminders and others), secrets DSS_AI_GATEWAY_KEY, PAYSTACK_SECRET_KEY, GOOGLE_SHEETS_API_KEY, GOOGLE_SHEETS_ALLOWED_IDS, GOOGLE_MAIL_API_KEY, sign-in provider settings (Google, email hook), profile/role for the one existing account.
 - [ ] Copy accounts and records from the original database — needs access to it, which this session no longer has.
 - [ ] Confirm the type errors are gone, the preview signs in and loads records, then publish. Do not publish before this.
 
