@@ -4,7 +4,8 @@
 - [x] Rebuild every table, rule and helper in the new project: applied 2026-12-27 with `scripts/db-rehearsal/apply.py` (534 steps); live project has 284 tables, 1,021 rules, 59 storage rules; types regenerated, build OK.
 - [x] Storage buckets (15, 8 added privately on 2026-12-27) and all 87 server functions deployed to the new project; fallback URL repointed.
 - [ ] Still missing in the new project: scheduled jobs created outside the history (brain-train, WhatsApp/SMS reminders and others), secrets DSS_AI_GATEWAY_KEY, PAYSTACK_SECRET_KEY, GOOGLE_SHEETS_API_KEY, GOOGLE_SHEETS_ALLOWED_IDS, GOOGLE_MAIL_API_KEY, sign-in provider settings (Google, email hook), profile/role for the one existing account.
-- [ ] Copy accounts and records from the original database — needs access to it, which this session no longer has.
+- [ ] Copy accounts and records from the original database — waits on the user's export file (More → Database → Manage → Settings → Export data, a `.backup` archive that keeps password hashes; storage files are downloaded separately from More → Storage). Rehearse the restore on the throwaway Postgres first, then load data only (structure is already built). Not confirmed that the export screen still shows now that an external Supabase is connected.
+- [ ] Scheduled runs for `send-whatsapp-reminders` (07:00 UTC), `send-sms-reminders` (07:05 UTC) and `brain-train` (every 30 min, 48/day): all three answer 200 on the new project with the `x-worker-secret` header and 401 without it (checked 2026-12-27). Database-held HTTP schedules are not used on this backend; waits on the user's choice of an outside scheduler, then a new `CRON_SECRET` the user can copy into it.
 - [ ] Confirm the type errors are gone, the preview signs in and loads records, then publish. Do not publish before this.
 
 ## Native mobile app (Forms + Longitudinal Beneficiary Records)
