@@ -1,5 +1,11 @@
 # Roadmap
 
+## Move the app to the new Supabase database (user's decision, 2026-12-27)
+- [ ] Rebuild every table, rule and helper in the new project: 349 pending files in `supabase/migrations` (after 20260509101240), then the 116 in `drizzle/migrations`, in order.
+- [ ] Recreate storage buckets, scheduled jobs and server secrets; deploy the 87 server functions; repoint URLs that still name the old project.
+- [ ] Copy accounts and records from the original database — needs access to it, which this session no longer has.
+- [ ] Confirm the type errors are gone, the preview signs in and loads records, then publish. Do not publish before this.
+
 ## Native mobile app (Forms + Longitudinal Beneficiary Records)
 - [x] Upgrade the project to TanStack Start (done; publish after review).
 - [x] Add the native app limited to Forms and Longitudinal Beneficiary Records for projects with records set up.
