@@ -4,7 +4,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { lovable } from "@/integrations/lovable/index";
 import { Globe2, ShieldCheck } from "lucide-react";
 import DonorPortal from "./DonorPortal";
 
@@ -56,7 +55,7 @@ function DonorSignIn() {
 
   const socialSignIn = async () => {
     setBusy(true); setError(null);
-    try { const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: `${window.location.origin}/donor` }); if (result.error) throw result.error; }
+    try { const result = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}/donor` } }); if (result.error) throw result.error; }
     catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
   };

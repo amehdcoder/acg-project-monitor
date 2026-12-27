@@ -7,10 +7,10 @@
 // confirm their account. Saved work always stays with the account that made it.
 import { useSyncExternalStore } from "react";
 
-import { lovable, NativeSignInError } from "../integrations/lovable";
 import { supabase } from "../integrations/supabase/client";
 import { resetBlankForms } from "./blank-forms";
 import { resetEntries } from "./entries";
+import { googleSignIn } from "./google-sign-in";
 import { readDeviceJson, setStorageAccount, writeDeviceJson } from "./storage";
 import { signIn as signInWithPassword } from "./supabase-auth";
 
@@ -104,10 +104,11 @@ export async function signIn(email: string, password: string): Promise<void> {
 
 /** Opens Google's sign-in. Resolves false when the person closed it without signing in. */
 export async function signInWithGoogle(): Promise<boolean> {
-  const result = await lovable.auth.signInWithOAuth("google");
-  if (!result.error) return true;
-  if (result.error instanceof NativeSignInError && result.error.code === "cancelled") return false;
-  throw failure(result.error);
+  try {
+    return await googleSignIn();
+  } catch (error) {
+    throw failure(error);
+  }
 }
 
 export async function signOut(): Promise<void> {
