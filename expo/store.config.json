@@ -1,0 +1,35 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "info": {
+      "en-US": {
+        "title": "Amehnities: Field Forms",
+        "subtitle": "Beneficiary records offline",
+        "description": "Your project forms and beneficiary records, right where the work happens.\n\nAmehnities helps field teams fill in forms on the phone, even without a connection. Forms stay saved on the device. When you are back in range, tick the ones you want to send and they go.\n\nKeep every person's record close. Search by case number, or scan the QR code or barcode on a person's card to open their record straight away.\n\nRecord follow-up visits with who made the visit, what happened, the action taken, notes and the next appointment. See who is due for follow-up at a glance.\n\nSupport livelihood work from start to finish. Capture an assessment, record where a person lives now, log a home visit with what you saw against what the record expected, and track each stage of the pathway. Visit findings come with a suggested score out of 100 that you can change if you judge otherwise.\n\nHow it helps:\n- Start a new form from the forms already on your phone\n- Keep drafts until they are ready\n- Review what is ready to send and what has been sent\n- Register people and add services, with programme area, status and outcome\n\nSign in with your project account and carry your work into the field.",
+        "keywords": [
+          "survey",
+          "case",
+          "outreach",
+          "livelihood",
+          "visit",
+          "followup",
+          "scanner",
+          "register",
+          "NGO",
+          "health",
+          "data"
+        ],
+        "promoText": ""
+      }
+    }
+  },
+  "play": {
+    "info": {
+      "en-US": {
+        "title": "Amehnities",
+        "shortDescription": "Field forms and beneficiary records that work offline, with QR card lookup.",
+        "fullDescription": "Amehnities puts your project forms and beneficiary records in your pocket, so field work carries on wherever you are.\n\nForms that work without a signal\nStart a new form from the ones stored on your phone and save it as a draft until it is complete. Finished forms are kept on the device. When you have a connection, tick the ones you want to send. Separate lists show drafts, forms ready to send and forms already sent.\n\nFind a person quickly\nScan the QR code or barcode on a person's card to open their record, or search by case number. You can also register someone new on the phone and send the entry later. A follow-up list shows who needs attention next.\n\nFollow-up visits\nNote who made the visit, what happened, the action taken, any notes and the date of the next appointment. Service entries capture the programme area, the service given, its status and the result.\n\nLivelihood pathway\nRecord an assessment, including where the person lives now, which helps match people to opportunities in their area and judge travel. During a home visit, compare what you saw with what the record expected. The result comes with a suggested score out of 100, and you can change it if your judgment differs. Each stage of the pathway is tracked, and delivery stages open once the household is selected.\n\nBuilt for teams\nSign in with your project account. If an account is switched off, an administrator can turn it back on.\n\nUse it for community outreach, health programmes, household surveys and livelihood support, wherever data has to be gathered in the field and sent when the network returns."
+      }
+    }
+  }
+}
