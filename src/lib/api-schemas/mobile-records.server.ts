@@ -5,7 +5,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { apiError } from "@/lib/api-route";
 
 import { toMobileQuestions, type MobileQuestionShape } from "./mobile";
-import { allowedComponents, resolveAccess, type RecordsAccessShape } from "./mobile-records";
+import { allowedComponents, FACILITY_STAFF_AREAS, FACILITY_TYPE_LABEL, looksLikeCaseId, resolveAccess, type RecordsAccessShape } from "./mobile-records";
 
 type Raw = Record<string, unknown>;
 const isObject = (value: unknown): value is Raw => !!value && typeof value === "object" && !Array.isArray(value);
@@ -20,6 +20,9 @@ export interface RecordsSetup {
   serviceStatuses: { value: string; label: string; tone: string }[];
   components: { key: string; label: string; color: string | null; services: string[]; questions: MobileQuestionShape[] }[];
   sections: { id: string; label: string; questions: MobileQuestionShape[] }[];
+  referralReasons: string[];
+  /** The status a new referral starts in. */
+  referralStatus: string;
 }
 
 function statusOptions(raw: unknown): RecordsSetup["statuses"] {
@@ -74,7 +77,37 @@ export async function loadRecordsSetup(supabase: SupabaseClient<Database>, proje
     serviceStatuses: statusOptions(workflow["serviceStatuses"]),
     components,
     sections,
+    referralReasons: list(workflow["referralReasons"]).filter((item): item is string => typeof item === "string" && !!item.trim()),
+    referralStatus: statusOptions(workflow["referralStatuses"])[0]?.value ?? "initiated",
   };
+}
+
+const SUMMARY_COLUMNS = "id, project_id, case_id, full_name, status, risk_level, village, ward, lga, state, next_follow_up_date, updated_at";
+
+/** Facilities of the project a person can be referred to: every active one the caller may see. */
+export async function referralFacilities(supabase: SupabaseClient<Database>, projectId: string) {
+  const { data, error } = await supabase
+    .from("health_facilities")
+    .select("id, name, facility_type, lga")
+    .eq("project_id", projectId)
+    .eq("is_active", true)
+    .order("name", { ascending: true })
+    .limit(300);
+  if (error) throw error;
+  return data.map((facility) => ({
+    id: facility.id,
+    name: facility.name,
+    detail: [FACILITY_TYPE_LABEL[facility.facility_type], facility.lga].filter(Boolean).join(" · ") || null,
+  }));
+}
+
+/** Records whose case number is exactly the one given, whatever its letter case; row-level access decides what is visible. */
+export async function recordsByCaseId(supabase: SupabaseClient<Database>, caseId: string) {
+  if (!looksLikeCaseId(caseId)) return [];
+  // An underscore is a one-character wildcard in a pattern match; the exact comparison below settles it.
+  const { data, error } = await supabase.from("beneficiaries").select(SUMMARY_COLUMNS).ilike("case_id", caseId.replace(/_/g, "\\_")).limit(20);
+  if (error) throw error;
+  return data.filter((row) => row.case_id.trim().toLowerCase() === caseId.toLowerCase());
 }
 
 /** A stored answer as one readable line; objects and empty values give null. */
@@ -122,16 +155,35 @@ export interface RecordsAccessFacts {
   /** Programme areas the caller is limited to; null means every area. */
   components: string[] | null;
   facilities: CaseFacility[];
+  /** A facility focal person who is not an administrator: the database limits what they record to their facility's work. */
+  facilityStaff: boolean;
+}
+
+/**
+ * The programme areas a referral may be linked to. Facility staff are held by the database to their facility's
+ * areas and must name one; everyone else may pick any area they are set up for, or none.
+ */
+export async function referralAreas(
+  supabase: SupabaseClient<Database>,
+  components: { key: string; label: string }[],
+  facts: Pick<RecordsAccessFacts, "components" | "facilityStaff">,
+): Promise<{ areas: { key: string; label: string }[]; areaRequired: boolean }> {
+  const open = components.filter((item) => !facts.components || facts.components.includes(item.key)).map((item) => ({ key: item.key, label: item.label }));
+  if (!facts.facilityStaff) return { areas: open, areaRequired: false };
+  const checks = await Promise.all(open.map((item) => supabase.rpc("programme_area_matches", { _component: item.key, _areas: FACILITY_STAFF_AREAS })));
+  return { areas: open.filter((_, index) => checks[index]?.data === true), areaRequired: true };
 }
 
 /** What the caller may see and record in one project's Beneficiary Records, by the web app's rule. */
 export async function loadRecordsAccess(supabase: SupabaseClient<Database>, userId: string, projectId: string): Promise<RecordsAccessFacts> {
-  const [adminCheck, effective] = await Promise.all([
+  const [adminCheck, effective, restricted] = await Promise.all([
     supabase.rpc("is_admin", { _user_id: userId }),
     supabase.rpc("effective_programme_permissions", { _uid: userId, _project: projectId }),
+    supabase.rpc("facility_restricted_user", { _uid: userId }),
   ]);
   if (adminCheck.error) throw adminCheck.error;
   if (effective.error) throw effective.error;
+  if (restricted.error) throw restricted.error;
   const admin = adminCheck.data === true;
   const permissions = isObject(effective.data) ? effective.data : null;
   const facilities = await recordableFacilities(supabase, projectId, admin);
@@ -140,5 +192,6 @@ export async function loadRecordsAccess(supabase: SupabaseClient<Database>, user
     access: resolveAccess({ admin, permissions, facilityCount: facilities.length }),
     components: allowedComponents({ admin, permissions }),
     facilities,
+    facilityStaff: restricted.data === true,
   };
 }

@@ -38,3 +38,19 @@ describe("what a potential case needs before it is saved", () => {
   });
   it("refuses an age that is not whole years", () => expect(caseProblem({ ...good, age: "4.5" }, "2026-12-27")).toMatch(/age/));
 });
+
+import { caseIdFromScan, referralProblem } from "./records-core";
+
+describe("referrals and patient cards", () => {
+  it("asks for the facility and refuses a future date", () => {
+    expect(referralProblem({ toFacilityId: "", urgency: "routine", referralDate: "2026-12-27", area: "", areaRequired: false }, "2026-12-27")).toBe("Choose the facility the person is referred to.");
+    expect(referralProblem({ toFacilityId: "f", urgency: "routine", referralDate: "2026-12-28", area: "", areaRequired: false }, "2026-12-27")).toBe("The referral date cannot be in the future.");
+    expect(referralProblem({ toFacilityId: "f", urgency: "routine", referralDate: "2026-12-27", area: "", areaRequired: false }, "2026-12-27")).toBeNull();
+    expect(referralProblem({ toFacilityId: "f", urgency: "routine", referralDate: "2026-12-27", area: "", areaRequired: true }, "2026-12-27")).toBe("Choose the programme area this referral is for.");
+  });
+
+  it("reads the case number from a card link or plain text", () => {
+    expect(caseIdFromScan("https://www.amehnities.org/cases?case=CiS2-EEHK-20260101-0000001")).toBe("CiS2-EEHK-20260101-0000001");
+    expect(caseIdFromScan("  CiS2-EEHK-1 ")).toBe("CiS2-EEHK-1");
+  });
+});

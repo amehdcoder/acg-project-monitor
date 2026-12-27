@@ -140,6 +140,9 @@ export default function RecordsScreen() {
   if (access.documentFollowUp && access.viewRecords) {
     record.push({ key: "followup", label: "Document a follow-up", detail: "A home visit or call-back and what came of it", icon: "figure.walk", android: "directions_walk", onPress: () => router.push({ pathname: "/record/people", params: { ...params, mode: "followup" } }) });
   }
+  if (access.refer && access.viewRecords) {
+    record.push({ key: "referral", label: "Make a referral", detail: "Send a person to another facility for care", icon: "arrow.triangle.branch", android: "alt_route", onPress: () => router.push({ pathname: "/record/people", params: { ...params, mode: "referral" } }) });
+  }
   if (access.caseSearch) {
     record.push({ key: "case", label: "Document case search", detail: "Potential cases found in the community", icon: "magnifyingglass", android: "search", onPress: () => router.push({ pathname: "/record/case-search", params }) });
   }
@@ -148,7 +151,10 @@ export default function RecordsScreen() {
   }
 
   const register: Row[] = access.viewRecords
-    ? [{ key: "people", label: "All records", detail: "Find a person by name or case number", icon: "person.2", android: "group", onPress: () => router.push({ pathname: "/record/people", params }) }]
+    ? [
+        { key: "find", label: "Scan card or enter case number", detail: "Open a person's record from their patient card", icon: "qrcode.viewfinder", android: "qr_code_scanner", onPress: () => router.push({ pathname: "/record/find", params }) },
+        { key: "people", label: "All records", detail: "Find a person by name or case number", icon: "person.2", android: "group", onPress: () => router.push({ pathname: "/record/people", params }) },
+      ]
     : [];
 
   const nothing = setup.data !== null && follow.length + record.length + register.length === 0;

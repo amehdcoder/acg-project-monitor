@@ -6,6 +6,29 @@ export { ApiError } from "./lovable-api";
 
 setTokenProvider(getAccessToken);
 
+export interface FindBeneficiaryByCaseInput {
+  code: string;
+  projectId?: string;
+}
+export interface FindBeneficiaryByCaseOutput {
+  caseId: string;
+  record: {
+    id: string;
+    caseId: string;
+    fullName: string;
+    status: string;
+    riskLevel: string | null;
+    place: string | null;
+    nextFollowUpDate: string | null;
+    updatedAt: string;
+    projectId: string;
+  } | null;
+}
+/** The beneficiary record a scanned patient card or a typed case number belongs to, if the caller may see it */
+export function findBeneficiaryByCase(input: FindBeneficiaryByCaseInput): Promise<FindBeneficiaryByCaseOutput> {
+  return api.get<FindBeneficiaryByCaseOutput>(`/api/public/mobile/records/lookup` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
 export interface GetBeneficiaryInput {
   id: string;
 }
@@ -19,6 +42,7 @@ export interface GetBeneficiaryOutput {
   nextFollowUpDate: string | null;
   updatedAt: string;
   projectId: string;
+  facilityId?: string | null;
   details: {
     section: string;
     fields: {
@@ -292,6 +316,24 @@ export interface GetRecordsSetupOutput {
     workLists: boolean;
     documentFollowUp: boolean;
     caseSearch: boolean;
+    refer?: boolean;
+  };
+  referral?: {
+    reasons: string[];
+    urgencies: {
+      value: string;
+      label: string;
+    }[];
+    facilities: {
+      id: string;
+      name: string;
+      detail: string | null;
+    }[];
+    areas: {
+      key: string;
+      label: string;
+    }[];
+    areaRequired: boolean;
   };
 }
 /** How Beneficiary Records is set up for one project: registration sections, programme areas and statuses */
@@ -454,6 +496,30 @@ export interface RecordPotentialCaseOutput {
 /** Document one potential case found during case search; sending the same id again is safe */
 export function recordPotentialCase(input: RecordPotentialCaseInput): Promise<RecordPotentialCaseOutput> {
   return api.post<RecordPotentialCaseOutput>(`/api/public/mobile/case-search`, input);
+}
+
+export interface RecordReferralInput {
+  id: string;
+  beneficiaryId: string;
+  toFacilityId: string;
+  urgency: string;
+  reason?: string | null;
+  clinicalSummary?: string | null;
+  componentKey?: string | null;
+  referralDate: string;
+  notes?: string | null;
+}
+export interface RecordReferralOutput {
+  id: string;
+  referredTo: string;
+  reason: string | null;
+  referralDate: string;
+  status: string;
+  beneficiaryId: string;
+}
+/** Refer a beneficiary to another registered facility of the project; sending the same id again is safe */
+export function recordReferral(input: RecordReferralInput): Promise<RecordReferralOutput> {
+  return api.post<RecordReferralOutput>(`/api/public/mobile/referrals`, input);
 }
 
 export interface RecordServiceInput {

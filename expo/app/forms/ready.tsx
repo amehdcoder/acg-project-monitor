@@ -13,7 +13,7 @@ import { sendEntries, useEntries } from "@/lib/entries";
 import { listOf, type EntryKind } from "@/lib/entries-core";
 import { success } from "@/lib/haptics";
 
-const KIND: Record<EntryKind, string> = { form: "Form", microplan: "Microplan entry", beneficiary: "Registration", service: "Service", followup: "Follow-up", casesearch: "Case search" };
+const KIND: Record<EntryKind, string> = { form: "Form", microplan: "Microplan entry", beneficiary: "Registration", service: "Service", followup: "Follow-up", referral: "Referral", casesearch: "Case search" };
 
 /** Ready to send: finished entries kept on this phone until the person ticks them and sends them. */
 export default function ReadyScreen() {

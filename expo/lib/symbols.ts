@@ -190,6 +190,8 @@ const material: Partial<Record<string, AndroidSymbol>> = {
   "power": "power_settings_new",
   "rectangle.portrait.and.arrow.right": "logout",
   "qrcode": "qr_code",
+  "qrcode.viewfinder": "qr_code_scanner",
+  "arrow.triangle.branch": "alt_route",
   "printer": "print",
   "square.and.arrow.down": "download",
   "icloud.and.arrow.up": "upload",

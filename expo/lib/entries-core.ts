@@ -2,7 +2,7 @@
 // complete and waits for the person to send it, a sent entry is on the server. Kept apart from storage and the
 // network so its rules are testable.
 
-export type EntryKind = "form" | "microplan" | "beneficiary" | "service" | "followup" | "casesearch";
+export type EntryKind = "form" | "microplan" | "beneficiary" | "service" | "followup" | "casesearch" | "referral";
 export type EntryStatus = "draft" | "ready" | "sent";
 
 export interface Entry {

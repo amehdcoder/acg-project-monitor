@@ -55,6 +55,8 @@ export const RecordsAccess = z.object({
   documentFollowUp: z.boolean(),
   /** Document a potential case found during CDD case search. */
   caseSearch: z.boolean(),
+  /** Refer a person to another registered facility. Absent from older servers. */
+  refer: z.boolean().optional(),
 });
 export type RecordsAccessShape = z.infer<typeof RecordsAccess>;
 
@@ -82,6 +84,8 @@ export function resolveAccess({ admin, permissions, facilityCount }: AccessFacts
     recordService: can("record_services"),
     workLists: can("view_records") && !hidden.has("followups"),
     documentFollowUp: can("home_visits"),
+    // The web offers "Create referral" to whoever may record services.
+    refer: can("record_services"),
     caseSearch: facilityCount > 0 && !hidden.has("casesearch") && (can("manage_cdds") || can("confirm_cases") || can("view_records")),
   };
 }
@@ -124,3 +128,58 @@ export const MobileFollowUp = z.object({
   open: z.boolean(),
   dueDate: z.string().nullable(),
 });
+
+/** How soon a referred person should be seen; mirrors the web `URGENCY_OPTIONS`. */
+export const REFERRAL_URGENCIES = [
+  { value: "routine", label: "Routine" },
+  { value: "urgent", label: "Urgent" },
+  { value: "emergency", label: "Emergency" },
+] as const;
+
+export const FACILITY_TYPE_LABEL: Record<string, string> = {
+  phc: "Primary Health Centre",
+  secondary: "Secondary Health Facility",
+  tertiary: "Tertiary Health Facility",
+};
+
+export const MobileReferral = z.object({
+  id: z.uuid(),
+  referredTo: z.string(),
+  reason: z.string().nullable(),
+  referralDate: z.string(),
+  status: z.string(),
+});
+
+/** What the referral form offers in one project. */
+export const ReferralSetup = z.object({
+  reasons: z.array(z.string()),
+  urgencies: z.array(z.object({ value: z.string(), label: z.string() })),
+  facilities: z.array(z.object({ id: z.uuid(), name: z.string(), detail: z.string().nullable() })),
+  /** Programme areas this person may link a referral to. */
+  areas: z.array(z.object({ key: z.string(), label: z.string() })),
+  /** Facility staff must say which programme area a referral is for; for everyone else it is optional. */
+  areaRequired: z.boolean(),
+});
+
+/** Programme areas facility staff work in; mirrors the database rule `focal_component_allowed`. */
+export const FACILITY_STAFF_AREAS = ["eye", "ntd", "mental"];
+
+/**
+ * The case number carried by a scanned patient card or typed by hand. The card's QR code holds a link ending in
+ * `?case=<case number>`; its barcode holds the case number itself. Mirrors the web `caseIdFromScan`.
+ */
+export function caseIdFromScan(text: string): string {
+  const trimmed = text.trim();
+  const match = /[?&]case=([^&#\s]+)/i.exec(trimmed);
+  if (match?.[1]) {
+    try {
+      return decodeURIComponent(match[1].replace(/\+/g, " ")).trim();
+    } catch {
+      return match[1].trim();
+    }
+  }
+  return trimmed;
+}
+
+/** A case number is letters, digits and a few separators; anything else cannot be one. */
+export const looksLikeCaseId = (value: string): boolean => /^[A-Za-z0-9][A-Za-z0-9 ._/-]{0,79}$/.test(value);

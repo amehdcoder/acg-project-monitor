@@ -46,6 +46,7 @@ import { Route as ApiPublicMobileCaseSearchRouteImport } from './routes/api/publ
 import { Route as ApiPublicMobileFollowUpsRouteImport } from './routes/api/public/mobile/follow-ups'
 import { Route as ApiPublicMobileHomeRouteImport } from './routes/api/public/mobile/home'
 import { Route as ApiPublicMobileRecordSetupRouteImport } from './routes/api/public/mobile/record-setup'
+import { Route as ApiPublicMobileReferralsRouteImport } from './routes/api/public/mobile/referrals'
 import { Route as ApiPublicMobileServicesRouteImport } from './routes/api/public/mobile/services'
 import { Route as ApiPublicMobileSubmissionsRouteImport } from './routes/api/public/mobile/submissions'
 import { Route as ApiPublicMobileFormsIndexRouteImport } from './routes/api/public/mobile/forms/index'
@@ -54,6 +55,7 @@ import { Route as ApiPublicMobileMicroplanIndexRouteImport } from './routes/api/
 import { Route as ApiPublicMobileMicroplanProjectIdRouteImport } from './routes/api/public/mobile/microplan/$projectId'
 import { Route as ApiPublicMobileRecordsIndexRouteImport } from './routes/api/public/mobile/records/index'
 import { Route as ApiPublicMobileRecordsIdRouteImport } from './routes/api/public/mobile/records/$id'
+import { Route as ApiPublicMobileRecordsLookupRouteImport } from './routes/api/public/mobile/records/lookup'
 import { Route as ApiPublicMobileRecordsWorkRouteImport } from './routes/api/public/mobile/records/work'
 
 const IndexRoute = IndexRouteImport.update({
@@ -251,6 +253,12 @@ const ApiPublicMobileRecordSetupRoute =
     path: '/api/public/mobile/record-setup',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicMobileReferralsRoute =
+  ApiPublicMobileReferralsRouteImport.update({
+    id: '/api/public/mobile/referrals',
+    path: '/api/public/mobile/referrals',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicMobileServicesRoute = ApiPublicMobileServicesRouteImport.update({
   id: '/api/public/mobile/services',
   path: '/api/public/mobile/services',
@@ -295,6 +303,12 @@ const ApiPublicMobileRecordsIdRoute =
   ApiPublicMobileRecordsIdRouteImport.update({
     id: '/api/public/mobile/records/$id',
     path: '/api/public/mobile/records/$id',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicMobileRecordsLookupRoute =
+  ApiPublicMobileRecordsLookupRouteImport.update({
+    id: '/api/public/mobile/records/lookup',
+    path: '/api/public/mobile/records/lookup',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicMobileRecordsWorkRoute =
@@ -342,11 +356,13 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/follow-ups': typeof ApiPublicMobileFollowUpsRoute
   '/api/public/mobile/home': typeof ApiPublicMobileHomeRoute
   '/api/public/mobile/record-setup': typeof ApiPublicMobileRecordSetupRoute
+  '/api/public/mobile/referrals': typeof ApiPublicMobileReferralsRoute
   '/api/public/mobile/services': typeof ApiPublicMobileServicesRoute
   '/api/public/mobile/submissions': typeof ApiPublicMobileSubmissionsRoute
   '/api/public/mobile/forms/$id': typeof ApiPublicMobileFormsIdRoute
   '/api/public/mobile/microplan/$projectId': typeof ApiPublicMobileMicroplanProjectIdRoute
   '/api/public/mobile/records/$id': typeof ApiPublicMobileRecordsIdRoute
+  '/api/public/mobile/records/lookup': typeof ApiPublicMobileRecordsLookupRoute
   '/api/public/mobile/records/work': typeof ApiPublicMobileRecordsWorkRoute
   '/api/public/mobile/forms/': typeof ApiPublicMobileFormsIndexRoute
   '/api/public/mobile/microplan/': typeof ApiPublicMobileMicroplanIndexRoute
@@ -390,11 +406,13 @@ export interface FileRoutesByTo {
   '/api/public/mobile/follow-ups': typeof ApiPublicMobileFollowUpsRoute
   '/api/public/mobile/home': typeof ApiPublicMobileHomeRoute
   '/api/public/mobile/record-setup': typeof ApiPublicMobileRecordSetupRoute
+  '/api/public/mobile/referrals': typeof ApiPublicMobileReferralsRoute
   '/api/public/mobile/services': typeof ApiPublicMobileServicesRoute
   '/api/public/mobile/submissions': typeof ApiPublicMobileSubmissionsRoute
   '/api/public/mobile/forms/$id': typeof ApiPublicMobileFormsIdRoute
   '/api/public/mobile/microplan/$projectId': typeof ApiPublicMobileMicroplanProjectIdRoute
   '/api/public/mobile/records/$id': typeof ApiPublicMobileRecordsIdRoute
+  '/api/public/mobile/records/lookup': typeof ApiPublicMobileRecordsLookupRoute
   '/api/public/mobile/records/work': typeof ApiPublicMobileRecordsWorkRoute
   '/api/public/mobile/forms': typeof ApiPublicMobileFormsIndexRoute
   '/api/public/mobile/microplan': typeof ApiPublicMobileMicroplanIndexRoute
@@ -439,11 +457,13 @@ export interface FileRoutesById {
   '/api/public/mobile/follow-ups': typeof ApiPublicMobileFollowUpsRoute
   '/api/public/mobile/home': typeof ApiPublicMobileHomeRoute
   '/api/public/mobile/record-setup': typeof ApiPublicMobileRecordSetupRoute
+  '/api/public/mobile/referrals': typeof ApiPublicMobileReferralsRoute
   '/api/public/mobile/services': typeof ApiPublicMobileServicesRoute
   '/api/public/mobile/submissions': typeof ApiPublicMobileSubmissionsRoute
   '/api/public/mobile/forms/$id': typeof ApiPublicMobileFormsIdRoute
   '/api/public/mobile/microplan/$projectId': typeof ApiPublicMobileMicroplanProjectIdRoute
   '/api/public/mobile/records/$id': typeof ApiPublicMobileRecordsIdRoute
+  '/api/public/mobile/records/lookup': typeof ApiPublicMobileRecordsLookupRoute
   '/api/public/mobile/records/work': typeof ApiPublicMobileRecordsWorkRoute
   '/api/public/mobile/forms/': typeof ApiPublicMobileFormsIndexRoute
   '/api/public/mobile/microplan/': typeof ApiPublicMobileMicroplanIndexRoute
@@ -489,11 +509,13 @@ export interface FileRouteTypes {
     | '/api/public/mobile/follow-ups'
     | '/api/public/mobile/home'
     | '/api/public/mobile/record-setup'
+    | '/api/public/mobile/referrals'
     | '/api/public/mobile/services'
     | '/api/public/mobile/submissions'
     | '/api/public/mobile/forms/$id'
     | '/api/public/mobile/microplan/$projectId'
     | '/api/public/mobile/records/$id'
+    | '/api/public/mobile/records/lookup'
     | '/api/public/mobile/records/work'
     | '/api/public/mobile/forms/'
     | '/api/public/mobile/microplan/'
@@ -537,11 +559,13 @@ export interface FileRouteTypes {
     | '/api/public/mobile/follow-ups'
     | '/api/public/mobile/home'
     | '/api/public/mobile/record-setup'
+    | '/api/public/mobile/referrals'
     | '/api/public/mobile/services'
     | '/api/public/mobile/submissions'
     | '/api/public/mobile/forms/$id'
     | '/api/public/mobile/microplan/$projectId'
     | '/api/public/mobile/records/$id'
+    | '/api/public/mobile/records/lookup'
     | '/api/public/mobile/records/work'
     | '/api/public/mobile/forms'
     | '/api/public/mobile/microplan'
@@ -585,11 +609,13 @@ export interface FileRouteTypes {
     | '/api/public/mobile/follow-ups'
     | '/api/public/mobile/home'
     | '/api/public/mobile/record-setup'
+    | '/api/public/mobile/referrals'
     | '/api/public/mobile/services'
     | '/api/public/mobile/submissions'
     | '/api/public/mobile/forms/$id'
     | '/api/public/mobile/microplan/$projectId'
     | '/api/public/mobile/records/$id'
+    | '/api/public/mobile/records/lookup'
     | '/api/public/mobile/records/work'
     | '/api/public/mobile/forms/'
     | '/api/public/mobile/microplan/'
@@ -634,11 +660,13 @@ export interface RootRouteChildren {
   ApiPublicMobileFollowUpsRoute: typeof ApiPublicMobileFollowUpsRoute
   ApiPublicMobileHomeRoute: typeof ApiPublicMobileHomeRoute
   ApiPublicMobileRecordSetupRoute: typeof ApiPublicMobileRecordSetupRoute
+  ApiPublicMobileReferralsRoute: typeof ApiPublicMobileReferralsRoute
   ApiPublicMobileServicesRoute: typeof ApiPublicMobileServicesRoute
   ApiPublicMobileSubmissionsRoute: typeof ApiPublicMobileSubmissionsRoute
   ApiPublicMobileFormsIdRoute: typeof ApiPublicMobileFormsIdRoute
   ApiPublicMobileMicroplanProjectIdRoute: typeof ApiPublicMobileMicroplanProjectIdRoute
   ApiPublicMobileRecordsIdRoute: typeof ApiPublicMobileRecordsIdRoute
+  ApiPublicMobileRecordsLookupRoute: typeof ApiPublicMobileRecordsLookupRoute
   ApiPublicMobileRecordsWorkRoute: typeof ApiPublicMobileRecordsWorkRoute
   ApiPublicMobileFormsIndexRoute: typeof ApiPublicMobileFormsIndexRoute
   ApiPublicMobileMicroplanIndexRoute: typeof ApiPublicMobileMicroplanIndexRoute
@@ -906,6 +934,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobileRecordSetupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/mobile/referrals': {
+      id: '/api/public/mobile/referrals'
+      path: '/api/public/mobile/referrals'
+      fullPath: '/api/public/mobile/referrals'
+      preLoaderRoute: typeof ApiPublicMobileReferralsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/mobile/services': {
       id: '/api/public/mobile/services'
       path: '/api/public/mobile/services'
@@ -962,6 +997,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobileRecordsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/mobile/records/lookup': {
+      id: '/api/public/mobile/records/lookup'
+      path: '/api/public/mobile/records/lookup'
+      fullPath: '/api/public/mobile/records/lookup'
+      preLoaderRoute: typeof ApiPublicMobileRecordsLookupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/mobile/records/work': {
       id: '/api/public/mobile/records/work'
       path: '/api/public/mobile/records/work'
@@ -1010,12 +1052,14 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMobileFollowUpsRoute: ApiPublicMobileFollowUpsRoute,
   ApiPublicMobileHomeRoute: ApiPublicMobileHomeRoute,
   ApiPublicMobileRecordSetupRoute: ApiPublicMobileRecordSetupRoute,
+  ApiPublicMobileReferralsRoute: ApiPublicMobileReferralsRoute,
   ApiPublicMobileServicesRoute: ApiPublicMobileServicesRoute,
   ApiPublicMobileSubmissionsRoute: ApiPublicMobileSubmissionsRoute,
   ApiPublicMobileFormsIdRoute: ApiPublicMobileFormsIdRoute,
   ApiPublicMobileMicroplanProjectIdRoute:
     ApiPublicMobileMicroplanProjectIdRoute,
   ApiPublicMobileRecordsIdRoute: ApiPublicMobileRecordsIdRoute,
+  ApiPublicMobileRecordsLookupRoute: ApiPublicMobileRecordsLookupRoute,
   ApiPublicMobileRecordsWorkRoute: ApiPublicMobileRecordsWorkRoute,
   ApiPublicMobileFormsIndexRoute: ApiPublicMobileFormsIndexRoute,
   ApiPublicMobileMicroplanIndexRoute: ApiPublicMobileMicroplanIndexRoute,

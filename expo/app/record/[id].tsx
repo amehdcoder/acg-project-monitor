@@ -88,16 +88,19 @@ export default function RecordScreen() {
     }));
     const allVisits = [...queuedVisits, ...visits];
     if (allVisits.length) out.push({ title: "Follow-ups", data: allVisits });
-    if (person.referrals.length) {
+    const queuedReferrals: Row[] = waiting
+      .filter((item) => item.kind === "referral" && item.payload?.["beneficiaryId"] === person.id)
+      .map((item) => ({ kind: "referral", id: item.id, title: item.detail ?? "Referral", detail: formatDay(String(item.payload?.["referralDate"] ?? "")), status: "due" }));
+    if (person.referrals.length || queuedReferrals.length) {
       out.push({
         title: "Referrals",
-        data: person.referrals.map((referral) => ({
+        data: [...queuedReferrals, ...person.referrals.map((referral): Row => ({
           kind: "referral",
           id: referral.id,
           title: referral.referredTo,
           detail: [formatDay(referral.referralDate), referral.reason].filter(Boolean).join(" · "),
           status: referral.status,
-        })),
+        }))],
       });
     }
     for (const section of person.details) {
@@ -121,7 +124,9 @@ export default function RecordScreen() {
     );
   }
 
-  const canAct = access.recordService || access.documentFollowUp;
+  const canRefer = access.refer === true;
+  const canAct = access.recordService || access.documentFollowUp || canRefer;
+  const several = [access.recordService, access.documentFollowUp, canRefer].filter(Boolean).length > 2;
   const barHeight = canAct ? 44 + 24 + insets.bottom : insets.bottom;
 
   return (
@@ -203,12 +208,17 @@ export default function RecordScreen() {
         <View className="absolute bottom-0 left-0 right-0 flex-row gap-stack border-t-hairline border-border bg-background px-margin pt-item" style={{ paddingBottom: insets.bottom + 12 }}>
           {access.recordService ? (
             <Button className="flex-1" onPress={() => router.push({ pathname: "/record/service", params: { beneficiaryId: person.id, projectId: person.projectId, name: person.fullName } })}>
-              Record a service
+              {several ? "Service" : "Record a service"}
             </Button>
           ) : null}
           {access.documentFollowUp ? (
             <Button className="flex-1" variant={access.recordService ? "tinted" : "default"} onPress={() => router.push({ pathname: "/record/follow-up", params: { beneficiaryId: person.id, projectId: person.projectId, name: person.fullName } })}>
               Follow-up
+            </Button>
+          ) : null}
+          {canRefer ? (
+            <Button className="flex-1" variant={access.recordService || access.documentFollowUp ? "tinted" : "default"} onPress={() => router.push({ pathname: "/record/referral", params: { beneficiaryId: person.id, projectId: person.projectId, name: person.fullName } })}>
+              Refer
             </Button>
           ) : null}
         </View>

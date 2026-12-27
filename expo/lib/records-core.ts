@@ -8,6 +8,8 @@ export interface RecordsAccess {
   workLists: boolean;
   documentFollowUp: boolean;
   caseSearch: boolean;
+  /** Absent on a server that does not offer referrals yet. */
+  refer?: boolean | undefined;
 }
 
 /** Until the project's set-up has been read, and on a server that does not say, nothing is held back. */
@@ -83,4 +85,30 @@ export function caseProblem(input: { facilityId: string; fullName: string; condi
   }
   if ((daysUntil(input.searchDate, today) ?? 0) > 0) return "The date found cannot be in the future.";
   return null;
+}
+
+/** Reasons a referral cannot be saved yet; null when it can. */
+export function referralProblem(input: { toFacilityId: string; urgency: string; referralDate: string; area: string; areaRequired: boolean }, today: string): string | null {
+  if (!input.toFacilityId) return "Choose the facility the person is referred to.";
+  if (!input.urgency) return "Choose how urgent the referral is.";
+  if (input.areaRequired && !input.area) return "Choose the programme area this referral is for.";
+  if ((daysUntil(input.referralDate, today) ?? 0) > 0) return "The referral date cannot be in the future.";
+  return null;
+}
+
+/**
+ * The case number carried by a scanned patient card or typed by hand: the card's QR code holds a link ending in
+ * `?case=<case number>`, its barcode the case number itself. Mirrors `caseIdFromScan` on the server.
+ */
+export function caseIdFromScan(text: string): string {
+  const trimmed = text.trim();
+  const match = /[?&]case=([^&#\s]+)/i.exec(trimmed);
+  if (match?.[1]) {
+    try {
+      return decodeURIComponent(match[1].replace(/\+/g, " ")).trim();
+    } catch {
+      return match[1].trim();
+    }
+  }
+  return trimmed;
 }

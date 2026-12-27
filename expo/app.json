@@ -31,6 +31,14 @@
       "expo-font",
       "expo-secure-store",
       [
+        "expo-camera",
+        {
+          "cameraPermission": "Amehnities uses the camera to scan a patient card, so the right beneficiary record opens without typing the case number.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
         "expo-location",
         {
           "locationWhenInUsePermission": "Amehnities records where a form or a beneficiary registration was filled in, so supervisors can confirm field visits.",

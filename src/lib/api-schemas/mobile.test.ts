@@ -69,20 +69,20 @@ describe("where a beneficiary lives", () => {
   });
 });
 
-import { allowedComponents, resolveAccess } from "./mobile-records";
+import { allowedComponents, caseIdFromScan, looksLikeCaseId, resolveAccess } from "./mobile-records";
 
 describe("records access on the phone", () => {
   it("gives administrators and people not on the team register everything", () => {
     for (const facts of [{ admin: true, permissions: { view_records: false } }, { admin: false, permissions: null }]) {
       expect(resolveAccess({ ...facts, facilityCount: 1 })).toEqual({
-        viewRecords: true, register: true, recordService: true, workLists: true, documentFollowUp: true, caseSearch: true,
+        viewRecords: true, register: true, recordService: true, workLists: true, documentFollowUp: true, caseSearch: true, refer: true,
       });
     }
   });
 
   it("gives a listed member only what is ticked", () => {
     const access = resolveAccess({ admin: false, permissions: { view_records: true, record_services: true }, facilityCount: 1 });
-    expect(access).toEqual({ viewRecords: true, register: false, recordService: true, workLists: true, documentFollowUp: false, caseSearch: true });
+    expect(access).toEqual({ viewRecords: true, register: false, recordService: true, workLists: true, documentFollowUp: false, caseSearch: true, refer: true });
   });
 
   it("hides the pages an administrator hid, and case search without a facility to record at", () => {
@@ -98,5 +98,25 @@ describe("records access on the phone", () => {
     expect(allowedComponents({ admin: false, permissions: { components: ["ntd"] } })).toEqual(["ntd"]);
     expect(allowedComponents({ admin: false, permissions: { components: [] } })).toBeNull();
     expect(allowedComponents({ admin: true, permissions: { components: ["ntd"] } })).toBeNull();
+  });
+});
+
+describe("referrals and patient cards on the phone", () => {
+  it("lets only people who may record services make a referral", () => {
+    expect(resolveAccess({ admin: false, permissions: { view_records: true }, facilityCount: 1 }).refer).toBe(false);
+    expect(resolveAccess({ admin: false, permissions: { record_services: true }, facilityCount: 1 }).refer).toBe(true);
+  });
+
+  it("reads the case number from a scanned card link, a barcode or typed text", () => {
+    expect(caseIdFromScan("https://www.amehnities.org/cases?case=CiS2-EEHK-20260101-0000001")).toBe("CiS2-EEHK-20260101-0000001");
+    expect(caseIdFromScan("https://x.org/cases?tab=1&case=AB%2F12")).toBe("AB/12");
+    expect(caseIdFromScan(" CiS2-EEHK-1 ")).toBe("CiS2-EEHK-1");
+  });
+
+  it("refuses text that cannot be a case number", () => {
+    expect(looksLikeCaseId("CiS2-EEHK-20260101-0000001")).toBe(true);
+    expect(looksLikeCaseId("%")).toBe(false);
+    expect(looksLikeCaseId("a,b)")).toBe(false);
+    expect(looksLikeCaseId("")).toBe(false);
   });
 });

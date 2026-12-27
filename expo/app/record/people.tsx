@@ -23,13 +23,13 @@ import { useThemeColors } from "@/lib/theme";
 
 type Person = ListBeneficiariesOutput["records"][number];
 
-type Mode = "open" | "service" | "followup";
-const TITLE: Record<Mode, string> = { open: "All records", service: "Record a service", followup: "Document a follow-up" };
+type Mode = "open" | "service" | "followup" | "referral";
+const TITLE: Record<Mode, string> = { open: "All records", service: "Record a service", followup: "Document a follow-up", referral: "Make a referral" };
 
 /** The project's register. Tapping a person opens their record, or goes straight to the form the person came for. */
 export default function PeopleScreen() {
   const params = useLocalSearchParams<{ projectId: string; mode?: string }>();
-  const mode: Mode = params.mode === "service" || params.mode === "followup" ? params.mode : "open";
+  const mode: Mode = params.mode === "service" || params.mode === "followup" || params.mode === "referral" ? params.mode : "open";
   const c = useThemeColors();
   const insets = useSafeAreaInsets();
   const home = useHome();
@@ -44,6 +44,7 @@ export default function PeopleScreen() {
   const open = (person: Person) => {
     if (mode === "service") router.push({ pathname: "/record/service", params: { beneficiaryId: person.id, projectId: params.projectId, name: person.fullName } });
     else if (mode === "followup") router.push({ pathname: "/record/follow-up", params: { beneficiaryId: person.id, projectId: params.projectId, name: person.fullName } });
+    else if (mode === "referral") router.push({ pathname: "/record/referral", params: { beneficiaryId: person.id, projectId: params.projectId, name: person.fullName } });
     else router.push({ pathname: "/record/[id]", params: { id: person.id } });
   };
 
@@ -152,7 +153,14 @@ export default function PeopleScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
       <Stack.Screen options={{ title: TITLE[mode] }} />
-      {register ? <HeaderActions actions={[{ icon: "plus", label: "Register a person", onPress: () => router.push({ pathname: "/record/new", params: { projectId: project.id } }) }]} /> : null}
+      {mode === "open" ? (
+        <HeaderActions
+          actions={[
+            { icon: "qrcode.viewfinder", label: "Scan card or enter case number", onPress: () => router.push({ pathname: "/record/find", params: { projectId: project.id } }) },
+            ...(register ? [{ icon: "plus" as const, label: "Register a person", onPress: () => router.push({ pathname: "/record/new", params: { projectId: project.id } }) }] : []),
+          ]}
+        />
+      ) : null}
       <FlatList
         data={state === "ready" ? people : []}
         keyExtractor={(person) => person.id}

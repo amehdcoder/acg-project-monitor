@@ -4,16 +4,9 @@ import { z } from "zod/v4";
 
 import { apiError, apiGet, apiHandlers } from "@/lib/api-route";
 import { MobileBeneficiarySummary, MobileService, placeOf, toIso } from "@/lib/api-schemas/mobile";
-import { MobileFollowUp, outcomeLabel } from "@/lib/api-schemas/mobile-records";
+import { MobileFollowUp, MobileReferral, outcomeLabel } from "@/lib/api-schemas/mobile-records";
 import { loadRecordsAccess, loadRecordsSetup, readableValue } from "@/lib/api-schemas/mobile-records.server";
 
-const Referral = z.object({
-  id: z.uuid(),
-  referredTo: z.string(),
-  reason: z.string().nullable(),
-  referralDate: z.string(),
-  status: z.string(),
-});
 
 export const Route = createFileRoute("/api/public/mobile/records/$id")({
   server: {
@@ -24,9 +17,11 @@ export const Route = createFileRoute("/api/public/mobile/records/$id")({
         input: z.object({ id: z.uuid() }),
         output: MobileBeneficiarySummary.extend({
           projectId: z.uuid(),
+          /** The facility the person belongs to, so a referral never offers it. Absent from older servers. */
+          facilityId: z.uuid().nullable().optional(),
           details: z.array(z.object({ section: z.string(), fields: z.array(z.object({ label: z.string(), value: z.string() })) })),
           services: z.array(MobileService),
-          referrals: z.array(Referral),
+          referrals: z.array(MobileReferral),
           /** Follow-up visits, newest first. Absent from older servers. */
           followUps: z.array(MobileFollowUp).optional(),
         }),
@@ -35,7 +30,7 @@ export const Route = createFileRoute("/api/public/mobile/records/$id")({
           const { data: row, error } = await supabase
             .from("beneficiaries")
             .select(
-              "id, project_id, case_id, full_name, status, risk_level, village, ward, lga, state, next_follow_up_date, updated_at, profile",
+              "id, project_id, case_id, full_name, status, risk_level, village, ward, lga, state, next_follow_up_date, updated_at, profile, facility_id",
             )
             .eq("id", input.id)
             .maybeSingle();
@@ -92,6 +87,7 @@ export const Route = createFileRoute("/api/public/mobile/records/$id")({
           return {
             id: row.id,
             projectId: row.project_id,
+            facilityId: row.facility_id,
             caseId: row.case_id,
             fullName: row.full_name,
             status: row.status,

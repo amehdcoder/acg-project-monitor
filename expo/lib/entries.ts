@@ -6,12 +6,14 @@ import {
   ApiError,
   recordFollowUp,
   recordPotentialCase,
+  recordReferral,
   recordService,
   registerBeneficiary,
   submitForm,
   submitMicroplanEntry,
   type RecordFollowUpInput,
   type RecordPotentialCaseInput,
+  type RecordReferralInput,
   type RecordServiceInput,
   type RegisterBeneficiaryInput,
   type SubmitFormInput,
@@ -124,6 +126,9 @@ async function sendOne(entry: Entry): Promise<SendResult> {
     } else if (entry.kind === "followup") {
       const payload = entry.payload;
       await deliver(() => recordFollowUp(payload as unknown as RecordFollowUpInput));
+    } else if (entry.kind === "referral") {
+      const payload = entry.payload;
+      await deliver(() => recordReferral(payload as unknown as RecordReferralInput));
     } else if (entry.kind === "casesearch") {
       const payload = entry.payload;
       await deliver(() => recordPotentialCase(payload as unknown as RecordPotentialCaseInput));
