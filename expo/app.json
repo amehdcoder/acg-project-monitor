@@ -1,13 +1,17 @@
 {
   "expo": {
-    "name": "ACG Project Monitor",
+    "name": "Amehnities",
     "slug": "p3cf5b83398474cc6b352a232878cbaf9",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "scheme": "p3cf5b83398474cc6b352a232878cbaf9",
-    "platforms": ["ios", "android", "web"],
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
     "ios": {
       "supportsTablet": false,
       "requireFullScreen": true,
@@ -24,7 +28,16 @@
       "expo-status-bar",
       "expo-web-browser",
       "expo-image",
-      "expo-font"
+      "expo-font",
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Amehnities records where a form or a beneficiary registration was filled in, so supervisors can confirm field visits.",
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false
+        }
+      ]
     ],
     "android": {
       "package": "app.acgprojectmonitor.wjftk4"

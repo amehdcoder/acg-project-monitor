@@ -18,7 +18,8 @@
     "android:splash": "bash scripts/apply-android-splash.sh",
     "format": "prettier --write .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "gen:api": "bun scripts/gen-api.ts"
   },
   "overrides": {
     "protobufjs": "^7.6.4",
@@ -175,6 +176,7 @@
     "fake-indexeddb": "^6.2.8",
     "globals": "^15.15.0",
     "jsdom": "^29.1.1",
+    "json-schema-to-typescript": "^17.0.2",
     "nitro": "3.0.260603-beta",
     "postgres": "^3.4.9",
     "prettier": "^3.7.3",

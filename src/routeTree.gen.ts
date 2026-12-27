@@ -39,8 +39,17 @@ import { Route as KoboHubManageRouteImport } from './routes/kobo-hub/manage'
 import { Route as Char91__testChar93MdaLensIndexRouteImport } from './routes/[__test]/mda-lens/index'
 import { Route as Char91__testChar93MdaLensSplatRouteImport } from './routes/[__test]/mda-lens/$'
 import { Route as AmehnitiesAiCConversationIdRouteImport } from './routes/amehnities-ai/c/$conversationId'
+import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
 import { Route as SharedDashboardTokenRouteImport } from './routes/shared/dashboard/$token'
 import { Route as WitnessSurveyIdHhIdRouteImport } from './routes/witness/$surveyId/$hhId'
+import { Route as ApiPublicMobileHomeRouteImport } from './routes/api/public/mobile/home'
+import { Route as ApiPublicMobileRecordSetupRouteImport } from './routes/api/public/mobile/record-setup'
+import { Route as ApiPublicMobileServicesRouteImport } from './routes/api/public/mobile/services'
+import { Route as ApiPublicMobileSubmissionsRouteImport } from './routes/api/public/mobile/submissions'
+import { Route as ApiPublicMobileFormsIndexRouteImport } from './routes/api/public/mobile/forms/index'
+import { Route as ApiPublicMobileFormsIdRouteImport } from './routes/api/public/mobile/forms/$id'
+import { Route as ApiPublicMobileRecordsIndexRouteImport } from './routes/api/public/mobile/records/index'
+import { Route as ApiPublicMobileRecordsIdRouteImport } from './routes/api/public/mobile/records/$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -199,6 +208,11 @@ const AmehnitiesAiCConversationIdRoute =
     path: '/amehnities-ai/c/$conversationId',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicVersionRoute = ApiPublicVersionRouteImport.update({
+  id: '/api/public/version',
+  path: '/api/public/version',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SharedDashboardTokenRoute = SharedDashboardTokenRouteImport.update({
   id: '/shared/dashboard/$token',
   path: '/shared/dashboard/$token',
@@ -209,6 +223,51 @@ const WitnessSurveyIdHhIdRoute = WitnessSurveyIdHhIdRouteImport.update({
   path: '/witness/$surveyId/$hhId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicMobileHomeRoute = ApiPublicMobileHomeRouteImport.update({
+  id: '/api/public/mobile/home',
+  path: '/api/public/mobile/home',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicMobileRecordSetupRoute =
+  ApiPublicMobileRecordSetupRouteImport.update({
+    id: '/api/public/mobile/record-setup',
+    path: '/api/public/mobile/record-setup',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicMobileServicesRoute = ApiPublicMobileServicesRouteImport.update({
+  id: '/api/public/mobile/services',
+  path: '/api/public/mobile/services',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicMobileSubmissionsRoute =
+  ApiPublicMobileSubmissionsRouteImport.update({
+    id: '/api/public/mobile/submissions',
+    path: '/api/public/mobile/submissions',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicMobileFormsIndexRoute =
+  ApiPublicMobileFormsIndexRouteImport.update({
+    id: '/api/public/mobile/forms/',
+    path: '/api/public/mobile/forms/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicMobileFormsIdRoute = ApiPublicMobileFormsIdRouteImport.update({
+  id: '/api/public/mobile/forms/$id',
+  path: '/api/public/mobile/forms/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicMobileRecordsIndexRoute =
+  ApiPublicMobileRecordsIndexRouteImport.update({
+    id: '/api/public/mobile/records/',
+    path: '/api/public/mobile/records/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicMobileRecordsIdRoute =
+  ApiPublicMobileRecordsIdRouteImport.update({
+    id: '/api/public/mobile/records/$id',
+    path: '/api/public/mobile/records/$id',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -240,9 +299,18 @@ export interface FileRoutesByFullPath {
   '/kobo-hub/': typeof KoboHubIndexRoute
   '/__test/mda-lens/$': typeof Char91__testChar93MdaLensSplatRoute
   '/amehnities-ai/c/$conversationId': typeof AmehnitiesAiCConversationIdRoute
+  '/api/public/version': typeof ApiPublicVersionRoute
   '/shared/dashboard/$token': typeof SharedDashboardTokenRoute
   '/witness/$surveyId/$hhId': typeof WitnessSurveyIdHhIdRoute
   '/__test/mda-lens/': typeof Char91__testChar93MdaLensIndexRoute
+  '/api/public/mobile/home': typeof ApiPublicMobileHomeRoute
+  '/api/public/mobile/record-setup': typeof ApiPublicMobileRecordSetupRoute
+  '/api/public/mobile/services': typeof ApiPublicMobileServicesRoute
+  '/api/public/mobile/submissions': typeof ApiPublicMobileSubmissionsRoute
+  '/api/public/mobile/forms/$id': typeof ApiPublicMobileFormsIdRoute
+  '/api/public/mobile/records/$id': typeof ApiPublicMobileRecordsIdRoute
+  '/api/public/mobile/forms/': typeof ApiPublicMobileFormsIndexRoute
+  '/api/public/mobile/records/': typeof ApiPublicMobileRecordsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -274,9 +342,18 @@ export interface FileRoutesByTo {
   '/kobo-hub': typeof KoboHubIndexRoute
   '/__test/mda-lens/$': typeof Char91__testChar93MdaLensSplatRoute
   '/amehnities-ai/c/$conversationId': typeof AmehnitiesAiCConversationIdRoute
+  '/api/public/version': typeof ApiPublicVersionRoute
   '/shared/dashboard/$token': typeof SharedDashboardTokenRoute
   '/witness/$surveyId/$hhId': typeof WitnessSurveyIdHhIdRoute
   '/__test/mda-lens': typeof Char91__testChar93MdaLensIndexRoute
+  '/api/public/mobile/home': typeof ApiPublicMobileHomeRoute
+  '/api/public/mobile/record-setup': typeof ApiPublicMobileRecordSetupRoute
+  '/api/public/mobile/services': typeof ApiPublicMobileServicesRoute
+  '/api/public/mobile/submissions': typeof ApiPublicMobileSubmissionsRoute
+  '/api/public/mobile/forms/$id': typeof ApiPublicMobileFormsIdRoute
+  '/api/public/mobile/records/$id': typeof ApiPublicMobileRecordsIdRoute
+  '/api/public/mobile/forms': typeof ApiPublicMobileFormsIndexRoute
+  '/api/public/mobile/records': typeof ApiPublicMobileRecordsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -309,9 +386,18 @@ export interface FileRoutesById {
   '/kobo-hub/': typeof KoboHubIndexRoute
   '/__test/mda-lens/$': typeof Char91__testChar93MdaLensSplatRoute
   '/amehnities-ai/c/$conversationId': typeof AmehnitiesAiCConversationIdRoute
+  '/api/public/version': typeof ApiPublicVersionRoute
   '/shared/dashboard/$token': typeof SharedDashboardTokenRoute
   '/witness/$surveyId/$hhId': typeof WitnessSurveyIdHhIdRoute
   '/__test/mda-lens/': typeof Char91__testChar93MdaLensIndexRoute
+  '/api/public/mobile/home': typeof ApiPublicMobileHomeRoute
+  '/api/public/mobile/record-setup': typeof ApiPublicMobileRecordSetupRoute
+  '/api/public/mobile/services': typeof ApiPublicMobileServicesRoute
+  '/api/public/mobile/submissions': typeof ApiPublicMobileSubmissionsRoute
+  '/api/public/mobile/forms/$id': typeof ApiPublicMobileFormsIdRoute
+  '/api/public/mobile/records/$id': typeof ApiPublicMobileRecordsIdRoute
+  '/api/public/mobile/forms/': typeof ApiPublicMobileFormsIndexRoute
+  '/api/public/mobile/records/': typeof ApiPublicMobileRecordsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -345,9 +431,18 @@ export interface FileRouteTypes {
     | '/kobo-hub/'
     | '/__test/mda-lens/$'
     | '/amehnities-ai/c/$conversationId'
+    | '/api/public/version'
     | '/shared/dashboard/$token'
     | '/witness/$surveyId/$hhId'
     | '/__test/mda-lens/'
+    | '/api/public/mobile/home'
+    | '/api/public/mobile/record-setup'
+    | '/api/public/mobile/services'
+    | '/api/public/mobile/submissions'
+    | '/api/public/mobile/forms/$id'
+    | '/api/public/mobile/records/$id'
+    | '/api/public/mobile/forms/'
+    | '/api/public/mobile/records/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -379,9 +474,18 @@ export interface FileRouteTypes {
     | '/kobo-hub'
     | '/__test/mda-lens/$'
     | '/amehnities-ai/c/$conversationId'
+    | '/api/public/version'
     | '/shared/dashboard/$token'
     | '/witness/$surveyId/$hhId'
     | '/__test/mda-lens'
+    | '/api/public/mobile/home'
+    | '/api/public/mobile/record-setup'
+    | '/api/public/mobile/services'
+    | '/api/public/mobile/submissions'
+    | '/api/public/mobile/forms/$id'
+    | '/api/public/mobile/records/$id'
+    | '/api/public/mobile/forms'
+    | '/api/public/mobile/records'
   id:
     | '__root__'
     | '/'
@@ -413,9 +517,18 @@ export interface FileRouteTypes {
     | '/kobo-hub/'
     | '/__test/mda-lens/$'
     | '/amehnities-ai/c/$conversationId'
+    | '/api/public/version'
     | '/shared/dashboard/$token'
     | '/witness/$surveyId/$hhId'
     | '/__test/mda-lens/'
+    | '/api/public/mobile/home'
+    | '/api/public/mobile/record-setup'
+    | '/api/public/mobile/services'
+    | '/api/public/mobile/submissions'
+    | '/api/public/mobile/forms/$id'
+    | '/api/public/mobile/records/$id'
+    | '/api/public/mobile/forms/'
+    | '/api/public/mobile/records/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -448,9 +561,18 @@ export interface RootRouteChildren {
   KoboHubIndexRoute: typeof KoboHubIndexRoute
   Char91__testChar93MdaLensSplatRoute: typeof Char91__testChar93MdaLensSplatRoute
   AmehnitiesAiCConversationIdRoute: typeof AmehnitiesAiCConversationIdRoute
+  ApiPublicVersionRoute: typeof ApiPublicVersionRoute
   SharedDashboardTokenRoute: typeof SharedDashboardTokenRoute
   WitnessSurveyIdHhIdRoute: typeof WitnessSurveyIdHhIdRoute
   Char91__testChar93MdaLensIndexRoute: typeof Char91__testChar93MdaLensIndexRoute
+  ApiPublicMobileHomeRoute: typeof ApiPublicMobileHomeRoute
+  ApiPublicMobileRecordSetupRoute: typeof ApiPublicMobileRecordSetupRoute
+  ApiPublicMobileServicesRoute: typeof ApiPublicMobileServicesRoute
+  ApiPublicMobileSubmissionsRoute: typeof ApiPublicMobileSubmissionsRoute
+  ApiPublicMobileFormsIdRoute: typeof ApiPublicMobileFormsIdRoute
+  ApiPublicMobileRecordsIdRoute: typeof ApiPublicMobileRecordsIdRoute
+  ApiPublicMobileFormsIndexRoute: typeof ApiPublicMobileFormsIndexRoute
+  ApiPublicMobileRecordsIndexRoute: typeof ApiPublicMobileRecordsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -665,6 +787,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AmehnitiesAiCConversationIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/version': {
+      id: '/api/public/version'
+      path: '/api/public/version'
+      fullPath: '/api/public/version'
+      preLoaderRoute: typeof ApiPublicVersionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/shared/dashboard/$token': {
       id: '/shared/dashboard/$token'
       path: '/shared/dashboard/$token'
@@ -677,6 +806,62 @@ declare module '@tanstack/react-router' {
       path: '/witness/$surveyId/$hhId'
       fullPath: '/witness/$surveyId/$hhId'
       preLoaderRoute: typeof WitnessSurveyIdHhIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/home': {
+      id: '/api/public/mobile/home'
+      path: '/api/public/mobile/home'
+      fullPath: '/api/public/mobile/home'
+      preLoaderRoute: typeof ApiPublicMobileHomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/record-setup': {
+      id: '/api/public/mobile/record-setup'
+      path: '/api/public/mobile/record-setup'
+      fullPath: '/api/public/mobile/record-setup'
+      preLoaderRoute: typeof ApiPublicMobileRecordSetupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/services': {
+      id: '/api/public/mobile/services'
+      path: '/api/public/mobile/services'
+      fullPath: '/api/public/mobile/services'
+      preLoaderRoute: typeof ApiPublicMobileServicesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/submissions': {
+      id: '/api/public/mobile/submissions'
+      path: '/api/public/mobile/submissions'
+      fullPath: '/api/public/mobile/submissions'
+      preLoaderRoute: typeof ApiPublicMobileSubmissionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/forms/': {
+      id: '/api/public/mobile/forms/'
+      path: '/api/public/mobile/forms'
+      fullPath: '/api/public/mobile/forms/'
+      preLoaderRoute: typeof ApiPublicMobileFormsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/forms/$id': {
+      id: '/api/public/mobile/forms/$id'
+      path: '/api/public/mobile/forms/$id'
+      fullPath: '/api/public/mobile/forms/$id'
+      preLoaderRoute: typeof ApiPublicMobileFormsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/records/': {
+      id: '/api/public/mobile/records/'
+      path: '/api/public/mobile/records'
+      fullPath: '/api/public/mobile/records/'
+      preLoaderRoute: typeof ApiPublicMobileRecordsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/records/$id': {
+      id: '/api/public/mobile/records/$id'
+      path: '/api/public/mobile/records/$id'
+      fullPath: '/api/public/mobile/records/$id'
+      preLoaderRoute: typeof ApiPublicMobileRecordsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -712,9 +897,18 @@ const rootRouteChildren: RootRouteChildren = {
   KoboHubIndexRoute: KoboHubIndexRoute,
   Char91__testChar93MdaLensSplatRoute: Char91__testChar93MdaLensSplatRoute,
   AmehnitiesAiCConversationIdRoute: AmehnitiesAiCConversationIdRoute,
+  ApiPublicVersionRoute: ApiPublicVersionRoute,
   SharedDashboardTokenRoute: SharedDashboardTokenRoute,
   WitnessSurveyIdHhIdRoute: WitnessSurveyIdHhIdRoute,
   Char91__testChar93MdaLensIndexRoute: Char91__testChar93MdaLensIndexRoute,
+  ApiPublicMobileHomeRoute: ApiPublicMobileHomeRoute,
+  ApiPublicMobileRecordSetupRoute: ApiPublicMobileRecordSetupRoute,
+  ApiPublicMobileServicesRoute: ApiPublicMobileServicesRoute,
+  ApiPublicMobileSubmissionsRoute: ApiPublicMobileSubmissionsRoute,
+  ApiPublicMobileFormsIdRoute: ApiPublicMobileFormsIdRoute,
+  ApiPublicMobileRecordsIdRoute: ApiPublicMobileRecordsIdRoute,
+  ApiPublicMobileFormsIndexRoute: ApiPublicMobileFormsIndexRoute,
+  ApiPublicMobileRecordsIndexRoute: ApiPublicMobileRecordsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

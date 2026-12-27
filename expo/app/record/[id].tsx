@@ -1,0 +1,170 @@
+import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCallback, useMemo, useRef } from "react";
+import { Platform, RefreshControl, SectionList, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { ListSkeleton, LoadProblem, SavedCopyNote, StatusTag } from "@/components/states";
+import { Button } from "@/components/ui/Button";
+import { Text } from "@/components/ui/Text";
+import { getBeneficiary } from "@/lib/api.gen";
+import { formatDay } from "@/lib/dates";
+import { useOutbox } from "@/lib/outbox";
+import { useSaved } from "@/lib/saved";
+
+type Row =
+  | { kind: "service"; id: string; title: string; detail: string; status: string | null; result: string | null; waiting: boolean }
+  | { kind: "referral"; id: string; title: string; detail: string; status: string }
+  | { kind: "field"; id: string; label: string; value: string }
+  | { kind: "none"; id: string; text: string };
+
+export default function RecordScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const insets = useSafeAreaInsets();
+  const record = useSaved(id ? `record:${id}` : null, () => getBeneficiary({ id }));
+  const waiting = useOutbox();
+
+  // A service recorded on the next screen shows as soon as this one is back in view.
+  const firstFocus = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (firstFocus.current) {
+        firstFocus.current = false;
+        return;
+      }
+      void record.refresh();
+    }, [record.refresh]),
+  );
+
+  const person = record.data;
+  const sections = useMemo(() => {
+    if (!person) return [];
+    const queued: Row[] = waiting
+      .filter((item) => item.kind === "service" && item.payload["beneficiaryId"] === person.id)
+      .map((item) => ({
+        kind: "service",
+        id: item.id,
+        title: item.title,
+        detail: formatDay(String(item.payload["serviceDate"] ?? "")),
+        status: null,
+        result: null,
+        waiting: true,
+      }));
+    const services: Row[] = person.services.map((service) => ({
+      kind: "service",
+      id: service.id,
+      title: service.serviceName ?? service.componentLabel,
+      detail: `${formatDay(service.serviceDate)} · ${service.componentLabel}`,
+      status: service.status,
+      result: service.result,
+      waiting: false,
+    }));
+    const allServices = [...queued, ...services];
+    const out: { title: string; data: Row[] }[] = [
+      { title: "Services", data: allServices.length ? allServices : [{ kind: "none", id: "no-services", text: "No services recorded yet." }] },
+    ];
+    if (person.referrals.length) {
+      out.push({
+        title: "Referrals",
+        data: person.referrals.map((referral) => ({
+          kind: "referral",
+          id: referral.id,
+          title: referral.referredTo,
+          detail: [formatDay(referral.referralDate), referral.reason].filter(Boolean).join(" · "),
+          status: referral.status,
+        })),
+      });
+    }
+    for (const section of person.details) {
+      out.push({ title: section.section, data: section.fields.map((field, i) => ({ kind: "field", id: `${section.section}-${i}`, label: field.label, value: field.value })) });
+    }
+    return out;
+  }, [person, waiting]);
+
+  if (record.loading) {
+    return (
+      <View className="flex-1 bg-background">
+        <ListSkeleton />
+      </View>
+    );
+  }
+  if (!person) {
+    return (
+      <View className="flex-1 bg-background">
+        <LoadProblem what="This record" onRetry={record.refresh} />
+      </View>
+    );
+  }
+
+  const barHeight = 44 + 24 + insets.bottom;
+
+  return (
+    <View className="flex-1 bg-background">
+      <Stack.Screen options={{ title: "" }} />
+      <SectionList
+        sections={sections}
+        keyExtractor={(row) => row.id}
+        stickySectionHeadersEnabled={false}
+        refreshControl={<RefreshControl refreshing={record.refreshing} onRefresh={record.refresh} />}
+        contentContainerStyle={{ paddingBottom: barHeight + 32, width: "100%", maxWidth: 640, alignSelf: "center" }}
+        ListHeaderComponent={
+          <View className="gap-stack px-margin pb-inset pt-stack">
+            {record.offline ? <SavedCopyNote /> : null}
+            <Text accessibilityRole="header" className="text-[28px] font-bold leading-[34px]">
+              {person.fullName}
+            </Text>
+            <Text selectable className="text-[15px] text-muted-foreground" style={{ fontFamily: Platform.select({ ios: "Menlo", default: "monospace" }) }}>
+              {person.caseId}
+            </Text>
+            <View className="flex-row flex-wrap items-center gap-stack pt-inline">
+              <StatusTag value={person.status} />
+              {person.riskLevel ? <StatusTag value={person.riskLevel} /> : null}
+            </View>
+            {person.place ? <Text className="text-[15px] text-muted-foreground">{person.place}</Text> : null}
+            {person.nextFollowUpDate ? (
+              <View className="mt-stack flex-row items-baseline justify-between rounded-control bg-card px-inset py-item">
+                <Text className="text-[15px] text-muted-foreground">Next follow-up</Text>
+                <Text className="text-[17px] font-semibold" style={{ fontVariant: ["tabular-nums"] }}>
+                  {formatDay(person.nextFollowUpDate)}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        }
+        renderSectionHeader={({ section }) => (
+          <Text accessibilityRole="header" className="px-margin pb-stack pt-group text-[13px] font-semibold uppercase text-primary" style={{ letterSpacing: 0.6 }}>
+            {section.title}
+          </Text>
+        )}
+        renderItem={({ item, index, section }) => {
+          const line = index < section.data.length - 1 ? "border-b-hairline border-border" : "";
+          if (item.kind === "none") return <Text className="px-margin py-stack text-[15px] text-muted-foreground">{item.text}</Text>;
+          if (item.kind === "field") {
+            return (
+              <View className={`mx-margin gap-inline py-item ${line}`}>
+                <Text className="text-[13px] text-muted-foreground">{item.label}</Text>
+                <Text selectable className="text-[17px]">
+                  {item.value}
+                </Text>
+              </View>
+            );
+          }
+          return (
+            <View className={`mx-margin flex-row items-start gap-item py-item ${line}`}>
+              <View className="flex-1 gap-inline">
+                <Text className="text-[17px]">{item.title}</Text>
+                <Text className="text-[13px] text-muted-foreground">{item.detail}</Text>
+                {item.kind === "service" && item.result ? <Text className="text-[15px]">{item.result}</Text> : null}
+              </View>
+              {item.kind === "service" && item.waiting ? <StatusTag value="due" /> : item.status ? <StatusTag value={item.status} /> : null}
+            </View>
+          );
+        }}
+      />
+      <View className="absolute bottom-0 left-0 right-0 border-t-hairline border-border bg-background px-margin pt-item" style={{ paddingBottom: insets.bottom + 12 }}>
+        <Button onPress={() => router.push({ pathname: "/record/service", params: { beneficiaryId: person.id, projectId: person.projectId, name: person.fullName } })}>
+          Record a service
+        </Button>
+      </View>
+    </View>
+  );
+}

@@ -1,0 +1,95 @@
+import { describe, expect, test } from "bun:test";
+
+import { answersToSend, calculate, optionsFor, problemWith, problemsIn, referenceMap, visibleQuestions, type FormGroup, type FormQuestion } from "./logic";
+import { evaluateRelevant } from "./skipLogic";
+
+const q = (over: Partial<FormQuestion> & { id: string }): FormQuestion => ({
+  name: null, type: "text", label: over.id, hint: null, required: false, relevant: null, options: [], cascadeParentId: null,
+  min: null, max: null, step: null, unit: null, wholeNumber: false, calculation: null, defaultToday: false, ...over,
+});
+
+describe("which questions show", () => {
+  const map = { dialogue_held: "q1", q1: "q1", serious_aes: "q2", q2: "q2" };
+  test("a follow-up shows only for the answer its rule names", () => {
+    expect(evaluateRelevant("${dialogue_held} = 'yes'", { q1: "yes" }, map)).toBe(true);
+    expect(evaluateRelevant("${dialogue_held} = 'yes'", { q1: "no" }, map)).toBe(false);
+    expect(evaluateRelevant("${dialogue_held} = 'yes'", {}, map)).toBe(false);
+  });
+  test("a choice value with spaces and a comma still matches", () => {
+    const rule = "${q1} = 'yes' or ${q1} = 'yes, but unavailable for interview'";
+    expect(evaluateRelevant(rule, { q1: "yes, but unavailable for interview" }, map)).toBe(true);
+    expect(evaluateRelevant(rule, { q1: "no" }, map)).toBe(false);
+  });
+  test("a number rule needs an answer above the bound", () => {
+    expect(evaluateRelevant("${serious_aes} > 0", { q2: 2 }, map)).toBe(true);
+    expect(evaluateRelevant("${serious_aes} > 0", { q2: 0 }, map)).toBe(false);
+    expect(evaluateRelevant("${serious_aes} > 0", {}, map)).toBe(false);
+  });
+  test("multiple-choice answers match by membership", () => {
+    expect(evaluateRelevant("selected(${q1}, 'b')", { q1: ["a", "b"] }, map)).toBe(true);
+    expect(evaluateRelevant("not(selected(${q1}, 'b'))", { q1: ["a", "b"] }, map)).toBe(false);
+  });
+});
+
+describe("what blocks sending", () => {
+  test("a required answer is needed, an optional one is not", () => {
+    expect(problemWith(q({ id: "a", required: true }), "")).toBe("This answer is needed");
+    expect(problemWith(q({ id: "a" }), "")).toBeNull();
+  });
+  test("numbers respect their limits", () => {
+    const pct = q({ id: "p", type: "number", min: 0, max: 100, wholeNumber: true });
+    expect(problemWith(pct, "101")).toBe("Enter 100 or less");
+    expect(problemWith(pct, "-1")).toBe("Enter 0 or more");
+    expect(problemWith(pct, "4.5")).toBe("Enter a whole number");
+    expect(problemWith(pct, "abc")).toBe("Enter a number");
+    expect(problemWith(pct, "100")).toBeNull();
+  });
+  test("a signature the phone cannot capture never blocks sending", () => {
+    expect(problemWith(q({ id: "s", type: "signature", required: true }), undefined)).toBeNull();
+  });
+  test("a hidden required question is not asked for", () => {
+    const group: FormGroup = { id: "g", label: "G", relevant: null, questions: [
+      q({ id: "a", name: "held", type: "select_one" }),
+      q({ id: "b", required: true, relevant: "${held} = 'yes'" }),
+    ] };
+    const map = referenceMap([group], "id");
+    expect(problemsIn(group, { a: "no" }, map, "id")).toEqual({});
+    expect(problemsIn(group, { a: "yes" }, map, "id")).toEqual({ b: "This answer is needed" });
+    expect(visibleQuestions(group, { a: "no" }, map).map((x) => x.id)).toEqual(["a"]);
+  });
+});
+
+describe("calculated answers", () => {
+  const map = { received: "r", used: "u", loss: "l" };
+  test("stock balance is received minus used minus loss", () => {
+    expect(calculate("${received} - ${used} - ${loss}", { r: "100", u: 60, l: "5" }, map)).toBe(35);
+  });
+  test("an unanswered part counts as zero and code is never run", () => {
+    expect(calculate("${received} - ${used}", { r: 10 }, map)).toBe(10);
+    expect(calculate("alert(1)", {}, map)).toBeNull();
+  });
+});
+
+describe("answers that are sent", () => {
+  const groups: FormGroup[] = [{ id: "g", label: "G", relevant: null, questions: [
+    q({ id: "a", name: "held" }),
+    q({ id: "b", name: "detail", relevant: "${held} = 'yes'" }),
+    q({ id: "r", name: "received", type: "number" }),
+    q({ id: "u", name: "used", type: "number" }),
+    q({ id: "bal", name: "balance", type: "calculate", calculation: "${received} - ${used}" }),
+  ] }];
+  test("answers hidden by a later change are dropped and balances filled in", () => {
+    expect(answersToSend(groups, { a: "no", b: "stale", r: 9, u: 4 }, "id")).toEqual({ a: "no", r: 9, u: 4, bal: 5 });
+  });
+  test("record answers are keyed by question name", () => {
+    expect(answersToSend(groups, { held: "yes", detail: "x" }, "name")).toEqual({ held: "yes", detail: "x", balance: 0 });
+  });
+});
+
+test("a cascading choice offers only its parent's options", () => {
+  const lga = q({ id: "lga", type: "select_one", cascadeParentId: "state", options: [
+    { label: "Fagge", value: "fagge", parentValue: "kano" }, { label: "Dutse", value: "dutse", parentValue: "jigawa" },
+  ] });
+  expect(optionsFor(lga, { state: "kano" }, (id) => id).map((o) => o.value)).toEqual(["fagge"]);
+  expect(optionsFor(lga, {}, (id) => id)).toEqual([]);
+});

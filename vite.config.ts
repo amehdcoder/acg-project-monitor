@@ -12,6 +12,8 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import type { Plugin } from "vite";
 
+import { apiContractPlugin } from "./scripts/api-contract";
+
 const mode = process.env["NODE_ENV"] === "production" ? "production" : "development";
 
 const createBuildId = () => {
@@ -60,7 +62,7 @@ export default defineConfig({
     worker: {
       format: "es",
     },
-    plugins: [appVersionPlugin()],
+    plugins: [appVersionPlugin(), apiContractPlugin()],
     resolve: {
       alias: [
         // The generated client file is pinned to a retired backend address.

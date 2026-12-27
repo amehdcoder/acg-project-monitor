@@ -22,6 +22,7 @@ export default {
         secondary: { DEFAULT: semantic("secondary"), foreground: semantic("secondary-foreground") },
         muted: { DEFAULT: semantic("muted"), foreground: semantic("muted-foreground") },
         destructive: { DEFAULT: semantic("destructive"), foreground: semantic("destructive-foreground") },
+        accent: { DEFAULT: semantic("accent"), foreground: semantic("accent-foreground") },
         border: semantic("border"),
         input: semantic("input"),
       },

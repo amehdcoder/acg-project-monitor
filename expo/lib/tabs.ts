@@ -1,0 +1,20 @@
+import type { AndroidSymbol, SFSymbol } from "expo-symbols";
+
+import { palette } from "./theme";
+
+export interface AppTab {
+  name: string;
+  title: string;
+  sf: { default: SFSymbol; selected: SFSymbol };
+  md: AndroidSymbol;
+  web: AndroidSymbol;
+}
+
+/** The app's two places. Records is offered only to people with a project where it is set up. */
+export const tabs: AppTab[] = [
+  { name: "(forms)", title: "Forms", sf: { default: "doc.text", selected: "doc.text.fill" }, md: "description", web: "description" },
+  { name: "records", title: "Records", sf: { default: "person.2", selected: "person.2.fill" }, md: "group", web: "group" },
+];
+
+export const accent = palette.light.primary;
+export const accentTint = "#d6e8f7";
