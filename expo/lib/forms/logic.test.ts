@@ -81,6 +81,9 @@ describe("answers that are sent", () => {
   test("answers hidden by a later change are dropped and balances filled in", () => {
     expect(answersToSend(groups, { a: "no", b: "stale", r: 9, u: 4 }, "id")).toEqual({ a: "no", r: 9, u: 4, bal: 5 });
   });
+  test("typed figures are sent as numbers", () => {
+    expect(answersToSend(groups, { a: "no", r: "100", u: "4,5" }, "id")).toEqual({ a: "no", r: 100, u: 4.5, bal: 95.5 });
+  });
   test("record answers are keyed by question name", () => {
     expect(answersToSend(groups, { held: "yes", detail: "x" }, "name")).toEqual({ held: "yes", detail: "x", balance: 0 });
   });

@@ -124,6 +124,14 @@ export function isDashboardForm(settings: unknown): boolean {
   return ["irf_kind", "bloomberg_kind", "seeclear_kind"].some((key) => settings[key] === "dashboard");
 }
 
+/**
+ * Forms the web app fills in through a purpose-built screen whose choices are not stored with the questions.
+ * The phone's question-by-question layout would collect different answers, so these are listed but not opened.
+ */
+export function hasCustomLayout(settings: unknown): boolean {
+  return isObject(settings) && settings["sarmaan_acsm"] === true;
+}
+
 export const MobileFormSummary = z.object({
   id: z.uuid(),
   name: z.string(),

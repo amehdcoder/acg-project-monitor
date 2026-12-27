@@ -76,6 +76,10 @@ function Answer({ question, options, value, onChange }: Props) {
   switch (question.type) {
     case "select_one":
     case "select_multiple":
+      // A place question whose list is kept by the web app has no choices stored with it: it is typed here.
+      if (question.options.length === 0) {
+        return <Input value={typeof value === "string" ? value : ""} onChangeText={onChange} placeholder="Type the name" autoCorrect={false} accessibilityLabel={question.label} />;
+      }
       return <ChoiceField label={question.label} options={options} multiple={question.type === "select_multiple"} value={value} onChange={onChange} />;
     case "number":
     case "range": {
@@ -144,16 +148,21 @@ function Answer({ question, options, value, onChange }: Props) {
       return <Toggle label="I acknowledge" value={value === true} onChange={onChange} />;
     case "geopoint":
       return <LocationInput value={value} onChange={onChange} />;
-    default:
+    default: {
+      const phone = /phone|mobile|telephone/i.test(question.name ?? "");
       return (
         <Input
           value={typeof value === "string" ? value : value === undefined || value === null ? "" : String(value)}
           onChangeText={onChange}
-          multiline
+          // Short answers stay on one line; anything that is not a plain text question gets room to write.
+          multiline={question.type !== "text"}
+          keyboardType={phone ? "phone-pad" : "default"}
+          textContentType={phone ? "telephoneNumber" : "none"}
           placeholder="Your answer"
           accessibilityLabel={question.label}
         />
       );
+    }
   }
 }
 

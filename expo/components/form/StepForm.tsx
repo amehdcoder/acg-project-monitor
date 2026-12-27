@@ -72,11 +72,21 @@ export function StepForm({ groups, keyBy, draftKey, submitLabel, onSubmit }: Pro
     };
   }, [draftKey, groups, keyBy]);
 
+  // Saved shortly after each change, and at once when the person leaves the screen, so nothing typed is lost.
+  const latest = useRef<Draft | null>(null);
+  const finished = useRef(false);
   useEffect(() => {
     if (!ready) return;
-    const timer = setTimeout(() => void writeJson(`draft:${draftKey}`, { answers, step } satisfies Draft), 500);
+    latest.current = { answers, step };
+    const timer = setTimeout(() => void writeJson(`draft:${draftKey}`, latest.current), 300);
     return () => clearTimeout(timer);
   }, [answers, step, ready, draftKey]);
+  useEffect(
+    () => () => {
+      if (latest.current && !finished.current) void writeJson(`draft:${draftKey}`, latest.current);
+    },
+    [draftKey],
+  );
 
   const shownGroups = useMemo(() => visibleGroups(groups, answers, map), [groups, answers, map]);
   const index = Math.min(step, Math.max(0, shownGroups.length - 1));
@@ -125,10 +135,16 @@ export function StepForm({ groups, keyBy, draftKey, submitLabel, onSubmit }: Pro
       return;
     }
     setSending(true);
+    // Set before sending: the screen may close as soon as the entry is saved, and a finished form keeps no draft.
+    finished.current = true;
     const problem = await onSubmit(answers);
     setSending(false);
-    if (problem) setSendProblem(problem);
-    else await removeKey(`draft:${draftKey}`);
+    if (problem) {
+      finished.current = false;
+      setSendProblem(problem);
+    } else {
+      await removeKey(`draft:${draftKey}`);
+    }
   };
 
   if (!ready || !group) {

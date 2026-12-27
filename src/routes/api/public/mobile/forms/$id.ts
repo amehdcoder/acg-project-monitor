@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
 import { apiError, apiGet, apiHandlers } from "@/lib/api-route";
-import { countQuestions, isDashboardForm, MobileForm, toIso, toMobileGroups } from "@/lib/api-schemas/mobile";
+import { countQuestions, hasCustomLayout, isDashboardForm, MobileForm, toIso, toMobileGroups } from "@/lib/api-schemas/mobile";
 
 export const Route = createFileRoute("/api/public/mobile/forms/$id")({
   server: {
@@ -33,7 +33,7 @@ export const Route = createFileRoute("/api/public/mobile/forms/$id")({
             projectId: form.project_id,
             projectName: project.data.name,
             questionCount,
-            fillable: questionCount > 0,
+            fillable: questionCount > 0 && !hasCustomLayout(form.settings),
             requireLocation: settings?.["requireLocation"] === true,
             updatedAt: toIso(form.updated_at),
             groups,

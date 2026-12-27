@@ -75,7 +75,7 @@ export default function RecordScreen() {
       });
     }
     for (const section of person.details) {
-      out.push({ title: section.section, data: section.fields.map((field, i) => ({ kind: "field", id: `${section.section}-${i}`, label: field.label, value: field.value })) });
+      out.push({ title: section.section, data: section.fields.map((field, i) => ({ kind: "field", id: `${section.section}-${i}`, label: field.label, value: /^\d{4}-\d{2}-\d{2}$/.test(field.value) ? formatDay(field.value) : field.value })) });
     }
     return out;
   }, [person, waiting]);

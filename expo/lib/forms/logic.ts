@@ -182,7 +182,10 @@ export function answersToSend(groups: FormGroup[], answers: Responses, keyBy: Ke
     for (const q of group.questions) {
       if (q.type === "note" || q.type === "calculate" || !evaluateRelevant(q.relevant, answers, map)) continue;
       const key = answerKey(q, keyBy);
-      if (!isEmpty(answers[key]) || answers[key] === false) out[key] = answers[key];
+      if (isEmpty(answers[key]) && answers[key] !== false) continue;
+      // Typed figures are sent as numbers, so totals and charts add them up.
+      const figure = q.type === "number" || q.type === "range" ? Number(String(answers[key]).replace(",", ".")) : Number.NaN;
+      out[key] = Number.isFinite(figure) ? figure : answers[key];
     }
   }
   for (const group of groups) {

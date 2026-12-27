@@ -452,3 +452,9 @@
 ## Remove Dashboard and Supervisor pages
 - [x] Remove both main-page entries and navigation for every account, normalize old links to Forms, and remove Dashboard broadcast targeting. Preserve other dashboards and Integrated Supervisory.
 - [x] Verified 37 focused tests, served Sidebar for user/admin/Owner/Co-owner scenarios and old-link normalization; app compilation clean. Browser scenarios used isolated module fixtures, not live signed-in accounts.
+
+## Native mobile app (Forms + Longitudinal Beneficiary Records)
+- [x] App added under `expo/` with Amehnities branding, Forms and Records tabs (Records only for projects with an active records set-up), step-by-step form filling with skip rules, calculations, drafts and a waiting-to-send queue, records list/search, record view, registration and service recording. Checked in Quick view against real project data served by stand-in replies; 18 phone rule tests and 5 backend schema tests pass.
+- [ ] Connect sign-in on the phone — waits on Lovable Cloud creating the phone's encrypted sign-in store (appears on the next message); then install the sign-in binding, switch `lib/session.ts` to it and check every operation with a real account.
+- [ ] LGA/Ward pick-lists on the phone (currently typed where the web supplies the list), signature/photo answers, repeat sections, and the purpose-built layouts (SARMAAN ACSM, SAIRF, Bloomberg, Eye Health checklist) — not built yet.
+- [ ] Records on the phone do not yet cover households, referrals entry, MDA rounds, lesion staging, safeguarding or hand cards.
