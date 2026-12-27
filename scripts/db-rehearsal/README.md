@@ -11,4 +11,6 @@ Replays `supabase/migrations` then `drizzle/migrations` on a throwaway local Pos
 - `clear.sql` + `build.py N`: writes the N-part rebuild script to `/tmp/rehearse/out` (old project ref and keys repointed, `sandbox_exec` grants removed, one transaction per file).
 - `rehearse_parts.sh N`: runs those parts on a target-like scratch database with Supabase default grants.
 
-State on 2026-12-27: all 534 steps replay; the 4-part script yields 284 tables, 1,021 policies, 59 storage policies and every expected column. Not yet applied to the Supabase project.
+State on 2026-12-27: all 534 steps replay; the 4-part script yields 284 tables, 1,021 policies, 59 storage policies and every expected column. Applied to the Supabase project on 2026-12-27 with `apply.py`.
+
+- `apply.py`: applies the history to the connected project one file per call through a temporary service-role-only `public._rebuild_apply(text)` (created and dropped by migration). Never replays history files after `20261227104241`, which are the clearing/helper steps themselves.

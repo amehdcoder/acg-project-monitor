@@ -15687,7 +15687,6 @@ export type Database = {
           uid: string
         }[]
       }
-      _rebuild_apply: { Args: { _sql: string }; Returns: undefined }
       accept_beneficiary_referral: {
         Args: { _referral_id: string }
         Returns: undefined
