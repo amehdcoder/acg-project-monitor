@@ -1,0 +1,74 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { z } from "zod/v4";
+
+import { apiError, apiGet, apiHandlers, apiPost } from "@/lib/api-route";
+import type { Json } from "@/integrations/supabase/types";
+import { requireActiveAccount } from "@/lib/api-schemas/mobile-access.server";
+import { countMicroplanQuestions, MICROPLAN_FORM_NAME, MicroplanFormSummary, MicroplanProblem, toMicroplanRow } from "@/lib/api-schemas/mobile-microplan";
+import { microplanProjects } from "@/lib/api-schemas/mobile-microplan.server";
+
+export const Route = createFileRoute("/api/public/mobile/microplan/")({
+  server: {
+    handlers: apiHandlers(
+      apiGet({
+        name: "listMicroplanForms",
+        summary: "The projects where the caller may add Geo Microplanning entries",
+        output: z.object({ forms: z.array(MicroplanFormSummary) }),
+        handler: async ({ supabase, userId }) => {
+          await requireActiveAccount(supabase, userId);
+          const questionCount = countMicroplanQuestions();
+          const projects = await microplanProjects(supabase, userId);
+          return {
+            forms: projects.map((project) => ({
+              projectId: project.id,
+              projectName: project.name,
+              name: MICROPLAN_FORM_NAME,
+              questionCount,
+              updatedAt: project.updatedAt,
+            })),
+          };
+        },
+      }),
+      apiPost({
+        name: "submitMicroplanEntry",
+        summary: "Send one Geo Microplanning entry; sending the same entryId again is safe",
+        input: z.object({
+          projectId: z.uuid(),
+          /** Made on the phone when the entry is finalized, so a retry never creates a second entry. */
+          entryId: z.uuid(),
+          answers: z.record(z.string(), z.unknown()),
+          completedAt: z.iso.datetime({ offset: true }),
+        }),
+        output: z.object({ id: z.uuid(), alreadySent: z.boolean() }),
+        handler: async ({ input, supabase, userId }) => {
+          await requireActiveAccount(supabase, userId);
+          let row: ReturnType<typeof toMicroplanRow>;
+          try {
+            row = toMicroplanRow(input.answers);
+          } catch (error) {
+            if (error instanceof MicroplanProblem) throw apiError(400, error.message);
+            throw error;
+          }
+          // Row-level security decides whether this person may add entries to this project and place.
+          const { error } = await supabase.from("microplan_entries").insert({
+            ...row,
+            cdd_details: row.cdd_details as unknown as NonNullable<Json>,
+            id: input.entryId,
+            project_id: input.projectId,
+            created_by: userId,
+            updated_by: userId,
+            extra_metadata: { mobile_app: { completed_at: input.completedAt } },
+          });
+          if (error) {
+            // The same entry arriving twice (a retry after a lost reply) is a success, not a duplicate.
+            if (error.code !== "23505") throw error;
+            const existing = await supabase.from("microplan_entries").select("id").eq("id", input.entryId).eq("created_by", userId).maybeSingle();
+            if (!existing.data) throw apiError(409, "This entry was already sent from another account");
+            return { id: existing.data.id, alreadySent: true };
+          }
+          return { id: input.entryId, alreadySent: false };
+        },
+      }),
+    ),
+  },
+});

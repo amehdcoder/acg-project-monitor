@@ -9,12 +9,45 @@ import { ListSkeleton, StatusTag } from "@/components/states";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
-import { ApiError, listForms, type ListFormsOutput } from "@/lib/api.gen";
+import { ApiError, listForms, listMicroplanForms } from "@/lib/api.gen";
 import { downloadState, type DownloadState } from "@/lib/blank-core";
 import { downloadForms, useBlankForms } from "@/lib/blank-forms";
+import { microplanBlankId } from "@/lib/microplan-core";
+import { renewSignIn } from "@/lib/renew";
 import { withTimeout } from "@/lib/timeout";
 
-type Form = ListFormsOutput["forms"][number];
+/** One line of the list: a project form, or the Geo Microplanning entry form of a project. */
+interface Form {
+  id: string;
+  name: string;
+  projectName: string;
+  fillable: boolean;
+  updatedAt: string;
+}
+
+type Failure = "offline" | "server" | "lapsed" | "off";
+
+const FAILURE: Record<Failure, { title: string; description: string; action: string }> = {
+  offline: { title: "No connection", description: "Downloading forms needs the internet. Forms already on this phone can still be filled in from Start new form.", action: "Try again" },
+  server: { title: "The forms could not be listed", description: "The server did not answer properly. Forms already on this phone can still be filled in from Start new form.", action: "Try again" },
+  lapsed: { title: "Confirm your account", description: "The server no longer accepts the sign-in kept on this phone. Confirm your account to download forms; everything saved here stays.", action: "Confirm account" },
+  off: { title: "This account is switched off", description: "Ask your administrator to switch it back on. Forms already on this phone can still be filled in.", action: "Try again" },
+};
+
+async function fetchList(): Promise<Form[]> {
+  const [forms, microplans] = await Promise.all([
+    withTimeout(listForms()),
+    // The project forms still list when the microplanning list cannot be read.
+    withTimeout(listMicroplanForms()).catch((error: unknown) => {
+      if (error instanceof ApiError && (error.status === 401 || error.status === 403)) throw error;
+      return { forms: [] };
+    }),
+  ]);
+  return [
+    ...forms.forms.map((form) => ({ id: form.id, name: form.name, projectName: form.projectName, fillable: form.fillable, updatedAt: form.updatedAt })),
+    ...microplans.forms.map((form) => ({ id: microplanBlankId(form.projectId), name: form.name, projectName: form.projectName, fillable: true, updatedAt: form.updatedAt })),
+  ].sort((a, b) => a.projectName.localeCompare(b.projectName) || a.name.localeCompare(b.name));
+}
 
 const STATE: Record<DownloadState, { label: string; tone: string } | null> = {
   new: { label: "New", tone: "active" },
@@ -28,7 +61,7 @@ export default function DownloadScreen() {
   const toast = useToast();
   const blanks = useBlankForms();
   const [forms, setForms] = useState<Form[] | null>(null);
-  const [failed, setFailed] = useState<"offline" | "server" | null>(null);
+  const [failed, setFailed] = useState<Failure | null>(null);
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   const [progress, setProgress] = useState<number | null>(null);
 
@@ -36,11 +69,21 @@ export default function DownloadScreen() {
     setFailed(null);
     setForms(null);
     try {
-      const result = await withTimeout(listForms());
-      setForms(result.forms.sort((a, b) => a.projectName.localeCompare(b.projectName) || a.name.localeCompare(b.name)));
-    } catch (error) {
+      setForms(await fetchList());
+    } catch (first) {
+      let error = first;
+      // A sign-in the server no longer accepts is renewed once, quietly, before the person is asked anything.
+      if (first instanceof ApiError && first.status === 401 && (await renewSignIn())) {
+        try {
+          setForms(await fetchList());
+          return;
+        } catch (second) {
+          error = second;
+        }
+      }
       // A reply from the server means the phone is online and the list itself failed.
-      setFailed(error instanceof ApiError && error.status >= 400 ? "server" : "offline");
+      const status = error instanceof ApiError ? error.status : null;
+      setFailed(status === 401 ? "lapsed" : status === 403 ? "off" : status !== null && status >= 400 ? "server" : "offline");
     }
   }, []);
 
@@ -79,17 +122,10 @@ export default function DownloadScreen() {
   };
 
   if (failed) {
+    const shown = FAILURE[failed];
     return (
       <View className="flex-1 bg-background">
-        <EmptyState
-          title={failed === "offline" ? "No connection" : "The forms could not be listed"}
-          description={
-            failed === "offline"
-              ? "Downloading forms needs the internet. Forms already on this phone can still be filled in from Start new form."
-              : "The server did not answer properly. Forms already on this phone can still be filled in from Start new form."
-          }
-          action={{ label: "Try again", onPress: load }}
-        />
+        <EmptyState title={shown.title} description={shown.description} action={{ label: shown.action, onPress: failed === "lapsed" ? () => router.push("/reconnect") : load }} />
       </View>
     );
   }

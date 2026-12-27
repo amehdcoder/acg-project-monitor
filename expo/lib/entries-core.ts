@@ -2,7 +2,7 @@
 // complete and waits for the person to send it, a sent entry is on the server. Kept apart from storage and the
 // network so its rules are testable.
 
-export type EntryKind = "form" | "beneficiary" | "service";
+export type EntryKind = "form" | "microplan" | "beneficiary" | "service";
 export type EntryStatus = "draft" | "ready" | "sent";
 
 export interface Entry {
@@ -26,7 +26,8 @@ export interface Entry {
   payload: Record<string, unknown> | null;
 }
 
-export type SendResult = { ok: true } | { ok: false; refused: string | null };
+/** `lapsed` marks an entry the server would not take because this phone's sign-in needs confirming. */
+export type SendResult = { ok: true } | { ok: false; refused: string | null; lapsed?: boolean };
 
 export interface NewEntry {
   id: string;

@@ -116,6 +116,7 @@ export default function RootLayout() {
                           <Stack.Screen name="forms/sent" options={{ title: "Sent" }} />
                           <Stack.Screen name="forms/download" options={{ title: "Download form" }} />
                           <Stack.Screen name="forms/delete" options={{ title: "Delete form" }} />
+                          <Stack.Screen name="reconnect" options={{ title: "Confirm your account" }} />
                         </Stack.Protected>
                         <Stack.Protected guard={!signedIn}>
                           <Stack.Screen name="sign-in" options={{ headerShown: false }} />

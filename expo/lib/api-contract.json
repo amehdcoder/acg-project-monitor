@@ -511,6 +511,281 @@
       }
     },
     {
+      "name": "getMicroplanForm",
+      "method": "GET",
+      "path": "/api/public/mobile/microplan/$projectId",
+      "file": "src/routes/api/public/mobile/microplan/$projectId.ts",
+      "summary": "The Geo Microplanning entry form for one project, with the places the project works in",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "projectId"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "questionCount": {
+            "type": "number"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+          },
+          "places": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "relevant": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "repeat": {
+                  "type": "boolean"
+                },
+                "questions": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "type": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "hint": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "required": {
+                        "type": "boolean"
+                      },
+                      "relevant": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "options": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "label": {
+                              "type": "string"
+                            },
+                            "value": {
+                              "type": "string"
+                            },
+                            "parentValue": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "label",
+                            "value",
+                            "parentValue"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "cascadeParentId": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "min": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "max": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "step": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "unit": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "wholeNumber": {
+                        "type": "boolean"
+                      },
+                      "calculation": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "defaultToday": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "type",
+                      "label",
+                      "hint",
+                      "required",
+                      "relevant",
+                      "options",
+                      "cascadeParentId",
+                      "min",
+                      "max",
+                      "step",
+                      "unit",
+                      "wholeNumber",
+                      "calculation",
+                      "defaultToday"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "label",
+                "relevant",
+                "repeat",
+                "questions"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "projectId",
+          "projectName",
+          "name",
+          "questionCount",
+          "updatedAt",
+          "places",
+          "groups"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "getMobileHome",
       "method": "GET",
       "path": "/api/public/mobile/home",
@@ -537,11 +812,19 @@
                     "type": "null"
                   }
                 ]
+              },
+              "active": {
+                "type": "boolean"
+              },
+              "approved": {
+                "type": "boolean"
               }
             },
             "required": [
               "name",
-              "email"
+              "email",
+              "active",
+              "approved"
             ],
             "additionalProperties": false
           },
@@ -1278,6 +1561,60 @@
       }
     },
     {
+      "name": "listMicroplanForms",
+      "method": "GET",
+      "path": "/api/public/mobile/microplan",
+      "file": "src/routes/api/public/mobile/microplan/index.ts",
+      "summary": "The projects where the caller may add Geo Microplanning entries",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "forms": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "projectId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "projectName": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "questionCount": {
+                  "type": "number"
+                },
+                "updatedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                }
+              },
+              "required": [
+                "projectId",
+                "projectName",
+                "name",
+                "questionCount",
+                "updatedAt"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "forms"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "listMySubmissions",
       "method": "GET",
       "path": "/api/public/mobile/submissions",
@@ -1656,22 +1993,91 @@
         ],
         "additionalProperties": false
       }
+    },
+    {
+      "name": "submitMicroplanEntry",
+      "method": "POST",
+      "path": "/api/public/mobile/microplan",
+      "file": "src/routes/api/public/mobile/microplan/index.ts",
+      "summary": "Send one Geo Microplanning entry; sending the same entryId again is safe",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "entryId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "answers": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+          }
+        },
+        "required": [
+          "projectId",
+          "entryId",
+          "answers",
+          "completedAt"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "alreadySent": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "alreadySent"
+        ],
+        "additionalProperties": false
+      }
     }
   ],
   "sources": {
     "expo/lib/lovable-api-version.ts": "sha256:bbc28bb4d07a1e7199dd69f190bbfaac8cdd318c897aebaf1647153f5536ce16",
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
+    "src/lib/api-schemas/mobile-access.server.ts": "sha256:07db39b0963c4f77d14150464fcf2f04efd6a4856a8fea5d975e5e20b281107d",
+    "src/lib/api-schemas/mobile-microplan.server.ts": "sha256:a3e54b84115460a6750eb59d255bb8751909cf3e19d8cbdc4024710fda7e968f",
+    "src/lib/api-schemas/mobile-microplan.ts": "sha256:fd211b03b9e5001160bd28b69a8e938a68a605323f0f2d012a316cc4c907131c",
     "src/lib/api-schemas/mobile-records.server.ts": "sha256:ed18d78482f5b1edb1fed91d72f3bec1ed37c949a9b3d465c052c449a98781b2",
     "src/lib/api-schemas/mobile.ts": "sha256:080323b8e739744aa5385933ed86625d034bec3d25d2bb6b3705ce6fb9e5c1bd",
-    "src/routes/api/public/mobile/forms/$id.ts": "sha256:4987bedb79b62b11c5401e2cb918926e01bd576394e6a2f4748e163da7ae23de",
-    "src/routes/api/public/mobile/forms/index.ts": "sha256:b1cae503ff0911db74f96ae691f9da5889f6777d076741f266f92b32ddbd8cee",
-    "src/routes/api/public/mobile/home.ts": "sha256:9e32730b4bec4c89d2b0a0477441bf3bcb408e3e1ad60627e746c58ac7d9e359",
-    "src/routes/api/public/mobile/record-setup.ts": "sha256:2a082e8942cd113f7617308b42405407ce99daff9585fdeb722f74d07fc24968",
-    "src/routes/api/public/mobile/records/$id.ts": "sha256:587497187126d6a8510f2755e16390d2caca790821f4408dad760511d52d5ab2",
-    "src/routes/api/public/mobile/records/index.ts": "sha256:e1f63c7db4266fa58c99eb8ca4de3c9fdc4fca30ba636e111f911f86ec55db13",
-    "src/routes/api/public/mobile/services.ts": "sha256:9abe0c7ba202aaa2d65ac8375380f7b18bb5fca3bb88e95f60439dc92f763a04",
-    "src/routes/api/public/mobile/submissions.ts": "sha256:a378902bbe51bcc1cf1ede3ca618e0bf8a54e77c01a41df635522a911df949c9",
-    "src/routes/api/public/version.ts": "sha256:a0e9680baf0700f6716d068920d21c470034b70aa4461ab38f1d02f25bf5c49b"
+    "src/lib/nigeriaAdminData.ts": "sha256:06e0f81a156f53046157c862b7d6c3ca0f8a88977cae3f7264e5673be6410895",
+    "src/lib/supabase-auth-api.server.ts": "sha256:c86f204e028cd834405e3e73045f139f12f423650c89774eb2a4857ccac9904e",
+    "src/routes/api/public/mobile/forms/$id.ts": "sha256:584584e7b68eb9a8223f27791bf6807f349e3cfb55306652f3eaddc574016732",
+    "src/routes/api/public/mobile/forms/index.ts": "sha256:1afcbe681263de9150e5682baac1fde62f5b9ba6d7a685ae6ff3b1129dc1188e",
+    "src/routes/api/public/mobile/home.ts": "sha256:3000514757f3b0e7a88d7c2b3ebad742958ae5b595604a5e27086846b54d0b76",
+    "src/routes/api/public/mobile/microplan/$projectId.ts": "sha256:751cb002221400c3fdee8a29e9441d90f58699ced6edc473278086ac804c1e5b",
+    "src/routes/api/public/mobile/microplan/index.ts": "sha256:006d397b631e802b2613c1280649cca1d241fe31ce78e5bc92c4ac9a3cd0b504",
+    "src/routes/api/public/mobile/record-setup.ts": "sha256:918fdbda0e9fe20d89451797d5787bd55835fd8e1fa2d525bae4017f8d536f6b",
+    "src/routes/api/public/mobile/records/$id.ts": "sha256:017429f0702624ebb5968552fcb4c6272ac569e4de58647beefd10b4252876dc",
+    "src/routes/api/public/mobile/records/index.ts": "sha256:132831d543bf9288bb6c5f5d674fe58446e3554705028c2042b3841850c75a00",
+    "src/routes/api/public/mobile/services.ts": "sha256:509d4c437a58b0e8f30b53cf6b2d87061c3eb3aed3def190e52c59d39a1becc6",
+    "src/routes/api/public/mobile/submissions.ts": "sha256:a69eaa571c430ad64e1c36e48fc27332d4faef8fcaeed310a8a37963a3318f9a",
+    "src/routes/api/public/version.ts": "sha256:a0e9680baf0700f6716d068920d21c470034b70aa4461ab38f1d02f25bf5c49b",
+    "supabase/functions/_shared/microplanBanking.ts": "sha256:207952bc5cec43a6a70f2069935983dc2d03b8a0bca59c8a664df0e88d6101c1"
   }
 }

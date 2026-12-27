@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { useState } from "react";
 import { FlatList, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -12,7 +13,7 @@ import { sendEntries, useEntries } from "@/lib/entries";
 import { listOf, type EntryKind } from "@/lib/entries-core";
 import { success } from "@/lib/haptics";
 
-const KIND: Record<EntryKind, string> = { form: "Form", beneficiary: "Registration", service: "Service" };
+const KIND: Record<EntryKind, string> = { form: "Form", microplan: "Microplan entry", beneficiary: "Registration", service: "Service" };
 
 /** Ready to send: finished entries kept on this phone until the person ticks them and sends them. */
 export default function ReadyScreen() {
@@ -40,7 +41,11 @@ export default function ReadyScreen() {
     setChosen(new Set());
     if (result.sent) success();
     const sent = result.sent === 1 ? "1 sent" : `${result.sent} sent`;
-    if (result.waiting === 0 && result.refused === 0) toast.show({ message: sent });
+    if (result.lapsed) {
+      // The entries stay ready; the person confirms their account and sends again.
+      toast.show({ message: result.sent ? `${sent}. Confirm your account to send the rest.` : "Confirm your account to send. Your entries are still here." });
+      router.push("/reconnect");
+    } else if (result.waiting === 0 && result.refused === 0) toast.show({ message: sent });
     else if (result.refused) toast.show({ message: `${sent}. ${result.refused} not accepted; the reason is shown on each.` });
     else toast.show({ message: result.sent ? `${sent}. ${result.waiting} still here: the connection dropped.` : "Nothing could be sent. Check your connection and try again." });
   };

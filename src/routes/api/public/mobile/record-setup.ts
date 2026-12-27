@@ -1,3 +1,4 @@
+import { requireActiveAccount } from "@/lib/api-schemas/mobile-access.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
@@ -21,7 +22,10 @@ export const Route = createFileRoute("/api/public/mobile/record-setup")({
           components: z.array(MobileComponent),
           sections: z.array(MobileSection),
         }),
-        handler: ({ input, supabase }) => loadRecordsSetup(supabase, input.projectId),
+        handler: async ({ input, supabase, userId }) => {
+          await requireActiveAccount(supabase, userId);
+          return loadRecordsSetup(supabase, input.projectId);
+        },
       }),
     ),
   },

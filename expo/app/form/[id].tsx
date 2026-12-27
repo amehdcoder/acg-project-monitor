@@ -18,6 +18,7 @@ import { answersToSend } from "@/lib/forms/logic";
 import type { Responses } from "@/lib/forms/skipLogic";
 import { success } from "@/lib/haptics";
 import { capturePosition, type Position } from "@/lib/location";
+import { isMicroplanId, microplanProblem } from "@/lib/microplan-core";
 import { symbolProps } from "@/lib/symbols";
 import { useThemeColors } from "@/lib/theme";
 
@@ -39,6 +40,8 @@ export default function FormScreen() {
   const [sending, setSending] = useState(false);
   const [sendProblem, setSendProblem] = useState<string | null>(null);
   const typed = useRef(false);
+  // The Geo Microplanning entry form is filled in like any other, and sent to the project's microplan.
+  const kind = isMicroplanId(id) ? ("microplan" as const) : ("form" as const);
 
   useEffect(() => {
     let live = true;
@@ -51,7 +54,7 @@ export default function FormScreen() {
 
   const store = useMemo<DraftStore | null>(() => {
     if (!form) return null;
-    const meta = { id: entryId, kind: "form" as const, title: form.name, detail: form.projectName, formId: form.id };
+    const meta = { id: entryId, kind, title: form.name, detail: form.projectName, formId: form.id };
     return {
       load: async () => {
         const body = await readEntryBody(entryId);
@@ -64,7 +67,7 @@ export default function FormScreen() {
       // Finalizing turns the draft into the entry in Ready to send; there is nothing separate to clear.
       clear: () => undefined,
     };
-  }, [form, entryId, toast]);
+  }, [form, entryId, kind, toast]);
 
   const markTyped = useCallback(() => {
     typed.current = true;
@@ -73,16 +76,22 @@ export default function FormScreen() {
   const finish = async (answers: Responses): Promise<string | null> => {
     if (!form) return "The form is not loaded yet.";
     const cleaned = answersToSend(form.groups, answers, "id");
-    let location: Position | null = Object.values(cleaned).find(isPosition) ?? null;
-    if (!location && form.requireLocation) {
-      const result = await capturePosition();
-      if ("problem" in result) return `This form records where it was filled in. ${result.problem}`;
-      location = result.position;
+    let payload: Record<string, unknown>;
+    if (kind === "microplan") {
+      // Checked here by the server's own rules, so an entry finalized without signal is not refused later.
+      const problem = microplanProblem(cleaned);
+      if (problem) return problem;
+      payload = { projectId: form.projectId, entryId, answers: cleaned, completedAt: new Date().toISOString() };
+    } else {
+      let location: Position | null = Object.values(cleaned).find(isPosition) ?? null;
+      if (!location && form.requireLocation) {
+        const result = await capturePosition();
+        if ("problem" in result) return `This form records where it was filled in. ${result.problem}`;
+        location = result.position;
+      }
+      payload = { formId: form.id, submissionId: entryId, answers: cleaned, location, completedAt: new Date().toISOString() };
     }
-    const kept = await finalizeForm(
-      { id: entryId, kind: "form", title: form.name, detail: form.projectName, formId: form.id },
-      { answers, step: 0, payload: { formId: form.id, submissionId: entryId, answers: cleaned, location, completedAt: new Date().toISOString() } },
-    );
+    const kept = await finalizeForm({ id: entryId, kind, title: form.name, detail: form.projectName, formId: form.id }, { answers, step: 0, payload });
     if (!kept) return "This phone could not keep the form. Free some space and try again.";
     success();
     setFinalized(true);
@@ -95,7 +104,10 @@ export default function FormScreen() {
     const result = await sendEntries([entryId]);
     setSending(false);
     if (result.sent) success();
-    else setSendProblem(result.refused ? "The server did not accept this form. The reason is shown in Ready to send." : "There is no connection. The form is kept in Ready to send.");
+    else if (result.lapsed) {
+      setSendProblem("Confirm your account to send. The form is kept in Ready to send.");
+      router.push("/reconnect");
+    } else setSendProblem(result.refused ? "The server did not accept this form. The reason is shown in Ready to send." : "There is no connection. The form is kept in Ready to send.");
   };
 
   const again = () => {

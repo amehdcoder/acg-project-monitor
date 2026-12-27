@@ -2,8 +2,9 @@
 // opens without signal. Downloading and updating happen only when the person chooses them.
 import { useSyncExternalStore } from "react";
 
-import { getForm, type GetFormOutput } from "./api.gen";
+import { getForm, getMicroplanForm, type GetFormOutput, type GetMicroplanFormOutput } from "./api.gen";
 import { withBlank, type BlankForm } from "./blank-core";
+import { isMicroplanId, microplanBlankId, withPlaces } from "./microplan-core";
 import { readJson, removeKeys, writeJson } from "./storage";
 import { withTimeout } from "./timeout";
 
@@ -29,8 +30,38 @@ export function resetBlankForms() {
   notify();
 }
 
-export function readBlankForm(id: string): Promise<GetFormOutput | null> {
-  return readJson<GetFormOutput>(formKey(id));
+/** The Geo Microplanning form is kept with its places; they become the State, LGA and Ward choices when it opens. */
+function fillable(saved: GetMicroplanFormOutput): GetFormOutput {
+  return {
+    id: microplanBlankId(saved.projectId),
+    name: saved.name,
+    description: null,
+    projectId: saved.projectId,
+    projectName: saved.projectName,
+    questionCount: saved.questionCount,
+    fillable: true,
+    requireLocation: false,
+    updatedAt: saved.updatedAt,
+    groups: withPlaces(saved.groups, saved.places),
+  };
+}
+
+export async function readBlankForm(id: string): Promise<GetFormOutput | null> {
+  if (!isMicroplanId(id)) return readJson<GetFormOutput>(formKey(id));
+  const saved = await readJson<GetMicroplanFormOutput>(formKey(id));
+  return saved ? fillable(saved) : null;
+}
+
+/** Fetches one form and keeps it. Resolves with its line for the list, or null when it cannot be filled in here. */
+async function fetchBlank(id: string): Promise<Omit<BlankForm, "downloadedAt"> | null> {
+  if (isMicroplanId(id)) {
+    const form = await withTimeout(getMicroplanForm({ projectId: id.slice(microplanBlankId("").length) }), 30_000);
+    if (!(await writeJson(formKey(id), form))) return null;
+    return { id, name: form.name, projectId: form.projectId, projectName: form.projectName, questionCount: form.questionCount, updatedAt: form.updatedAt };
+  }
+  const form = await withTimeout(getForm({ id }), 30_000);
+  if (!form.fillable || !(await writeJson(formKey(id), form))) return null;
+  return { id: form.id, name: form.name, projectId: form.projectId, projectName: form.projectName, questionCount: form.questionCount, updatedAt: form.updatedAt };
 }
 
 /** Fetches the chosen forms, one at a time. Returns how many are now on the phone and how many could not be fetched. */
@@ -40,20 +71,13 @@ export async function downloadForms(ids: string[], onProgress?: (done: number) =
   let failed = 0;
   for (const id of ids) {
     try {
-      const form = await withTimeout(getForm({ id }), 30_000);
-      if (!form.fillable || !(await writeJson(formKey(id), form))) {
+      const blank = await fetchBlank(id);
+      if (!blank) {
         failed++;
+        onProgress?.(downloaded + failed);
         continue;
       }
-      blanks = withBlank(blanks, {
-        id: form.id,
-        name: form.name,
-        projectId: form.projectId,
-        projectName: form.projectName,
-        questionCount: form.questionCount,
-        updatedAt: form.updatedAt,
-        downloadedAt: new Date().toISOString(),
-      });
+      blanks = withBlank(blanks, { ...blank, downloadedAt: new Date().toISOString() });
       await writeJson(INDEX, blanks);
       notify();
       downloaded++;

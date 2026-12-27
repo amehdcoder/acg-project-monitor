@@ -89,6 +89,26 @@ export default function FormsHome() {
           {who ? <Text className="text-[15px] text-muted-foreground">{who}</Text> : null}
         </View>
 
+        {!session.connected ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Confirm your account to send and download"
+            onPress={() => router.push("/reconnect")}
+            className="min-h-[60px] flex-row items-center gap-item rounded-card bg-accent px-inset py-item active:opacity-80"
+          >
+            <SymbolView {...symbolProps("exclamationmark.circle", { android: "error" })} size={24} tintColor={c.accentForeground} />
+            <Text className="flex-1 text-[15px] text-accent-foreground">Confirm your account to send and download. Everything saved on this phone is still here.</Text>
+          </Pressable>
+        ) : home.data && !home.data.user.active ? (
+          <View className="rounded-card bg-accent px-inset py-item">
+            <Text className="text-[15px] text-accent-foreground">This account has been switched off. Ask your administrator to switch it back on.</Text>
+          </View>
+        ) : home.data && !home.data.user.approved ? (
+          <View className="rounded-card bg-accent px-inset py-item">
+            <Text className="text-[15px] text-accent-foreground">This account is waiting for an administrator's approval. Forms appear once you are added to a project.</Text>
+          </View>
+        ) : null}
+
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Start new form"

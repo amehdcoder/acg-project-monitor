@@ -97,10 +97,63 @@ export function getForm(input: GetFormInput): Promise<GetFormOutput> {
   return api.get<GetFormOutput>(`/api/public/mobile/forms/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
 }
 
+export interface GetMicroplanFormInput {
+  projectId: string;
+}
+export interface GetMicroplanFormOutput {
+  projectId: string;
+  projectName: string;
+  name: string;
+  questionCount: number;
+  updatedAt: string;
+  places: {
+    [k: string]:
+      | {
+          [k: string]: string[] | undefined;
+        }
+      | undefined;
+  };
+  groups: {
+    id: string;
+    label: string;
+    relevant: string | null;
+    repeat: boolean;
+    questions: {
+      id: string;
+      name: string | null;
+      type: string;
+      label: string;
+      hint: string | null;
+      required: boolean;
+      relevant: string | null;
+      options: {
+        label: string;
+        value: string;
+        parentValue: string | null;
+      }[];
+      cascadeParentId: string | null;
+      min: number | null;
+      max: number | null;
+      step: number | null;
+      unit: string | null;
+      wholeNumber: boolean;
+      calculation: string | null;
+      defaultToday: boolean;
+    }[];
+  }[];
+}
+/** The Geo Microplanning entry form for one project, with the places the project works in */
+export function getMicroplanForm(input: GetMicroplanFormInput): Promise<GetMicroplanFormOutput> {
+  const { projectId, ...rest } = input;
+  return api.get<GetMicroplanFormOutput>(`/api/public/mobile/microplan/${encodeURIComponent(String(projectId))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
 export interface GetMobileHomeOutput {
   user: {
     name: string;
     email: string | null;
+    active: boolean;
+    approved: boolean;
   };
   projects: {
     id: string;
@@ -233,6 +286,20 @@ export function listForms(): Promise<ListFormsOutput> {
   return api.get<ListFormsOutput>(`/api/public/mobile/forms`);
 }
 
+export interface ListMicroplanFormsOutput {
+  forms: {
+    projectId: string;
+    projectName: string;
+    name: string;
+    questionCount: number;
+    updatedAt: string;
+  }[];
+}
+/** The projects where the caller may add Geo Microplanning entries */
+export function listMicroplanForms(): Promise<ListMicroplanFormsOutput> {
+  return api.get<ListMicroplanFormsOutput>(`/api/public/mobile/microplan`);
+}
+
 export interface ListMySubmissionsOutput {
   submissions: {
     id: string;
@@ -314,4 +381,21 @@ export interface SubmitFormOutput {
 /** Send one completed form; sending the same submissionId again is safe */
 export function submitForm(input: SubmitFormInput): Promise<SubmitFormOutput> {
   return api.post<SubmitFormOutput>(`/api/public/mobile/submissions`, input);
+}
+
+export interface SubmitMicroplanEntryInput {
+  projectId: string;
+  entryId: string;
+  answers: {
+    [k: string]: unknown | undefined;
+  };
+  completedAt: string;
+}
+export interface SubmitMicroplanEntryOutput {
+  id: string;
+  alreadySent: boolean;
+}
+/** Send one Geo Microplanning entry; sending the same entryId again is safe */
+export function submitMicroplanEntry(input: SubmitMicroplanEntryInput): Promise<SubmitMicroplanEntryOutput> {
+  return api.post<SubmitMicroplanEntryOutput>(`/api/public/mobile/microplan`, input);
 }

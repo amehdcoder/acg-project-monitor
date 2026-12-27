@@ -128,12 +128,20 @@ export function StepForm({ groups, keyBy, draftKey, store: givenStore, submitLab
       setSendProblem(null);
       setAnswers((previous) => {
         const next = { ...previous, [answerKey(question, keyBy)]: value };
-        // A changed parent empties the cascading choices that depended on its old answer.
-        for (const g of groups) {
-          for (const child of g.questions) {
-            if (child.cascadeParentId === question.id) delete next[answerKey(child, keyBy)];
+        // A changed parent empties the cascading choices that depended on its old answer, and theirs in turn
+        // (a new State empties the LGA and the Ward).
+        const cleared = new Set<string>();
+        const clear = (parentId: string) => {
+          for (const g of groups) {
+            for (const child of g.questions) {
+              if (child.cascadeParentId !== parentId || cleared.has(child.id)) continue;
+              cleared.add(child.id);
+              delete next[answerKey(child, keyBy)];
+              clear(child.id);
+            }
           }
-        }
+        };
+        clear(question.id);
         return next;
       });
     },

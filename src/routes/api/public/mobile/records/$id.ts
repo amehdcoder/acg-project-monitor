@@ -1,3 +1,4 @@
+import { requireActiveAccount } from "@/lib/api-schemas/mobile-access.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
@@ -26,7 +27,8 @@ export const Route = createFileRoute("/api/public/mobile/records/$id")({
           services: z.array(MobileService),
           referrals: z.array(Referral),
         }),
-        handler: async ({ input, supabase }) => {
+        handler: async ({ input, supabase, userId }) => {
+          await requireActiveAccount(supabase, userId);
           const { data: row, error } = await supabase
             .from("beneficiaries")
             .select(

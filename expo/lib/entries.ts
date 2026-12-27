@@ -2,9 +2,20 @@
 // send only once the server has it. Nothing is sent by itself: the person chooses what to send and when.
 import { useSyncExternalStore } from "react";
 
-import { ApiError, recordService, registerBeneficiary, submitForm, type RecordServiceInput, type RegisterBeneficiaryInput, type SubmitFormInput } from "./api.gen";
+import {
+  ApiError,
+  recordService,
+  registerBeneficiary,
+  submitForm,
+  submitMicroplanEntry,
+  type RecordServiceInput,
+  type RegisterBeneficiaryInput,
+  type SubmitFormInput,
+  type SubmitMicroplanEntryInput,
+} from "./api.gen";
 import { finalize, refusalFor, remove, settle, upsertDraft, type Entry, type NewEntry, type SendResult } from "./entries-core";
 import type { Responses } from "./forms/skipLogic";
+import { renewSignIn, serverReason } from "./renew";
 import { readJson, removeKeys, writeJson } from "./storage";
 import { withTimeout } from "./timeout";
 
@@ -24,6 +35,8 @@ export interface SendSummary {
   waiting: number;
   /** The server refused the entry itself. */
   refused: number;
+  /** True when nothing more could be sent because this phone's sign-in needs confirming. */
+  lapsed: boolean;
 }
 
 let entries: Entry[] = [];
@@ -81,24 +94,38 @@ export async function finalizeForm(entry: NewEntry, body: EntryBody): Promise<bo
   return publish(finalize(entries, entry, new Date().toISOString()));
 }
 
+/** One call to the server. A sign-in the server no longer accepts is renewed once and the call tried again. */
+async function deliver(call: () => Promise<unknown>): Promise<void> {
+  try {
+    await withTimeout(call());
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 401 || !(await renewSignIn())) throw error;
+    await withTimeout(call());
+  }
+}
+
 async function sendOne(entry: Entry): Promise<SendResult> {
   try {
-    if (entry.kind === "form") {
+    if (entry.kind === "form" || entry.kind === "microplan") {
       const body = await readEntryBody(entry.id);
-      if (!body?.payload) return { ok: false, refused: "The answers for this entry are no longer on this phone" };
-      await withTimeout(submitForm(body.payload as unknown as SubmitFormInput));
+      const payload = body?.payload;
+      if (!payload) return { ok: false, refused: "The answers for this entry are no longer on this phone" };
+      if (entry.kind === "form") await deliver(() => submitForm(payload as unknown as SubmitFormInput));
+      else await deliver(() => submitMicroplanEntry(payload as unknown as SubmitMicroplanEntryInput));
     } else if (!entry.payload) {
       return { ok: false, refused: "The details for this entry are no longer on this phone" };
     } else if (entry.kind === "beneficiary") {
-      await withTimeout(registerBeneficiary(entry.payload as unknown as RegisterBeneficiaryInput));
+      const payload = entry.payload;
+      await deliver(() => registerBeneficiary(payload as unknown as RegisterBeneficiaryInput));
     } else {
-      await withTimeout(recordService(entry.payload as unknown as RecordServiceInput));
+      const payload = entry.payload;
+      await deliver(() => recordService(payload as unknown as RecordServiceInput));
     }
     return { ok: true };
   } catch (error) {
     // A call that timed out may still arrive; sending the same entry again later is safe, it carries the same id.
     const status = error instanceof ApiError ? error.status : null;
-    return { ok: false, refused: refusalFor(status, error instanceof ApiError ? error.message : "") };
+    return { ok: false, refused: refusalFor(status, serverReason(error)), lapsed: status === 401 };
   }
 }
 
@@ -106,7 +133,7 @@ async function sendOne(entry: Entry): Promise<SendResult> {
 export function sendEntries(ids: string[]): Promise<SendSummary> {
   const run = async (): Promise<SendSummary> => {
     await loadEntries();
-    const summary: SendSummary = { sent: 0, waiting: 0, refused: 0 };
+    const summary: SendSummary = { sent: 0, waiting: 0, refused: 0, lapsed: false };
     const chosen = new Set(ids);
     const list = entries.filter((item) => item.status === "ready" && chosen.has(item.id)).sort((a, b) => (a.finalizedAt ?? "").localeCompare(b.finalizedAt ?? ""));
     let offline = false;
@@ -125,6 +152,7 @@ export function sendEntries(ids: string[]): Promise<SendSummary> {
       } else if (result.refused === null) {
         summary.waiting++;
         offline = true;
+        if (result.lapsed) summary.lapsed = true;
       } else summary.refused++;
     }
     return summary;

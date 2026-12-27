@@ -1,3 +1,4 @@
+import { requireActiveAccount } from "@/lib/api-schemas/mobile-access.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
@@ -25,6 +26,7 @@ export const Route = createFileRoute("/api/public/mobile/services")({
         }),
         output: MobileService,
         handler: async ({ input, supabase, userId }) => {
+          await requireActiveAccount(supabase, userId);
           const person = await supabase.from("beneficiaries").select("id, project_id, module_id").eq("id", input.beneficiaryId).maybeSingle();
           if (person.error) throw person.error;
           if (!person.data) throw apiError(404, "Record not found");

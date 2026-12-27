@@ -1,3 +1,4 @@
+import { requireActiveAccount } from "@/lib/api-schemas/mobile-access.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
@@ -26,6 +27,7 @@ export const Route = createFileRoute("/api/public/mobile/submissions")({
         summary: "The caller's most recent sent forms",
         output: z.object({ submissions: z.array(Submission) }),
         handler: async ({ supabase, userId }) => {
+          await requireActiveAccount(supabase, userId);
           const { data, error } = await supabase
             .from("form_submissions")
             .select("id, form_id, submitted_at, created_at, forms(name)")
@@ -57,6 +59,7 @@ export const Route = createFileRoute("/api/public/mobile/submissions")({
         }),
         output: z.object({ id: z.uuid(), alreadySent: z.boolean() }),
         handler: async ({ input, supabase, userId }) => {
+          await requireActiveAccount(supabase, userId);
           const { data: form, error: formError } = await supabase
             .from("forms")
             .select("id, name, project_id, settings, status, questions")

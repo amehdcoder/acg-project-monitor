@@ -48,6 +48,8 @@ import { Route as ApiPublicMobileServicesRouteImport } from './routes/api/public
 import { Route as ApiPublicMobileSubmissionsRouteImport } from './routes/api/public/mobile/submissions'
 import { Route as ApiPublicMobileFormsIndexRouteImport } from './routes/api/public/mobile/forms/index'
 import { Route as ApiPublicMobileFormsIdRouteImport } from './routes/api/public/mobile/forms/$id'
+import { Route as ApiPublicMobileMicroplanIndexRouteImport } from './routes/api/public/mobile/microplan/index'
+import { Route as ApiPublicMobileMicroplanProjectIdRouteImport } from './routes/api/public/mobile/microplan/$projectId'
 import { Route as ApiPublicMobileRecordsIndexRouteImport } from './routes/api/public/mobile/records/index'
 import { Route as ApiPublicMobileRecordsIdRouteImport } from './routes/api/public/mobile/records/$id'
 
@@ -256,6 +258,18 @@ const ApiPublicMobileFormsIdRoute = ApiPublicMobileFormsIdRouteImport.update({
   path: '/api/public/mobile/forms/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicMobileMicroplanIndexRoute =
+  ApiPublicMobileMicroplanIndexRouteImport.update({
+    id: '/api/public/mobile/microplan/',
+    path: '/api/public/mobile/microplan/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicMobileMicroplanProjectIdRoute =
+  ApiPublicMobileMicroplanProjectIdRouteImport.update({
+    id: '/api/public/mobile/microplan/$projectId',
+    path: '/api/public/mobile/microplan/$projectId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicMobileRecordsIndexRoute =
   ApiPublicMobileRecordsIndexRouteImport.update({
     id: '/api/public/mobile/records/',
@@ -308,8 +322,10 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/services': typeof ApiPublicMobileServicesRoute
   '/api/public/mobile/submissions': typeof ApiPublicMobileSubmissionsRoute
   '/api/public/mobile/forms/$id': typeof ApiPublicMobileFormsIdRoute
+  '/api/public/mobile/microplan/$projectId': typeof ApiPublicMobileMicroplanProjectIdRoute
   '/api/public/mobile/records/$id': typeof ApiPublicMobileRecordsIdRoute
   '/api/public/mobile/forms/': typeof ApiPublicMobileFormsIndexRoute
+  '/api/public/mobile/microplan/': typeof ApiPublicMobileMicroplanIndexRoute
   '/api/public/mobile/records/': typeof ApiPublicMobileRecordsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -351,8 +367,10 @@ export interface FileRoutesByTo {
   '/api/public/mobile/services': typeof ApiPublicMobileServicesRoute
   '/api/public/mobile/submissions': typeof ApiPublicMobileSubmissionsRoute
   '/api/public/mobile/forms/$id': typeof ApiPublicMobileFormsIdRoute
+  '/api/public/mobile/microplan/$projectId': typeof ApiPublicMobileMicroplanProjectIdRoute
   '/api/public/mobile/records/$id': typeof ApiPublicMobileRecordsIdRoute
   '/api/public/mobile/forms': typeof ApiPublicMobileFormsIndexRoute
+  '/api/public/mobile/microplan': typeof ApiPublicMobileMicroplanIndexRoute
   '/api/public/mobile/records': typeof ApiPublicMobileRecordsIndexRoute
 }
 export interface FileRoutesById {
@@ -395,8 +413,10 @@ export interface FileRoutesById {
   '/api/public/mobile/services': typeof ApiPublicMobileServicesRoute
   '/api/public/mobile/submissions': typeof ApiPublicMobileSubmissionsRoute
   '/api/public/mobile/forms/$id': typeof ApiPublicMobileFormsIdRoute
+  '/api/public/mobile/microplan/$projectId': typeof ApiPublicMobileMicroplanProjectIdRoute
   '/api/public/mobile/records/$id': typeof ApiPublicMobileRecordsIdRoute
   '/api/public/mobile/forms/': typeof ApiPublicMobileFormsIndexRoute
+  '/api/public/mobile/microplan/': typeof ApiPublicMobileMicroplanIndexRoute
   '/api/public/mobile/records/': typeof ApiPublicMobileRecordsIndexRoute
 }
 export interface FileRouteTypes {
@@ -440,8 +460,10 @@ export interface FileRouteTypes {
     | '/api/public/mobile/services'
     | '/api/public/mobile/submissions'
     | '/api/public/mobile/forms/$id'
+    | '/api/public/mobile/microplan/$projectId'
     | '/api/public/mobile/records/$id'
     | '/api/public/mobile/forms/'
+    | '/api/public/mobile/microplan/'
     | '/api/public/mobile/records/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -483,8 +505,10 @@ export interface FileRouteTypes {
     | '/api/public/mobile/services'
     | '/api/public/mobile/submissions'
     | '/api/public/mobile/forms/$id'
+    | '/api/public/mobile/microplan/$projectId'
     | '/api/public/mobile/records/$id'
     | '/api/public/mobile/forms'
+    | '/api/public/mobile/microplan'
     | '/api/public/mobile/records'
   id:
     | '__root__'
@@ -526,8 +550,10 @@ export interface FileRouteTypes {
     | '/api/public/mobile/services'
     | '/api/public/mobile/submissions'
     | '/api/public/mobile/forms/$id'
+    | '/api/public/mobile/microplan/$projectId'
     | '/api/public/mobile/records/$id'
     | '/api/public/mobile/forms/'
+    | '/api/public/mobile/microplan/'
     | '/api/public/mobile/records/'
   fileRoutesById: FileRoutesById
 }
@@ -570,8 +596,10 @@ export interface RootRouteChildren {
   ApiPublicMobileServicesRoute: typeof ApiPublicMobileServicesRoute
   ApiPublicMobileSubmissionsRoute: typeof ApiPublicMobileSubmissionsRoute
   ApiPublicMobileFormsIdRoute: typeof ApiPublicMobileFormsIdRoute
+  ApiPublicMobileMicroplanProjectIdRoute: typeof ApiPublicMobileMicroplanProjectIdRoute
   ApiPublicMobileRecordsIdRoute: typeof ApiPublicMobileRecordsIdRoute
   ApiPublicMobileFormsIndexRoute: typeof ApiPublicMobileFormsIndexRoute
+  ApiPublicMobileMicroplanIndexRoute: typeof ApiPublicMobileMicroplanIndexRoute
   ApiPublicMobileRecordsIndexRoute: typeof ApiPublicMobileRecordsIndexRoute
 }
 
@@ -850,6 +878,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobileFormsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/mobile/microplan/': {
+      id: '/api/public/mobile/microplan/'
+      path: '/api/public/mobile/microplan'
+      fullPath: '/api/public/mobile/microplan/'
+      preLoaderRoute: typeof ApiPublicMobileMicroplanIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/microplan/$projectId': {
+      id: '/api/public/mobile/microplan/$projectId'
+      path: '/api/public/mobile/microplan/$projectId'
+      fullPath: '/api/public/mobile/microplan/$projectId'
+      preLoaderRoute: typeof ApiPublicMobileMicroplanProjectIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/mobile/records/': {
       id: '/api/public/mobile/records/'
       path: '/api/public/mobile/records'
@@ -906,8 +948,11 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMobileServicesRoute: ApiPublicMobileServicesRoute,
   ApiPublicMobileSubmissionsRoute: ApiPublicMobileSubmissionsRoute,
   ApiPublicMobileFormsIdRoute: ApiPublicMobileFormsIdRoute,
+  ApiPublicMobileMicroplanProjectIdRoute:
+    ApiPublicMobileMicroplanProjectIdRoute,
   ApiPublicMobileRecordsIdRoute: ApiPublicMobileRecordsIdRoute,
   ApiPublicMobileFormsIndexRoute: ApiPublicMobileFormsIndexRoute,
+  ApiPublicMobileMicroplanIndexRoute: ApiPublicMobileMicroplanIndexRoute,
   ApiPublicMobileRecordsIndexRoute: ApiPublicMobileRecordsIndexRoute,
 }
 export const routeTree = rootRouteImport

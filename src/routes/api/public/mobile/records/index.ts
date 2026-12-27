@@ -1,3 +1,4 @@
+import { requireActiveAccount } from "@/lib/api-schemas/mobile-access.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
@@ -52,7 +53,8 @@ export const Route = createFileRoute("/api/public/mobile/records/")({
           offset: z.number().int().min(0).max(100000).optional(),
         }),
         output: z.object({ records: z.array(MobileBeneficiarySummary), nextOffset: z.number().nullable() }),
-        handler: async ({ input, supabase }) => {
+        handler: async ({ input, supabase, userId }) => {
+          await requireActiveAccount(supabase, userId);
           const offset = input.offset ?? 0;
           let query = supabase.from("beneficiaries").select(COLUMNS).eq("project_id", input.projectId);
           // Commas and brackets would be read as filter syntax, so they are dropped from the search text.
@@ -80,6 +82,7 @@ export const Route = createFileRoute("/api/public/mobile/records/")({
         }),
         output: MobileBeneficiarySummary,
         handler: async ({ input, supabase, userId }) => {
+          await requireActiveAccount(supabase, userId);
           const existing = await supabase.from("beneficiaries").select(COLUMNS).eq("id", input.id).maybeSingle();
           if (existing.data) return toSummary(existing.data);
 
