@@ -1,7 +1,7 @@
 # Roadmap
 
 ## Move the app to the new Supabase database (user's decision, 2026-12-27)
-- [ ] Rebuild every table, rule and helper in the new project. Replaying pending files in order fails (first one: column already exists) — the new database is out of step with its recorded history. Route: rehearse the full history on a scratch database, then clear the new project's public tables (3 rows only) and build fresh — waits on the user's OK to clear.
+- [ ] Rebuild every table, rule and helper in the new project. User approved clearing it (3 rows). Rehearsal kit in `scripts/db-rehearsal/`: 520 of 533 history files replay on a scratch database (271 of 284 tables). Next: reconstruct the 7 tables missing from the history, patch the 3 failing early files, reach 284 tables, then clear the new project and apply.
 - [ ] Recreate storage buckets, scheduled jobs and server secrets; deploy the 87 server functions; repoint URLs that still name the old project.
 - [ ] Copy accounts and records from the original database — needs access to it, which this session no longer has.
 - [ ] Confirm the type errors are gone, the preview signs in and loads records, then publish. Do not publish before this.
