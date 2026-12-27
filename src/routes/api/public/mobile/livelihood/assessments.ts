@@ -65,11 +65,11 @@ export const Route = createFileRoute("/api/public/mobile/livelihood/assessments"
           if (opportunity) gate.opportunity_id = opportunity;
           const decides = gate.status === "selected" || gate.status === "not_selected";
           const decided = previous?.status === "selected" || previous?.status === "not_selected";
-          // Only livelihood managers decide selection. An assessor's finished assessment leaves the person verified
-          // and waiting for that decision; a decision already made stands.
-          if (decides && !manager) {
+          // Only livelihood managers decide selection. A decision already made stands whatever a non-manager's
+          // assessment says, finished or not; otherwise their finished assessment leaves the person verified.
+          if (!manager) {
             if (decided && previous) gate = previous;
-            else gate = { ...gate, status: "verified", decided_at: undefined, reason: undefined };
+            else if (decides) gate = { ...gate, status: "verified", decided_at: undefined, reason: undefined };
           }
           if (gate !== previous) await saveGate(supabase, person.id, gate);
           return {
