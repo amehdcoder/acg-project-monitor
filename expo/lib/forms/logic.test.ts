@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { answersToSend, calculate, optionsFor, problemWith, problemsIn, referenceMap, visibleQuestions, type FormGroup, type FormQuestion } from "./logic";
+import { answersToSend, calculate, optionsFor, problemWith, problemsIn, referenceMap, visibleQuestions, type FormGroup, type FormQuestion, plainText } from "./logic";
 import { evaluateRelevant } from "./skipLogic";
 
 const q = (over: Partial<FormQuestion> & { id: string }): FormQuestion => ({
@@ -95,4 +95,9 @@ test("a cascading choice offers only its parent's options", () => {
   ] });
   expect(optionsFor(lga, { state: "kano" }, (id) => id).map((o) => o.value)).toEqual(["fagge"]);
   expect(optionsFor(lga, {}, (id) => id)).toEqual([]);
+});
+
+test("markup in a form's text is shown as plain words", () => {
+  expect(plainText("<strong>Team & Contacts</strong>")).toBe("Team & Contacts");
+  expect(plainText("Line one<br/>Line two &amp; three")).toBe("Line one\nLine two & three");
 });

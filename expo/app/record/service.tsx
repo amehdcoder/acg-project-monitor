@@ -16,7 +16,7 @@ import { getRecordsSetup } from "@/lib/api.gen";
 import { answerKey, answersToSend, problemsIn, referenceMap, visibleQuestions, type FormGroup } from "@/lib/forms/logic";
 import type { Responses } from "@/lib/forms/skipLogic";
 import { success } from "@/lib/haptics";
-import { saveAndSend } from "@/lib/outbox";
+import { saveAndSendNow } from "@/lib/entries";
 import { useSaved } from "@/lib/saved";
 
 const two = (n: number) => String(n).padStart(2, "0");
@@ -66,11 +66,9 @@ export default function ServiceScreen() {
     }
     setSaving(true);
     const chosenService = serviceName || component.services[0] || component.label;
-    const sent = await saveAndSend({
-      id: entryId.current,
-      kind: "service",
-      title: chosenService,
-      payload: {
+    const sent = await saveAndSendNow(
+      { id: entryId.current, kind: "service", title: chosenService, detail: null, formId: null },
+      {
         id: entryId.current,
         beneficiaryId,
         componentKey: component.key,
@@ -80,9 +78,9 @@ export default function ServiceScreen() {
         result: result.trim() || null,
         answers: answersToSend([group], answers, "name"),
       },
-    });
+    );
     success();
-    toast.show({ message: sent ? "Service recorded" : "Service saved on this phone. Sends when back online." });
+    toast.show({ message: sent ? "Service recorded" : "Service kept on this phone. Send from Ready to send." });
     router.back();
   };
 

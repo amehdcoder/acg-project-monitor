@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { getBeneficiary } from "@/lib/api.gen";
 import { formatDay } from "@/lib/dates";
-import { useOutbox } from "@/lib/outbox";
+import { useEntries } from "@/lib/entries";
+import { listOf } from "@/lib/entries-core";
 import { useSaved } from "@/lib/saved";
 
 type Row =
@@ -21,7 +22,8 @@ export default function RecordScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const record = useSaved(id ? `record:${id}` : null, () => getBeneficiary({ id }));
-  const waiting = useOutbox();
+  const all = useEntries();
+  const waiting = useMemo(() => listOf(all, "ready"), [all]);
 
   // A service recorded on the next screen shows as soon as this one is back in view.
   const firstFocus = useRef(true);
@@ -39,12 +41,12 @@ export default function RecordScreen() {
   const sections = useMemo(() => {
     if (!person) return [];
     const queued: Row[] = waiting
-      .filter((item) => item.kind === "service" && item.payload["beneficiaryId"] === person.id)
+      .filter((item) => item.kind === "service" && item.payload?.["beneficiaryId"] === person.id)
       .map((item) => ({
         kind: "service",
         id: item.id,
         title: item.title,
-        detail: formatDay(String(item.payload["serviceDate"] ?? "")),
+        detail: formatDay(String(item.payload?.["serviceDate"] ?? "")),
         status: null,
         result: null,
         waiting: true,

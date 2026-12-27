@@ -1,21 +1,23 @@
 import * as Crypto from "expo-crypto";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { StepForm } from "@/components/form/StepForm";
-import { ListSkeleton, LoadProblem } from "@/components/states";
+import { StepForm, type DraftStore } from "@/components/form/StepForm";
+import { EmptyState, HeaderActions } from "@/components/native";
+import { ListSkeleton } from "@/components/states";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
-import { getForm } from "@/lib/api.gen";
+import { useToast } from "@/components/ui/Toast";
+import type { GetFormOutput } from "@/lib/api.gen";
+import { readBlankForm } from "@/lib/blank-forms";
+import { finalizeForm, readEntryBody, saveDraft, sendEntries, useEntries } from "@/lib/entries";
 import { answersToSend } from "@/lib/forms/logic";
 import type { Responses } from "@/lib/forms/skipLogic";
 import { success } from "@/lib/haptics";
 import { capturePosition, type Position } from "@/lib/location";
-import { saveAndSend } from "@/lib/outbox";
-import { useSaved } from "@/lib/saved";
 import { symbolProps } from "@/lib/symbols";
 import { useThemeColors } from "@/lib/theme";
 
@@ -23,64 +25,118 @@ function isPosition(value: unknown): value is Position {
   return !!value && typeof value === "object" && typeof (value as Position).lat === "number" && typeof (value as Position).lng === "number";
 }
 
+/** Fills in one form from the copy on this phone. Leaving keeps a draft; finishing puts it in Ready to send. */
 export default function FormScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, entry } = useLocalSearchParams<{ id: string; entry?: string }>();
   const c = useThemeColors();
   const insets = useSafeAreaInsets();
-  const form = useSaved(id ? `form:${id}` : null, () => getForm({ id }));
+  const toast = useToast();
+  const entries = useEntries();
+  const [form, setForm] = useState<GetFormOutput | null | undefined>(undefined);
   // One id per filled-in copy: sending it again after a lost reply can never create a second submission.
-  const entryId = useRef(Crypto.randomUUID());
-  const [round, setRound] = useState(0);
-  const [done, setDone] = useState<{ sent: boolean; at: Date } | null>(null);
+  const [entryId, setEntryId] = useState(() => entry || Crypto.randomUUID());
+  const [finalized, setFinalized] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [sendProblem, setSendProblem] = useState<string | null>(null);
+  const typed = useRef(false);
 
-  const submit = async (answers: Responses): Promise<string | null> => {
-    if (!form.data) return "The form is not loaded yet.";
-    const cleaned = answersToSend(form.data.groups, answers, "id");
+  useEffect(() => {
+    let live = true;
+    setForm(undefined);
+    readBlankForm(id).then((saved) => live && setForm(saved));
+    return () => {
+      live = false;
+    };
+  }, [id]);
+
+  const store = useMemo<DraftStore | null>(() => {
+    if (!form) return null;
+    const meta = { id: entryId, kind: "form" as const, title: form.name, detail: form.projectName, formId: form.id };
+    return {
+      load: async () => {
+        const body = await readEntryBody(entryId);
+        if (body) typed.current = true;
+        return body ? { answers: body.answers, step: body.step } : null;
+      },
+      save: async (draft) => {
+        if (!(await saveDraft(meta, draft))) toast.show({ message: "This phone could not keep the draft. Free some space, then change an answer to save again." });
+      },
+      // Finalizing turns the draft into the entry in Ready to send; there is nothing separate to clear.
+      clear: () => undefined,
+    };
+  }, [form, entryId, toast]);
+
+  const markTyped = useCallback(() => {
+    typed.current = true;
+  }, []);
+
+  const finish = async (answers: Responses): Promise<string | null> => {
+    if (!form) return "The form is not loaded yet.";
+    const cleaned = answersToSend(form.groups, answers, "id");
     let location: Position | null = Object.values(cleaned).find(isPosition) ?? null;
-    if (!location && form.data.requireLocation) {
+    if (!location && form.requireLocation) {
       const result = await capturePosition();
       if ("problem" in result) return `This form records where it was filled in. ${result.problem}`;
       location = result.position;
     }
-    const sent = await saveAndSend({
-      id: entryId.current,
-      kind: "form",
-      title: form.data.name,
-      payload: { formId: form.data.id, submissionId: entryId.current, answers: cleaned, location, completedAt: new Date().toISOString() },
-    });
+    const kept = await finalizeForm(
+      { id: entryId, kind: "form", title: form.name, detail: form.projectName, formId: form.id },
+      { answers, step: 0, payload: { formId: form.id, submissionId: entryId, answers: cleaned, location, completedAt: new Date().toISOString() } },
+    );
+    if (!kept) return "This phone could not keep the form. Free some space and try again.";
     success();
-    setDone({ sent, at: new Date() });
+    setFinalized(true);
     return null;
   };
 
-  const again = () => {
-    entryId.current = Crypto.randomUUID();
-    setDone(null);
-    setRound((n) => n + 1);
+  const sendNow = async () => {
+    setSending(true);
+    setSendProblem(null);
+    const result = await sendEntries([entryId]);
+    setSending(false);
+    if (result.sent) success();
+    else setSendProblem(result.refused ? "The server did not accept this form. The reason is shown in Ready to send." : "There is no connection. The form is kept in Ready to send.");
   };
 
-  const title = form.data?.name ?? "Form";
+  const again = () => {
+    setEntryId(Crypto.randomUUID());
+    typed.current = false;
+    setFinalized(false);
+    setSendProblem(null);
+  };
 
-  if (done && form.data) {
+  const saveAsDraft = () => {
+    // Leaving the form saves it; an untouched form leaves nothing behind.
+    router.back();
+    if (typed.current) toast.show({ message: "Saved in Drafts" });
+  };
+
+  if (finalized && form) {
+    const sent = entries.find((item) => item.id === entryId)?.status === "sent";
     return (
       <View className="flex-1 bg-background px-margin" style={{ paddingBottom: insets.bottom + 20 }}>
-        <Stack.Screen options={{ title: "" }} />
+        <Stack.Screen options={{ title: "", headerRight: () => null }} />
         <View className="flex-1 items-center justify-center gap-inset">
-          <SymbolView {...symbolProps(done.sent ? "checkmark.circle.fill" : "icloud.and.arrow.up")} size={72} tintColor={done.sent ? c.primary : c.accentForeground} />
+          <SymbolView {...(sent ? symbolProps("checkmark.circle.fill") : symbolProps("tray.full.fill", { android: "inbox" }))} size={72} tintColor={c.primary} />
           <Text accessibilityRole="header" className="text-center text-[28px] font-bold leading-[34px]">
-            {done.sent ? "Sent" : "Saved on this phone"}
+            {sent ? "Sent" : "Ready to send"}
           </Text>
-          <Text className="text-center text-[17px]">{form.data.name}</Text>
-          <Text className="text-center text-[15px] text-muted-foreground">
-            {done.sent
-              ? `Received at ${done.at.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}.`
-              : "There is no connection right now. It sends by itself when the phone is back online."}
+          <Text className="text-center text-[17px]">{form.name}</Text>
+          <Text accessibilityLiveRegion="polite" className={sendProblem ? "text-center text-[15px] text-destructive" : "text-center text-[15px] text-muted-foreground"}>
+            {sent ? "The server has this form." : (sendProblem ?? "It is kept on this phone. Send it now, or later from Ready to send when you have a connection.")}
           </Text>
         </View>
         <View className="gap-item">
-          <Button onPress={again}>Fill in another</Button>
-          <Button variant="tinted" onPress={() => router.back()}>
-            Back to forms
+          {sent ? null : (
+            <Button disabled={sending} onPress={sendNow}>
+              {sending ? "Sending…" : "Send now"}
+            </Button>
+          )}
+          <Button variant={sent ? "default" : "tinted"} disabled={sending} onPress={again}>
+            Fill in another
+          </Button>
+          <Button variant="ghost" disabled={sending} onPress={() => router.back()}>
+            Done
           </Button>
         </View>
       </View>
@@ -89,18 +145,20 @@ export default function FormScreen() {
 
   return (
     <View className="flex-1 bg-background">
-      <Stack.Screen options={{ title }} />
-      {form.loading ? (
+      <Stack.Screen options={{ title: form?.name ?? "Form" }} />
+      {form === undefined ? (
         <ListSkeleton rows={5} />
-      ) : !form.data ? (
-        <LoadProblem what="This form" onRetry={form.refresh} />
-      ) : !form.data.fillable ? (
-        <View className="gap-item px-margin py-pause">
-          <Text className="text-[17px]">This form uses a layout that is not in the mobile app yet.</Text>
-          <Text className="text-[15px] text-muted-foreground">Open Amehnities in your browser to fill it in.</Text>
-        </View>
+      ) : form === null || !store ? (
+        <EmptyState
+          title="This form is not on this phone"
+          description="Download it while you have a connection, then it opens here any time."
+          action={{ label: "Download form", onPress: () => router.replace("/forms/download") }}
+        />
       ) : (
-        <StepForm key={round} groups={form.data.groups} keyBy="id" draftKey={`form:${form.data.id}`} submitLabel="Send" onSubmit={submit} />
+        <>
+          <HeaderActions actions={[{ icon: "square.and.arrow.down", android: "save", label: "Save as draft", onPress: saveAsDraft }]} />
+          <StepForm key={entryId} groups={form.groups} keyBy="id" draftKey={`form:${form.id}`} store={store} submitLabel="Finalize" onTouch={markTyped} onSubmit={finish} />
+        </>
       )}
     </View>
   );

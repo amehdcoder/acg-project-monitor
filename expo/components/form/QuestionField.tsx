@@ -5,7 +5,7 @@ import { DateField, Toggle } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
-import { isSupported, type FormOption, type FormQuestion } from "@/lib/forms/logic";
+import { isSupported, type FormOption, type FormQuestion, plainText } from "@/lib/forms/logic";
 import { capturePosition, describePosition, type Position } from "@/lib/location";
 
 import { ChoiceField } from "./ChoiceField";
@@ -171,8 +171,8 @@ export function QuestionField(props: Props) {
   if (question.type === "note") {
     return (
       <View className="gap-inline rounded-control bg-card px-inset py-item">
-        <Text className="text-[17px]">{question.label}</Text>
-        {question.hint ? <Text className="text-[15px] text-muted-foreground">{question.hint}</Text> : null}
+        <Text className="text-[17px]">{plainText(question.label)}</Text>
+        {question.hint ? <Text className="text-[15px] text-muted-foreground">{plainText(question.hint)}</Text> : null}
       </View>
     );
   }
@@ -180,10 +180,10 @@ export function QuestionField(props: Props) {
     <View className="gap-stack">
       <View className="gap-inline">
         <Text className="text-[17px] font-semibold">
-          {question.label}
+          {plainText(question.label)}
           {question.required ? <Text className="text-[17px] font-semibold text-primary"> *</Text> : null}
         </Text>
-        {question.hint ? <Text className="text-[15px] text-muted-foreground">{question.hint}</Text> : null}
+        {question.hint ? <Text className="text-[15px] text-muted-foreground">{plainText(question.hint)}</Text> : null}
       </View>
       <Answer {...props} />
       {problem ? (

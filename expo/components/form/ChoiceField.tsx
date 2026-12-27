@@ -41,6 +41,7 @@ function OptionRow({ option, selected, multiple, onPress }: { option: FormOption
     <Pressable
       accessibilityRole={multiple ? "checkbox" : "radio"}
       accessibilityState={{ checked: selected }}
+      aria-checked={selected}
       onPress={onPress}
       className="min-h-[48px] flex-row items-center gap-item py-stack active:opacity-60"
     >

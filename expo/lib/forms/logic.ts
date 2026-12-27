@@ -43,6 +43,18 @@ export const answerKey = (question: FormQuestion, keyBy: KeyBy): string =>
 const UNSUPPORTED = new Set(["signature", "image", "audio", "video", "barcode", "file"]);
 export const isSupported = (question: FormQuestion): boolean => !UNSUPPORTED.has(question.type);
 
+/** Form text written with simple markup (bold, line breaks) as the plain words the phone shows. */
+export function plainText(text: string): string {
+  return text
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .trim();
+}
+
 /** Types that carry no answer of their own. */
 const SILENT = new Set(["note", "calculate"]);
 

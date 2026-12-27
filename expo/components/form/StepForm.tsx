@@ -22,9 +22,25 @@ import { readJson, removeKey, writeJson } from "@/lib/storage";
 
 import { QuestionField } from "./QuestionField";
 
-interface Draft {
+export interface Draft {
   answers: Responses;
   step: number;
+}
+
+/** Where unfinished answers are kept. Forms keep them as an entry in Drafts; other screens under a plain key. */
+export interface DraftStore {
+  load: () => Promise<Draft | null>;
+  save: (draft: Draft) => void | Promise<unknown>;
+  /** Called once the answers have been handed over, when a plain draft is no longer needed. */
+  clear: () => void | Promise<unknown>;
+}
+
+function keyedStore(draftKey: string): DraftStore {
+  return {
+    load: () => readJson<Draft>(`draft:${draftKey}`),
+    save: (draft) => writeJson(`draft:${draftKey}`, draft),
+    clear: () => removeKey(`draft:${draftKey}`),
+  };
 }
 
 interface Props {
@@ -32,13 +48,19 @@ interface Props {
   keyBy: KeyBy;
   /** Where the unfinished answers are kept on the phone, so leaving midway loses nothing. */
   draftKey: string;
+  /** Replaces the plain key above. Give a stable object: a new one reloads the answers. */
+  store?: DraftStore;
   submitLabel: string;
+  /** Told the first time the person changes an answer. */
+  onTouch?: () => void;
   /** Sends the finished answers. Resolves with a problem to show, or null when it is done. */
   onSubmit: (answers: Responses) => Promise<string | null>;
 }
 
 /** One section per screen, with Back and Next in thumb reach, and a draft saved as the person types. */
-export function StepForm({ groups, keyBy, draftKey, submitLabel, onSubmit }: Props) {
+export function StepForm({ groups, keyBy, draftKey, store: givenStore, submitLabel, onTouch, onSubmit }: Props) {
+  const keyed = useMemo(() => keyedStore(draftKey), [draftKey]);
+  const store = givenStore ?? keyed;
   const insets = useSafeAreaInsets();
   const [answers, setAnswers] = useState<Responses>({});
   const [step, setStep] = useState(0);
@@ -47,6 +69,7 @@ export function StepForm({ groups, keyBy, draftKey, submitLabel, onSubmit }: Pro
   const [sending, setSending] = useState(false);
   const [sendProblem, setSendProblem] = useState<string | null>(null);
   const list = useRef<FlatList<FormQuestion>>(null);
+  const touched = useRef(false);
 
   const map = useMemo(() => referenceMap(groups, keyBy), [groups, keyBy]);
   const keyOfId = useCallback((id: string) => map[id] ?? id, [map]);
@@ -54,8 +77,10 @@ export function StepForm({ groups, keyBy, draftKey, submitLabel, onSubmit }: Pro
   // The saved draft comes back first; dates that default to today are filled where nothing was answered.
   useEffect(() => {
     let live = true;
-    readJson<Draft>(`draft:${draftKey}`).then((draft) => {
+    store.load().then((draft) => {
       if (!live) return;
+      // An opened form the person has not touched leaves nothing behind; a reopened draft is kept up to date.
+      touched.current = draft !== null;
       const start: Responses = { ...(draft?.answers ?? {}) };
       for (const group of groups) {
         for (const q of group.questions) {
@@ -70,22 +95,23 @@ export function StepForm({ groups, keyBy, draftKey, submitLabel, onSubmit }: Pro
     return () => {
       live = false;
     };
-  }, [draftKey, groups, keyBy]);
+  }, [store, groups, keyBy]);
 
   // Saved shortly after each change, and at once when the person leaves the screen, so nothing typed is lost.
   const latest = useRef<Draft | null>(null);
   const finished = useRef(false);
   useEffect(() => {
-    if (!ready) return;
-    latest.current = { answers, step };
-    const timer = setTimeout(() => void writeJson(`draft:${draftKey}`, latest.current), 300);
+    if (!ready || !touched.current) return;
+    const draft = { answers, step };
+    latest.current = draft;
+    const timer = setTimeout(() => void store.save(draft), 300);
     return () => clearTimeout(timer);
-  }, [answers, step, ready, draftKey]);
+  }, [answers, step, ready, store]);
   useEffect(
     () => () => {
-      if (latest.current && !finished.current) void writeJson(`draft:${draftKey}`, latest.current);
+      if (latest.current && !finished.current) void store.save(latest.current);
     },
-    [draftKey],
+    [store],
   );
 
   const shownGroups = useMemo(() => visibleGroups(groups, answers, map), [groups, answers, map]);
@@ -97,6 +123,8 @@ export function StepForm({ groups, keyBy, draftKey, submitLabel, onSubmit }: Pro
 
   const setAnswer = useCallback(
     (question: FormQuestion, value: unknown) => {
+      if (!touched.current) onTouch?.();
+      touched.current = true;
       setSendProblem(null);
       setAnswers((previous) => {
         const next = { ...previous, [answerKey(question, keyBy)]: value };
@@ -109,7 +137,7 @@ export function StepForm({ groups, keyBy, draftKey, submitLabel, onSubmit }: Pro
         return next;
       });
     },
-    [groups, keyBy],
+    [groups, keyBy, onTouch],
   );
 
   const go = (to: number) => {
@@ -143,7 +171,7 @@ export function StepForm({ groups, keyBy, draftKey, submitLabel, onSubmit }: Pro
       finished.current = false;
       setSendProblem(problem);
     } else {
-      await removeKey(`draft:${draftKey}`);
+      await store.clear();
     }
   };
 

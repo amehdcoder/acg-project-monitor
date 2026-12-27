@@ -50,8 +50,8 @@ const TONES: Record<string, string> = {
 };
 
 /** A status word as the project names it, tinted by what it means. */
-export function StatusTag({ value }: { value: string }) {
-  const label = value.replace(/_/g, " ").replace(/^./, (first) => first.toUpperCase());
+export function StatusTag({ value, label: given }: { value: string; label?: string }) {
+  const label = given ?? value.replace(/_/g, " ").replace(/^./, (first) => first.toUpperCase());
   const tone = TONES[value] ?? "bg-muted text-muted-foreground";
   const [fill, ink] = tone.split(" ");
   return (

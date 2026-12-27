@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
-import { signIn, signInReady } from "@/lib/session";
+import { signIn } from "@/lib/session";
 
 export default function SignInScreen() {
   const insets = useSafeAreaInsets();
@@ -24,8 +24,12 @@ export default function SignInScreen() {
     setProblem(null);
     try {
       await signIn(email.trim(), password);
-    } catch {
-      setProblem("That email and password did not match an account, or there is no connection.");
+    } catch (error) {
+      setProblem(
+        (error as { offline?: boolean }).offline
+          ? "There is no connection. Signing in needs the internet once; after that the app opens without it."
+          : "That email and password did not match an account.",
+      );
     }
     setBusy(false);
   };
@@ -44,30 +48,21 @@ export default function SignInScreen() {
           </Text>
           <Text className="text-center text-[17px] text-muted-foreground">Your project forms and beneficiary records, in the field.</Text>
         </View>
-        {signInReady ? (
-          <View className="gap-item">
-            <Input value={email} onChangeText={setEmail} placeholder="Email" autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="username" autoComplete="email" accessibilityLabel="Email" />
-            <Input value={password} onChangeText={setPassword} placeholder="Password" secureTextEntry textContentType="password" autoComplete="current-password" accessibilityLabel="Password" onSubmitEditing={submit} returnKeyType="go" />
-            {problem ? (
-              <Text accessibilityLiveRegion="polite" className="text-[15px] text-destructive">
-                {problem}
-              </Text>
-            ) : null}
-            <Button disabled={busy} onPress={submit}>
-              {busy ? "Signing in…" : "Sign in"}
-            </Button>
-            <Text className="pt-stack text-center text-[13px] text-muted-foreground">
-              Use the same account as Amehnities on the web. Accounts are created by your administrator.
+        <View className="gap-item">
+          <Input value={email} onChangeText={setEmail} placeholder="Email" autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="username" autoComplete="email" accessibilityLabel="Email" />
+          <Input value={password} onChangeText={setPassword} placeholder="Password" secureTextEntry textContentType="password" autoComplete="current-password" accessibilityLabel="Password" onSubmitEditing={submit} returnKeyType="go" />
+          {problem ? (
+            <Text accessibilityLiveRegion="polite" className="text-[15px] text-destructive">
+              {problem}
             </Text>
-          </View>
-        ) : (
-          <View className="gap-stack rounded-card bg-card px-inset py-inset">
-            <Text className="text-[17px] font-semibold">Sign-in is being connected</Text>
-            <Text className="text-[15px] text-muted-foreground">
-              This app uses the same accounts as Amehnities on the web. Signing in here is switched on in the next update.
-            </Text>
-          </View>
-        )}
+          ) : null}
+          <Button disabled={busy} onPress={submit}>
+            {busy ? "Signing in…" : "Sign in"}
+          </Button>
+          <Text className="pt-stack text-center text-[13px] text-muted-foreground">
+            Use the same account as Amehnities on the web. Accounts are created by your administrator.
+          </Text>
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );

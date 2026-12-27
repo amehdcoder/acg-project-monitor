@@ -1,18 +1,13 @@
 import { Tabs } from "expo-router/js-tabs";
 import { SymbolView } from "expo-symbols";
-import { useEffect } from "react";
 
 import { FloatingTabBar } from "@/components/floating-tab-bar";
 import { recordsProjects, useHome } from "@/lib/home";
-import { flushOutbox } from "@/lib/outbox";
 import { accent, tabs } from "@/lib/tabs";
 
 export default function TabsLayout() {
   const home = useHome();
   const hasRecords = recordsProjects(home.data).length > 0;
-  useEffect(() => {
-    void flushOutbox();
-  }, []);
   return (
     <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: accent }} tabBar={(props) => <FloatingTabBar {...props} />}>
       {tabs.map((tab) => (

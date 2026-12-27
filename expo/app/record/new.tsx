@@ -11,7 +11,7 @@ import { getRecordsSetup } from "@/lib/api.gen";
 import { answersToSend, type FormGroup } from "@/lib/forms/logic";
 import type { Responses } from "@/lib/forms/skipLogic";
 import { success } from "@/lib/haptics";
-import { saveAndSend } from "@/lib/outbox";
+import { saveAndSendNow } from "@/lib/entries";
 import { useSaved } from "@/lib/saved";
 
 export default function RegisterScreen() {
@@ -36,9 +36,9 @@ export default function RegisterScreen() {
         cleaned[key] = `${(value as { lat: number }).lat.toFixed(6)}, ${(value as { lng: number }).lng.toFixed(6)}`;
       }
     }
-    const sent = await saveAndSend({ id: entryId.current, kind: "beneficiary", title: name, payload: { projectId, id: entryId.current, answers: cleaned } });
+    const sent = await saveAndSendNow({ id: entryId.current, kind: "beneficiary", title: name, detail: null, formId: null }, { projectId, id: entryId.current, answers: cleaned });
     success();
-    toast.show({ message: sent ? `${name} registered` : `${name} saved on this phone. Sends when back online.` });
+    toast.show({ message: sent ? `${name} registered` : `${name} kept on this phone. Send from Ready to send.` });
     router.back();
     return null;
   };

@@ -1,0 +1,161 @@
+// Entries on this phone: Drafts, Ready to send and Sent. A finished entry is saved here first and leaves Ready to
+// send only once the server has it. Nothing is sent by itself: the person chooses what to send and when.
+import { useSyncExternalStore } from "react";
+
+import { ApiError, recordService, registerBeneficiary, submitForm, type RecordServiceInput, type RegisterBeneficiaryInput, type SubmitFormInput } from "./api.gen";
+import { finalize, refusalFor, remove, settle, upsertDraft, type Entry, type NewEntry, type SendResult } from "./entries-core";
+import type { Responses } from "./forms/skipLogic";
+import { readJson, removeKeys, writeJson } from "./storage";
+import { withTimeout } from "./timeout";
+
+const INDEX = "entries:index";
+const bodyKey = (id: string) => `entry:${id}`;
+
+/** A form's answers, where the person stopped, and once finalized exactly what is sent. */
+export interface EntryBody {
+  answers: Responses;
+  step: number;
+  payload: Record<string, unknown> | null;
+}
+
+export interface SendSummary {
+  sent: number;
+  /** Still ready: there was no connection, or the server asked to try later. */
+  waiting: number;
+  /** The server refused the entry itself. */
+  refused: number;
+}
+
+let entries: Entry[] = [];
+let loaded: Promise<void> | null = null;
+let queue: Promise<unknown> = Promise.resolve();
+const listeners = new Set<() => void>();
+
+const notify = () => listeners.forEach((listener) => listener());
+
+async function publish(next: Entry[]): Promise<boolean> {
+  if (next === entries) return true;
+  const gone = entries.filter((item) => !next.some((kept) => kept.id === item.id)).map((item) => bodyKey(item.id));
+  entries = next;
+  notify();
+  const kept = await writeJson(INDEX, next);
+  if (gone.length) await removeKeys(gone);
+  return kept;
+}
+
+export function loadEntries(): Promise<void> {
+  loaded ??= readJson<Entry[]>(INDEX).then((saved) => {
+    entries = Array.isArray(saved) ? saved : [];
+    notify();
+  });
+  return loaded;
+}
+
+/** Forgets the lists in memory when the account changes; what is stored stays with the account that made it. */
+export function resetEntries() {
+  entries = [];
+  loaded = null;
+  notify();
+}
+
+export function readEntryBody(id: string): Promise<EntryBody | null> {
+  return readJson<EntryBody>(bodyKey(id));
+}
+
+/** Keeps a form that is being filled in. Resolves false when the phone could not store it. */
+export async function saveDraft(entry: NewEntry, body: { answers: Responses; step: number }): Promise<boolean> {
+  await loadEntries();
+  const existing = entries.find((item) => item.id === entry.id);
+  // A late autosave after finalizing must not overwrite what is about to be sent.
+  if (existing && existing.status !== "draft") return true;
+  const stored = await writeJson(bodyKey(entry.id), { ...body, payload: null } satisfies EntryBody);
+  if (!stored) return false;
+  return publish(upsertDraft(entries, entry, new Date().toISOString()));
+}
+
+/** Marks a filled-in form complete and keeps exactly what will be sent. Resolves false when it could not be stored. */
+export async function finalizeForm(entry: NewEntry, body: EntryBody): Promise<boolean> {
+  await loadEntries();
+  const stored = await writeJson(bodyKey(entry.id), body);
+  if (!stored) return false;
+  return publish(finalize(entries, entry, new Date().toISOString()));
+}
+
+async function sendOne(entry: Entry): Promise<SendResult> {
+  try {
+    if (entry.kind === "form") {
+      const body = await readEntryBody(entry.id);
+      if (!body?.payload) return { ok: false, refused: "The answers for this entry are no longer on this phone" };
+      await withTimeout(submitForm(body.payload as unknown as SubmitFormInput));
+    } else if (!entry.payload) {
+      return { ok: false, refused: "The details for this entry are no longer on this phone" };
+    } else if (entry.kind === "beneficiary") {
+      await withTimeout(registerBeneficiary(entry.payload as unknown as RegisterBeneficiaryInput));
+    } else {
+      await withTimeout(recordService(entry.payload as unknown as RecordServiceInput));
+    }
+    return { ok: true };
+  } catch (error) {
+    // A call that timed out may still arrive; sending the same entry again later is safe, it carries the same id.
+    const status = error instanceof ApiError ? error.status : null;
+    return { ok: false, refused: refusalFor(status, error instanceof ApiError ? error.message : "") };
+  }
+}
+
+/** Sends the chosen ready entries, one at a time and oldest first. Runs only when the person asks. */
+export function sendEntries(ids: string[]): Promise<SendSummary> {
+  const run = async (): Promise<SendSummary> => {
+    await loadEntries();
+    const summary: SendSummary = { sent: 0, waiting: 0, refused: 0 };
+    const chosen = new Set(ids);
+    const list = entries.filter((item) => item.status === "ready" && chosen.has(item.id)).sort((a, b) => (a.finalizedAt ?? "").localeCompare(b.finalizedAt ?? ""));
+    let offline = false;
+    for (const entry of list) {
+      // Without signal the rest would fail the same way; they stay ready.
+      if (offline) {
+        summary.waiting++;
+        continue;
+      }
+      const result = await sendOne(entry);
+      await publish(settle(entries, entry.id, result, new Date().toISOString()));
+      if (result.ok) {
+        summary.sent++;
+        // A sent form's answers are on the server; the phone keeps only the line in Sent.
+        await removeKeys([bodyKey(entry.id)]);
+      } else if (result.refused === null) {
+        summary.waiting++;
+        offline = true;
+      } else summary.refused++;
+    }
+    return summary;
+  };
+  const next = queue.then(run, run);
+  queue = next.catch(() => undefined);
+  return next;
+}
+
+/**
+ * Keeps a registration or a service as ready and tries to send it once, there and then. Resolves true when the
+ * server has it; otherwise it waits in Ready to send.
+ */
+export async function saveAndSendNow(entry: NewEntry, payload: Record<string, unknown>): Promise<boolean> {
+  await loadEntries();
+  await publish(finalize(entries, entry, new Date().toISOString(), payload));
+  const summary = await sendEntries([entry.id]);
+  return summary.sent === 1;
+}
+
+export async function deleteEntries(ids: string[]): Promise<void> {
+  await loadEntries();
+  await publish(remove(entries, ids));
+}
+
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  void loadEntries();
+  return () => listeners.delete(listener);
+};
+
+export function useEntries(): Entry[] {
+  return useSyncExternalStore(subscribe, () => entries, () => entries);
+}

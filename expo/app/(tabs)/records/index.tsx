@@ -1,6 +1,6 @@
 import { router, Stack, useFocusEffect } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useMemo } from "react";
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, RefreshControl, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -13,7 +13,8 @@ import { WaitingStrip } from "@/components/waiting-strip";
 import { listBeneficiaries, type ListBeneficiariesOutput } from "@/lib/api.gen";
 import { formatDay } from "@/lib/dates";
 import { recordsProjects, useHome } from "@/lib/home";
-import { useOutbox } from "@/lib/outbox";
+import { useEntries } from "@/lib/entries";
+import { listOf } from "@/lib/entries-core";
 import { readJson, writeJson } from "@/lib/storage";
 import { symbolProps } from "@/lib/symbols";
 import { useThemeColors } from "@/lib/theme";
@@ -26,7 +27,8 @@ export default function RecordsScreen() {
   const clearance = useTabBarClearance();
   const home = useHome();
   const projects = recordsProjects(home.data);
-  const waiting = useOutbox();
+  const all = useEntries();
+  const waiting = useMemo(() => listOf(all, "ready"), [all]);
   const [projectId, setProjectId] = useState<string | null>(null);
   const project = projects.find((p) => p.id === projectId) ?? projects[0] ?? null;
 
@@ -130,7 +132,7 @@ export default function RecordsScreen() {
     );
   }
 
-  const queued = waiting.filter((item) => item.kind === "beneficiary" && item.payload["projectId"] === project.id);
+  const queued = waiting.filter((item) => item.kind === "beneficiary" && item.payload?.["projectId"] === project.id);
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
@@ -171,7 +173,7 @@ export default function RecordsScreen() {
                 <SymbolView {...symbolProps("icloud.and.arrow.up")} size={24} tintColor={c.accentForeground} />
                 <View className="flex-1 gap-inline">
                   <Text className="text-[17px]">{item.title}</Text>
-                  <Text className="text-[13px] text-muted-foreground">Registered on this phone, waiting to send</Text>
+                  <Text className="text-[13px] text-muted-foreground">Registered on this phone, ready to send</Text>
                 </View>
               </View>
             ))}

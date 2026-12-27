@@ -1,37 +1,91 @@
 // Who is signed in on this phone. Every screen reads sign-in through this file only.
 //
-// The phone's encrypted sign-in store is created by Lovable Cloud after the app is first added, so until
-// `lib/supabase-auth.ts` exists there is nothing to sign in with: `signInReady` stays false and the sign-in
-// screen says so instead of offering a form that cannot work. Once that file exists, this file re-exports its
-// `useSession`, `signIn` and `signOut` and sets `signInReady` to true; no screen changes.
-import { useEffect, useState } from "react";
+// Signing in needs the internet once. After that the phone remembers the account, so the app opens without
+// signal and shows that person's downloaded forms, drafts and unsent entries. Only signing out, or the server
+// ending the sign-in, asks for the password again; saved work stays with its account either way.
+import { useSyncExternalStore } from "react";
 
-import { getAccessToken } from "./api-auth";
-import { resetOutbox } from "./outbox";
-import { clearPersonalData } from "./storage";
+import { supabase } from "../integrations/supabase/client";
+import { resetBlankForms } from "./blank-forms";
+import { resetEntries } from "./entries";
+import { readDeviceJson, setStorageAccount, writeDeviceJson } from "./storage";
+import { signIn as signInWithPassword } from "./supabase-auth";
 
-export const signInReady: boolean = false;
-
-export function useSession(): { signedIn: boolean; loading: boolean } {
-  const [state, setState] = useState({ signedIn: false, loading: true });
-  useEffect(() => {
-    let live = true;
-    getAccessToken()
-      .then((token) => live && setState({ signedIn: !!token, loading: false }))
-      .catch(() => live && setState({ signedIn: false, loading: false }));
-    return () => {
-      live = false;
-    };
-  }, []);
-  return state;
+interface Account {
+  userId: string;
+  email: string;
 }
 
-export async function signIn(_email: string, _password: string): Promise<void> {
-  throw new Error("Sign-in is not connected on this phone yet");
+interface State {
+  loading: boolean;
+  account: Account | null;
+}
+
+const REMEMBERED = "account";
+
+let state: State = { loading: true, account: null };
+let started = false;
+const listeners = new Set<() => void>();
+
+function apply(account: Account | null, remember: boolean) {
+  const changed = state.account?.userId !== account?.userId;
+  if (changed) {
+    // Set before any screen renders for the new account, so nothing is read from the previous one.
+    setStorageAccount(account?.userId ?? null);
+    resetEntries();
+    resetBlankForms();
+  }
+  if (changed || state.loading || state.account?.email !== account?.email) {
+    state = { loading: false, account };
+    listeners.forEach((listener) => listener());
+  }
+  if (remember) void writeDeviceJson(REMEMBERED, account);
+}
+
+function start() {
+  if (started) return;
+  started = true;
+  supabase.auth.onAuthStateChange((event, session) => {
+    if (session?.user) apply({ userId: session.user.id, email: session.user.email ?? "" }, true);
+    // Sent when the person signs out or the server no longer accepts the sign-in. Having no signal never sends it.
+    else if (event === "SIGNED_OUT") apply(null, true);
+  });
+  void (async () => {
+    // The remembered account opens at once: renewing a lapsed sign-in can take half a minute without signal.
+    const remembered = await readDeviceJson<Account>(REMEMBERED);
+    if (remembered?.userId && state.loading) apply(remembered, false);
+    const { data, error } = await supabase.auth.getSession().catch((failure: unknown) => ({ data: { session: null }, error: failure }));
+    if (data.session?.user) apply({ userId: data.session.user.id, email: data.session.user.email ?? "" }, true);
+    // No error and no sign-in means there is none kept on this phone; an error means it could not be renewed yet.
+    else if (!error) apply(null, true);
+    else if (state.loading) apply(null, false);
+  })();
+}
+
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  start();
+  return () => listeners.delete(listener);
+};
+
+export function useSession(): { signedIn: boolean; loading: boolean; email: string | null } {
+  const current = useSyncExternalStore(subscribe, () => state, () => state);
+  return { signedIn: current.account !== null, loading: current.loading, email: current.account?.email ?? null };
+}
+
+/** Rejects with `offline: true` when the phone could not reach the server, so the screen can say which it was. */
+export async function signIn(email: string, password: string): Promise<void> {
+  try {
+    await signInWithPassword(email, password);
+  } catch (error) {
+    const name = error instanceof Error ? error.name : "";
+    const status = typeof (error as { status?: unknown })?.status === "number" ? (error as { status: number }).status : null;
+    throw Object.assign(new Error("Sign-in failed"), { offline: name === "AuthRetryableFetchError" || status === 0 });
+  }
 }
 
 export async function signOut(): Promise<void> {
-  // Saved copies and drafts belong to the account that made them; the next person must not see them.
-  await clearPersonalData();
-  resetOutbox();
+  // "local" ends the sign-in on this phone even without signal. Saved work stays under the account that made it.
+  await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+  apply(null, true);
 }
