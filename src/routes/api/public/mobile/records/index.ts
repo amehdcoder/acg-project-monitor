@@ -5,7 +5,7 @@ import { z } from "zod/v4";
 import type { Json } from "@/integrations/supabase/types";
 import { apiError, apiGet, apiHandlers, apiPost } from "@/lib/api-route";
 import { MobileBeneficiarySummary, placeOf, toIso } from "@/lib/api-schemas/mobile";
-import { loadRecordsSetup } from "@/lib/api-schemas/mobile-records.server";
+import { loadRecordsAccess, loadRecordsSetup } from "@/lib/api-schemas/mobile-records.server";
 
 const PAGE = 30;
 const COLUMNS = "id, case_id, full_name, status, risk_level, village, ward, lga, state, next_follow_up_date, updated_at";
@@ -55,6 +55,9 @@ export const Route = createFileRoute("/api/public/mobile/records/")({
         output: z.object({ records: z.array(MobileBeneficiarySummary), nextOffset: z.number().nullable() }),
         handler: async ({ input, supabase, userId }) => {
           await requireActiveAccount(supabase, userId);
+          // The team permission and a hidden Records page are refused here, not only left out of the phone's screen.
+          const facts = await loadRecordsAccess(supabase, userId, input.projectId);
+          if (!facts.access.viewRecords) throw apiError(403, "Your account is not set up to see records on this project");
           const offset = input.offset ?? 0;
           let query = supabase.from("beneficiaries").select(COLUMNS).eq("project_id", input.projectId);
           // Commas and brackets would be read as filter syntax, so they are dropped from the search text.

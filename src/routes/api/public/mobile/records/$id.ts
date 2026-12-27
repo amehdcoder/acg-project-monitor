@@ -5,7 +5,7 @@ import { z } from "zod/v4";
 import { apiError, apiGet, apiHandlers } from "@/lib/api-route";
 import { MobileBeneficiarySummary, MobileService, placeOf, toIso } from "@/lib/api-schemas/mobile";
 import { MobileFollowUp, outcomeLabel } from "@/lib/api-schemas/mobile-records";
-import { loadRecordsSetup, readableValue } from "@/lib/api-schemas/mobile-records.server";
+import { loadRecordsAccess, loadRecordsSetup, readableValue } from "@/lib/api-schemas/mobile-records.server";
 
 const Referral = z.object({
   id: z.uuid(),
@@ -41,6 +41,9 @@ export const Route = createFileRoute("/api/public/mobile/records/$id")({
             .maybeSingle();
           if (error) throw error;
           if (!row) throw apiError(404, "Record not found");
+          // A person on a follow-up list may open the people on it even where the register itself is hidden.
+          const facts = await loadRecordsAccess(supabase, userId, row.project_id);
+          if (!facts.access.viewRecords && !facts.access.workLists) throw apiError(403, "Your account is not set up to see records on this project");
 
           const [setup, services, referrals, visits] = await Promise.all([
             loadRecordsSetup(supabase, row.project_id),

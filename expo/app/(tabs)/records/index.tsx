@@ -196,7 +196,7 @@ export default function RecordsScreen() {
           <View className="gap-group px-margin">
             <Section title="To follow up" rows={follow} />
             <Section title="Record" rows={record} />
-            <Section title="Register" rows={register} />
+            <Section title="People" rows={register} />
           </View>
         )}
       </ScrollView>
