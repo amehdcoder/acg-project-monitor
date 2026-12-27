@@ -7,9 +7,9 @@ $P -d r -v ON_ERROR_STOP=1 -f /tmp/rehearse/stubs.sql > /tmp/rehearse/stubs.log 
 $P -d r -c "alter database r set search_path = \"\$user\", public, extensions" 
 : > /tmp/rehearse/result.txt
 ok=0; bad=0
-for f in /dev-server/supabase/migrations/*.sql /dev-server/drizzle/migrations/*.sql; do
+for f in /dev-server/supabase/migrations/*.sql /tmp/rehearse/gap.sql /dev-server/drizzle/migrations/*.sql; do
   src=/tmp/rehearse/cur.sql; if [ -f "/tmp/rehearse/patched/$(basename $f)" ]; then cp "/tmp/rehearse/patched/$(basename $f)" $src; else sed -E 's/^\s*CREATE EXTENSION IF NOT EXISTS (pg_cron|pg_net)[^;]*;//I' "$f" > $src; fi
-  if out=$($P -d r -1 -v ON_ERROR_STOP=1 -f "$src" 2>&1 >/dev/null | rg -m1 'ERROR'); [ -z "$out" ]; then ok=$((ok+1)); echo "OK $(basename $f)" >> /tmp/rehearse/result.txt
+  if out=$($P -d r -1 -v ON_ERROR_STOP=1 -f "$src" 2>&1 >/dev/null | rg -m1 'ERROR|FATAL'); [ -z "$out" ]; then ok=$((ok+1)); echo "OK $(basename $f)" >> /tmp/rehearse/result.txt
   else bad=$((bad+1)); echo "FAIL $(basename $f) :: $out" >> /tmp/rehearse/result.txt; fi
 done
 echo "ok=$ok bad=$bad"

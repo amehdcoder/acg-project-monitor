@@ -65,8 +65,8 @@ OK 20260501070451_1b30fc2d-8ea2-4d5f-97b2-402f546bd0ce.sql
 OK 20260508060236_409120c7-b234-4aba-88f5-089d6210a40b.sql
 OK 20260509084153_ba170c01-c372-42a5-8ccc-94ed969ddb76.sql
 OK 20260509101240_6248eaf3-b638-4aff-a028-9931ed40790e.sql
-FAIL 20260509113000_add_coverage_columns.sql :: psql:/tmp/rehearse/cur.sql:6: ERROR:  column "eligible_persons" of relation "ces_household_visits" already exists
-FAIL 20260509140000_security_patches.sql :: psql:/tmp/rehearse/cur.sql:22: ERROR:  column s.project_id does not exist
+OK 20260509113000_add_coverage_columns.sql
+OK 20260509140000_security_patches.sql
 OK 20260510104656_4b1e64ce-4bdb-4e60-929a-443667ce5deb.sql
 OK 20260510123653_a61b7a3c-baa7-4012-823b-85421e817164.sql
 OK 20260510131823_029f0c31-2f0c-4886-a6b2-ec37e251ef1b.sql
@@ -164,7 +164,7 @@ OK 20260625154548_e6d7855e-8866-4e91-b55f-3260e155d0cb.sql
 OK 20260625161906_2709ccce-d333-48a1-b214-ed3fd416f749.sql
 OK 20260625163803_2257552b-d43d-4bcb-bb91-c9aa95a47f72.sql
 OK 20260625163816_fe2394d5-3846-454a-bdba-95f83d794e20.sql
-FAIL 20260626005234_e1527766-d9eb-489a-b9eb-955b45964516.sql :: psql:/tmp/rehearse/cur.sql:80: ERROR:  null value in column "name" of relation "forms" violates not-null constraint
+OK 20260626005234_e1527766-d9eb-489a-b9eb-955b45964516.sql
 OK 20260626053902_66a323b5-ad49-4077-a7db-477dc5ae6a23.sql
 OK 20260626060953_b8003a65-c301-4c1e-9b08-52164ef92d0c.sql
 OK 20260626183546_3e56ca3b-b920-4003-b405-06826db76795.sql
@@ -414,26 +414,27 @@ OK 20260928043530_459a10e8-373b-4a47-84d3-675ffadaa7a1.sql
 OK 20260928044457_2a0d5c12-f3e2-4e3c-9a2e-b849663d1cc9.sql
 OK 20261001035113_d9e4387c-a98d-4ec1-9893-4bafeeb13a8f.sql
 OK 20261002053220_a1893664-42b8-4873-9aa6-1fa100d3896e.sql
-FAIL 20261227104241_c5253d75-0f69-436b-baa8-e1d7609ab343.sql :: psql:/tmp/rehearse/cur.sql:16: ERROR:  policy "Read CES surveys" for table "ces_surveys" already exists
+OK 20261227104241_c5253d75-0f69-436b-baa8-e1d7609ab343.sql
+OK gap.sql
 OK 0000_bmz_admin_delete.sql
 OK 0001_merge_beneficiaries.sql
 OK 0002_merge_beneficiaries_fix_audit.sql
 OK 0003_migration.sql
 OK 0004_safeguarding_admin_delete.sql
-FAIL 0005_programme_report_review_flow.sql :: psql:/tmp/rehearse/cur.sql:5: ERROR:  relation "public.programme_reports" does not exist
-FAIL 0006_programme_report_reviewers.sql :: psql:/tmp/rehearse/cur.sql:1: ERROR:  relation "public.programme_report_officers" does not exist
+OK 0005_programme_report_review_flow.sql
+OK 0006_programme_report_reviewers.sql
 OK 0007_project_custom_services.sql
 OK 0008_whatsapp_followup_reminders.sql
 OK 0009_sms_followup_reminders.sql
-FAIL 0010_programme_logframes.sql :: psql:/tmp/rehearse/cur.sql:16: ERROR:  relation "programme_report_officers" does not exist
-FAIL 0011_api_keys_webhooks_integration.sql :: psql:/tmp/rehearse/cur.sql:148: ERROR:  relation "public.project_feedback" does not exist
-FAIL 0012_fix_validate_api_key_volatility.sql :: psql:/tmp/rehearse/cur.sql:6: ERROR:  relation "public.api_keys" does not exist
-FAIL 0013_donor_portal_grants_and_rpcs.sql :: psql:/tmp/rehearse/cur.sql:75: ERROR:  relation "public.programme_reports" does not exist
+OK 0010_programme_logframes.sql
+OK 0011_api_keys_webhooks_integration.sql
+OK 0012_fix_validate_api_key_volatility.sql
+OK 0013_donor_portal_grants_and_rpcs.sql
 OK 0014_fix_donor_field_activity_ordering.sql
 OK 0015_report_sync_full_payload_and_monthly.sql
 OK 0016_fix_monthly_sync_event_match.sql
-FAIL 0017_complete_report_webhook_after_entries.sql :: psql:/tmp/rehearse/cur.sql:32: ERROR:  relation "public.programme_report_entries" does not exist
-FAIL 0018_donor_reports_submitted_only.sql :: psql:/tmp/rehearse/cur.sql:1: ERROR:  relation "public.programme_reports" does not exist
+OK 0017_complete_report_webhook_after_entries.sql
+OK 0018_donor_reports_submitted_only.sql
 OK 0019_donor_risk_referral_aggregate_metrics.sql
 OK 0020_longitudinal_quiz_external_imports.sql
 OK 0021_quiz_logframe_activity_knowledge.sql
@@ -485,7 +486,7 @@ OK 0066_bind_eye_photo_reads_to_report_permissions.sql
 OK 0067_microplan_mda_type.sql
 OK 0068_owner_record_functions_static_sql.sql
 OK 0069_restrict_definer_function_results.sql
-FAIL 0070_restrict_server_only_lookup_functions.sql :: psql:/tmp/rehearse/cur.sql:1: ERROR:  function public.validate_api_key(text) does not exist
+OK 0070_restrict_server_only_lookup_functions.sql
 OK 0071_form_answers_and_permissions_use_caller_rules.sql
 OK 0072_scope_quiz_questions_to_project.sql
 OK 0073_lock_dhis2_server_address.sql
