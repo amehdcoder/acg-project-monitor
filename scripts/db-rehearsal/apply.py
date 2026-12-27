@@ -4,7 +4,9 @@ import glob,os,re,sys,json,urllib.request,urllib.error
 D=os.path.dirname(os.path.abspath(__file__)); ROOT=os.path.abspath(D+'/../..')
 REF_OLD='vhuixgcjmrmfowzrulac'; REF_NEW='xcewvdoywubzdhzepchg'
 KEY_NEW=re.search(r'sb_publishable_[A-Za-z0-9_-]+',open(ROOT+'/src/integrations/supabase/client.ts').read()).group(0)
-files=sorted(glob.glob(ROOT+'/supabase/migrations/*.sql'))+[D+'/gap.sql']+sorted(glob.glob(ROOT+'/drizzle/migrations/*.sql'))
+# Files after this one are the clearing/helper steps of the rebuild itself and must never be replayed.
+LAST='20261227104241_c5253d75-0f69-436b-baa8-e1d7609ab343.sql'
+files=[f for f in sorted(glob.glob(ROOT+'/supabase/migrations/*.sql')) if os.path.basename(f)<=LAST]+[D+'/gap.sql']+sorted(glob.glob(ROOT+'/drizzle/migrations/*.sql'))
 URL=os.environ['SUPABASE_URL']+'/rest/v1/rpc/_rebuild_apply'; K=os.environ['SUPABASE_SERVICE_ROLE_KEY']
 STATE='/tmp/rebuild-applied.txt'
 done=set(open(STATE).read().split('\n')) if os.path.exists(STATE) else set()
