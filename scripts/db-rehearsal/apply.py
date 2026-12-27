@@ -18,6 +18,11 @@ for f in files:
     s=re.sub(r'eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+',KEY_NEW,s)
     s=re.sub(r"(INSERT INTO storage\.buckets \(id, name, public\) VALUES \('[a-z-]+', '[a-z-]+', (?:true|false)\));",r"\1 ON CONFLICT (id) DO NOTHING;",s)
     s=s.replace('--> statement-breakpoint','')
+    # Supabase owns these tables and already has row level security on; only their policies can be changed.
+    s=re.sub(r"(?im)^\s*ALTER TABLE (?:realtime\.messages|storage\.objects) ENABLE ROW LEVEL SECURITY;\s*$","",s)
+    # The API role refuses UPDATE/DELETE without WHERE (safeupdate); these three whole-table steps get an explicit one.
+    s=re.sub(r"(UPDATE public\.profiles SET approval_status = 'approved')\s*;",r"\1 WHERE true;",s)
+    s=re.sub(r"(DELETE FROM public\.(?:push_subscriptions|bloomberg_validations))\s*;",r"\1 WHERE true;",s)
     if not (s.strip().startswith('-- skipped') and '\n' not in s.strip()):
         req=urllib.request.Request(URL,data=json.dumps({'_sql':s}).encode(),headers={'apikey':K,'Authorization':'Bearer '+K,'Content-Type':'application/json'})
         try: urllib.request.urlopen(req,timeout=120).read()
