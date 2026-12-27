@@ -14,6 +14,9 @@ import { success } from "@/lib/haptics";
 import { saveAndSendNow } from "@/lib/entries";
 import { useSaved } from "@/lib/saved";
 
+/** The answer key of the facility question this screen adds; it is sent beside the answers, never inside them. */
+const FACILITY = "__facility";
+
 export default function RegisterScreen() {
   const { projectId } = useLocalSearchParams<{ projectId: string }>();
   const toast = useToast();
@@ -21,10 +24,34 @@ export default function RegisterScreen() {
   // One id per registration: sending it again after a lost reply can never register the person twice.
   const entryId = useRef(Crypto.randomUUID());
 
-  const groups: FormGroup[] = useMemo(
-    () => (setup.data?.sections ?? []).map((section) => ({ id: section.id, label: section.label, relevant: null, questions: section.questions })),
-    [setup.data],
-  );
+  // Where the person is registered: asked when there is a choice, and required of facility staff, who may only
+  // register people at a facility they manage.
+  const places = setup.data?.registration ?? null;
+  const onlyFacility = places?.facilityRequired && places.facilities.length === 1 ? (places.facilities[0]?.id ?? null) : null;
+  const groups: FormGroup[] = useMemo(() => {
+    const sections: FormGroup[] = (setup.data?.sections ?? []).map((section) => ({ id: section.id, label: section.label, relevant: null, questions: section.questions }));
+    const first = sections[0];
+    if (!first || !places || places.facilities.length === 0 || onlyFacility) return sections;
+    const facility: FormGroup["questions"][number] = {
+      id: FACILITY,
+      name: FACILITY,
+      type: "select_one",
+      label: "Health facility",
+      hint: places.facilityRequired ? "The facility this person is registered at" : "Leave empty when the person is not registered at a facility",
+      required: places.facilityRequired,
+      relevant: null,
+      options: places.facilities.map((item) => ({ label: item.name, value: item.id, parentValue: null })),
+      cascadeParentId: null,
+      min: null,
+      max: null,
+      step: null,
+      unit: null,
+      wholeNumber: false,
+      calculation: null,
+      defaultToday: false,
+    };
+    return [{ ...first, questions: [facility, ...first.questions] }, ...sections.slice(1)];
+  }, [setup.data, places, onlyFacility]);
 
   const submit = async (answers: Responses): Promise<string | null> => {
     const cleaned = answersToSend(groups, answers, "name");
@@ -36,7 +63,12 @@ export default function RegisterScreen() {
         cleaned[key] = `${(value as { lat: number }).lat.toFixed(6)}, ${(value as { lng: number }).lng.toFixed(6)}`;
       }
     }
-    const sent = await saveAndSendNow({ id: entryId.current, kind: "beneficiary", title: name, detail: null, formId: null }, { projectId, id: entryId.current, answers: cleaned });
+    const chosen = typeof cleaned[FACILITY] === "string" && cleaned[FACILITY] ? cleaned[FACILITY] : onlyFacility;
+    delete cleaned[FACILITY];
+    const sent = await saveAndSendNow(
+      { id: entryId.current, kind: "beneficiary", title: name, detail: null, formId: null },
+      { projectId, id: entryId.current, answers: cleaned, ...(chosen ? { facilityId: chosen } : {}) },
+    );
     success();
     toast.show({ message: sent ? `${name} registered` : `${name} kept on this phone. Send from Ready to send.` });
     router.back();

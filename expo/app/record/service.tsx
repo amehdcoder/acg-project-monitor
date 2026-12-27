@@ -56,6 +56,11 @@ export default function ServiceScreen() {
   const statuses = setup.data?.serviceStatuses ?? [];
   const chosenStatus = status || statuses[0]?.value || "on_track";
 
+  // GAD-7 and PHQ-9 are filled in as their own form, and the result or outcome is written after it: this screen
+  // asks for neither a status nor a result for them.
+  const shownService = serviceName || component?.services[0] || "";
+  const offered = component ? screenerForService(shownService) : null;
+
   const group: FormGroup = useMemo(() => ({ id: "service", label: "Service", relevant: null, questions: component?.questions ?? [] }), [component]);
   const map = useMemo(() => referenceMap([group], "name"), [group]);
   const extra = visibleQuestions(group, answers, map);
@@ -76,12 +81,6 @@ export default function ServiceScreen() {
       return;
     }
     const chosenService = serviceName || component.services[0] || component.label;
-    const screener = screenerForService(chosenService);
-    if (screener) {
-      setServiceName(chosenService);
-      setScreening(screener);
-      return;
-    }
     setSaving(true);
     const sent = await saveAndSendNow(
       { id: entryId.current, kind: "service", title: chosenService, detail: null, formId: null },
@@ -124,10 +123,8 @@ export default function ServiceScreen() {
         <ScreenerForm
           code={screening}
           person={name || null}
-          onCancel={() => {
-            setScreening(null);
-            setServiceName("");
-          }}
+          // Someone who came for this one form leaves; someone who picked it goes back to the choice.
+          onCancel={() => (givenService ? router.back() : setScreening(null))}
           onDone={() => router.back()}
           onSubmit={(submission) =>
             saveAndSendNow(
@@ -173,43 +170,53 @@ export default function ServiceScreen() {
                 options={component.services.map((s) => ({ label: s, value: s, parentValue: null }))}
                 value={serviceName || component.services[0]}
                 onChange={(value) => {
-                  const picked = String(value || component.services[0] || "");
-                  setServiceName(picked);
-                  setScreening(screenerForService(picked));
+                  setServiceName(String(value || component.services[0] || ""));
+                  setProblem(null);
                 }}
               />
             </View>
           ) : null}
-          <DateField label="Date of service" value={date} onChange={setDate} />
-          {statuses.length > 0 ? (
-            <View className="gap-stack">
-              <Text className="text-[17px] font-semibold">Status</Text>
-              <ChoiceField
-                label="Status"
-                multiple={false}
-                options={statuses.map((s) => ({ label: s.label, value: s.value, parentValue: null }))}
-                value={chosenStatus}
-                onChange={(value) => setStatus(String(value || chosenStatus))}
-              />
+          {offered ? (
+            <View className="gap-stack rounded-card bg-card p-inset">
+              <Text className="text-[17px] font-semibold">{SCREENERS[offered].name} has its own form</Text>
+              <Text className="text-[15px] text-muted-foreground">
+                Answer its questions first. The score is worked out for you, and you write the result or outcome after the last question.
+              </Text>
             </View>
-          ) : null}
-          <View className="gap-stack">
-            <Text className="text-[17px] font-semibold">Result or outcome</Text>
-            <Input value={result} onChangeText={setResult} multiline placeholder="What was found or done" accessibilityLabel="Result or outcome" />
-          </View>
-          {extra.map((question) => {
-            const key = answerKey(question, "name");
-            return (
-              <QuestionField
-                key={question.id}
-                question={question}
-                options={question.options}
-                value={answers[key]}
-                onChange={(value) => setAnswers((previous) => ({ ...previous, [key]: value }))}
-                problem={showProblems ? problems[key] : undefined}
-              />
-            );
-          })}
+          ) : (
+            <>
+            <DateField label="Date of service" value={date} onChange={setDate} />
+            {statuses.length > 0 ? (
+              <View className="gap-stack">
+                <Text className="text-[17px] font-semibold">Status</Text>
+                <ChoiceField
+                  label="Status"
+                  multiple={false}
+                  options={statuses.map((s) => ({ label: s.label, value: s.value, parentValue: null }))}
+                  value={chosenStatus}
+                  onChange={(value) => setStatus(String(value || chosenStatus))}
+                />
+              </View>
+            ) : null}
+            <View className="gap-stack">
+              <Text className="text-[17px] font-semibold">Result or outcome</Text>
+              <Input value={result} onChangeText={setResult} multiline placeholder="What was found or done" accessibilityLabel="Result or outcome" />
+            </View>
+            {extra.map((question) => {
+              const key = answerKey(question, "name");
+              return (
+                <QuestionField
+                  key={question.id}
+                  question={question}
+                  options={question.options}
+                  value={answers[key]}
+                  onChange={(value) => setAnswers((previous) => ({ ...previous, [key]: value }))}
+                  problem={showProblems ? problems[key] : undefined}
+                />
+              );
+            })}
+            </>
+          )}
         </ScrollView>
         <View className="absolute bottom-0 left-0 right-0 gap-stack border-t-hairline border-border bg-background px-margin pt-item" style={{ paddingBottom: insets.bottom + 12 }}>
           {problem ? (
@@ -217,9 +224,20 @@ export default function ServiceScreen() {
               {problem}
             </Text>
           ) : null}
-          <Button disabled={saving} onPress={save}>
-            {saving ? "Saving…" : "Save service"}
-          </Button>
+          {offered ? (
+            <Button
+              onPress={() => {
+                setServiceName(shownService);
+                setScreening(offered);
+              }}
+            >
+              {`Start ${SCREENERS[offered].name}`}
+            </Button>
+          ) : (
+            <Button disabled={saving} onPress={save}>
+              {saving ? "Saving…" : "Save service"}
+            </Button>
+          )}
         </View>
       </View>
     </KeyboardAvoidingView>

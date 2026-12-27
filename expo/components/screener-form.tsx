@@ -91,6 +91,9 @@ export function ScreenerForm({
   const [date, setDate] = useState(() => new Date());
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // The result or outcome is written after the questions, with the score in view.
+  const [reviewing, setReviewing] = useState(false);
+  const [note, setNote] = useState("");
   const [outcome, setOutcome] = useState<{
     score: ScreenerScore;
     sent: boolean;
@@ -104,7 +107,7 @@ export function ScreenerForm({
     setResponses((previous) => ({ ...previous, [key]: value }));
   };
 
-  const submit = async () => {
+  const review = () => {
     if (answered < total) {
       setProblem(
         `Please answer all ${total} questions. ${total - answered} still to answer.`,
@@ -115,21 +118,29 @@ export function ScreenerForm({
       setProblem("The assessment date cannot be in the future.");
       return;
     }
+    setProblem(null);
+    setReviewing(true);
+  };
+
+  const submit = async () => {
     setSaving(true);
     const score = scoreScreener(code, responses);
     const kept = Object.fromEntries(
       Object.entries(responses).filter(([, value]) => value.trim() !== ""),
     );
+    const line = `Score ${score.score} — ${score.severity}`;
+    const outcomeNote = note.trim();
     const sent = await onSubmit({
       serviceDate: toDay(date),
       status: score.status,
-      result: `Score ${score.score} — ${score.severity}`,
+      result: outcomeNote ? `${line}. ${outcomeNote}` : line,
       answers: {
         form_code: code,
         responses: kept,
         score: score.score,
         severity: score.severity,
         interpretation: score.interpretation,
+        ...(outcomeNote ? { outcome_note: outcomeNote } : {}),
       },
     });
     success();
@@ -154,6 +165,104 @@ export function ScreenerForm({
     </View>
   );
 
+  const scoreLines = (score: ScreenerScore) => (
+    <>
+      <Text
+        accessibilityLabel={`Score ${score.score}`}
+        className="text-[44px] font-bold leading-[50px]"
+        style={{ fontVariant: ["tabular-nums"] }}
+      >
+        {score.score}
+      </Text>
+      <Text className="text-center text-[19px] font-semibold">
+        {score.severity}
+      </Text>
+      <Text className="text-center text-[15px] text-muted-foreground">
+        {score.interpretation.replace(URGENT_NOTE, "").trim()}
+      </Text>
+      {score.urgent ? (
+        <Text className="text-center text-[15px] font-semibold text-destructive">
+          Question 9 was answered above "Not at all". Assess suicide risk
+          immediately.
+        </Text>
+      ) : null}
+    </>
+  );
+
+  if (reviewing && !outcome) {
+    const score = scoreScreener(code, responses);
+    return (
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 96 : 0}
+      >
+        <View className="flex-1 bg-background">
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{
+              paddingBottom: 48 + 24 + insets.bottom + 48,
+            }}
+          >
+            {band}
+            <View
+              className="gap-group px-margin pt-group"
+              style={{ width: "100%", maxWidth: 560, alignSelf: "center" }}
+            >
+              <View className="items-center gap-item rounded-card bg-card px-inset py-group">
+                {scoreLines(score)}
+              </View>
+              <View className="gap-stack">
+                <Text
+                  accessibilityRole="header"
+                  className="text-[17px] font-semibold"
+                >
+                  Result or outcome
+                </Text>
+                <Text className="text-[13px] text-muted-foreground">
+                  The score is saved with the assessment. Add what was found
+                  or agreed with the person, and any next step.
+                </Text>
+                <Input
+                  value={note}
+                  onChangeText={setNote}
+                  multiline
+                  maxLength={500}
+                  placeholder="For example, counselled and booked for review in two weeks"
+                  accessibilityLabel="Result or outcome"
+                />
+              </View>
+            </View>
+          </ScrollView>
+          <View
+            className="absolute bottom-0 left-0 right-0 border-t-hairline border-border bg-background px-margin pt-item"
+            style={{ paddingBottom: insets.bottom + 12 }}
+          >
+            <View className="flex-row gap-stack">
+              <Button
+                variant="ghost"
+                disabled={saving}
+                onPress={() => setReviewing(false)}
+              >
+                Back to questions
+              </Button>
+              <Pressable
+                accessibilityRole="button"
+                disabled={saving}
+                onPress={submit}
+                className={`min-h-[48px] flex-1 items-center justify-center rounded-control px-4 ${look.button}`}
+              >
+                <Text className="font-semibold text-white">
+                  {saving ? "Saving…" : "Save assessment"}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+    );
+  }
+
   if (outcome) {
     return (
       <ScrollView
@@ -176,24 +285,9 @@ export function ScreenerForm({
                 tintColor={c.foreground}
               />
             </View>
-            <Text
-              accessibilityLabel={`Score ${outcome.score.score}`}
-              className="text-[44px] font-bold leading-[50px]"
-              style={{ fontVariant: ["tabular-nums"] }}
-            >
-              {outcome.score.score}
-            </Text>
-            <Text className="text-center text-[19px] font-semibold">
-              {outcome.score.severity}
-            </Text>
-            <Text className="text-center text-[15px] text-muted-foreground">
-              {outcome.score.interpretation.replace(URGENT_NOTE, "").trim()}
-            </Text>
-            {outcome.score.urgent ? (
-              <Text className="text-center text-[15px] font-semibold text-destructive">
-                Question 9 was answered above "Not at all". Assess suicide risk
-                immediately.
-              </Text>
+            {scoreLines(outcome.score)}
+            {note.trim() ? (
+              <Text className="text-center text-[15px]">{note.trim()}</Text>
             ) : null}
             {outcome.sent ? null : (
               <Text className="text-center text-[13px] text-muted-foreground">
@@ -428,12 +522,10 @@ export function ScreenerForm({
               <Pressable
                 accessibilityRole="button"
                 disabled={saving}
-                onPress={submit}
+                onPress={review}
                 className={`min-h-[48px] flex-1 items-center justify-center rounded-control px-4 ${look.button}`}
               >
-                <Text className="font-semibold text-white">
-                  {saving ? "Saving…" : "Submit assessment"}
-                </Text>
+                <Text className="font-semibold text-white">Continue to result</Text>
               </Pressable>
             </View>
           </View>

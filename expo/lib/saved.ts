@@ -65,11 +65,15 @@ export function useSaved<T>(key: string | null, load: () => Promise<T>): Saved<T
     void run(true);
   }, [run]);
 
+  // Kept stable across answers: a screen that refreshes when it comes into view must not start again each time
+  // a fresh answer arrives.
+  const shown = useRef(data);
+  shown.current = data;
   const refresh = useCallback(async () => {
     setRefreshing(true);
-    await run(data === null);
+    await run(shown.current === null);
     setRefreshing(false);
-  }, [run, data]);
+  }, [run]);
 
   return { data, loading, offline, failed, refreshing, refresh };
 }

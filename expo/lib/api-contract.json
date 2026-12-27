@@ -2173,6 +2173,40 @@
             ],
             "additionalProperties": false
           },
+          "registration": {
+            "type": "object",
+            "properties": {
+              "facilities": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "facilityRequired": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "facilities",
+              "facilityRequired"
+            ],
+            "additionalProperties": false
+          },
           "livelihood": {
             "type": "object",
             "properties": {
@@ -3926,6 +3960,18 @@
               "type": "string"
             },
             "additionalProperties": {}
+          },
+          "facilityId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -4238,8 +4284,8 @@
     "src/lib/api-schemas/mobile-mental.ts": "sha256:6f233e622ef7857b7326b2836bd9488b132876ef701c2ec4e5e4ac6f439ed9f3",
     "src/lib/api-schemas/mobile-microplan.server.ts": "sha256:a3e54b84115460a6750eb59d255bb8751909cf3e19d8cbdc4024710fda7e968f",
     "src/lib/api-schemas/mobile-microplan.ts": "sha256:9a31ba4086212637497aba49d62b00d5d51ac65948924e48880a6dfb17f02d93",
-    "src/lib/api-schemas/mobile-records.server.ts": "sha256:02ff03aa2c31e354a23f06f682fa9cc9825bb3c73f047026fa6f6224d52717f8",
-    "src/lib/api-schemas/mobile-records.ts": "sha256:81eec2d80e8dc1ca33a57d962a2f36cf91b40b95970d70135705554969db4296",
+    "src/lib/api-schemas/mobile-records.server.ts": "sha256:36faa207934f67d13e6e30e95cceb8a17d845bacac1510e6175409068294a24c",
+    "src/lib/api-schemas/mobile-records.ts": "sha256:0bffe4ada76b0ac26c995d779cf372d8cdc4a3f98dadc9f8d4d26f8cad6dcc5a",
     "src/lib/api-schemas/mobile.ts": "sha256:080323b8e739744aa5385933ed86625d034bec3d25d2bb6b3705ce6fb9e5c1bd",
     "src/lib/nigeriaAdminData.ts": "sha256:06e0f81a156f53046157c862b7d6c3ca0f8a88977cae3f7264e5673be6410895",
     "src/lib/programmeModule/componentOutcomes.ts": "sha256:77e6c50aa000d68c1de9649e407048ad7efd434ab18ea875369b8fd9e5ad880c",
@@ -4264,13 +4310,13 @@
     "src/routes/api/public/mobile/livelihood/work.ts": "sha256:a960c1fba2adcd362cd0fe513d75edc2b8d6f7c905adbfd93fd8161aa774acf0",
     "src/routes/api/public/mobile/microplan/$projectId.ts": "sha256:751cb002221400c3fdee8a29e9441d90f58699ced6edc473278086ac804c1e5b",
     "src/routes/api/public/mobile/microplan/index.ts": "sha256:e977a9497b4bf1dbde51181c2011a9cc22df7a7499c563b117254c3cd74df645",
-    "src/routes/api/public/mobile/record-setup.ts": "sha256:8fca7c4c1794f90bd24c295afa71fdb0d99434a6bd633838acf0bf8eb228a9e0",
+    "src/routes/api/public/mobile/record-setup.ts": "sha256:dc0f0c6585a65020653361ea94a352100925ede61a1f43ffd3be22f3c7ddf4c9",
     "src/routes/api/public/mobile/records/$id.ts": "sha256:8873cc46005a4fdeef6a117c14277b9373353b4547cd00818fdafbb6b505e62a",
-    "src/routes/api/public/mobile/records/index.ts": "sha256:35dfbc5e8bf35de7740a5443f07e0345094ec40c101d38f833d10f95e49efef8",
+    "src/routes/api/public/mobile/records/index.ts": "sha256:78ed5bcded606e3ec699f5cfb6d8d796d21c34fa8d158a050d7134847e978e5c",
     "src/routes/api/public/mobile/records/lookup.ts": "sha256:331f68469a2eb6b9fd93559fa0e02fe2ea5ebfff81ca339f87d18a27ed0b520f",
     "src/routes/api/public/mobile/records/work.ts": "sha256:ddfc02df52268615accfa7e04e9176f8fbb2a9e7ec253d2e05c9a8090aad4676",
     "src/routes/api/public/mobile/referrals.ts": "sha256:77807d68fd45a00f482f5da8c556b1a38a76e4b8261ae59c46df53fac64f9505",
-    "src/routes/api/public/mobile/services.ts": "sha256:3979cef998ad0e028c927294c28ba75d950e20c4ef2d7153ba56c55f5d1ad424",
+    "src/routes/api/public/mobile/services.ts": "sha256:4bd743a9c327fec7f79fd4b73606084ebf5686da1645936817e01729e09f24f4",
     "src/routes/api/public/mobile/submissions.ts": "sha256:a69eaa571c430ad64e1c36e48fc27332d4faef8fcaeed310a8a37963a3318f9a",
     "src/routes/api/public/version.ts": "sha256:a0e9680baf0700f6716d068920d21c470034b70aa4461ab38f1d02f25bf5c49b",
     "supabase/functions/_shared/microplanBanking.ts": "sha256:207952bc5cec43a6a70f2069935983dc2d03b8a0bca59c8a664df0e88d6101c1"

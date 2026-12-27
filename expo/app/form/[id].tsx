@@ -107,7 +107,8 @@ export default function FormScreen() {
     else if (result.lapsed) {
       setSendProblem("Confirm your account to send. The form is kept in Ready to send.");
       router.push("/reconnect");
-    } else setSendProblem(result.refused ? "The server did not accept this form. The reason is shown in Ready to send." : "There is no connection. The form is kept in Ready to send.");
+    } else if (result.refused) setSendProblem("The server did not accept this form. The reason is shown in Ready to send.");
+    else setSendProblem(result.failed ? "The server could not save this form just now. It is kept in Ready to send; try again later." : "There is no connection. The form is kept in Ready to send.");
   };
 
   const again = () => {
@@ -121,6 +122,13 @@ export default function FormScreen() {
     // Leaving the form saves it; an untouched form leaves nothing behind.
     router.back();
     if (typed.current) toast.show({ message: "Saved in Drafts" });
+  };
+
+  // At the end of the form the person chooses, as in KoboCollect: keep it as a draft, or finalize it.
+  const keptAsDraft = () => {
+    typed.current = true;
+    router.back();
+    toast.show({ message: "Saved in Drafts. Open it there to finalize it." });
   };
 
   if (finalized && form) {
@@ -169,7 +177,7 @@ export default function FormScreen() {
       ) : (
         <>
           <HeaderActions actions={[{ icon: "square.and.arrow.down", android: "save", label: "Save as draft", onPress: saveAsDraft }]} />
-          <StepForm key={entryId} groups={form.groups} keyBy="id" draftKey={`form:${form.id}`} store={store} submitLabel="Finalize" onTouch={markTyped} onSubmit={finish} />
+          <StepForm key={entryId} groups={form.groups} keyBy="id" draftKey={`form:${form.id}`} store={store} submitLabel="Finalize" onTouch={markTyped} onSubmit={finish} onSaveDraft={keptAsDraft} />
         </>
       )}
     </View>

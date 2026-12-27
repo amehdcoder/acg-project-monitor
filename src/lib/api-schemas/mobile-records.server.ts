@@ -134,6 +134,8 @@ export interface CaseFacility {
   state: string | null;
   lga: string | null;
   ward: string | null;
+  /** True where the caller manages the facility, not only records at it. */
+  manage?: boolean;
 }
 
 /** Facilities of the project the caller may record at: every active one for administrators, otherwise those they hold record or manage access to. */
@@ -146,11 +148,11 @@ export async function recordableFacilities(supabase: SupabaseClient<Database>, p
     .order("name", { ascending: true })
     .limit(200);
   if (error) throw error;
-  if (admin) return data;
+  if (admin) return data.map((facility) => ({ ...facility, manage: true }));
   const levels = await Promise.all(data.map((facility) => supabase.rpc("facility_access_level", { _facility_id: facility.id })));
-  return data.filter((_, index) => {
+  return data.flatMap((facility, index) => {
     const level = levels[index]?.data;
-    return level === "record" || level === "manage";
+    return level === "record" || level === "manage" ? [{ ...facility, manage: level === "manage" }] : [];
   });
 }
 
@@ -179,6 +181,19 @@ export async function referralAreas(
   return { areas: open.filter((_, index) => checks[index]?.data === true), areaRequired: true };
 }
 
+/**
+ * Facilities a new registration may be placed at. Facility staff are held by the database to a facility they
+ * manage and must name one; everyone else may name a facility or none, as on the web.
+ */
+export function registrationFacilities(facts: Pick<RecordsAccessFacts, "admin" | "facilities" | "facilityStaff">): {
+  facilities: { id: string; name: string }[];
+  facilityRequired: boolean;
+} {
+  const named = (list: CaseFacility[]) => list.map((facility) => ({ id: facility.id, name: facility.name }));
+  if (facts.admin || !facts.facilityStaff) return { facilities: named(facts.facilities), facilityRequired: false };
+  return { facilities: named(facts.facilities.filter((facility) => facility.manage === true)), facilityRequired: true };
+}
+
 /** What the caller may see and record in one project's Beneficiary Records, by the web app's rule. */
 export async function loadRecordsAccess(supabase: SupabaseClient<Database>, userId: string, projectId: string): Promise<RecordsAccessFacts> {
   const [adminCheck, effective, restricted] = await Promise.all([
@@ -194,7 +209,13 @@ export async function loadRecordsAccess(supabase: SupabaseClient<Database>, user
   const facilities = await recordableFacilities(supabase, projectId, admin);
   return {
     admin,
-    access: resolveAccess({ admin, permissions, facilityCount: facilities.length, facilityStaff: !admin && restricted.data === true }),
+    access: resolveAccess({
+      admin,
+      permissions,
+      facilityCount: facilities.length,
+      facilityStaff: !admin && restricted.data === true,
+      managedFacilityCount: facilities.filter((facility) => facility.manage === true).length,
+    }),
     components: allowedComponents({ admin, permissions }),
     facilities,
     facilityStaff: restricted.data === true,

@@ -390,6 +390,13 @@ export interface GetRecordsSetupOutput {
     }[];
     areaRequired: boolean;
   };
+  registration?: {
+    facilities: {
+      id: string;
+      name: string;
+    }[];
+    facilityRequired: boolean;
+  };
   livelihood?: {
     componentKey: string;
     componentLabel: string;
@@ -733,6 +740,7 @@ export interface RegisterBeneficiaryInput {
   answers: {
     [k: string]: unknown | undefined;
   };
+  facilityId?: string | null;
 }
 export interface RegisterBeneficiaryOutput {
   id: string;

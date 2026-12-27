@@ -53,12 +53,14 @@ interface Props {
   submitLabel: string;
   /** Told the first time the person changes an answer. */
   onTouch?: () => void;
+  /** Offers "Save as draft" beside the last button; called once the answers are stored, to leave the form. */
+  onSaveDraft?: () => void;
   /** Sends the finished answers. Resolves with a problem to show, or null when it is done. */
   onSubmit: (answers: Responses) => Promise<string | null>;
 }
 
 /** One section per screen, with Back and Next in thumb reach, and a draft saved as the person types. */
-export function StepForm({ groups, keyBy, draftKey, store: givenStore, submitLabel, onTouch, onSubmit }: Props) {
+export function StepForm({ groups, keyBy, draftKey, store: givenStore, submitLabel, onTouch, onSaveDraft, onSubmit }: Props) {
   const keyed = useMemo(() => keyedStore(draftKey), [draftKey]);
   const store = givenStore ?? keyed;
   const insets = useSafeAreaInsets();
@@ -183,6 +185,17 @@ export function StepForm({ groups, keyBy, draftKey, store: givenStore, submitLab
     }
   };
 
+  // Stored before the form closes, whether or not an answer was changed: the person asked for a draft.
+  const keepDraft = async () => {
+    setSending(true);
+    touched.current = true;
+    const draft = { answers, step: index };
+    latest.current = draft;
+    await store.save(draft);
+    setSending(false);
+    onSaveDraft?.();
+  };
+
   if (!ready || !group) {
     return (
       <View className="flex-1 items-center justify-center bg-background">
@@ -192,7 +205,7 @@ export function StepForm({ groups, keyBy, draftKey, store: givenStore, submitLab
   }
 
   const missing = Object.keys(problems).length;
-  const barHeight = 44 + 12 + 12 + insets.bottom;
+  const barHeight = 44 + 12 + 12 + insets.bottom + (last && onSaveDraft ? 56 : 0);
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={Platform.OS === "ios" ? 96 : 0}>
@@ -248,16 +261,37 @@ export function StepForm({ groups, keyBy, draftKey, store: givenStore, submitLab
               {sendProblem}
             </Text>
           ) : null}
-          <View className="flex-row gap-item">
-            {index > 0 ? (
-              <Button variant="tinted" className="flex-1" disabled={sending} onPress={() => go(index - 1)}>
-                Back
+          {last && onSaveDraft ? (
+            <>
+              <View className="flex-row items-center gap-item">
+                {index > 0 ? (
+                  <Button variant="ghost" disabled={sending} onPress={() => go(index - 1)}>
+                    Back
+                  </Button>
+                ) : null}
+                <Text className="flex-1 text-[13px] text-muted-foreground">End of the form. Keep it as a draft to change later, or finalize it so it is ready to send.</Text>
+              </View>
+              <View className="flex-row gap-item">
+                <Button variant="tinted" className="flex-1" disabled={sending} onPress={keepDraft}>
+                  Save as draft
+                </Button>
+                <Button className="flex-1" disabled={sending} onPress={next}>
+                  {sending ? "Saving…" : submitLabel}
+                </Button>
+              </View>
+            </>
+          ) : (
+            <View className="flex-row gap-item">
+              {index > 0 ? (
+                <Button variant="tinted" className="flex-1" disabled={sending} onPress={() => go(index - 1)}>
+                  Back
+                </Button>
+              ) : null}
+              <Button className="flex-[2]" disabled={sending} onPress={next}>
+                {sending ? "Saving…" : last ? submitLabel : "Next"}
               </Button>
-            ) : null}
-            <Button className="flex-[2]" disabled={sending} onPress={next}>
-              {sending ? "Saving…" : last ? submitLabel : "Next"}
-            </Button>
-          </View>
+            </View>
+          )}
         </View>
       </View>
     </KeyboardAvoidingView>

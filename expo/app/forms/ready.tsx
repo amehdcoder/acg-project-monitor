@@ -41,12 +41,13 @@ export default function ReadyScreen() {
     setChosen(new Set());
     if (result.sent) success();
     const sent = result.sent === 1 ? "1 sent" : `${result.sent} sent`;
+    const kept = result.refused + result.failed;
     if (result.lapsed) {
       // The entries stay ready; the person confirms their account and sends again.
       toast.show({ message: result.sent ? `${sent}. Confirm your account to send the rest.` : "Confirm your account to send. Your entries are still here." });
       router.push("/reconnect");
-    } else if (result.waiting === 0 && result.refused === 0) toast.show({ message: sent });
-    else if (result.refused) toast.show({ message: `${sent}. ${result.refused} not accepted; the reason is shown on each.` });
+    } else if (result.waiting === 0 && kept === 0) toast.show({ message: sent });
+    else if (kept) toast.show({ message: `${sent}. ${kept} could not be sent; the reason is shown on each.` });
     else toast.show({ message: result.sent ? `${sent}. ${result.waiting} still here: the connection dropped.` : "Nothing could be sent. Check your connection and try again." });
   };
 
@@ -64,7 +65,7 @@ export default function ReadyScreen() {
           <CheckRow
             title={item.title}
             detail={[KIND[item.kind], item.detail, `Finalized ${formatWhen(item.finalizedAt ?? item.updatedAt)}`].filter(Boolean).join(" · ")}
-            problem={item.refused ? `Not accepted: ${item.refused}` : null}
+            problem={item.refused ? `Not accepted: ${item.refused}` : (item.stuck ?? null)}
             checked={chosen.has(item.id)}
             disabled={sending}
             onToggle={() => toggle(item.id)}

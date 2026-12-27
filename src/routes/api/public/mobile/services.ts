@@ -53,8 +53,13 @@ export const Route = createFileRoute("/api/public/mobile/services")({
             throw apiError(400, "That service status is not available on this project");
           }
           const status = screened?.status ?? input.status;
-          const result = screened?.result ?? (input.result || null);
-          const data = screened ? { ...screened.data, patient: { case_id: person.data.case_id, full_name: person.data.full_name } } : (input.answers ?? {});
+          // The result or outcome the person wrote after the questions follows the score the answers give.
+          const given = input.answers?.["outcome_note"];
+          const note = screened && typeof given === "string" ? given.trim().slice(0, 500) : "";
+          const result = screened ? (note ? `${screened.result}. ${note}` : screened.result) : input.result || null;
+          const data = screened
+            ? { ...screened.data, ...(note ? { outcome_note: note } : {}), patient: { case_id: person.data.case_id, full_name: person.data.full_name } }
+            : (input.answers ?? {});
 
           const { error } = await supabase.from("beneficiary_services").insert({
             id: input.id,

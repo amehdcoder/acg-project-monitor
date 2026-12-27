@@ -22,12 +22,17 @@ export interface Entry {
   attempts: number;
   /** Set when the server refused the entry itself; it stays in Ready to send for the person to see. */
   refused: string | null;
+  /** Set when the server was reached but failed on this entry; it stays ready and the others are still sent. */
+  stuck?: string | null;
   /** Registrations and services carry what is sent here. A form's answers are stored apart, one item per entry. */
   payload: Record<string, unknown> | null;
 }
 
-/** `lapsed` marks an entry the server would not take because this phone's sign-in needs confirming. */
-export type SendResult = { ok: true } | { ok: false; refused: string | null; lapsed?: boolean };
+/**
+ * `lapsed` marks an entry the server would not take because this phone's sign-in needs confirming; `stuck` one the
+ * server was reached for but failed on, which says nothing about the entries after it.
+ */
+export type SendResult = { ok: true } | { ok: false; refused: string | null; lapsed?: boolean; stuck?: string | null };
 
 export interface NewEntry {
   id: string;
@@ -71,8 +76,8 @@ export function finalize(entries: Entry[], entry: NewEntry, now: string, payload
 export function settle(entries: Entry[], id: string, result: SendResult, now: string): Entry[] {
   const next = entries.map((item): Entry => {
     if (item.id !== id || item.status !== "ready") return item;
-    if (result.ok) return { ...item, status: "sent", sentAt: now, updatedAt: now, refused: null, payload: null };
-    return { ...item, attempts: item.attempts + 1, refused: result.refused };
+    if (result.ok) return { ...item, status: "sent", sentAt: now, updatedAt: now, refused: null, stuck: null, payload: null };
+    return { ...item, attempts: item.attempts + 1, refused: result.refused, stuck: result.stuck ?? null };
   });
   const sent = listOf(next, "sent");
   if (sent.length <= SENT_KEPT) return next;
@@ -105,6 +110,21 @@ export function counts(entries: Entry[]): Record<EntryStatus, number> {
  * simply still ready.
  */
 export function refusalFor(status: number | null, message: string): string | null {
-  if (status === 400 || status === 403 || status === 404 || status === 409) return message || "The server did not accept this entry";
+  if (status === 400 || status === 403 || status === 404 || status === 409 || status === 413 || status === 422) return message || "The server did not accept this entry";
   return null;
+}
+
+export const SERVER_TROUBLE = "The server could not save this entry just now. It is kept here; try again later.";
+
+/**
+ * What one failed attempt means. No answer at all is no connection, and the entries after it would fail the same
+ * way. An answer that is neither a refusal nor a lapsed sign-in is the server's own trouble with this one entry:
+ * it must not hold back the entries behind it.
+ */
+export function failureFor(status: number | null, message: string): Exclude<SendResult, { ok: true }> {
+  const refused = refusalFor(status, message);
+  if (refused !== null) return { ok: false, refused };
+  if (status === null) return { ok: false, refused: null };
+  if (status === 401) return { ok: false, refused: null, lapsed: true };
+  return { ok: false, refused: null, stuck: SERVER_TROUBLE };
 }

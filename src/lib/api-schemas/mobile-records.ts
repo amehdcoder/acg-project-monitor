@@ -72,13 +72,15 @@ export interface AccessFacts {
   facilityCount: number;
   /** A facility focal person who is not an administrator: the database keeps them out of Livelihood. */
   facilityStaff?: boolean | undefined;
+  /** Facilities the person manages. The database lets facility staff register people only at one of these. */
+  managedFacilityCount?: number | undefined;
 }
 
 /**
  * The web app's rule (`useMyTeamPermissions`, `programme_action_allowed`): administrators and people who are not
  * on the project's team register keep everything; a listed member has only what is ticked, minus hidden pages.
  */
-export function resolveAccess({ admin, permissions, facilityCount, facilityStaff }: AccessFacts): RecordsAccessShape {
+export function resolveAccess({ admin, permissions, facilityCount, facilityStaff, managedFacilityCount }: AccessFacts): RecordsAccessShape {
   const listed = !admin && permissions !== null;
   const can = (key: string) => !listed || permissions?.[key] === true;
   const hiddenRaw = listed ? permissions?.["hidden_views"] : null;
@@ -86,7 +88,8 @@ export function resolveAccess({ admin, permissions, facilityCount, facilityStaff
   const viewRecords = can("view_records") && !hidden.has("records");
   return {
     viewRecords,
-    register: can("edit_records"),
+    // Facility staff who only record at their facility cannot add people to its register.
+    register: can("edit_records") && (!facilityStaff || (managedFacilityCount ?? 0) > 0),
     recordService: can("record_services"),
     workLists: can("view_records") && !hidden.has("followups"),
     documentFollowUp: can("home_visits"),
@@ -192,3 +195,9 @@ export function caseIdFromScan(text: string): string {
 
 /** A case number is letters, digits and a few separators; anything else cannot be one. */
 export const looksLikeCaseId = (value: string): boolean => /^[A-Za-z0-9][A-Za-z0-9 ._/-]{0,79}$/.test(value);
+
+/** Where a new registration may be placed. Facility staff must name one of the facilities they manage. */
+export const RegistrationSetup = z.object({
+  facilities: z.array(z.object({ id: z.uuid(), name: z.string() })),
+  facilityRequired: z.boolean(),
+});

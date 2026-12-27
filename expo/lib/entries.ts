@@ -25,7 +25,7 @@ import {
   type SubmitFormInput,
   type SubmitMicroplanEntryInput,
 } from "./api.gen";
-import { finalize, refusalFor, remove, settle, upsertDraft, type Entry, type NewEntry, type SendResult } from "./entries-core";
+import { failureFor, finalize, remove, settle, upsertDraft, type Entry, type NewEntry, type SendResult } from "./entries-core";
 import type { Responses } from "./forms/skipLogic";
 import { renewSignIn, serverReason } from "./renew";
 import { readJson, removeKeys, writeJson } from "./storage";
@@ -47,6 +47,8 @@ export interface SendSummary {
   waiting: number;
   /** The server refused the entry itself. */
   refused: number;
+  /** The server was reached but failed on the entry; it is still ready. */
+  failed: number;
   /** True when nothing more could be sent because this phone's sign-in needs confirming. */
   lapsed: boolean;
 }
@@ -154,8 +156,7 @@ async function sendOne(entry: Entry): Promise<SendResult> {
     return { ok: true };
   } catch (error) {
     // A call that timed out may still arrive; sending the same entry again later is safe, it carries the same id.
-    const status = error instanceof ApiError ? error.status : null;
-    return { ok: false, refused: refusalFor(status, serverReason(error)), lapsed: status === 401 };
+    return failureFor(error instanceof ApiError ? error.status : null, serverReason(error));
   }
 }
 
@@ -163,12 +164,12 @@ async function sendOne(entry: Entry): Promise<SendResult> {
 export function sendEntries(ids: string[]): Promise<SendSummary> {
   const run = async (): Promise<SendSummary> => {
     await loadEntries();
-    const summary: SendSummary = { sent: 0, waiting: 0, refused: 0, lapsed: false };
+    const summary: SendSummary = { sent: 0, waiting: 0, refused: 0, failed: 0, lapsed: false };
     const chosen = new Set(ids);
     const list = entries.filter((item) => item.status === "ready" && chosen.has(item.id)).sort((a, b) => (a.finalizedAt ?? "").localeCompare(b.finalizedAt ?? ""));
     let offline = false;
     for (const entry of list) {
-      // Without signal the rest would fail the same way; they stay ready.
+      // Without signal, or with a sign-in to confirm, the rest would fail the same way; they stay ready.
       if (offline) {
         summary.waiting++;
         continue;
@@ -179,11 +180,14 @@ export function sendEntries(ids: string[]): Promise<SendSummary> {
         summary.sent++;
         // A sent form's answers are on the server; the phone keeps only the line in Sent.
         await removeKeys([bodyKey(entry.id)]);
-      } else if (result.refused === null) {
+      } else if (result.refused !== null) summary.refused++;
+      // The server answered and failed on this one: the entries after it are still tried.
+      else if (result.stuck) summary.failed++;
+      else {
         summary.waiting++;
         offline = true;
         if (result.lapsed) summary.lapsed = true;
-      } else summary.refused++;
+      }
     }
     return summary;
   };

@@ -5,7 +5,7 @@ import { z } from "zod/v4";
 import type { Json } from "@/integrations/supabase/types";
 import { apiError, apiGet, apiHandlers, apiPost } from "@/lib/api-route";
 import { MobileBeneficiarySummary, placeOf, toIso } from "@/lib/api-schemas/mobile";
-import { loadRecordsAccess, loadRecordsSetup } from "@/lib/api-schemas/mobile-records.server";
+import { loadRecordsAccess, loadRecordsSetup, registrationFacilities } from "@/lib/api-schemas/mobile-records.server";
 
 const PAGE = 30;
 const COLUMNS = "id, case_id, full_name, status, risk_level, village, ward, lga, state, next_follow_up_date, updated_at";
@@ -82,6 +82,8 @@ export const Route = createFileRoute("/api/public/mobile/records/")({
           /** Made on the phone when the registration is completed, so a retry never registers the person twice. */
           id: z.uuid(),
           answers: z.record(z.string(), z.unknown()),
+          /** The facility the person is registered at. Older versions of the app send none. */
+          facilityId: z.uuid().nullable().optional(),
         }),
         output: MobileBeneficiarySummary,
         handler: async ({ input, supabase, userId }) => {
@@ -89,10 +91,23 @@ export const Route = createFileRoute("/api/public/mobile/records/")({
           const existing = await supabase.from("beneficiaries").select(COLUMNS).eq("id", input.id).maybeSingle();
           if (existing.data) return toSummary(existing.data);
 
-          const setup = await loadRecordsSetup(supabase, input.projectId);
+          const [setup, facts] = await Promise.all([loadRecordsSetup(supabase, input.projectId), loadRecordsAccess(supabase, userId, input.projectId)]);
+          if (!facts.access.register) throw apiError(403, "Your account is not set up to register people on this project");
           const fullName = answerText(input.answers, "full_name");
           if (!fullName) throw apiError(400, "The beneficiary's full name is required");
-          const caseId = await supabase.rpc("next_beneficiary_case_id", { _module_id: setup.moduleId });
+          const places = registrationFacilities(facts);
+          let facilityId = input.facilityId ?? null;
+          if (facilityId && !places.facilities.some((facility) => facility.id === facilityId)) {
+            throw apiError(403, "Your account cannot register people at that facility");
+          }
+          if (!facilityId && places.facilityRequired) {
+            // Someone who manages one facility registers there; with several, the phone asks which.
+            const only = places.facilities.length === 1 ? places.facilities[0] : undefined;
+            if (!only) throw apiError(places.facilities.length ? 400 : 403, places.facilities.length ? "Choose the health facility this person is registered at" : "Your account has no facility to register people at");
+            facilityId = only.id;
+          }
+          // Named with both arguments, as the web app calls it: the case number carries the facility's code.
+          const caseId = await supabase.rpc("next_beneficiary_case_id", { _module_id: setup.moduleId, _facility_id: facilityId } as never);
           if (caseId.error) throw caseId.error;
           if (!caseId.data) throw apiError(500, "A case number could not be issued");
 
@@ -104,7 +119,8 @@ export const Route = createFileRoute("/api/public/mobile/records/")({
               submission_uuid: input.id,
               module_id: setup.moduleId,
               project_id: setup.projectId,
-              case_id: caseId.data,
+              facility_id: facilityId,
+              case_id: caseId.data as unknown as string,
               full_name: fullName,
               profile: input.answers as NonNullable<Json>,
               status: setup.statuses[0]?.value ?? "active",

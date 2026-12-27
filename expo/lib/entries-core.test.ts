@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { counts, finalize, listOf, refusalFor, remove, settle, upsertDraft, SENT_KEPT, type Entry } from "./entries-core";
+import { counts, failureFor, finalize, listOf, refusalFor, remove, settle, upsertDraft, SENT_KEPT, SERVER_TROUBLE, type Entry } from "./entries-core";
 
 const form = (id: string) => ({ id, kind: "form" as const, title: `Form ${id}`, detail: "Accelerate", formId: "f1" });
 
@@ -72,4 +72,31 @@ test("only replies about the entry itself count as a refusal", () => {
   expect(refusalFor(401, "Sign-in required")).toBeNull();
   expect(refusalFor(500, "boom")).toBeNull();
   expect(refusalFor(null, "")).toBeNull();
+});
+
+test("only no answer or a sign-in to confirm stops the rest; a server failure is that entry's alone", () => {
+  expect(failureFor(null, "")).toEqual({ ok: false, refused: null });
+  expect(failureFor(401, "Sign-in required")).toEqual({ ok: false, refused: null, lapsed: true });
+  expect(failureFor(500, "Internal error")).toEqual({ ok: false, refused: null, stuck: SERVER_TROUBLE });
+  expect(failureFor(403, "Not allowed")).toEqual({ ok: false, refused: "Not allowed" });
+});
+
+test("an entry the server failed on stays ready with a note, and the note clears once it is sent", () => {
+  const ready = finalize([], form("a"), "2026-01-01T00:00:00Z");
+  const stuck = settle(ready, "a", failureFor(500, "Internal error"), "2026-01-01T01:00:00Z");
+  expect(counts(stuck)).toEqual({ draft: 0, ready: 1, sent: 0 });
+  expect(stuck[0]?.stuck).toBe(SERVER_TROUBLE);
+  expect(stuck[0]?.refused).toBeNull();
+  const sent = settle(stuck, "a", { ok: true }, "2026-01-01T02:00:00Z");
+  expect(sent[0]?.status).toBe("sent");
+  expect(sent[0]?.stuck).toBeNull();
+});
+
+test("a draft that is finalized moves to Ready to send as one entry", () => {
+  const draft = upsertDraft([], form("a"), "2026-01-01T00:00:00Z");
+  expect(listOf(draft, "draft")).toHaveLength(1);
+  const ready = finalize(draft, form("a"), "2026-01-01T00:10:00Z");
+  expect(ready).toHaveLength(1);
+  expect(listOf(ready, "draft")).toHaveLength(0);
+  expect(listOf(ready, "ready")[0]?.id).toBe("a");
 });

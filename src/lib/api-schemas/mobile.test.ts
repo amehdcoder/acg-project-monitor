@@ -95,6 +95,12 @@ describe("records access on the phone", () => {
     expect(resolveAccess({ admin: false, permissions: null, facilityCount: 0 }).caseSearch).toBe(false);
   });
 
+  it("lets facility staff register people only when they manage a facility", () => {
+    expect(resolveAccess({ admin: false, permissions: null, facilityCount: 1, facilityStaff: true, managedFacilityCount: 0 }).register).toBe(false);
+    expect(resolveAccess({ admin: false, permissions: null, facilityCount: 1, facilityStaff: true, managedFacilityCount: 1 }).register).toBe(true);
+    expect(resolveAccess({ admin: false, permissions: null, facilityCount: 0 }).register).toBe(true);
+  });
+
   it("limits a member to their programme areas only when some are named", () => {
     expect(allowedComponents({ admin: false, permissions: { components: ["ntd"] } })).toEqual(["ntd"]);
     expect(allowedComponents({ admin: false, permissions: { components: [] } })).toBeNull();

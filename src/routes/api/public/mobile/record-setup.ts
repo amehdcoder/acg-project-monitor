@@ -5,8 +5,8 @@ import { z } from "zod/v4";
 import { apiGet, apiHandlers } from "@/lib/api-route";
 import { MobileComponent, MobileSection, MobileStatusOption } from "@/lib/api-schemas/mobile";
 import { isLivelihoodComponent, LivelihoodSetup, livelihoodSetup } from "@/lib/api-schemas/mobile-livelihood";
-import { RecordsAccess, REFERRAL_URGENCIES, ReferralSetup } from "@/lib/api-schemas/mobile-records";
-import { loadRecordsAccess, loadRecordsSetup, referralAreas, referralFacilities } from "@/lib/api-schemas/mobile-records.server";
+import { RecordsAccess, REFERRAL_URGENCIES, ReferralSetup, RegistrationSetup } from "@/lib/api-schemas/mobile-records";
+import { loadRecordsAccess, loadRecordsSetup, referralAreas, referralFacilities, registrationFacilities } from "@/lib/api-schemas/mobile-records.server";
 
 export const Route = createFileRoute("/api/public/mobile/record-setup")({
   server: {
@@ -27,6 +27,8 @@ export const Route = createFileRoute("/api/public/mobile/record-setup")({
           access: RecordsAccess.optional(),
           /** What the referral form offers; only for people who may refer. Absent from older servers. */
           referral: ReferralSetup.optional(),
+          /** Where a new registration may be placed; only for people who may register. Absent from older servers. */
+          registration: RegistrationSetup.optional(),
           /** The Livelihood pathway, for projects with a livelihood programme area this person may work in. Absent from older servers. */
           livelihood: LivelihoodSetup.optional(),
         }),
@@ -50,9 +52,11 @@ export const Route = createFileRoute("/api/public/mobile/record-setup")({
             recordStage: facts.access.recordService && !facts.facilityStaff,
           };
           const livelihood = area && facts.access.viewRecords && Object.values(pathway).some(Boolean) ? livelihoodSetup(area, pathway) : undefined;
+          const registration = facts.access.register ? registrationFacilities(facts) : undefined;
           return {
             ...setup,
             ...(referral ? { referral } : {}),
+            ...(registration ? { registration } : {}),
             ...(livelihood ? { livelihood } : {}),
             // A member limited to some programme areas records services for those only.
             components: allowed ? setup.components.filter((component) => allowed.includes(component.key)) : setup.components,
