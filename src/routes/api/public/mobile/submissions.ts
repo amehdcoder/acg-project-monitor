@@ -3,7 +3,7 @@ import { z } from "zod/v4";
 
 import { apiError, apiGet, apiHandlers, apiPost } from "@/lib/api-route";
 import type { Json } from "@/integrations/supabase/types";
-import { hasCustomLayout, isDashboardForm, toIso } from "@/lib/api-schemas/mobile";
+import { isDashboardForm, isFillable, toIso } from "@/lib/api-schemas/mobile";
 
 const Location = z.object({
   lat: z.number().min(-90).max(90),
@@ -59,12 +59,12 @@ export const Route = createFileRoute("/api/public/mobile/submissions")({
         handler: async ({ input, supabase, userId }) => {
           const { data: form, error: formError } = await supabase
             .from("forms")
-            .select("id, name, project_id, settings, status")
+            .select("id, name, project_id, settings, status, questions")
             .eq("id", input.formId)
             .maybeSingle();
           if (formError) throw formError;
           if (!form || form.status !== "active" || isDashboardForm(form.settings)) throw apiError(404, "Form not found");
-          if (hasCustomLayout(form.settings)) throw apiError(400, "This form cannot be filled in from the mobile app yet");
+          if (!isFillable(form)) throw apiError(400, "This form cannot be filled in from the mobile app yet");
           const settings = form.settings as Record<string, unknown> | null;
           if (settings?.["requireLocation"] === true && !input.location) {
             throw apiError(400, "This form needs your location before it can be sent");

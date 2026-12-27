@@ -118,18 +118,28 @@ export function countQuestions(groups: MobileGroupShape[]): number {
   return groups.reduce((total, group) => total + group.questions.filter((q) => q.type !== "note").length, 0);
 }
 
+const TOOL_KINDS = ["irf_kind", "bloomberg_kind", "seeclear_kind", "acsm_kind", "sbc_kind"];
+
 /** Dashboards stored as forms are not something to fill in. */
 export function isDashboardForm(settings: unknown): boolean {
   if (!isObject(settings)) return false;
-  return ["irf_kind", "bloomberg_kind", "seeclear_kind"].some((key) => settings[key] === "dashboard");
+  return TOOL_KINDS.some((key) => settings[key] === "dashboard");
 }
 
 /**
  * Forms the web app fills in through a purpose-built screen whose choices are not stored with the questions.
  * The phone's question-by-question layout would collect different answers, so these are listed but not opened.
+ * The SARMAAN ACSM checklist is recognised by its name too, as the web app does.
  */
-export function hasCustomLayout(settings: unknown): boolean {
-  return isObject(settings) && settings["sarmaan_acsm"] === true;
+export function hasCustomLayout(settings: unknown, name = ""): boolean {
+  if (/sarmaan\s+acsm\s*&\s*mda\s+supervision/i.test(name)) return true;
+  if (!isObject(settings)) return false;
+  return settings["sarmaan_acsm"] === true || TOOL_KINDS.some((key) => settings[key] === "form");
+}
+
+/** The one rule for whether the phone may open and send a form; listing, opening and sending all use it. */
+export function isFillable(form: { name: string; settings: unknown; questions: unknown }): boolean {
+  return !isDashboardForm(form.settings) && !hasCustomLayout(form.settings, form.name) && countQuestions(toMobileGroups(form.questions)) > 0;
 }
 
 export const MobileFormSummary = z.object({

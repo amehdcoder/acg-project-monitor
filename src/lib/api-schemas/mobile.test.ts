@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { countQuestions, hasCustomLayout, isDashboardForm, placeOf, toMobileGroups } from "./mobile";
+import { countQuestions, hasCustomLayout, isDashboardForm, isFillable, placeOf, toMobileGroups } from "./mobile";
 
 describe("forms offered to the mobile app", () => {
   it("leaves out dashboards that are stored as forms", () => {
@@ -13,6 +13,18 @@ describe("forms offered to the mobile app", () => {
   it("does not open the SARMAAN ACSM checklist, whose choices live in its own web screen", () => {
     expect(hasCustomLayout({ sarmaan_acsm: true })).toBe(true);
     expect(hasCustomLayout({ isMdaChecklist: true })).toBe(false);
+    expect(hasCustomLayout({}, "SARMAAN ACSM & MDA Supervision Checklist")).toBe(true);
+  });
+
+  it("accepts phone submissions only for ordinary forms with questions", () => {
+    const questions = [{ id: "a", type: "text", label: "Name", required: true }];
+    expect(isFillable({ name: "Visit", settings: {}, questions })).toBe(true);
+    expect(isFillable({ name: "SARMAAN Supervisory Checklist", settings: { sarmaan_supervisory: true }, questions })).toBe(true);
+    expect(isFillable({ name: "Visit", settings: {}, questions: [] })).toBe(false);
+    for (const key of ["irf_kind", "bloomberg_kind", "seeclear_kind", "acsm_kind", "sbc_kind"]) {
+      expect(isFillable({ name: "Tool", settings: { [key]: "dashboard" }, questions })).toBe(false);
+      expect(isFillable({ name: "Tool", settings: { [key]: "form" }, questions })).toBe(false);
+    }
   });
 
   it("reads grouped questions with their choices, rules and limits", () => {
