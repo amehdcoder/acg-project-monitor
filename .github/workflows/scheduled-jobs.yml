@@ -1,0 +1,47 @@
+# Calls the scheduled server functions on the Supabase project.
+# Needs one repository secret: CRON_SECRET (same value as the project's CRON_SECRET).
+name: Scheduled jobs
+
+on:
+  schedule:
+    - cron: "0 7 * * *"     # WhatsApp follow-up reminders, daily 07:00 UTC
+    - cron: "5 7 * * *"     # SMS follow-up reminders, daily 07:05 UTC
+    - cron: "11,41 * * * *" # Record-quality training, every 30 minutes
+  workflow_dispatch:
+    inputs:
+      job:
+        description: Function to run now
+        type: choice
+        required: true
+        options: [send-whatsapp-reminders, send-sms-reminders, brain-train]
+
+concurrency:
+  group: scheduled-${{ github.event.schedule || inputs.job }}
+  cancel-in-progress: false
+
+jobs:
+  call:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call the function
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SCHEDULE: ${{ github.event.schedule }}
+          MANUAL: ${{ inputs.job }}
+          BASE: https://xcewvdoywubzdhzepchg.supabase.co/functions/v1
+          APIKEY: sb_publishable_kjwYSs-MAeH6JMaqngAodw_hpt-D-P5
+        run: |
+          case "$SCHEDULE" in
+            "0 7 * * *") FN=send-whatsapp-reminders ;;
+            "5 7 * * *") FN=send-sms-reminders ;;
+            "11,41 * * * *") FN=brain-train ;;
+            *) FN="$MANUAL" ;;
+          esac
+          if [ -z "$CRON_SECRET" ]; then echo "CRON_SECRET is not set in this repository's secrets"; exit 1; fi
+          if [ -z "$FN" ]; then echo "No function matched"; exit 1; fi
+          STATUS=$(curl -sS -m 240 -o body.txt -w "%{http_code}" -X POST "$BASE/$FN" \
+            -H "apikey: $APIKEY" -H "x-worker-secret: $CRON_SECRET" \
+            -H "Content-Type: application/json" -d '{"action":"run"}')
+          echo "$FN answered $STATUS"; head -c 2000 body.txt; echo
+          [ "$STATUS" = "200" ]
