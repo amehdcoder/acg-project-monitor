@@ -14,6 +14,7 @@ import { LovablePreviewErrorReporter } from "../components/lovable-preview-error
 import { isEmbeddedWeb, LovablePreviewSafeArea } from "../components/lovable-preview-safe-area";
 import { LovablePreviewTextSelection } from "../components/lovable-preview-text-selection";
 import { LovableSimulatorGuard } from "../components/lovable-simulator-guard";
+import { backHeaderLeft } from "@/components/back-button";
 import { platformStackOptions } from "../components/native/stackOptions";
 import { OSBridge } from "../components/os/OSBridge";
 import { ExpandHost } from "../components/ui/ExpandCard";
@@ -98,6 +99,7 @@ export default function RootLayout() {
                           headerShown: true,
                           headerShadowVisible: false,
                           headerBackButtonDisplayMode: "minimal",
+                          headerLeft: backHeaderLeft,
                           headerStyle: Platform.OS === "web" ? { backgroundColor: colors.background } : undefined,
                           contentStyle: { backgroundColor: colors.background },
                           ...platformStackOptions,

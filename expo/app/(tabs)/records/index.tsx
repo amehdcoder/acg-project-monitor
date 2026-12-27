@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useMemo } from "react";
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, RefreshControl, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { homeHeaderLeft } from "@/components/back-button";
 import { useTabBarClearance } from "@/components/floating-tab-bar";
 import { EmptyState, HeaderActions, MenuButton } from "@/components/native";
 import { ListSkeleton, LoadProblem, SavedCopyNote, StatusTag } from "@/components/states";
@@ -126,7 +127,7 @@ export default function RecordsScreen() {
   if (!project) {
     return (
       <>
-        <Stack.Screen options={{ title: "Records" }} />
+        <Stack.Screen options={{ title: "Records", headerLeft: homeHeaderLeft }} />
         {home.loading ? <ListSkeleton /> : <EmptyState title="No beneficiary records" description="Records appear here for projects where Longitudinal Beneficiary Records is set up and you are a member." />}
       </>
     );
@@ -136,7 +137,7 @@ export default function RecordsScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-      <Stack.Screen options={{ title: "Records" }} />
+      <Stack.Screen options={{ title: "Records", headerLeft: homeHeaderLeft }} />
       <HeaderActions actions={[{ icon: "plus", label: "Register a person", onPress: () => router.push({ pathname: "/record/new", params: { projectId: project.id } }) }]} />
       <FlatList
         data={state === "ready" ? people : []}
