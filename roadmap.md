@@ -1,7 +1,7 @@
 # Roadmap
 
 ## Move the app to the new Supabase database (user's decision, 2026-12-27)
-- [ ] Rebuild every table, rule and helper in the new project: 349 pending files in `supabase/migrations` (after 20260509101240), then the 116 in `drizzle/migrations`, in order.
+- [ ] Rebuild every table, rule and helper in the new project. Replaying pending files in order fails (first one: column already exists) — the new database is out of step with its recorded history. Route: rehearse the full history on a scratch database, then clear the new project's public tables (3 rows only) and build fresh — waits on the user's OK to clear.
 - [ ] Recreate storage buckets, scheduled jobs and server secrets; deploy the 87 server functions; repoint URLs that still name the old project.
 - [ ] Copy accounts and records from the original database — needs access to it, which this session no longer has.
 - [ ] Confirm the type errors are gone, the preview signs in and loads records, then publish. Do not publish before this.
