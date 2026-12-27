@@ -112,7 +112,9 @@ export const Route = createFileRoute("/api/public/mobile/records/")({
           if (!caseId.data) throw apiError(500, "A case number could not be issued");
 
           const [lat, lng] = (answerText(input.answers, "gps") ?? "").split(",").map((part) => Number.parseFloat(part.trim()));
-          const { data, error } = await supabase
+          // Do not read back in the INSERT: the facility SELECT guard looks up
+          // the beneficiary and cannot see a row created by that same statement.
+          const { error } = await supabase
             .from("beneficiaries")
             .insert({
               id: input.id,
@@ -131,10 +133,10 @@ export const Route = createFileRoute("/api/public/mobile/records/")({
               ward: answerText(input.answers, "ward"),
               village: answerText(input.answers, "village"),
               created_by: userId,
-            })
-            .select(COLUMNS)
-            .single();
+            });
           if (error) throw error;
+          const { data, error: readError } = await supabase.from("beneficiaries").select(COLUMNS).eq("id", input.id).single();
+          if (readError) throw readError;
           return toSummary(data);
         },
       }),
