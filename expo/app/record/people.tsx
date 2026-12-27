@@ -23,13 +23,13 @@ import { useThemeColors } from "@/lib/theme";
 
 type Person = ListBeneficiariesOutput["records"][number];
 
-type Mode = "open" | "service" | "followup" | "referral";
-const TITLE: Record<Mode, string> = { open: "All records", service: "Record a service", followup: "Document a follow-up", referral: "Make a referral" };
+type Mode = "open" | "service" | "followup" | "referral" | "pathway";
+const TITLE: Record<Mode, string> = { open: "All records", service: "Record a service", followup: "Document a follow-up", referral: "Make a referral", pathway: "Livelihood pathway" };
 
 /** The project's register. Tapping a person opens their record, or goes straight to the form the person came for. */
 export default function PeopleScreen() {
   const params = useLocalSearchParams<{ projectId: string; mode?: string }>();
-  const mode: Mode = params.mode === "service" || params.mode === "followup" || params.mode === "referral" ? params.mode : "open";
+  const mode: Mode = params.mode === "service" || params.mode === "followup" || params.mode === "referral" || params.mode === "pathway" ? params.mode : "open";
   const c = useThemeColors();
   const insets = useSafeAreaInsets();
   const home = useHome();
@@ -45,6 +45,7 @@ export default function PeopleScreen() {
     if (mode === "service") router.push({ pathname: "/record/service", params: { beneficiaryId: person.id, projectId: params.projectId, name: person.fullName } });
     else if (mode === "followup") router.push({ pathname: "/record/follow-up", params: { beneficiaryId: person.id, projectId: params.projectId, name: person.fullName } });
     else if (mode === "referral") router.push({ pathname: "/record/referral", params: { beneficiaryId: person.id, projectId: params.projectId, name: person.fullName } });
+    else if (mode === "pathway") router.push({ pathname: "/record/pathway", params: { id: person.id, projectId: params.projectId } });
     else router.push({ pathname: "/record/[id]", params: { id: person.id } });
   };
 

@@ -51,6 +51,11 @@ import { Route as ApiPublicMobileServicesRouteImport } from './routes/api/public
 import { Route as ApiPublicMobileSubmissionsRouteImport } from './routes/api/public/mobile/submissions'
 import { Route as ApiPublicMobileFormsIndexRouteImport } from './routes/api/public/mobile/forms/index'
 import { Route as ApiPublicMobileFormsIdRouteImport } from './routes/api/public/mobile/forms/$id'
+import { Route as ApiPublicMobileLivelihoodIdRouteImport } from './routes/api/public/mobile/livelihood/$id'
+import { Route as ApiPublicMobileLivelihoodAssessmentsRouteImport } from './routes/api/public/mobile/livelihood/assessments'
+import { Route as ApiPublicMobileLivelihoodStepsRouteImport } from './routes/api/public/mobile/livelihood/steps'
+import { Route as ApiPublicMobileLivelihoodVerificationsRouteImport } from './routes/api/public/mobile/livelihood/verifications'
+import { Route as ApiPublicMobileLivelihoodWorkRouteImport } from './routes/api/public/mobile/livelihood/work'
 import { Route as ApiPublicMobileMicroplanIndexRouteImport } from './routes/api/public/mobile/microplan/index'
 import { Route as ApiPublicMobileMicroplanProjectIdRouteImport } from './routes/api/public/mobile/microplan/$projectId'
 import { Route as ApiPublicMobileRecordsIndexRouteImport } from './routes/api/public/mobile/records/index'
@@ -281,6 +286,36 @@ const ApiPublicMobileFormsIdRoute = ApiPublicMobileFormsIdRouteImport.update({
   path: '/api/public/mobile/forms/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicMobileLivelihoodIdRoute =
+  ApiPublicMobileLivelihoodIdRouteImport.update({
+    id: '/api/public/mobile/livelihood/$id',
+    path: '/api/public/mobile/livelihood/$id',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicMobileLivelihoodAssessmentsRoute =
+  ApiPublicMobileLivelihoodAssessmentsRouteImport.update({
+    id: '/api/public/mobile/livelihood/assessments',
+    path: '/api/public/mobile/livelihood/assessments',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicMobileLivelihoodStepsRoute =
+  ApiPublicMobileLivelihoodStepsRouteImport.update({
+    id: '/api/public/mobile/livelihood/steps',
+    path: '/api/public/mobile/livelihood/steps',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicMobileLivelihoodVerificationsRoute =
+  ApiPublicMobileLivelihoodVerificationsRouteImport.update({
+    id: '/api/public/mobile/livelihood/verifications',
+    path: '/api/public/mobile/livelihood/verifications',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicMobileLivelihoodWorkRoute =
+  ApiPublicMobileLivelihoodWorkRouteImport.update({
+    id: '/api/public/mobile/livelihood/work',
+    path: '/api/public/mobile/livelihood/work',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicMobileMicroplanIndexRoute =
   ApiPublicMobileMicroplanIndexRouteImport.update({
     id: '/api/public/mobile/microplan/',
@@ -360,6 +395,11 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/services': typeof ApiPublicMobileServicesRoute
   '/api/public/mobile/submissions': typeof ApiPublicMobileSubmissionsRoute
   '/api/public/mobile/forms/$id': typeof ApiPublicMobileFormsIdRoute
+  '/api/public/mobile/livelihood/$id': typeof ApiPublicMobileLivelihoodIdRoute
+  '/api/public/mobile/livelihood/assessments': typeof ApiPublicMobileLivelihoodAssessmentsRoute
+  '/api/public/mobile/livelihood/steps': typeof ApiPublicMobileLivelihoodStepsRoute
+  '/api/public/mobile/livelihood/verifications': typeof ApiPublicMobileLivelihoodVerificationsRoute
+  '/api/public/mobile/livelihood/work': typeof ApiPublicMobileLivelihoodWorkRoute
   '/api/public/mobile/microplan/$projectId': typeof ApiPublicMobileMicroplanProjectIdRoute
   '/api/public/mobile/records/$id': typeof ApiPublicMobileRecordsIdRoute
   '/api/public/mobile/records/lookup': typeof ApiPublicMobileRecordsLookupRoute
@@ -410,6 +450,11 @@ export interface FileRoutesByTo {
   '/api/public/mobile/services': typeof ApiPublicMobileServicesRoute
   '/api/public/mobile/submissions': typeof ApiPublicMobileSubmissionsRoute
   '/api/public/mobile/forms/$id': typeof ApiPublicMobileFormsIdRoute
+  '/api/public/mobile/livelihood/$id': typeof ApiPublicMobileLivelihoodIdRoute
+  '/api/public/mobile/livelihood/assessments': typeof ApiPublicMobileLivelihoodAssessmentsRoute
+  '/api/public/mobile/livelihood/steps': typeof ApiPublicMobileLivelihoodStepsRoute
+  '/api/public/mobile/livelihood/verifications': typeof ApiPublicMobileLivelihoodVerificationsRoute
+  '/api/public/mobile/livelihood/work': typeof ApiPublicMobileLivelihoodWorkRoute
   '/api/public/mobile/microplan/$projectId': typeof ApiPublicMobileMicroplanProjectIdRoute
   '/api/public/mobile/records/$id': typeof ApiPublicMobileRecordsIdRoute
   '/api/public/mobile/records/lookup': typeof ApiPublicMobileRecordsLookupRoute
@@ -461,6 +506,11 @@ export interface FileRoutesById {
   '/api/public/mobile/services': typeof ApiPublicMobileServicesRoute
   '/api/public/mobile/submissions': typeof ApiPublicMobileSubmissionsRoute
   '/api/public/mobile/forms/$id': typeof ApiPublicMobileFormsIdRoute
+  '/api/public/mobile/livelihood/$id': typeof ApiPublicMobileLivelihoodIdRoute
+  '/api/public/mobile/livelihood/assessments': typeof ApiPublicMobileLivelihoodAssessmentsRoute
+  '/api/public/mobile/livelihood/steps': typeof ApiPublicMobileLivelihoodStepsRoute
+  '/api/public/mobile/livelihood/verifications': typeof ApiPublicMobileLivelihoodVerificationsRoute
+  '/api/public/mobile/livelihood/work': typeof ApiPublicMobileLivelihoodWorkRoute
   '/api/public/mobile/microplan/$projectId': typeof ApiPublicMobileMicroplanProjectIdRoute
   '/api/public/mobile/records/$id': typeof ApiPublicMobileRecordsIdRoute
   '/api/public/mobile/records/lookup': typeof ApiPublicMobileRecordsLookupRoute
@@ -513,6 +563,11 @@ export interface FileRouteTypes {
     | '/api/public/mobile/services'
     | '/api/public/mobile/submissions'
     | '/api/public/mobile/forms/$id'
+    | '/api/public/mobile/livelihood/$id'
+    | '/api/public/mobile/livelihood/assessments'
+    | '/api/public/mobile/livelihood/steps'
+    | '/api/public/mobile/livelihood/verifications'
+    | '/api/public/mobile/livelihood/work'
     | '/api/public/mobile/microplan/$projectId'
     | '/api/public/mobile/records/$id'
     | '/api/public/mobile/records/lookup'
@@ -563,6 +618,11 @@ export interface FileRouteTypes {
     | '/api/public/mobile/services'
     | '/api/public/mobile/submissions'
     | '/api/public/mobile/forms/$id'
+    | '/api/public/mobile/livelihood/$id'
+    | '/api/public/mobile/livelihood/assessments'
+    | '/api/public/mobile/livelihood/steps'
+    | '/api/public/mobile/livelihood/verifications'
+    | '/api/public/mobile/livelihood/work'
     | '/api/public/mobile/microplan/$projectId'
     | '/api/public/mobile/records/$id'
     | '/api/public/mobile/records/lookup'
@@ -613,6 +673,11 @@ export interface FileRouteTypes {
     | '/api/public/mobile/services'
     | '/api/public/mobile/submissions'
     | '/api/public/mobile/forms/$id'
+    | '/api/public/mobile/livelihood/$id'
+    | '/api/public/mobile/livelihood/assessments'
+    | '/api/public/mobile/livelihood/steps'
+    | '/api/public/mobile/livelihood/verifications'
+    | '/api/public/mobile/livelihood/work'
     | '/api/public/mobile/microplan/$projectId'
     | '/api/public/mobile/records/$id'
     | '/api/public/mobile/records/lookup'
@@ -664,6 +729,11 @@ export interface RootRouteChildren {
   ApiPublicMobileServicesRoute: typeof ApiPublicMobileServicesRoute
   ApiPublicMobileSubmissionsRoute: typeof ApiPublicMobileSubmissionsRoute
   ApiPublicMobileFormsIdRoute: typeof ApiPublicMobileFormsIdRoute
+  ApiPublicMobileLivelihoodIdRoute: typeof ApiPublicMobileLivelihoodIdRoute
+  ApiPublicMobileLivelihoodAssessmentsRoute: typeof ApiPublicMobileLivelihoodAssessmentsRoute
+  ApiPublicMobileLivelihoodStepsRoute: typeof ApiPublicMobileLivelihoodStepsRoute
+  ApiPublicMobileLivelihoodVerificationsRoute: typeof ApiPublicMobileLivelihoodVerificationsRoute
+  ApiPublicMobileLivelihoodWorkRoute: typeof ApiPublicMobileLivelihoodWorkRoute
   ApiPublicMobileMicroplanProjectIdRoute: typeof ApiPublicMobileMicroplanProjectIdRoute
   ApiPublicMobileRecordsIdRoute: typeof ApiPublicMobileRecordsIdRoute
   ApiPublicMobileRecordsLookupRoute: typeof ApiPublicMobileRecordsLookupRoute
@@ -969,6 +1039,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobileFormsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/mobile/livelihood/$id': {
+      id: '/api/public/mobile/livelihood/$id'
+      path: '/api/public/mobile/livelihood/$id'
+      fullPath: '/api/public/mobile/livelihood/$id'
+      preLoaderRoute: typeof ApiPublicMobileLivelihoodIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/livelihood/assessments': {
+      id: '/api/public/mobile/livelihood/assessments'
+      path: '/api/public/mobile/livelihood/assessments'
+      fullPath: '/api/public/mobile/livelihood/assessments'
+      preLoaderRoute: typeof ApiPublicMobileLivelihoodAssessmentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/livelihood/steps': {
+      id: '/api/public/mobile/livelihood/steps'
+      path: '/api/public/mobile/livelihood/steps'
+      fullPath: '/api/public/mobile/livelihood/steps'
+      preLoaderRoute: typeof ApiPublicMobileLivelihoodStepsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/livelihood/verifications': {
+      id: '/api/public/mobile/livelihood/verifications'
+      path: '/api/public/mobile/livelihood/verifications'
+      fullPath: '/api/public/mobile/livelihood/verifications'
+      preLoaderRoute: typeof ApiPublicMobileLivelihoodVerificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/livelihood/work': {
+      id: '/api/public/mobile/livelihood/work'
+      path: '/api/public/mobile/livelihood/work'
+      fullPath: '/api/public/mobile/livelihood/work'
+      preLoaderRoute: typeof ApiPublicMobileLivelihoodWorkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/mobile/microplan/': {
       id: '/api/public/mobile/microplan/'
       path: '/api/public/mobile/microplan'
@@ -1056,6 +1161,13 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMobileServicesRoute: ApiPublicMobileServicesRoute,
   ApiPublicMobileSubmissionsRoute: ApiPublicMobileSubmissionsRoute,
   ApiPublicMobileFormsIdRoute: ApiPublicMobileFormsIdRoute,
+  ApiPublicMobileLivelihoodIdRoute: ApiPublicMobileLivelihoodIdRoute,
+  ApiPublicMobileLivelihoodAssessmentsRoute:
+    ApiPublicMobileLivelihoodAssessmentsRoute,
+  ApiPublicMobileLivelihoodStepsRoute: ApiPublicMobileLivelihoodStepsRoute,
+  ApiPublicMobileLivelihoodVerificationsRoute:
+    ApiPublicMobileLivelihoodVerificationsRoute,
+  ApiPublicMobileLivelihoodWorkRoute: ApiPublicMobileLivelihoodWorkRoute,
   ApiPublicMobileMicroplanProjectIdRoute:
     ApiPublicMobileMicroplanProjectIdRoute,
   ApiPublicMobileRecordsIdRoute: ApiPublicMobileRecordsIdRoute,

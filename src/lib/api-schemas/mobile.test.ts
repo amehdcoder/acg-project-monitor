@@ -76,13 +76,14 @@ describe("records access on the phone", () => {
     for (const facts of [{ admin: true, permissions: { view_records: false } }, { admin: false, permissions: null }]) {
       expect(resolveAccess({ ...facts, facilityCount: 1 })).toEqual({
         viewRecords: true, register: true, recordService: true, workLists: true, documentFollowUp: true, caseSearch: true, refer: true,
+        assessLivelihood: true, verifyLivelihood: true, manageLivelihood: true,
       });
     }
   });
 
   it("gives a listed member only what is ticked", () => {
     const access = resolveAccess({ admin: false, permissions: { view_records: true, record_services: true }, facilityCount: 1 });
-    expect(access).toEqual({ viewRecords: true, register: false, recordService: true, workLists: true, documentFollowUp: false, caseSearch: true, refer: true });
+    expect(access).toEqual({ viewRecords: true, register: false, recordService: true, workLists: true, documentFollowUp: false, caseSearch: true, refer: true, assessLivelihood: false, verifyLivelihood: false, manageLivelihood: false });
   });
 
   it("hides the pages an administrator hid, and case search without a facility to record at", () => {

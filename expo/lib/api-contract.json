@@ -905,6 +905,301 @@
       }
     },
     {
+      "name": "getLivelihoodPathway",
+      "method": "GET",
+      "path": "/api/public/mobile/livelihood/$id",
+      "file": "src/routes/api/public/mobile/livelihood/$id.ts",
+      "summary": "One person's Graduation pathway: their step, latest assessment and home verification, and each delivery stage",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "caseId": {
+            "type": "string"
+          },
+          "residence": {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string"
+              },
+              "lga": {
+                "type": "string"
+              },
+              "ward": {
+                "type": "string"
+              },
+              "community": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "state",
+              "lga",
+              "ward",
+              "community"
+            ],
+            "additionalProperties": false
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "assessment": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "assessedOn": {
+                    "type": "string"
+                  },
+                  "vulnerability": {
+                    "type": "number"
+                  },
+                  "readiness": {
+                    "type": "number"
+                  },
+                  "band": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "bandLabel": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "package": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "answers": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "assessedOn",
+                  "vulnerability",
+                  "readiness",
+                  "band",
+                  "bandLabel",
+                  "package",
+                  "answers"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "verification": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "visitDate": {
+                    "type": "string"
+                  },
+                  "findingLabel": {
+                    "type": "string"
+                  },
+                  "recommendationLabel": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "observedScore": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "verifierName": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "visitDate",
+                  "findingLabel",
+                  "recommendationLabel",
+                  "observedScore",
+                  "verifierName"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "predicted": {
+            "type": "number"
+          },
+          "stages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "stage": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "number"
+                },
+                "lastDate": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "stage",
+                "count",
+                "lastDate"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "percent": {
+            "type": "number"
+          },
+          "nextStage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "owed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "projectId",
+          "fullName",
+          "caseId",
+          "residence",
+          "status",
+          "reason",
+          "assessment",
+          "verification",
+          "predicted",
+          "stages",
+          "percent",
+          "nextStage",
+          "owed"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "getMicroplanForm",
       "method": "GET",
       "path": "/api/public/mobile/microplan/$projectId",
@@ -1765,6 +2060,15 @@
               },
               "refer": {
                 "type": "boolean"
+              },
+              "assessLivelihood": {
+                "type": "boolean"
+              },
+              "verifyLivelihood": {
+                "type": "boolean"
+              },
+              "manageLivelihood": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -1866,6 +2170,248 @@
               "facilities",
               "areas",
               "areaRequired"
+            ],
+            "additionalProperties": false
+          },
+          "livelihood": {
+            "type": "object",
+            "properties": {
+              "componentKey": {
+                "type": "string"
+              },
+              "componentLabel": {
+                "type": "string"
+              },
+              "access": {
+                "type": "object",
+                "properties": {
+                  "assess": {
+                    "type": "boolean"
+                  },
+                  "verify": {
+                    "type": "boolean"
+                  },
+                  "manage": {
+                    "type": "boolean"
+                  },
+                  "recordStage": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "assess",
+                  "verify",
+                  "manage",
+                  "recordStage"
+                ],
+                "additionalProperties": false
+              },
+              "stages": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "sections": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "intro": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "hint": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "type": {
+                            "type": "string"
+                          },
+                          "options": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": "string"
+                                },
+                                "label": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "label"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "label",
+                          "hint",
+                          "type",
+                          "options"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "intro",
+                    "fields"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "observations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "hint": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "options": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "weight": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "label",
+                          "weight"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "label",
+                    "hint",
+                    "options"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "findings": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "recommendations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "verifierRoles": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "minObservations": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "componentKey",
+              "componentLabel",
+              "access",
+              "stages",
+              "sections",
+              "observations",
+              "findings",
+              "recommendations",
+              "verifierRoles",
+              "minObservations"
             ],
             "additionalProperties": false
           }
@@ -2077,6 +2623,138 @@
         },
         "required": [
           "forms"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "listLivelihoodWork",
+      "method": "GET",
+      "path": "/api/public/mobile/livelihood/work",
+      "file": "src/routes/api/public/mobile/livelihood/work.ts",
+      "summary": "People on the Graduation pathway who are owed an assessment, a home verification, or a stage or repeating support, with the size of each list",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "list": {
+            "type": "string",
+            "enum": [
+              "assess",
+              "verify",
+              "stage"
+            ]
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          }
+        },
+        "required": [
+          "projectId"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "records": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "caseId": {
+                  "type": "string"
+                },
+                "fullName": {
+                  "type": "string"
+                },
+                "place": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "line": {
+                  "type": "string"
+                },
+                "since": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "overdue": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "caseId",
+                "fullName",
+                "place",
+                "line",
+                "since",
+                "overdue"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "nextOffset": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "counts": {
+            "type": "object",
+            "properties": {
+              "assess": {
+                "type": "number"
+              },
+              "verify": {
+                "type": "number"
+              },
+              "stage": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "assess",
+              "verify",
+              "stage"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "records",
+          "nextOffset",
+          "counts"
         ],
         "additionalProperties": false
       }
@@ -2508,6 +3186,236 @@
           "outcomeLabel",
           "nextAppointmentDate",
           "recordUpdated"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "recordLivelihoodAssessment",
+      "method": "POST",
+      "path": "/api/public/mobile/livelihood/assessments",
+      "file": "src/routes/api/public/mobile/livelihood/assessments.ts",
+      "summary": "Save a person's livelihood vulnerability assessment, score it and move their Graduation pathway; sending the same id again is safe",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "beneficiaryId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "answers": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "id",
+          "beneficiaryId",
+          "answers"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "vulnerability": {
+            "type": "number"
+          },
+          "readiness": {
+            "type": "number"
+          },
+          "band": {
+            "type": "string"
+          },
+          "bandLabel": {
+            "type": "string"
+          },
+          "package": {
+            "type": "string"
+          },
+          "completeness": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "vulnerability",
+          "readiness",
+          "band",
+          "bandLabel",
+          "package",
+          "completeness",
+          "status",
+          "reason"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "recordLivelihoodVerification",
+      "method": "POST",
+      "path": "/api/public/mobile/livelihood/verifications",
+      "file": "src/routes/api/public/mobile/livelihood/verifications.ts",
+      "summary": "Record a home verification visit for a person on the Graduation pathway; sending the same id again is safe",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "beneficiaryId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "visitDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "verifierName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "verifierRole": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "finding": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "recommendation": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "observed": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "beneficiaryId",
+          "visitDate",
+          "verifierRole",
+          "finding",
+          "recommendation",
+          "observed"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "findingLabel": {
+            "type": "string"
+          },
+          "observedScore": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "predicted": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "findingLabel",
+          "observedScore",
+          "predicted"
         ],
         "additionalProperties": false
       }
@@ -3094,6 +4002,73 @@
       }
     },
     {
+      "name": "setGraduationStep",
+      "method": "POST",
+      "path": "/api/public/mobile/livelihood/steps",
+      "file": "src/routes/api/public/mobile/livelihood/steps.ts",
+      "summary": "Move a person along the Graduation pathway: mapped, verified, or not selected with the reason; sending it again is safe",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "beneficiaryId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "mapped",
+              "verified",
+              "not_selected"
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "beneficiaryId",
+          "status"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "beneficiaryId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "beneficiaryId",
+          "status"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "submitForm",
       "method": "POST",
       "path": "/api/public/mobile/submissions",
@@ -3258,27 +4233,44 @@
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
     "src/lib/api-schemas/mobile-access.server.ts": "sha256:07db39b0963c4f77d14150464fcf2f04efd6a4856a8fea5d975e5e20b281107d",
+    "src/lib/api-schemas/mobile-livelihood.server.ts": "sha256:8997b10532ccdfb1dc73901c755ccb4bd86c34de13547126de74763cc9bb1b82",
+    "src/lib/api-schemas/mobile-livelihood.ts": "sha256:ea69a4ac03db3e59688dcd67c94dbe295b70b5445f259915494d9312e64756b4",
+    "src/lib/api-schemas/mobile-mental.ts": "sha256:6f233e622ef7857b7326b2836bd9488b132876ef701c2ec4e5e4ac6f439ed9f3",
     "src/lib/api-schemas/mobile-microplan.server.ts": "sha256:a3e54b84115460a6750eb59d255bb8751909cf3e19d8cbdc4024710fda7e968f",
     "src/lib/api-schemas/mobile-microplan.ts": "sha256:9a31ba4086212637497aba49d62b00d5d51ac65948924e48880a6dfb17f02d93",
-    "src/lib/api-schemas/mobile-records.server.ts": "sha256:21f0fc657bf670ee3a375af20a3f8f2ac8f6d69232894b2bb3f7e4f2b2e2b150",
-    "src/lib/api-schemas/mobile-records.ts": "sha256:0540b3636b75968ddb76ae0d5af2ae89372c8d3df9391749faf4475c8fdba11d",
+    "src/lib/api-schemas/mobile-records.server.ts": "sha256:02ff03aa2c31e354a23f06f682fa9cc9825bb3c73f047026fa6f6224d52717f8",
+    "src/lib/api-schemas/mobile-records.ts": "sha256:81eec2d80e8dc1ca33a57d962a2f36cf91b40b95970d70135705554969db4296",
     "src/lib/api-schemas/mobile.ts": "sha256:080323b8e739744aa5385933ed86625d034bec3d25d2bb6b3705ce6fb9e5c1bd",
     "src/lib/nigeriaAdminData.ts": "sha256:06e0f81a156f53046157c862b7d6c3ca0f8a88977cae3f7264e5673be6410895",
+    "src/lib/programmeModule/componentOutcomes.ts": "sha256:77e6c50aa000d68c1de9649e407048ad7efd434ab18ea875369b8fd9e5ad880c",
+    "src/lib/programmeModule/graduation.ts": "sha256:7dc905b4485a31f6a8d0ec97fd6743c5b7be56eaf10f8ae81f156e7d59a58c01",
+    "src/lib/programmeModule/livelihoodDisability.ts": "sha256:c84e9af4770322949182b7345848b69480eb5c8dc1b2522b081aaad6626680e1",
+    "src/lib/programmeModule/livelihoodObservation.ts": "sha256:bc76661f82121476af2335ee8761403ef59a222dfcdaba8d020f262718620476",
+    "src/lib/programmeModule/livelihoodScoring.ts": "sha256:6c60225a37afcdb9dd6d37b858dd7b9e329b863534a34033641e6e53ed3c66ab",
+    "src/lib/programmeModule/washingtonGroup.ts": "sha256:c6f52d6cc7a9b795842176933cce20cacb7fa1caaeed5988c93e160d5234c87a",
+    "src/lib/standardAssessments/definitions.ts": "sha256:b937971aec5291edba9c52a385579be968de0b74f61b799ba54c9fdccb21a4b5",
+    "src/lib/standardAssessments/hfat.generated.ts": "sha256:daa751b8292979d1f10e11235f27d33370d8cf4161c8d401aad5946eea1e65e5",
+    "src/lib/standardAssessments/lfat.generated.ts": "sha256:f3eece4cc09b458102d101c935ef6a22dc3e3192d3d792d511ef3e0b2c58d116",
     "src/lib/supabase-auth-api.server.ts": "sha256:c86f204e028cd834405e3e73045f139f12f423650c89774eb2a4857ccac9904e",
     "src/routes/api/public/mobile/case-search.ts": "sha256:2fcd11a4e6f2abf909b929bfd316a15c2dbfe5076ba2f48fe46cb039a86fa56c",
     "src/routes/api/public/mobile/follow-ups.ts": "sha256:23e5cc14dfeb6f0e547c3b52b9f9d31174581f208d64892ad19bb97760439bc4",
     "src/routes/api/public/mobile/forms/$id.ts": "sha256:584584e7b68eb9a8223f27791bf6807f349e3cfb55306652f3eaddc574016732",
     "src/routes/api/public/mobile/forms/index.ts": "sha256:1afcbe681263de9150e5682baac1fde62f5b9ba6d7a685ae6ff3b1129dc1188e",
     "src/routes/api/public/mobile/home.ts": "sha256:3000514757f3b0e7a88d7c2b3ebad742958ae5b595604a5e27086846b54d0b76",
+    "src/routes/api/public/mobile/livelihood/$id.ts": "sha256:8773835dea73b686ef8da87df83fb1268a050ec881877fe27319c14a14acf7f4",
+    "src/routes/api/public/mobile/livelihood/assessments.ts": "sha256:1eb3080703fd1aadbdaa52225fe6493dc3c4554b200e54cedd61e632305fc6a5",
+    "src/routes/api/public/mobile/livelihood/steps.ts": "sha256:8f2fc36efbef3f80cb117ee0fe03baf291df2a0fc0c76b6861d382ea29655ce9",
+    "src/routes/api/public/mobile/livelihood/verifications.ts": "sha256:45d9c9bd18435d5af059263a86bd6c5663bfd5b1877f278a7324dd6030cc38cc",
+    "src/routes/api/public/mobile/livelihood/work.ts": "sha256:a960c1fba2adcd362cd0fe513d75edc2b8d6f7c905adbfd93fd8161aa774acf0",
     "src/routes/api/public/mobile/microplan/$projectId.ts": "sha256:751cb002221400c3fdee8a29e9441d90f58699ced6edc473278086ac804c1e5b",
     "src/routes/api/public/mobile/microplan/index.ts": "sha256:e977a9497b4bf1dbde51181c2011a9cc22df7a7499c563b117254c3cd74df645",
-    "src/routes/api/public/mobile/record-setup.ts": "sha256:3a6b03f0f68bbc85fbd65991501d0eab1bea023a48d391f71af3290d5653bce0",
+    "src/routes/api/public/mobile/record-setup.ts": "sha256:8fca7c4c1794f90bd24c295afa71fdb0d99434a6bd633838acf0bf8eb228a9e0",
     "src/routes/api/public/mobile/records/$id.ts": "sha256:8873cc46005a4fdeef6a117c14277b9373353b4547cd00818fdafbb6b505e62a",
     "src/routes/api/public/mobile/records/index.ts": "sha256:35dfbc5e8bf35de7740a5443f07e0345094ec40c101d38f833d10f95e49efef8",
     "src/routes/api/public/mobile/records/lookup.ts": "sha256:331f68469a2eb6b9fd93559fa0e02fe2ea5ebfff81ca339f87d18a27ed0b520f",
     "src/routes/api/public/mobile/records/work.ts": "sha256:ddfc02df52268615accfa7e04e9176f8fbb2a9e7ec253d2e05c9a8090aad4676",
     "src/routes/api/public/mobile/referrals.ts": "sha256:77807d68fd45a00f482f5da8c556b1a38a76e4b8261ae59c46df53fac64f9505",
-    "src/routes/api/public/mobile/services.ts": "sha256:97bf5e9c891df21758b0fb1bf02d7c0cf38a8ab8582403a855b4862dbe0569fa",
+    "src/routes/api/public/mobile/services.ts": "sha256:3979cef998ad0e028c927294c28ba75d950e20c4ef2d7153ba56c55f5d1ad424",
     "src/routes/api/public/mobile/submissions.ts": "sha256:a69eaa571c430ad64e1c36e48fc27332d4faef8fcaeed310a8a37963a3318f9a",
     "src/routes/api/public/version.ts": "sha256:a0e9680baf0700f6716d068920d21c470034b70aa4461ab38f1d02f25bf5c49b",
     "supabase/functions/_shared/microplanBanking.ts": "sha256:207952bc5cec43a6a70f2069935983dc2d03b8a0bca59c8a664df0e88d6101c1"

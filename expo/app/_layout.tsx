@@ -119,6 +119,10 @@ export default function RootLayout() {
                           <Stack.Screen name="record/case-new" options={{ title: "Document a case" }} />
                           <Stack.Screen name="record/referral" options={{ title: "Make a referral" }} />
                           <Stack.Screen name="record/find" options={{ title: "Find a record" }} />
+                          <Stack.Screen name="record/pathway" options={{ title: "Livelihood pathway" }} />
+                          <Stack.Screen name="record/livelihood-work" options={{ title: "Livelihood follow-up" }} />
+                          <Stack.Screen name="record/livelihood-assessment" options={{ title: "Vulnerability assessment" }} />
+                          <Stack.Screen name="record/livelihood-verification" options={{ title: "Home verification" }} />
                           <Stack.Screen name="forms/start" options={{ title: "Start new form" }} />
                           <Stack.Screen name="forms/drafts" options={{ title: "Drafts" }} />
                           <Stack.Screen name="forms/ready" options={{ title: "Ready to send" }} />

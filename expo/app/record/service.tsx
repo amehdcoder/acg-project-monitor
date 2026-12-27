@@ -1,5 +1,5 @@
 import * as Crypto from "expo-crypto";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useMemo, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ChoiceField } from "@/components/form/ChoiceField";
 import { QuestionField } from "@/components/form/QuestionField";
 import { DateField } from "@/components/native";
+import { ScreenerForm } from "@/components/screener-form";
 import { ListSkeleton, LoadProblem } from "@/components/states";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -17,21 +18,31 @@ import { answerKey, answersToSend, problemsIn, referenceMap, visibleQuestions, t
 import type { Responses } from "@/lib/forms/skipLogic";
 import { success } from "@/lib/haptics";
 import { saveAndSendNow } from "@/lib/entries";
+import { screenerForService, SCREENERS, type ScreenerCode } from "@/lib/screeners";
 import { useSaved } from "@/lib/saved";
 
 const two = (n: number) => String(n).padStart(2, "0");
 const toDay = (date: Date) => `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
 
 export default function ServiceScreen() {
-  const { beneficiaryId, projectId, name } = useLocalSearchParams<{ beneficiaryId: string; projectId: string; name: string }>();
+  // `componentKey` and `serviceName` arrive when the person came for one service, such as a pathway stage.
+  const { beneficiaryId, projectId, name, componentKey: givenComponent, serviceName: givenService } = useLocalSearchParams<{
+    beneficiaryId: string;
+    projectId: string;
+    name: string;
+    componentKey?: string;
+    serviceName?: string;
+  }>();
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const setup = useSaved(projectId ? `setup:${projectId}` : null, () => getRecordsSetup({ projectId }));
   // One id per service: sending it again after a lost reply can never record it twice.
   const entryId = useRef(Crypto.randomUUID());
 
-  const [componentKey, setComponentKey] = useState("");
-  const [serviceName, setServiceName] = useState("");
+  const [componentKey, setComponentKey] = useState(givenComponent ?? "");
+  const [serviceName, setServiceName] = useState(givenService ?? "");
+  // GAD-7 and PHQ-9 open as their own form, as on the web.
+  const [screening, setScreening] = useState<ScreenerCode | null>(() => screenerForService(givenService));
   const [date, setDate] = useState(() => new Date());
   const [status, setStatus] = useState("");
   const [result, setResult] = useState("");
@@ -64,8 +75,14 @@ export default function ServiceScreen() {
       setProblem("Some answers below need attention.");
       return;
     }
-    setSaving(true);
     const chosenService = serviceName || component.services[0] || component.label;
+    const screener = screenerForService(chosenService);
+    if (screener) {
+      setServiceName(chosenService);
+      setScreening(screener);
+      return;
+    }
+    setSaving(true);
     const sent = await saveAndSendNow(
       { id: entryId.current, kind: "service", title: chosenService, detail: null, formId: null },
       {
@@ -99,6 +116,30 @@ export default function ServiceScreen() {
     );
   }
 
+  if (screening && component) {
+    const chosenService = serviceName || component.services[0] || component.label;
+    return (
+      <>
+        <Stack.Screen options={{ title: SCREENERS[screening].name }} />
+        <ScreenerForm
+          code={screening}
+          person={name || null}
+          onCancel={() => {
+            setScreening(null);
+            setServiceName("");
+          }}
+          onDone={() => router.back()}
+          onSubmit={(submission) =>
+            saveAndSendNow(
+              { id: entryId.current, kind: "service", title: chosenService, detail: submission.result, formId: null },
+              { id: entryId.current, beneficiaryId, componentKey: component.key, serviceName: chosenService, ...submission },
+            )
+          }
+        />
+      </>
+    );
+  }
+
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={Platform.OS === "ios" ? 96 : 0}>
       <View className="flex-1 bg-background">
@@ -117,6 +158,7 @@ export default function ServiceScreen() {
               onChange={(value) => {
                 setComponentKey(String(value ?? ""));
                 setServiceName("");
+                setScreening(null);
                 setAnswers({});
                 setProblem(null);
               }}
@@ -130,7 +172,11 @@ export default function ServiceScreen() {
                 multiple={false}
                 options={component.services.map((s) => ({ label: s, value: s, parentValue: null }))}
                 value={serviceName || component.services[0]}
-                onChange={(value) => setServiceName(String(value || component.services[0] || ""))}
+                onChange={(value) => {
+                  const picked = String(value || component.services[0] || "");
+                  setServiceName(picked);
+                  setScreening(screenerForService(picked));
+                }}
               />
             </View>
           ) : null}

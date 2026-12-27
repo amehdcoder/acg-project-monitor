@@ -1,6 +1,7 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useMemo, useRef } from "react";
-import { Platform, RefreshControl, SectionList, View } from "react-native";
+import { SymbolView } from "expo-symbols";
+import { Platform, Pressable, RefreshControl, SectionList, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ListSkeleton, LoadProblem, SavedCopyNote, StatusTag } from "@/components/states";
@@ -12,6 +13,8 @@ import { useEntries } from "@/lib/entries";
 import { listOf } from "@/lib/entries-core";
 import { OPEN_ACCESS } from "@/lib/records-core";
 import { useSaved } from "@/lib/saved";
+import { symbolProps } from "@/lib/symbols";
+import { useThemeColors } from "@/lib/theme";
 
 type Row =
   | { kind: "service"; id: string; title: string; detail: string; status: string | null; result: string | null; waiting: boolean }
@@ -23,6 +26,7 @@ type Row =
 export default function RecordScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
+  const c = useThemeColors();
   const record = useSaved(id ? `record:${id}` : null, () => getBeneficiary({ id }));
   const all = useEntries();
   const waiting = useMemo(() => listOf(all, "ready"), [all]);
@@ -159,6 +163,20 @@ export default function RecordScreen() {
                   {formatDay(person.nextFollowUpDate)}
                 </Text>
               </View>
+            ) : null}
+            {setup.data?.livelihood ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push({ pathname: "/record/pathway", params: { id: person.id, projectId: person.projectId } })}
+                className="mt-stack min-h-[56px] flex-row items-center gap-item rounded-control bg-card px-inset py-stack active:bg-muted"
+              >
+                <SymbolView {...symbolProps("leaf")} size={22} tintColor={c.primary} />
+                <View className="flex-1 gap-inline">
+                  <Text className="text-[17px] font-semibold">Livelihood pathway</Text>
+                  <Text className="text-[13px] text-muted-foreground">Assessment, selection, home visit and stages</Text>
+                </View>
+                <SymbolView {...symbolProps("chevron.right")} size={16} tintColor={c.mutedForeground} />
+              </Pressable>
             ) : null}
           </View>
         }

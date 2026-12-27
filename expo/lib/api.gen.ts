@@ -167,6 +167,58 @@ export function getForm(input: GetFormInput): Promise<GetFormOutput> {
   return api.get<GetFormOutput>(`/api/public/mobile/forms/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
 }
 
+export interface GetLivelihoodPathwayInput {
+  id: string;
+}
+export interface GetLivelihoodPathwayOutput {
+  id: string;
+  projectId: string;
+  fullName: string;
+  caseId: string;
+  residence: {
+    state: string;
+    lga: string;
+    ward: string;
+    community: string;
+  };
+  status: string | null;
+  reason: string | null;
+  assessment: {
+    id: string;
+    assessedOn: string;
+    vulnerability: number;
+    readiness: number;
+    band: string | null;
+    bandLabel: string | null;
+    package: string | null;
+    answers: {
+      [k: string]: string | undefined;
+    };
+  } | null;
+  verification: {
+    id: string;
+    visitDate: string;
+    findingLabel: string;
+    recommendationLabel: string | null;
+    observedScore: number | null;
+    verifierName: string | null;
+  } | null;
+  predicted: number;
+  stages: {
+    stage: string;
+    count: number;
+    lastDate: string | null;
+  }[];
+  percent: number;
+  nextStage: string | null;
+  owed: string[];
+}
+/** One person's Graduation pathway: their step, latest assessment and home verification, and each delivery stage */
+export function getLivelihoodPathway(input: GetLivelihoodPathwayInput): Promise<GetLivelihoodPathwayOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetLivelihoodPathwayOutput>(`/api/public/mobile/livelihood/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
 export interface GetMicroplanFormInput {
   projectId: string;
 }
@@ -317,6 +369,9 @@ export interface GetRecordsSetupOutput {
     documentFollowUp: boolean;
     caseSearch: boolean;
     refer?: boolean;
+    assessLivelihood?: boolean;
+    verifyLivelihood?: boolean;
+    manageLivelihood?: boolean;
   };
   referral?: {
     reasons: string[];
@@ -334,6 +389,54 @@ export interface GetRecordsSetupOutput {
       label: string;
     }[];
     areaRequired: boolean;
+  };
+  livelihood?: {
+    componentKey: string;
+    componentLabel: string;
+    access: {
+      assess: boolean;
+      verify: boolean;
+      manage: boolean;
+      recordStage: boolean;
+    };
+    stages: string[];
+    sections: {
+      title: string;
+      intro: string;
+      fields: {
+        name: string;
+        label: string;
+        hint: string | null;
+        type: string;
+        options: {
+          value: string;
+          label: string;
+        }[];
+      }[];
+    }[];
+    observations: {
+      name: string;
+      label: string;
+      hint: string | null;
+      options: {
+        value: string;
+        label: string;
+        weight: number;
+      }[];
+    }[];
+    findings: {
+      value: string;
+      label: string;
+    }[];
+    recommendations: {
+      value: string;
+      label: string;
+    }[];
+    verifierRoles: {
+      value: string;
+      label: string;
+    }[];
+    minObservations: number;
   };
 }
 /** How Beneficiary Records is set up for one project: registration sections, programme areas and statuses */
@@ -380,6 +483,33 @@ export interface ListFormsOutput {
 /** Active forms the caller may fill in, across their projects */
 export function listForms(): Promise<ListFormsOutput> {
   return api.get<ListFormsOutput>(`/api/public/mobile/forms`);
+}
+
+export interface ListLivelihoodWorkInput {
+  projectId: string;
+  list?: "assess" | "verify" | "stage";
+  offset?: number;
+}
+export interface ListLivelihoodWorkOutput {
+  records: {
+    id: string;
+    caseId: string;
+    fullName: string;
+    place: string | null;
+    line: string;
+    since: string | null;
+    overdue: boolean;
+  }[];
+  nextOffset: number | null;
+  counts: {
+    assess: number;
+    verify: number;
+    stage: number;
+  };
+}
+/** People on the Graduation pathway who are owed an assessment, a home verification, or a stage or repeating support, with the size of each list */
+export function listLivelihoodWork(input: ListLivelihoodWorkInput): Promise<ListLivelihoodWorkOutput> {
+  return api.get<ListLivelihoodWorkOutput>(`/api/public/mobile/livelihood/work` + "?input=" + encodeURIComponent(JSON.stringify(input)));
 }
 
 export interface ListMicroplanFormsOutput {
@@ -465,6 +595,55 @@ export interface RecordFollowUpOutput {
 /** Document one follow-up visit to a beneficiary; sending the same id again is safe */
 export function recordFollowUp(input: RecordFollowUpInput): Promise<RecordFollowUpOutput> {
   return api.post<RecordFollowUpOutput>(`/api/public/mobile/follow-ups`, input);
+}
+
+export interface RecordLivelihoodAssessmentInput {
+  id: string;
+  beneficiaryId: string;
+  answers: {
+    [k: string]: unknown | undefined;
+  };
+}
+export interface RecordLivelihoodAssessmentOutput {
+  id: string;
+  vulnerability: number;
+  readiness: number;
+  band: string;
+  bandLabel: string;
+  package: string;
+  completeness: number;
+  status: string;
+  reason: string | null;
+}
+/** Save a person's livelihood vulnerability assessment, score it and move their Graduation pathway; sending the same id again is safe */
+export function recordLivelihoodAssessment(input: RecordLivelihoodAssessmentInput): Promise<RecordLivelihoodAssessmentOutput> {
+  return api.post<RecordLivelihoodAssessmentOutput>(`/api/public/mobile/livelihood/assessments`, input);
+}
+
+export interface RecordLivelihoodVerificationInput {
+  id: string;
+  beneficiaryId: string;
+  visitDate: string;
+  verifierName?: string | null;
+  verifierRole: string;
+  finding: string;
+  recommendation: string;
+  observed: {
+    [k: string]: unknown | undefined;
+  };
+  notes?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+}
+export interface RecordLivelihoodVerificationOutput {
+  id: string;
+  findingLabel: string;
+  observedScore: number | null;
+  predicted: number;
+}
+/** Record a home verification visit for a person on the Graduation pathway; sending the same id again is safe */
+export function recordLivelihoodVerification(input: RecordLivelihoodVerificationInput): Promise<RecordLivelihoodVerificationOutput> {
+  return api.post<RecordLivelihoodVerificationOutput>(`/api/public/mobile/livelihood/verifications`, input);
 }
 
 export interface RecordPotentialCaseInput {
@@ -568,6 +747,21 @@ export interface RegisterBeneficiaryOutput {
 /** Register one beneficiary; sending the same id again is safe */
 export function registerBeneficiary(input: RegisterBeneficiaryInput): Promise<RegisterBeneficiaryOutput> {
   return api.post<RegisterBeneficiaryOutput>(`/api/public/mobile/records`, input);
+}
+
+export interface SetGraduationStepInput {
+  id: string;
+  beneficiaryId: string;
+  status: "mapped" | "verified" | "not_selected";
+  reason?: string | null;
+}
+export interface SetGraduationStepOutput {
+  beneficiaryId: string;
+  status: string;
+}
+/** Move a person along the Graduation pathway: mapped, verified, or not selected with the reason; sending it again is safe */
+export function setGraduationStep(input: SetGraduationStepInput): Promise<SetGraduationStepOutput> {
+  return api.post<SetGraduationStepOutput>(`/api/public/mobile/livelihood/steps`, input);
 }
 
 export interface SubmitFormInput {

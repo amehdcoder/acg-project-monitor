@@ -4,7 +4,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { apiError } from "@/lib/api-route";
 
+import { PRIORITY_LIVELIHOOD_SERVICES } from "@/lib/programmeModule/componentOutcomes";
+
 import { toMobileQuestions, type MobileQuestionShape } from "./mobile";
+import { isLivelihoodComponent } from "./mobile-livelihood";
 import { allowedComponents, FACILITY_STAFF_AREAS, FACILITY_TYPE_LABEL, looksLikeCaseId, resolveAccess, type RecordsAccessShape } from "./mobile-records";
 
 type Raw = Record<string, unknown>;
@@ -59,7 +62,9 @@ export async function loadRecordsSetup(supabase: SupabaseClient<Database>, proje
       color: text(item["color"]),
       services: list(item["services"]).filter((s): s is string => typeof s === "string" && !!s.trim()),
       questions: toMobileQuestions(item["questions"]),
-    }));
+    }))
+    // Livelihood offers the Graduation Approach services first, as the web app does.
+    .map((item) => (isLivelihoodComponent(item) ? { ...item, services: [...PRIORITY_LIVELIHOOD_SERVICES, ...item.services.filter((s) => !PRIORITY_LIVELIHOOD_SERVICES.some((p) => p.toLowerCase() === s.toLowerCase()))] } : item));
   const sections = list(config["sections"])
     .filter((item): item is Raw => isObject(item) && item["hidden"] !== true && item["placement"] !== "hidden")
     .sort((a, b) => order(a) - order(b))
@@ -189,7 +194,7 @@ export async function loadRecordsAccess(supabase: SupabaseClient<Database>, user
   const facilities = await recordableFacilities(supabase, projectId, admin);
   return {
     admin,
-    access: resolveAccess({ admin, permissions, facilityCount: facilities.length }),
+    access: resolveAccess({ admin, permissions, facilityCount: facilities.length, facilityStaff: !admin && restricted.data === true }),
     components: allowedComponents({ admin, permissions }),
     facilities,
     facilityStaff: restricted.data === true,

@@ -5,17 +5,23 @@ import { useSyncExternalStore } from "react";
 import {
   ApiError,
   recordFollowUp,
+  recordLivelihoodAssessment,
+  recordLivelihoodVerification,
   recordPotentialCase,
   recordReferral,
   recordService,
   registerBeneficiary,
+  setGraduationStep,
   submitForm,
   submitMicroplanEntry,
   type RecordFollowUpInput,
+  type RecordLivelihoodAssessmentInput,
+  type RecordLivelihoodVerificationInput,
   type RecordPotentialCaseInput,
   type RecordReferralInput,
   type RecordServiceInput,
   type RegisterBeneficiaryInput,
+  type SetGraduationStepInput,
   type SubmitFormInput,
   type SubmitMicroplanEntryInput,
 } from "./api.gen";
@@ -129,6 +135,15 @@ async function sendOne(entry: Entry): Promise<SendResult> {
     } else if (entry.kind === "referral") {
       const payload = entry.payload;
       await deliver(() => recordReferral(payload as unknown as RecordReferralInput));
+    } else if (entry.kind === "assessment") {
+      const payload = entry.payload;
+      await deliver(() => recordLivelihoodAssessment(payload as unknown as RecordLivelihoodAssessmentInput));
+    } else if (entry.kind === "verification") {
+      const payload = entry.payload;
+      await deliver(() => recordLivelihoodVerification(payload as unknown as RecordLivelihoodVerificationInput));
+    } else if (entry.kind === "step") {
+      const payload = entry.payload;
+      await deliver(() => setGraduationStep(payload as unknown as SetGraduationStepInput));
     } else if (entry.kind === "casesearch") {
       const payload = entry.payload;
       await deliver(() => recordPotentialCase(payload as unknown as RecordPotentialCaseInput));

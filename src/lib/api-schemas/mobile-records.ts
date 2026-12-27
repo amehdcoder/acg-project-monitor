@@ -57,6 +57,10 @@ export const RecordsAccess = z.object({
   caseSearch: z.boolean(),
   /** Refer a person to another registered facility. Absent from older servers. */
   refer: z.boolean().optional(),
+  /** Livelihood: fill in the vulnerability assessment, record a home verification, decide who is not selected. Absent from older servers. */
+  assessLivelihood: z.boolean().optional(),
+  verifyLivelihood: z.boolean().optional(),
+  manageLivelihood: z.boolean().optional(),
 });
 export type RecordsAccessShape = z.infer<typeof RecordsAccess>;
 
@@ -66,13 +70,15 @@ export interface AccessFacts {
   permissions: Record<string, unknown> | null;
   /** Facilities of the project the person may record at. */
   facilityCount: number;
+  /** A facility focal person who is not an administrator: the database keeps them out of Livelihood. */
+  facilityStaff?: boolean | undefined;
 }
 
 /**
  * The web app's rule (`useMyTeamPermissions`, `programme_action_allowed`): administrators and people who are not
  * on the project's team register keep everything; a listed member has only what is ticked, minus hidden pages.
  */
-export function resolveAccess({ admin, permissions, facilityCount }: AccessFacts): RecordsAccessShape {
+export function resolveAccess({ admin, permissions, facilityCount, facilityStaff }: AccessFacts): RecordsAccessShape {
   const listed = !admin && permissions !== null;
   const can = (key: string) => !listed || permissions?.[key] === true;
   const hiddenRaw = listed ? permissions?.["hidden_views"] : null;
@@ -86,6 +92,9 @@ export function resolveAccess({ admin, permissions, facilityCount }: AccessFacts
     documentFollowUp: can("home_visits"),
     // The web offers "Create referral" to whoever may record services.
     refer: can("record_services"),
+    assessLivelihood: !facilityStaff && can("assess_livelihood"),
+    verifyLivelihood: !facilityStaff && can("verify_livelihood"),
+    manageLivelihood: !facilityStaff && can("manage_livelihood"),
     caseSearch: facilityCount > 0 && !hidden.has("casesearch") && (can("manage_cdds") || can("confirm_cases") || can("view_records")),
   };
 }

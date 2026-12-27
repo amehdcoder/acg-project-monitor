@@ -2,7 +2,8 @@
 
 ## Native mobile app (Forms + Longitudinal Beneficiary Records)
 - [x] Upgrade the project to TanStack Start (done; publish after review).
-- [ ] Add the native app limited to Forms and Longitudinal Beneficiary Records for projects with records set up — waits on the user's next message.
+- [x] Add the native app limited to Forms and Longitudinal Beneficiary Records for projects with records set up.
+- [x] Records tab: Livelihood pathway, vulnerability assessment, home verification, stages and follow-up lists; GAD-7 / PHQ-9 open as their own form. Livelihood saves not yet exercised with a livelihood-permitted account on live data.
 - [ ] Rebuild offline use for the web app, the Android collector build and self-hosting, which expected the old static build — waits on the user's decision.
 
 ## Precise Out-of-State GPS audit judgements

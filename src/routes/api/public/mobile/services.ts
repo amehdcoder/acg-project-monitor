@@ -5,6 +5,7 @@ import { z } from "zod/v4";
 import type { Json } from "@/integrations/supabase/types";
 import { apiError, apiHandlers, apiPost } from "@/lib/api-route";
 import { MobileService } from "@/lib/api-schemas/mobile";
+import { screenerForService, screenerRecord } from "@/lib/api-schemas/mobile-mental";
 import { loadRecordsAccess, loadRecordsSetup } from "@/lib/api-schemas/mobile-records.server";
 
 export const Route = createFileRoute("/api/public/mobile/services")({
@@ -27,7 +28,7 @@ export const Route = createFileRoute("/api/public/mobile/services")({
         output: MobileService,
         handler: async ({ input, supabase, userId }) => {
           await requireActiveAccount(supabase, userId);
-          const person = await supabase.from("beneficiaries").select("id, project_id, module_id").eq("id", input.beneficiaryId).maybeSingle();
+          const person = await supabase.from("beneficiaries").select("id, project_id, module_id, case_id, full_name").eq("id", input.beneficiaryId).maybeSingle();
           if (person.error) throw person.error;
           if (!person.data) throw apiError(404, "Record not found");
           const [setup, facts] = await Promise.all([
@@ -40,13 +41,20 @@ export const Route = createFileRoute("/api/public/mobile/services")({
           if (facts.components && !facts.components.includes(component.key)) {
             throw apiError(403, "Your account is not set up to record services for that programme area");
           }
-          if (setup.serviceStatuses.length && !setup.serviceStatuses.some((option) => option.value === input.status)) {
-            throw apiError(400, "That service status is not available on this project");
-          }
           if (input.serviceDate > new Date(Date.now() + 86_400_000).toISOString().slice(0, 10)) {
             throw apiError(400, "The service date cannot be in the future");
           }
           const serviceName = input.serviceName || component.services[0] || component.label;
+          // GAD-7 and PHQ-9 are scored here, from the answers, exactly as the web app stores them.
+          const screener = input.answers?.["form_code"] === screenerForService(serviceName) ? screenerForService(serviceName) : null;
+          const screened = screener ? screenerRecord(screener, input.answers?.["responses"]) : null;
+          if (screener && !screened) throw apiError(400, "Answer every question before the assessment is saved");
+          if (!screened && setup.serviceStatuses.length && !setup.serviceStatuses.some((option) => option.value === input.status)) {
+            throw apiError(400, "That service status is not available on this project");
+          }
+          const status = screened?.status ?? input.status;
+          const result = screened?.result ?? (input.result || null);
+          const data = screened ? { ...screened.data, patient: { case_id: person.data.case_id, full_name: person.data.full_name } } : (input.answers ?? {});
 
           const { error } = await supabase.from("beneficiary_services").insert({
             id: input.id,
@@ -57,9 +65,9 @@ export const Route = createFileRoute("/api/public/mobile/services")({
             component_key: component.key,
             service_name: serviceName,
             service_date: input.serviceDate,
-            status: input.status,
-            result: input.result || null,
-            data: (input.answers ?? {}) as NonNullable<Json>,
+            status,
+            result,
+            data: data as NonNullable<Json>,
             recorded_by: userId,
           });
           // The same service arriving twice (a retry after a lost reply) is a success, not a duplicate.
@@ -70,8 +78,8 @@ export const Route = createFileRoute("/api/public/mobile/services")({
             componentLabel: component.label,
             serviceName,
             serviceDate: input.serviceDate,
-            status: input.status,
-            result: input.result || null,
+            status,
+            result,
           };
         },
       }),

@@ -11,8 +11,9 @@ import { EmptyState, MenuButton } from "@/components/native";
 import { ListSkeleton, SavedCopyNote } from "@/components/states";
 import { Text } from "@/components/ui/Text";
 import { WaitingStrip } from "@/components/waiting-strip";
-import { getRecordsSetup, listRecordsWork } from "@/lib/api.gen";
+import { getRecordsSetup, listLivelihoodWork, listRecordsWork } from "@/lib/api.gen";
 import { recordsProjects, useHome } from "@/lib/home";
+import { LIVELIHOOD_LISTS, type LivelihoodListKey } from "@/lib/livelihood-core";
 import { OPEN_ACCESS, WORK_LISTS, type WorkListKey } from "@/lib/records-core";
 import { useSaved } from "@/lib/saved";
 import { readJson, writeJson } from "@/lib/storage";
@@ -96,6 +97,8 @@ export default function RecordsScreen() {
   const access = setup.data?.access ?? OPEN_ACCESS;
   const lists = setup.data !== null && access.workLists;
   const work = useSaved(id && lists ? `work:${id}:counts` : null, () => listRecordsWork({ projectId: id ?? "" }));
+  const livelihood = setup.data?.livelihood ?? null;
+  const pathways = useSaved(id && livelihood ? `livelihood-work:${id}:counts` : null, () => listLivelihoodWork({ projectId: id ?? "" }));
 
   // Counts move as colleagues record services and visits: read them again whenever the tab comes back into view.
   const firstFocus = useRef(true);
@@ -107,7 +110,8 @@ export default function RecordsScreen() {
       }
       void setup.refresh();
       void work.refresh();
-    }, [setup.refresh, work.refresh]),
+      void pathways.refresh();
+    }, [setup.refresh, work.refresh, pathways.refresh]),
   );
 
   if (!project) {
@@ -157,9 +161,29 @@ export default function RecordsScreen() {
       ]
     : [];
 
-  const nothing = setup.data !== null && follow.length + record.length + register.length === 0;
-  const refreshing = setup.refreshing || work.refreshing || home.refreshing;
-  const refresh = () => void Promise.all([setup.refresh(), work.refresh(), home.refresh()]);
+  const owed = pathways.data?.counts ?? null;
+  const openPathways = (list: LivelihoodListKey) => router.push({ pathname: "/record/livelihood-work", params: { ...params, list } });
+  const livelihoodRow = (key: LivelihoodListKey, icon: SFSymbol, android: AndroidSymbol): Row => ({
+    key: `livelihood-${key}`,
+    label: LIVELIHOOD_LISTS[key].title,
+    detail: LIVELIHOOD_LISTS[key].detail,
+    icon,
+    android,
+    count: owed ? owed[key] : null,
+    onPress: () => openPathways(key),
+  });
+  const grow: Row[] = livelihood
+    ? [
+        ...(livelihood.access.assess || livelihood.access.manage ? [livelihoodRow("assess", "checklist", "checklist")] : []),
+        ...(livelihood.access.verify || livelihood.access.manage ? [livelihoodRow("verify", "house", "home")] : []),
+        ...(livelihood.access.recordStage ? [livelihoodRow("stage", "chart.line.uptrend.xyaxis", "trending_up")] : []),
+        { key: "pathway", label: "Open a person's pathway", detail: "Assessment, selection, home visit and stages", icon: "leaf", android: "eco", onPress: () => router.push({ pathname: "/record/people", params: { ...params, mode: "pathway" } }) },
+      ]
+    : [];
+
+  const nothing = setup.data !== null && follow.length + record.length + register.length + grow.length === 0;
+  const refreshing = setup.refreshing || work.refreshing || pathways.refreshing || home.refreshing;
+  const refresh = () => void Promise.all([setup.refresh(), work.refresh(), pathways.refresh(), home.refresh()]);
 
   return (
     <>
@@ -190,7 +214,7 @@ export default function RecordsScreen() {
             )}
             {project.recordsTitle ? <Text className="text-[15px] text-muted-foreground">{project.recordsTitle}</Text> : null}
           </View>
-          {setup.offline || (lists && work.offline) ? <SavedCopyNote /> : null}
+          {setup.offline || (lists && work.offline) || (livelihood && pathways.offline) ? <SavedCopyNote /> : null}
           <WaitingStrip />
         </View>
 
@@ -202,6 +226,7 @@ export default function RecordsScreen() {
           <View className="gap-group px-margin">
             <Section title="To follow up" rows={follow} />
             <Section title="Record" rows={record} />
+            <Section title="Livelihood" rows={grow} />
             <Section title="People" rows={register} />
           </View>
         )}

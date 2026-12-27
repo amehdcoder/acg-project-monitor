@@ -16205,6 +16205,22 @@ export type Database = {
           user_id: string
         }[]
       }
+      livelihood_pathway_rows: {
+        Args: { _beneficiary?: string; _components: string[]; _project: string }
+        Returns: {
+          assessed: boolean
+          case_id: string
+          full_name: string
+          gate: Json
+          id: string
+          lga: string
+          stages: Json
+          state: string
+          verified: boolean
+          village: string
+          ward: string
+        }[]
+      }
       log_access_attempt: {
         Args: {
           _action: string
