@@ -15709,6 +15709,10 @@ export type Database = {
         Args: { p_id: string }
         Returns: undefined
       }
+      attach_record_photos: {
+        Args: { _kind: string; _paths: string[]; _record: string }
+        Returns: undefined
+      }
       audit_realtime_rls_coverage: {
         Args: Record<PropertyKey, never>
         Returns: {
