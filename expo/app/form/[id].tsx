@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BackButton } from "@/components/back-button";
 import { useLookFor } from "@/components/form/look";
-import { StepForm, type DraftStore } from "@/components/form/StepForm";
+import { StepForm, type DraftStore, type StepFormTools } from "@/components/form/StepForm";
 import { EmptyState, HeaderActions } from "@/components/native";
 import { ListSkeleton } from "@/components/states";
 import { Button } from "@/components/ui/Button";
@@ -17,6 +17,7 @@ import type { GetFormOutput } from "@/lib/api.gen";
 import { readBlankForm } from "@/lib/blank-forms";
 import { finalizeForm, readEntryBody, saveDraft, sendEntries, useEntries } from "@/lib/entries";
 import { answersToSend } from "@/lib/forms/logic";
+import { reviewOf } from "@/lib/forms/overview";
 import type { Responses } from "@/lib/forms/skipLogic";
 import { success } from "@/lib/haptics";
 import { capturePosition, type Position } from "@/lib/location";
@@ -42,6 +43,7 @@ export default function FormScreen() {
   const [sending, setSending] = useState(false);
   const [sendProblem, setSendProblem] = useState<string | null>(null);
   const typed = useRef(false);
+  const tools = useRef<StepFormTools | null>(null);
   // The Geo Microplanning entry form is filled in like any other, and sent to the project's microplan.
   // A form with its own theme on the web carries it here: header band, colours, corners and spacing.
   const header = useLookFor(form?.theme).colors;
@@ -95,12 +97,15 @@ export default function FormScreen() {
       }
       payload = { formId: form.id, submissionId: entryId, answers: cleaned, location, completedAt: new Date().toISOString() };
     }
-    const kept = await finalizeForm({ id: entryId, kind, title: form.name, detail: form.projectName, formId: form.id, projectId: form.projectId }, { answers, step: 0, payload });
+    const kept = await finalizeForm({ id: entryId, kind, title: form.name, detail: form.projectName, formId: form.id, projectId: form.projectId }, { answers, step: 0, payload, review: reviewOf(form.groups, answers, "id") });
     if (!kept) return "This phone could not keep the form. Free some space and try again.";
     success();
     setFinalized(true);
     return null;
   };
+
+  // A check for errors applies the microplan's own rules too, so nothing surprises the person at Finalize.
+  const extraCheck = useCallback((answers: Responses) => (kind === "microplan" && form ? microplanProblem(answersToSend(form.groups, answers, "id")) : null), [kind, form]);
 
   const sendNow = async () => {
     setSending(true);
@@ -192,8 +197,19 @@ export default function FormScreen() {
         />
       ) : (
         <>
-          <HeaderActions tint={header?.headerText} actions={[{ icon: "square.and.arrow.down", android: "save", label: "Save as draft", onPress: saveAsDraft }]} />
-          <StepForm key={entryId} groups={form.groups} keyBy="id" draftKey={`form:${form.id}`} store={store} submitLabel="Finalize" theme={form.theme} onTouch={markTyped} onSubmit={finish} onSaveDraft={keptAsDraft} />
+          <HeaderActions tint={header?.headerText} actions={[
+              { icon: "list.bullet", label: "Form overview", onPress: () => tools.current?.overview() },
+              {
+                icon: "ellipsis.circle",
+                label: "More",
+                menu: [
+                  { label: "Check for errors", icon: "checklist", onPress: () => tools.current?.check() },
+                  { label: "Save as draft", icon: "square.and.arrow.down", onPress: saveAsDraft },
+                ],
+              },
+            ]}
+          />
+          <StepForm key={entryId} groups={form.groups} keyBy="id" draftKey={`form:${form.id}`} store={store} submitLabel="Finalize" theme={form.theme} tools={tools} extraCheck={extraCheck} onTouch={markTyped} onSubmit={finish} onSaveDraft={keptAsDraft} />
         </>
       )}
     </View>

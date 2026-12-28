@@ -28,6 +28,8 @@ import {
   type SubmitMicroplanEntryInput,
 } from "./api.gen";
 import { failureFor, finalize, remove, settle, upsertDraft, type Entry, type NewEntry, type SendResult } from "./entries-core";
+import { readBlankForm } from "./blank-forms";
+import { reviewFromPayload, reviewOf, type Review } from "./forms/overview";
 import type { Responses } from "./forms/skipLogic";
 import { forgetPhotos, readPhoto } from "./photos";
 import { PHOTO_LEFT_OUT, photosToAttach, type LocalPhoto } from "./photos-core";
@@ -43,6 +45,8 @@ export interface EntryBody {
   answers: Responses;
   step: number;
   payload: Record<string, unknown> | null;
+  /** The entry as rows to read. It stays after sending, so a sent entry can still be opened. */
+  review?: Review | undefined;
 }
 
 export interface SendSummary {
@@ -110,6 +114,28 @@ export async function finalizeForm(entry: NewEntry, body: EntryBody): Promise<bo
   const stored = await writeJson(bodyKey(entry.id), body);
   if (!stored) return false;
   return publish(finalize(entries, entry, new Date().toISOString()));
+}
+
+/**
+ * Once the server has an entry, the phone keeps only what is needed to read it again from Sent: no answers to
+ * edit, nothing to send. A form finalized before this was kept is read from its form, when that is still here.
+ */
+async function keepForReading(entry: Entry): Promise<void> {
+  let review: Review = [];
+  try {
+    if (entry.kind === "form" || entry.kind === "microplan") {
+      const body = await readEntryBody(entry.id);
+      if (body?.review) review = body.review;
+      else if (body && entry.formId) {
+        const form = await readBlankForm(entry.formId);
+        if (form) review = reviewOf(form.groups, body.answers, "id");
+      }
+    } else if (entry.payload) review = reviewFromPayload(entry.payload);
+  } catch {
+    review = [];
+  }
+  if (review.length) await writeJson(bodyKey(entry.id), { answers: {}, step: 0, payload: null, review } satisfies EntryBody);
+  else await removeKeys([bodyKey(entry.id)]);
 }
 
 /** One call to the server. A sign-in the server no longer accepts is renewed once and the call tried again. */
@@ -228,8 +254,8 @@ export function sendEntries(ids: string[]): Promise<SendSummary> {
       if (result.ok) {
         summary.sent++;
         forgetPhotos(entry.photos);
-        // A sent form's answers are on the server; the phone keeps only the line in Sent.
-        await removeKeys([bodyKey(entry.id)]);
+        // The answers are on the server; the phone keeps a copy to read from Sent, not to change.
+        await keepForReading(entry);
       } else if (result.refused !== null) summary.refused++;
       // The server answered and failed on this one: the entries after it are still tried.
       else if (result.stuck) summary.failed++;

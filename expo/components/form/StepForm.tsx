@@ -1,17 +1,20 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type RefObject } from "react";
 import { SymbolView } from "expo-symbols";
 import {
   ActivityIndicator,
+  BackHandler,
   FlatList,
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  SectionList,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
+import { useToast } from "@/components/ui/Toast";
 import { today } from "@/lib/dates";
 import {
   answerKey,
@@ -27,6 +30,7 @@ import {
   type KeyBy,
 } from "@/lib/forms/logic";
 import type { FormTheme } from "@/lib/forms/look";
+import { errorsIn, overviewOf } from "@/lib/forms/overview";
 import { usePlaces } from "@/lib/places";
 import { linkPlaces } from "@/lib/places-core";
 import type { Responses } from "@/lib/forms/skipLogic";
@@ -58,6 +62,14 @@ function keyedStore(draftKey: string): DraftStore {
   };
 }
 
+/** What the screen around the form can ask of it, from its header. */
+export interface StepFormTools {
+  /** Opens or closes the whole form on one screen. */
+  overview: () => void;
+  /** Checks every section and opens the first answer with a problem. */
+  check: () => void;
+}
+
 interface Props {
   groups: FormGroup[];
   keyBy: KeyBy;
@@ -68,6 +80,10 @@ interface Props {
   submitLabel: string;
   /** The form's own look from the web Form Builder; without one the app's look is used. */
   theme?: FormTheme | null | undefined;
+  /** Filled with the form's tools, for the header of the screen around it. */
+  tools?: RefObject<StepFormTools | null>;
+  /** A rule beyond the questions' own, run by a check for errors once they all pass. */
+  extraCheck?: (answers: Responses) => string | null;
   /** Told the first time the person changes an answer. */
   onTouch?: () => void;
   /** Offers "Save as draft" beside the last button; called once the answers are stored, to leave the form. */
@@ -84,6 +100,8 @@ export function StepForm({
   store: givenStore,
   submitLabel,
   theme,
+  tools,
+  extraCheck,
   onTouch,
   onSaveDraft,
   onSubmit,
@@ -102,8 +120,12 @@ export function StepForm({
   const [showProblems, setShowProblems] = useState(false);
   const [sending, setSending] = useState(false);
   const [sendProblem, setSendProblem] = useState<string | null>(null);
+  const [overview, setOverview] = useState(false);
+  const toast = useToast();
   const list = useRef<FlatList<FormQuestion>>(null);
   const touched = useRef(false);
+  // The question to bring into view once its section is on screen.
+  const pending = useRef<string | null>(null);
 
   const map = useMemo(() => referenceMap(groups, keyBy), [groups, keyBy]);
   const keyOfId = useCallback((id: string) => map[id] ?? id, [map]);
@@ -212,6 +234,59 @@ export function StepForm({
       });
   };
 
+  // The whole form on one screen, as KoboCollect's "Go to": built only while it is open.
+  const sections = useMemo(
+    () => (overview ? overviewOf(groups, answers, keyBy) : []),
+    [overview, groups, answers, keyBy],
+  );
+
+  const jump = (to: number, questionId: string | null) => {
+    pending.current = questionId;
+    setOverview(false);
+    setStep(to);
+    if (!questionId) list.current?.scrollToOffset({ offset: 0, animated: false });
+  };
+
+  useEffect(() => {
+    if (overview || !pending.current) return;
+    const at = questions.findIndex((question) => question.id === pending.current);
+    pending.current = null;
+    if (at < 0) return;
+    const timer = setTimeout(
+      () => list.current?.scrollToIndex({ index: at, animated: false, viewPosition: 0, viewOffset: 12 }),
+      80,
+    );
+    return () => clearTimeout(timer);
+  }, [overview, questions]);
+
+  // The phone's own back button closes the overview instead of leaving the form.
+  useEffect(() => {
+    if (!overview) return;
+    const handler = BackHandler.addEventListener("hardwareBackPress", () => {
+      setOverview(false);
+      return true;
+    });
+    return () => handler.remove();
+  }, [overview]);
+
+  // Check for errors: every section, not only the one on screen, without finalizing anything.
+  const check = () => {
+    const found = errorsIn(overviewOf(groups, answers, keyBy));
+    if (found.first) {
+      setShowProblems(true);
+      jump(found.first.section, found.first.question);
+      toast.show({ message: found.count === 1 ? "1 field needs attention" : `${found.count} fields need attention` });
+      return;
+    }
+    const extra = extraCheck?.(answers) ?? null;
+    if (extra) {
+      setOverview(false);
+      setSendProblem(extra);
+      toast.show({ message: "1 problem found. It is shown above the buttons." });
+    } else toast.show({ message: "No errors found" });
+  };
+  useImperativeHandle(tools, () => ({ overview: () => setOverview((open) => !open), check }));
+
   const next = async () => {
     if (Object.keys(problems).length) {
       setShowProblems(true);
@@ -261,6 +336,115 @@ export function StepForm({
       <View className="flex-1 items-center justify-center bg-background">
         <ActivityIndicator />
       </View>
+    );
+  }
+
+  if (overview) {
+    const total = sections.reduce((sum, section) => sum + section.rows.length, 0);
+    const answered = sections.reduce((sum, section) => sum + section.answered, 0);
+    return (
+      <FormLookProvider look={look}>
+        <View className="flex-1 bg-background">
+          <SectionList
+            sections={sections.map((section) => ({ ...section, data: section.rows }))}
+            keyExtractor={(row) => row.id}
+            stickySectionHeadersEnabled={false}
+            initialNumToRender={30}
+            contentContainerStyle={{
+              paddingBottom: 44 + 24 + insets.bottom + 32,
+              width: "100%",
+              maxWidth: 640,
+              alignSelf: "center",
+            }}
+            ListHeaderComponent={
+              <View className="gap-stack px-margin pb-inset pt-inset">
+                <Text accessibilityRole="header" className="text-[22px] font-bold leading-[28px]">
+                  Form overview
+                </Text>
+                <Text className="text-[15px] text-muted-foreground" style={{ fontVariant: ["tabular-nums"] }}>
+                  {answered} of {total} questions answered. Tap a question to go to it.
+                </Text>
+                <View className="h-[6px] overflow-hidden rounded-control bg-muted">
+                  <View className="h-[6px] rounded-control bg-primary" style={{ width: `${total ? (answered / total) * 100 : 0}%` }} />
+                </View>
+                <View className="flex-row flex-wrap gap-item pt-stack">
+                  <Button variant="tinted" className="flex-1" onPress={() => setOverview(false)}>
+                    Return to the form
+                  </Button>
+                  <Button variant="tinted" className="flex-1" onPress={check}>
+                    Check for errors
+                  </Button>
+                </View>
+              </View>
+            }
+            renderSectionHeader={({ section }) => (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${section.label}, ${section.answered} of ${section.rows.length} answered, open section`}
+                onPress={() => jump(section.index, null)}
+                className="min-h-[44px] flex-row items-center gap-item bg-muted px-margin py-stack active:opacity-70"
+              >
+                <Text className="flex-1 text-[15px] font-semibold">
+                  {section.index + 1}. {section.label}
+                </Text>
+                <Text className="text-[13px] text-muted-foreground" style={{ fontVariant: ["tabular-nums"] }}>
+                  {section.answered} of {section.rows.length}
+                </Text>
+              </Pressable>
+            )}
+            renderSectionFooter={({ section }) =>
+              section.rows.length ? null : (
+                <Text className="px-margin py-item text-[15px] text-muted-foreground">Nothing to answer in this section.</Text>
+              )
+            }
+            renderItem={({ item, section, index: at }) => {
+              const flagged = showProblems && item.problem;
+              return (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${item.label}, ${flagged ? item.problem : (item.answer ?? "not answered")}, go to question`}
+                  onPress={() => jump(section.index, item.id)}
+                  className="min-h-[56px] flex-row items-center gap-item pl-margin active:bg-muted"
+                >
+                  <View
+                    className={
+                      at < section.rows.length - 1
+                        ? "flex-1 flex-row items-center gap-item border-b border-border py-item pr-margin"
+                        : "flex-1 flex-row items-center gap-item py-item pr-margin"
+                    }
+                  >
+                    <View className="flex-1 gap-inline">
+                      <Text className="text-[15px] font-medium">
+                        {item.label}
+                        {item.required ? <Text className="text-destructive"> *</Text> : null}
+                      </Text>
+                      {flagged ? (
+                        <Text className="text-[15px] text-destructive">{item.problem}</Text>
+                      ) : item.answer !== null ? (
+                        <Text className="text-[15px] text-primary">{item.answer}</Text>
+                      ) : (
+                        <Text className="text-[15px] text-muted-foreground">Not answered</Text>
+                      )}
+                    </View>
+                    <SymbolView {...symbolProps("chevron.right")} size={16} tintColor={c.mutedForeground} />
+                  </View>
+                </Pressable>
+              );
+            }}
+          />
+          <View
+            className="absolute bottom-0 left-0 right-0 flex-row gap-item border-t-hairline border-border bg-background px-margin pt-item"
+            style={{ paddingBottom: insets.bottom + 12 }}
+          >
+            <Button variant="tinted" className="flex-1" onPress={() => jump(0, null)}>
+              Go to start
+            </Button>
+            <Button className="flex-1" onPress={() => jump(Math.max(0, shownGroups.length - 1), null)}>
+              Go to end
+            </Button>
+          </View>
+        </View>
+      </FormLookProvider>
     );
   }
 

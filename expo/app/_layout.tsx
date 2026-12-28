@@ -131,6 +131,7 @@ export default function RootLayout() {
                           <Stack.Screen name="forms/drafts" options={{ title: "Drafts" }} />
                           <Stack.Screen name="forms/ready" options={{ title: "Ready to send" }} />
                           <Stack.Screen name="forms/sent" options={{ title: "Sent" }} />
+                          <Stack.Screen name="forms/view" options={{ title: "Sent entry" }} />
                           <Stack.Screen name="forms/download" options={{ title: "Download form" }} />
                           <Stack.Screen name="forms/delete" options={{ title: "Delete form" }} />
                           <Stack.Screen name="projects" options={{ title: "Projects", presentation: "modal" }} />
