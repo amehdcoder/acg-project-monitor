@@ -34,6 +34,7 @@ import type { Responses } from "./forms/skipLogic";
 import { forgetPhotos, readPhoto } from "./photos";
 import { PHOTO_LEFT_OUT, photosToAttach, type LocalPhoto } from "./photos-core";
 import { renewSignIn, serverReason } from "./renew";
+import { refreshSaved } from "./saved";
 import { readJson, removeKeys, writeJson } from "./storage";
 import { withTimeout } from "./timeout";
 
@@ -265,6 +266,8 @@ export function sendEntries(ids: string[]): Promise<SendSummary> {
         if (result.lapsed) summary.lapsed = true;
       }
     }
+    // What was just sent changes the lists on screen (a follow-up done, a person registered): read them again.
+    if (summary.sent) void refreshSaved();
     return summary;
   };
   const next = queue.then(run, run);

@@ -14,7 +14,8 @@ import { formatDay } from "@/lib/dates";
 import { getRecordsSetup } from "@/lib/api.gen";
 import { recordsProjects, useHome } from "@/lib/home";
 import { OPEN_ACCESS } from "@/lib/records-core";
-import { useSaved } from "@/lib/saved";
+import { useLive, useSaved } from "@/lib/saved";
+import { fingerprint, mergeRows } from "@/lib/saved-core";
 import { useEntries } from "@/lib/entries";
 import { listOf } from "@/lib/entries-core";
 import { readJson, writeJson } from "@/lib/storage";
@@ -90,6 +91,31 @@ export default function PeopleScreen() {
     },
     [project?.id],
   );
+
+  // While the register is open it is read again quietly: new and changed people appear, the pages already
+  // loaded and the place in the list stay, and nothing moves when the server's answer is the same.
+  const seen = useRef<string | null>(null);
+  const searchNow = useRef(search);
+  searchNow.current = search;
+  const quiet = useCallback(async (): Promise<boolean> => {
+    if (!project) return true;
+    const mine = turn.current;
+    const query = searchNow.current.trim();
+    try {
+      const page = await listBeneficiaries({ projectId: project.id, ...(query ? { search: query } : {}) });
+      if (mine !== turn.current) return true;
+      const text = `${query}\n${fingerprint(page.records)}`;
+      setOffline(false);
+      if (text === seen.current) return true;
+      seen.current = text;
+      setPeople((current) => mergeRows(current, page.records));
+      if (!query) void writeJson(`saved:records:${project.id}`, page.records);
+      return true;
+    } catch {
+      return false;
+    }
+  }, [project?.id]);
+  useLive(project ? quiet : null);
 
   useEffect(() => {
     setState("loading");

@@ -9,7 +9,8 @@ import { useSaved } from "./saved";
 const PlacesContext = createContext<Places | null>(null);
 
 export function PlacesProvider({ enabled, children }: { enabled: boolean; children: ReactNode }) {
-  const saved = useSaved(enabled ? "places" : null, getPlaces);
+  // The registry rarely changes and is large: it is read once each time the app opens, not on every quiet check.
+  const saved = useSaved(enabled ? "places" : null, getPlaces, { live: false });
   return <PlacesContext.Provider value={saved.data?.states ?? null}>{children}</PlacesContext.Provider>;
 }
 

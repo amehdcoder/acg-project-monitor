@@ -22,6 +22,7 @@ import { PlacesProvider } from "@/lib/places";
 import { ProjectProvider } from "@/lib/project";
 import { HomeProvider } from "../lib/home";
 import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
+import { useFreshness } from "../lib/freshness";
 import { useSession } from "../lib/session";
 import { navigationThemes, useAppColorScheme, useThemeColors } from "../lib/theme";
 import { ToastHost } from "../components/ui/Toast";
@@ -65,6 +66,8 @@ export default function RootLayout() {
   const entranceReady = useEntranceReady();
   const colors = useThemeColors();
   const { signedIn, loading } = useSession();
+  // While signed in and open, the lists on screen are kept in step with the server without anyone asking.
+  useFreshness(signedIn);
 
   useLayoutEffect(() => {
     // Native applies app.json's userInterfaceStyle itself; on web nothing reads it, so seed NativeWind's store.

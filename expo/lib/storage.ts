@@ -12,6 +12,9 @@ export function setStorageAccount(userId: string | null) {
   account = userId;
 }
 
+/** Whose saved work is open, as a tag for work that must never cross accounts. */
+export const storageAccount = (): string => account ?? "";
+
 const scoped = (key: string): string | null => (account ? `u:${account}:${key}` : null);
 
 export async function readJson<T>(key: string): Promise<T | null> {
