@@ -15847,6 +15847,10 @@ export type Database = {
         Returns: boolean
       }
       can_view_all_locations: { Args: { _user_id: string }; Returns: boolean }
+      can_view_checklist_dashboard: {
+        Args: { _user_id: string }
+        Returns: boolean
+      }
       can_view_eye_dashboard: {
         Args: { _project: string; _user: string }
         Returns: boolean
