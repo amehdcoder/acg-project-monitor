@@ -2,6 +2,8 @@
 // complete and waits for the person to send it, a sent entry is on the server. Kept apart from storage and the
 // network so its rules are testable.
 
+import type { LocalPhoto } from "./photos-core";
+
 export type EntryKind = "form" | "microplan" | "beneficiary" | "service" | "followup" | "casesearch" | "referral" | "assessment" | "verification" | "step";
 export type EntryStatus = "draft" | "ready" | "sent";
 
@@ -26,6 +28,8 @@ export interface Entry {
   stuck?: string | null;
   /** Registrations and services carry what is sent here. A form's answers are stored apart, one item per entry. */
   payload: Record<string, unknown> | null;
+  /** Pictures kept on this phone for the entry; they are stored on the server first, then named in what is sent. */
+  photos?: LocalPhoto[] | undefined;
 }
 
 /**
@@ -56,7 +60,7 @@ export function upsertDraft(entries: Entry[], entry: NewEntry, now: string): Ent
 }
 
 /** Marks an entry complete. It waits in Ready to send until the person sends it. */
-export function finalize(entries: Entry[], entry: NewEntry, now: string, payload: Record<string, unknown> | null = null): Entry[] {
+export function finalize(entries: Entry[], entry: NewEntry, now: string, payload: Record<string, unknown> | null = null, photos: LocalPhoto[] = []): Entry[] {
   const existing = entries.find((item) => item.id === entry.id);
   if (existing?.status === "sent") return entries;
   const ready: Entry = {
@@ -69,6 +73,7 @@ export function finalize(entries: Entry[], entry: NewEntry, now: string, payload
     attempts: existing?.attempts ?? 0,
     refused: null,
     payload,
+    ...(photos.length ? { photos } : {}),
   };
   return existing ? entries.map((item) => (item.id === entry.id ? ready : item)) : [...entries, ready];
 }
@@ -76,7 +81,7 @@ export function finalize(entries: Entry[], entry: NewEntry, now: string, payload
 export function settle(entries: Entry[], id: string, result: SendResult, now: string): Entry[] {
   const next = entries.map((item): Entry => {
     if (item.id !== id || item.status !== "ready") return item;
-    if (result.ok) return { ...item, status: "sent", sentAt: now, updatedAt: now, refused: null, stuck: null, payload: null };
+    if (result.ok) return { ...item, status: "sent", sentAt: now, updatedAt: now, refused: null, stuck: null, payload: null, photos: undefined };
     return { ...item, attempts: item.attempts + 1, refused: result.refused, stuck: result.stuck ?? null };
   });
   const sent = listOf(next, "sent");

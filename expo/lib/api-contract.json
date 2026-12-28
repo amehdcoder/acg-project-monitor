@@ -4004,6 +4004,14 @@
                 "type": "null"
               }
             ]
+          },
+          "photos": {
+            "maxItems": 2,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 300
+            }
           }
         },
         "required": [
@@ -4344,6 +4352,17 @@
                 "type": "null"
               }
             ]
+          },
+          "photoPath": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -4644,6 +4663,59 @@
         ],
         "additionalProperties": false
       }
+    },
+    {
+      "name": "uploadRecordPhoto",
+      "method": "POST",
+      "path": "/api/public/mobile/photos",
+      "file": "src/routes/api/public/mobile/photos.ts",
+      "summary": "Keep one picture for a registration or a potential case before the record itself is sent; sending the same picture again is safe",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "recordId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "photoId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "image": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 960000
+          }
+        },
+        "required": [
+          "projectId",
+          "recordId",
+          "photoId",
+          "image"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
     }
   ],
   "sources": {
@@ -4656,6 +4728,7 @@
     "src/lib/api-schemas/mobile-mental.ts": "sha256:6f233e622ef7857b7326b2836bd9488b132876ef701c2ec4e5e4ac6f439ed9f3",
     "src/lib/api-schemas/mobile-microplan.server.ts": "sha256:a3e54b84115460a6750eb59d255bb8751909cf3e19d8cbdc4024710fda7e968f",
     "src/lib/api-schemas/mobile-microplan.ts": "sha256:9a31ba4086212637497aba49d62b00d5d51ac65948924e48880a6dfb17f02d93",
+    "src/lib/api-schemas/mobile-photos.ts": "sha256:4094789f8d6bed1b22586c04c3ddcad03e6ce8b4733082a53b4725e917d21768",
     "src/lib/api-schemas/mobile-records.server.ts": "sha256:36faa207934f67d13e6e30e95cceb8a17d845bacac1510e6175409068294a24c",
     "src/lib/api-schemas/mobile-records.ts": "sha256:0bffe4ada76b0ac26c995d779cf372d8cdc4a3f98dadc9f8d4d26f8cad6dcc5a",
     "src/lib/api-schemas/mobile.ts": "sha256:d1d938baf55876f30c25e025023327b8475d59c4f51c2721558502cd6bd441f7",
@@ -4671,7 +4744,7 @@
     "src/lib/standardAssessments/hfat.generated.ts": "sha256:daa751b8292979d1f10e11235f27d33370d8cf4161c8d401aad5946eea1e65e5",
     "src/lib/standardAssessments/lfat.generated.ts": "sha256:f3eece4cc09b458102d101c935ef6a22dc3e3192d3d792d511ef3e0b2c58d116",
     "src/lib/supabase-auth-api.server.ts": "sha256:c86f204e028cd834405e3e73045f139f12f423650c89774eb2a4857ccac9904e",
-    "src/routes/api/public/mobile/case-search.ts": "sha256:2fcd11a4e6f2abf909b929bfd316a15c2dbfe5076ba2f48fe46cb039a86fa56c",
+    "src/routes/api/public/mobile/case-search.ts": "sha256:09755bf76654e31c1f3c78b90df1f139be1a7c5ba712c12de0e362c1f552e3a5",
     "src/routes/api/public/mobile/follow-ups.ts": "sha256:23e5cc14dfeb6f0e547c3b52b9f9d31174581f208d64892ad19bb97760439bc4",
     "src/routes/api/public/mobile/forms/$id.ts": "sha256:b52881c2e4d3307b259cb63ed4da51b824b8f37370130b0efa686cf3ddc90671",
     "src/routes/api/public/mobile/forms/index.ts": "sha256:1afcbe681263de9150e5682baac1fde62f5b9ba6d7a685ae6ff3b1129dc1188e",
@@ -4683,9 +4756,10 @@
     "src/routes/api/public/mobile/livelihood/work.ts": "sha256:a960c1fba2adcd362cd0fe513d75edc2b8d6f7c905adbfd93fd8161aa774acf0",
     "src/routes/api/public/mobile/microplan/$projectId.ts": "sha256:751cb002221400c3fdee8a29e9441d90f58699ced6edc473278086ac804c1e5b",
     "src/routes/api/public/mobile/microplan/index.ts": "sha256:e977a9497b4bf1dbde51181c2011a9cc22df7a7499c563b117254c3cd74df645",
+    "src/routes/api/public/mobile/photos.ts": "sha256:2d59f5a08e8e83a695a49ea0b32a0768ffb1502266dab2c04a6751b1e1511590",
     "src/routes/api/public/mobile/record-setup.ts": "sha256:dc0f0c6585a65020653361ea94a352100925ede61a1f43ffd3be22f3c7ddf4c9",
     "src/routes/api/public/mobile/records/$id.ts": "sha256:8873cc46005a4fdeef6a117c14277b9373353b4547cd00818fdafbb6b505e62a",
-    "src/routes/api/public/mobile/records/index.ts": "sha256:1c3b207d4fd858da7349806b53cc9f1fc450fcfb3feea2f18cfb57e2e47f81e2",
+    "src/routes/api/public/mobile/records/index.ts": "sha256:efb621a9b987dc63a24651fdc0bc5990d707b7531fc087a4863b720014a90a9a",
     "src/routes/api/public/mobile/records/lookup.ts": "sha256:331f68469a2eb6b9fd93559fa0e02fe2ea5ebfff81ca339f87d18a27ed0b520f",
     "src/routes/api/public/mobile/records/work.ts": "sha256:ddfc02df52268615accfa7e04e9176f8fbb2a9e7ec253d2e05c9a8090aad4676",
     "src/routes/api/public/mobile/referrals.ts": "sha256:77807d68fd45a00f482f5da8c556b1a38a76e4b8261ae59c46df53fac64f9505",

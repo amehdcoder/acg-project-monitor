@@ -749,6 +749,10 @@ export interface RecordPotentialCaseInput {
   notes?: string | null;
   latitude?: number | null;
   longitude?: number | null;
+  /**
+   * @maxItems 2
+   */
+  photos?: string[];
 }
 export interface RecordPotentialCaseOutput {
   id: string;
@@ -818,6 +822,7 @@ export interface RegisterBeneficiaryInput {
     [k: string]: unknown | undefined;
   };
   facilityId?: string | null;
+  photoPath?: string | null;
 }
 export interface RegisterBeneficiaryOutput {
   id: string;
@@ -886,4 +891,18 @@ export interface SubmitMicroplanEntryOutput {
 /** Send one Geo Microplanning entry; sending the same entryId again is safe */
 export function submitMicroplanEntry(input: SubmitMicroplanEntryInput): Promise<SubmitMicroplanEntryOutput> {
   return api.post<SubmitMicroplanEntryOutput>(`/api/public/mobile/microplan`, input);
+}
+
+export interface UploadRecordPhotoInput {
+  projectId: string;
+  recordId: string;
+  photoId: string;
+  image: string;
+}
+export interface UploadRecordPhotoOutput {
+  path: string;
+}
+/** Keep one picture for a registration or a potential case before the record itself is sent; sending the same picture again is safe */
+export function uploadRecordPhoto(input: UploadRecordPhotoInput): Promise<UploadRecordPhotoOutput> {
+  return api.post<UploadRecordPhotoOutput>(`/api/public/mobile/photos`, input);
 }

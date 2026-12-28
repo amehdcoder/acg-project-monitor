@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ChoiceField } from "@/components/form/ChoiceField";
 import { LocationRow } from "@/components/location-row";
+import { PhotoField } from "@/components/photo-field";
 import { DateField } from "@/components/native";
 import { ListSkeleton, LoadProblem } from "@/components/states";
 import { Button } from "@/components/ui/Button";
@@ -17,6 +18,7 @@ import { today } from "@/lib/dates";
 import { saveAndSendNow } from "@/lib/entries";
 import { success } from "@/lib/haptics";
 import type { Position } from "@/lib/location";
+import type { LocalPhoto } from "@/lib/photos-core";
 import { caseProblem } from "@/lib/records-core";
 import { useSaved } from "@/lib/saved";
 
@@ -28,10 +30,13 @@ const number = (text: string): number | null => {
   return text.trim() && Number.isFinite(value) && value >= 0 ? value : null;
 };
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <View className="gap-item rounded-control border border-border bg-card p-inset">
-      <Text className="text-[17px] font-medium">{label}</Text>
+      <View className="gap-inline">
+        <Text className="text-[17px] font-medium">{label}</Text>
+        {hint ? <Text className="text-[15px] text-muted-foreground">{hint}</Text> : null}
+      </View>
       {children}
     </View>
   );
@@ -61,6 +66,9 @@ export default function CaseNewScreen() {
   const [date, setDate] = useState(() => new Date());
   const [notes, setNotes] = useState("");
   const [position, setPosition] = useState<Position | null>(null);
+  // As on the web form: the affected area, then one optional second view.
+  const [photo, setPhoto] = useState<LocalPhoto | null>(null);
+  const [secondPhoto, setSecondPhoto] = useState<LocalPhoto | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -115,6 +123,7 @@ export default function CaseNewScreen() {
         latitude: position?.lat ?? null,
         longitude: position?.lng ?? null,
       },
+      [photo, secondPhoto].filter((item): item is LocalPhoto => item !== null),
     );
     success();
     toast.show({ message: sent ? "Case documented" : "Case kept on this phone. Send from Ready to send." });
@@ -177,6 +186,14 @@ export default function CaseNewScreen() {
           <Field label="Acute attacks in the last year">
             <Input value={attacks} onChangeText={setAttacks} keyboardType="number-pad" placeholder="Number of attacks" accessibilityLabel="Acute attacks in the last year" />
           </Field>
+          <Field label="Picture of the affected area" hint="Whole affected limb or swelling, plain background, ruler beside it if possible.">
+            <PhotoField label="Picture of the affected area" value={photo} onChange={setPhoto} />
+          </Field>
+          {photo || secondPhoto ? (
+            <Field label="Second picture (optional)" hint="Other side, or a closer view of the skin changes.">
+              <PhotoField label="Second picture" value={secondPhoto} onChange={setSecondPhoto} />
+            </Field>
+          ) : null}
           <Field label="Phone number">
             <Input value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="Phone number" accessibilityLabel="Phone number" />
           </Field>

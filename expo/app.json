@@ -33,9 +33,17 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Amehnities uses the camera to scan a patient card, so the right beneficiary record opens without typing the case number.",
+          "cameraPermission": "Amehnities uses the camera to scan a patient card and to take a beneficiary's photograph for their record, so field teams can recognise the person at follow-up visits.",
           "microphonePermission": false,
           "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Amehnities uses the camera to scan a patient card and to take a beneficiary's photograph for their record, so field teams can recognise the person at follow-up visits.",
+          "photosPermission": "Amehnities lets you choose an existing picture from this phone to attach to a beneficiary's registration or a potential case.",
+          "microphonePermission": false
         }
       ],
       [

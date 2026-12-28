@@ -14,6 +14,7 @@ import {
   setGraduationStep,
   submitForm,
   submitMicroplanEntry,
+  uploadRecordPhoto,
   type RecordFollowUpInput,
   type RecordLivelihoodAssessmentInput,
   type RecordLivelihoodVerificationInput,
@@ -27,6 +28,8 @@ import {
 } from "./api.gen";
 import { failureFor, finalize, remove, settle, upsertDraft, type Entry, type NewEntry, type SendResult } from "./entries-core";
 import type { Responses } from "./forms/skipLogic";
+import { forgetPhotos, readPhoto } from "./photos";
+import { withPhotos, type LocalPhoto } from "./photos-core";
 import { renewSignIn, serverReason } from "./renew";
 import { readJson, removeKeys, writeJson } from "./storage";
 import { withTimeout } from "./timeout";
@@ -109,13 +112,39 @@ export async function finalizeForm(entry: NewEntry, body: EntryBody): Promise<bo
 }
 
 /** One call to the server. A sign-in the server no longer accepts is renewed once and the call tried again. */
-async function deliver(call: () => Promise<unknown>): Promise<void> {
+async function deliver<T>(call: () => Promise<T>, ms?: number): Promise<T> {
   try {
-    await withTimeout(call());
+    return await withTimeout(call(), ms);
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 401 || !(await renewSignIn())) throw error;
-    await withTimeout(call());
+    return await withTimeout(call(), ms);
   }
+}
+
+/** A picture is far heavier than answers, so it is given longer to arrive on weak signal. */
+const PHOTO_WAIT = 60_000;
+
+/**
+ * Stores an entry's pictures on the server and returns where each one is, in order. Storing the same picture again
+ * is safe. A picture that is no longer on this phone, or that the server will not keep for this account, is left
+ * out so the record itself is never held back by its picture.
+ */
+async function storePhotos(entry: Entry): Promise<string[]> {
+  const projectId = entry.payload?.["projectId"];
+  if (!entry.photos?.length || typeof projectId !== "string") return [];
+  const paths: string[] = [];
+  for (const photo of entry.photos) {
+    const image = await readPhoto(photo);
+    if (!image) continue;
+    try {
+      const stored = await deliver(() => uploadRecordPhoto({ projectId, recordId: entry.id, photoId: photo.id, image }), PHOTO_WAIT);
+      paths.push(stored.path);
+    } catch (error) {
+      if (error instanceof ApiError && (error.status === 400 || error.status === 403 || error.status === 413)) continue;
+      throw error;
+    }
+  }
+  return paths;
 }
 
 async function sendOne(entry: Entry): Promise<SendResult> {
@@ -129,7 +158,7 @@ async function sendOne(entry: Entry): Promise<SendResult> {
     } else if (!entry.payload) {
       return { ok: false, refused: "The details for this entry are no longer on this phone" };
     } else if (entry.kind === "beneficiary") {
-      const payload = entry.payload;
+      const payload = withPhotos(entry.kind, entry.payload, await storePhotos(entry));
       await deliver(() => registerBeneficiary(payload as unknown as RegisterBeneficiaryInput));
     } else if (entry.kind === "followup") {
       const payload = entry.payload;
@@ -147,7 +176,7 @@ async function sendOne(entry: Entry): Promise<SendResult> {
       const payload = entry.payload;
       await deliver(() => setGraduationStep(payload as unknown as SetGraduationStepInput));
     } else if (entry.kind === "casesearch") {
-      const payload = entry.payload;
+      const payload = withPhotos(entry.kind, entry.payload, await storePhotos(entry));
       await deliver(() => recordPotentialCase(payload as unknown as RecordPotentialCaseInput));
     } else {
       const payload = entry.payload;
@@ -178,6 +207,7 @@ export function sendEntries(ids: string[]): Promise<SendSummary> {
       await publish(settle(entries, entry.id, result, new Date().toISOString()));
       if (result.ok) {
         summary.sent++;
+        forgetPhotos(entry.photos);
         // A sent form's answers are on the server; the phone keeps only the line in Sent.
         await removeKeys([bodyKey(entry.id)]);
       } else if (result.refused !== null) summary.refused++;
@@ -200,15 +230,17 @@ export function sendEntries(ids: string[]): Promise<SendSummary> {
  * Keeps a registration or a service as ready and tries to send it once, there and then. Resolves true when the
  * server has it; otherwise it waits in Ready to send.
  */
-export async function saveAndSendNow(entry: NewEntry, payload: Record<string, unknown>): Promise<boolean> {
+export async function saveAndSendNow(entry: NewEntry, payload: Record<string, unknown>, photos: LocalPhoto[] = []): Promise<boolean> {
   await loadEntries();
-  await publish(finalize(entries, entry, new Date().toISOString(), payload));
+  await publish(finalize(entries, entry, new Date().toISOString(), payload, photos));
   const summary = await sendEntries([entry.id]);
   return summary.sent === 1;
 }
 
 export async function deleteEntries(ids: string[]): Promise<void> {
   await loadEntries();
+  const gone = new Set(ids);
+  for (const entry of entries) if (gone.has(entry.id)) forgetPhotos(entry.photos);
   await publish(remove(entries, ids));
 }
 

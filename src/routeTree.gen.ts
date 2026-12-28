@@ -45,6 +45,7 @@ import { Route as WitnessSurveyIdHhIdRouteImport } from './routes/witness/$surve
 import { Route as ApiPublicMobileCaseSearchRouteImport } from './routes/api/public/mobile/case-search'
 import { Route as ApiPublicMobileFollowUpsRouteImport } from './routes/api/public/mobile/follow-ups'
 import { Route as ApiPublicMobileHomeRouteImport } from './routes/api/public/mobile/home'
+import { Route as ApiPublicMobilePhotosRouteImport } from './routes/api/public/mobile/photos'
 import { Route as ApiPublicMobileRecordSetupRouteImport } from './routes/api/public/mobile/record-setup'
 import { Route as ApiPublicMobileReferralsRouteImport } from './routes/api/public/mobile/referrals'
 import { Route as ApiPublicMobileServicesRouteImport } from './routes/api/public/mobile/services'
@@ -252,6 +253,11 @@ const ApiPublicMobileHomeRoute = ApiPublicMobileHomeRouteImport.update({
   path: '/api/public/mobile/home',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicMobilePhotosRoute = ApiPublicMobilePhotosRouteImport.update({
+  id: '/api/public/mobile/photos',
+  path: '/api/public/mobile/photos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicMobileRecordSetupRoute =
   ApiPublicMobileRecordSetupRouteImport.update({
     id: '/api/public/mobile/record-setup',
@@ -390,6 +396,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/case-search': typeof ApiPublicMobileCaseSearchRoute
   '/api/public/mobile/follow-ups': typeof ApiPublicMobileFollowUpsRoute
   '/api/public/mobile/home': typeof ApiPublicMobileHomeRoute
+  '/api/public/mobile/photos': typeof ApiPublicMobilePhotosRoute
   '/api/public/mobile/record-setup': typeof ApiPublicMobileRecordSetupRoute
   '/api/public/mobile/referrals': typeof ApiPublicMobileReferralsRoute
   '/api/public/mobile/services': typeof ApiPublicMobileServicesRoute
@@ -445,6 +452,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/case-search': typeof ApiPublicMobileCaseSearchRoute
   '/api/public/mobile/follow-ups': typeof ApiPublicMobileFollowUpsRoute
   '/api/public/mobile/home': typeof ApiPublicMobileHomeRoute
+  '/api/public/mobile/photos': typeof ApiPublicMobilePhotosRoute
   '/api/public/mobile/record-setup': typeof ApiPublicMobileRecordSetupRoute
   '/api/public/mobile/referrals': typeof ApiPublicMobileReferralsRoute
   '/api/public/mobile/services': typeof ApiPublicMobileServicesRoute
@@ -501,6 +509,7 @@ export interface FileRoutesById {
   '/api/public/mobile/case-search': typeof ApiPublicMobileCaseSearchRoute
   '/api/public/mobile/follow-ups': typeof ApiPublicMobileFollowUpsRoute
   '/api/public/mobile/home': typeof ApiPublicMobileHomeRoute
+  '/api/public/mobile/photos': typeof ApiPublicMobilePhotosRoute
   '/api/public/mobile/record-setup': typeof ApiPublicMobileRecordSetupRoute
   '/api/public/mobile/referrals': typeof ApiPublicMobileReferralsRoute
   '/api/public/mobile/services': typeof ApiPublicMobileServicesRoute
@@ -558,6 +567,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/case-search'
     | '/api/public/mobile/follow-ups'
     | '/api/public/mobile/home'
+    | '/api/public/mobile/photos'
     | '/api/public/mobile/record-setup'
     | '/api/public/mobile/referrals'
     | '/api/public/mobile/services'
@@ -613,6 +623,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/case-search'
     | '/api/public/mobile/follow-ups'
     | '/api/public/mobile/home'
+    | '/api/public/mobile/photos'
     | '/api/public/mobile/record-setup'
     | '/api/public/mobile/referrals'
     | '/api/public/mobile/services'
@@ -668,6 +679,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/case-search'
     | '/api/public/mobile/follow-ups'
     | '/api/public/mobile/home'
+    | '/api/public/mobile/photos'
     | '/api/public/mobile/record-setup'
     | '/api/public/mobile/referrals'
     | '/api/public/mobile/services'
@@ -724,6 +736,7 @@ export interface RootRouteChildren {
   ApiPublicMobileCaseSearchRoute: typeof ApiPublicMobileCaseSearchRoute
   ApiPublicMobileFollowUpsRoute: typeof ApiPublicMobileFollowUpsRoute
   ApiPublicMobileHomeRoute: typeof ApiPublicMobileHomeRoute
+  ApiPublicMobilePhotosRoute: typeof ApiPublicMobilePhotosRoute
   ApiPublicMobileRecordSetupRoute: typeof ApiPublicMobileRecordSetupRoute
   ApiPublicMobileReferralsRoute: typeof ApiPublicMobileReferralsRoute
   ApiPublicMobileServicesRoute: typeof ApiPublicMobileServicesRoute
@@ -997,6 +1010,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobileHomeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/mobile/photos': {
+      id: '/api/public/mobile/photos'
+      path: '/api/public/mobile/photos'
+      fullPath: '/api/public/mobile/photos'
+      preLoaderRoute: typeof ApiPublicMobilePhotosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/mobile/record-setup': {
       id: '/api/public/mobile/record-setup'
       path: '/api/public/mobile/record-setup'
@@ -1156,6 +1176,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMobileCaseSearchRoute: ApiPublicMobileCaseSearchRoute,
   ApiPublicMobileFollowUpsRoute: ApiPublicMobileFollowUpsRoute,
   ApiPublicMobileHomeRoute: ApiPublicMobileHomeRoute,
+  ApiPublicMobilePhotosRoute: ApiPublicMobilePhotosRoute,
   ApiPublicMobileRecordSetupRoute: ApiPublicMobileRecordSetupRoute,
   ApiPublicMobileReferralsRoute: ApiPublicMobileReferralsRoute,
   ApiPublicMobileServicesRoute: ApiPublicMobileServicesRoute,

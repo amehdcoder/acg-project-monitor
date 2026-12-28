@@ -100,3 +100,14 @@ test("a draft that is finalized moves to Ready to send as one entry", () => {
   expect(listOf(ready, "draft")).toHaveLength(0);
   expect(listOf(ready, "ready")[0]?.id).toBe("a");
 });
+
+test("an entry keeps its pictures until it is sent, then lets them go", () => {
+  const person = { id: "p", kind: "beneficiary" as const, title: "Amina", detail: null, formId: null };
+  const ready = finalize([], person, "2026-01-01T00:00:00Z", { projectId: "x" }, [{ id: "photo-1" }]);
+  expect(ready[0]?.photos).toEqual([{ id: "photo-1" }]);
+  const failed = settle(ready, "p", { ok: false, refused: null }, "2026-01-01T01:00:00Z");
+  expect(failed[0]?.photos).toEqual([{ id: "photo-1" }]);
+  const sent = settle(failed, "p", { ok: true }, "2026-01-01T02:00:00Z");
+  expect(sent[0]?.photos).toBeUndefined();
+  expect(finalize([], person, "2026-01-01T00:00:00Z", { projectId: "x" })[0]?.photos).toBeUndefined();
+});
