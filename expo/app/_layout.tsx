@@ -18,6 +18,7 @@ import { backHeaderLeft } from "@/components/back-button";
 import { platformStackOptions } from "../components/native/stackOptions";
 import { OSBridge } from "../components/os/OSBridge";
 import { ExpandHost } from "../components/ui/ExpandCard";
+import { PlacesProvider } from "@/lib/places";
 import { HomeProvider } from "../lib/home";
 import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
 import { useSession } from "../lib/session";
@@ -94,6 +95,7 @@ export default function RootLayout() {
                 <ExpandHost>
                   <LovableApiGate>
                     <HomeProvider enabled={signedIn}>
+                      <PlacesProvider enabled={signedIn}>
                       <Stack
                         screenOptions={{
                           headerShown: true,
@@ -135,6 +137,7 @@ export default function RootLayout() {
                           <Stack.Screen name="sign-in" options={{ headerShown: false }} />
                         </Stack.Protected>
                       </Stack>
+                      </PlacesProvider>
                     </HomeProvider>
                   </LovableApiGate>
                 </ExpandHost>

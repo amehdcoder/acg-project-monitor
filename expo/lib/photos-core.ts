@@ -30,13 +30,16 @@ export function imageOf(data: string | undefined): string | null {
   return match?.[1] ?? null;
 }
 
+/** Shown on a sent entry whose picture the server would not keep, so the person knows to add it on the web. */
+export const PHOTO_LEFT_OUT = "Sent without its picture: the server could not keep it. Add the picture from the web app.";
+
 /**
- * Names the stored pictures in what is sent: a registration carries one patient photograph, a potential case its
- * pictures in order. With no picture stored the entry is sent exactly as it was.
+ * What is named on the record once its pictures are stored: a registration carries one patient photograph, a
+ * potential case its pictures in order. Null when there is nothing to name.
  */
-export function withPhotos(kind: string, payload: Record<string, unknown>, paths: string[]): Record<string, unknown> {
-  if (paths.length === 0) return payload;
-  if (kind === "beneficiary") return { ...payload, photoPath: paths[0] };
-  if (kind === "casesearch") return { ...payload, photos: paths };
-  return payload;
+export function photosToAttach(kind: string, paths: string[]): { kind: "beneficiary" | "casesearch"; paths: string[] } | null {
+  if (paths.length === 0) return null;
+  if (kind === "beneficiary") return { kind, paths: paths.slice(0, 1) };
+  if (kind === "casesearch") return { kind, paths: paths.slice(0, 2) };
+  return null;
 }

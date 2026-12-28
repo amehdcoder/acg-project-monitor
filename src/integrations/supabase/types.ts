@@ -15710,7 +15710,7 @@ export type Database = {
         Returns: undefined
       }
       attach_record_photos: {
-        Args: { _kind: string; _paths: string[]; _record: string }
+        Args: { _kind: string; _paths: string[]; _record: string; _uid: string }
         Returns: undefined
       }
       audit_realtime_rls_coverage: {

@@ -27,6 +27,8 @@ interface Props {
   problem?: string | undefined;
   /** The question's number in its section, shown in the badge as on the web form. */
   number?: number | undefined;
+  /** True for a State, LGA or Ward question whose list waits on the question above it. */
+  placeWaiting?: boolean | undefined;
 }
 
 // A box with a problem is outlined in red, as on the web form.
@@ -78,7 +80,7 @@ function LocationInput({ value, onChange }: { value: unknown; onChange: (value: 
   );
 }
 
-function Answer({ question, options, value, onChange, problem }: Props) {
+function Answer({ question, options, value, onChange, problem, placeWaiting }: Props) {
   const invalid = problem ? INVALID : undefined;
   if (!isSupported(question)) {
     return (
@@ -90,6 +92,12 @@ function Answer({ question, options, value, onChange, problem }: Props) {
   switch (question.type) {
     case "select_one":
     case "select_multiple":
+      // State, LGA and Ward open as drop-down lists from the national registry, each narrowed by the one above it.
+      // An answer above that the registry does not know leaves nothing to list, so this one is typed instead.
+      if (question.place && (options.length > 0 || placeWaiting)) {
+        const above = question.place.level === "ward" ? "LGA" : "State";
+        return <ChoiceField dropdown label={question.label} options={options} multiple={false} value={value} onChange={onChange} emptyText={`Choose the ${above} first.`} />;
+      }
       // A place question whose list is kept by the web app has no choices stored with it: it is typed here.
       if (question.options.length === 0) {
         return <Input value={typeof value === "string" ? value : ""} onChangeText={onChange} className={invalid} placeholder="Type the name" autoCorrect={false} accessibilityLabel={question.label} />;

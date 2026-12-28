@@ -1,4 +1,3 @@
-import { photoBelongsTo } from "@/lib/api-schemas/mobile-photos";
 import { requireActiveAccount } from "@/lib/api-schemas/mobile-access.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
@@ -85,8 +84,6 @@ export const Route = createFileRoute("/api/public/mobile/records/")({
           answers: z.record(z.string(), z.unknown()),
           /** The facility the person is registered at. Older versions of the app send none. */
           facilityId: z.uuid().nullable().optional(),
-          /** Where the patient photograph was stored by `uploadRecordPhoto`. Older versions of the app send none. */
-          photoPath: z.string().max(300).nullable().optional(),
         }),
         output: MobileBeneficiarySummary,
         handler: async ({ input, supabase, userId }) => {
@@ -98,9 +95,6 @@ export const Route = createFileRoute("/api/public/mobile/records/")({
           if (!facts.access.register) throw apiError(403, "Your account is not set up to register people on this project");
           const fullName = answerText(input.answers, "full_name");
           if (!fullName) throw apiError(400, "The beneficiary's full name is required");
-          if (input.photoPath && !photoBelongsTo(input.photoPath, input.projectId, input.id)) {
-            throw apiError(400, "The patient photograph does not belong to this registration");
-          }
           const places = registrationFacilities(facts);
           let facilityId = input.facilityId ?? null;
           if (facilityId && !places.facilities.some((facility) => facility.id === facilityId)) {
@@ -131,7 +125,6 @@ export const Route = createFileRoute("/api/public/mobile/records/")({
               case_id: caseId.data as unknown as string,
               full_name: fullName,
               profile: input.answers as NonNullable<Json>,
-              photo_url: input.photoPath || null,
               status: setup.statuses[0]?.value ?? "active",
               latitude: Number.isFinite(lat) ? (lat as number) : null,
               longitude: Number.isFinite(lng) ? (lng as number) : null,

@@ -6,12 +6,12 @@ import { requireActiveAccount } from "@/lib/api-schemas/mobile-access.server";
 import { decodeJpeg, PHOTO_BUCKET, photoPath } from "@/lib/api-schemas/mobile-photos";
 import { loadRecordsAccess } from "@/lib/api-schemas/mobile-records.server";
 
-export const Route = createFileRoute("/api/public/mobile/photos")({
+export const Route = createFileRoute("/api/public/mobile/photos/")({
   server: {
     handlers: apiHandlers(
       apiPost({
         name: "uploadRecordPhoto",
-        summary: "Keep one picture for a registration or a potential case before the record itself is sent; sending the same picture again is safe",
+        summary: "Keep one picture for a registration or a potential case once the record itself has been sent; sending the same picture again is safe",
         input: z.object({
           projectId: z.uuid(),
           /** The id of the registration or the potential case the picture belongs to. */

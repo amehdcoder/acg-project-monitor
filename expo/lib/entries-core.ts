@@ -30,13 +30,15 @@ export interface Entry {
   payload: Record<string, unknown> | null;
   /** Pictures kept on this phone for the entry; they are stored on the server first, then named in what is sent. */
   photos?: LocalPhoto[] | undefined;
+  /** Something the person should know about a sent entry, such as a picture the server would not keep. */
+  note?: string | null | undefined;
 }
 
 /**
  * `lapsed` marks an entry the server would not take because this phone's sign-in needs confirming; `stuck` one the
  * server was reached for but failed on, which says nothing about the entries after it.
  */
-export type SendResult = { ok: true } | { ok: false; refused: string | null; lapsed?: boolean; stuck?: string | null };
+export type SendResult = { ok: true; note?: string | null } | { ok: false; refused: string | null; lapsed?: boolean; stuck?: string | null };
 
 export interface NewEntry {
   id: string;
@@ -81,7 +83,7 @@ export function finalize(entries: Entry[], entry: NewEntry, now: string, payload
 export function settle(entries: Entry[], id: string, result: SendResult, now: string): Entry[] {
   const next = entries.map((item): Entry => {
     if (item.id !== id || item.status !== "ready") return item;
-    if (result.ok) return { ...item, status: "sent", sentAt: now, updatedAt: now, refused: null, stuck: null, payload: null, photos: undefined };
+    if (result.ok) return { ...item, status: "sent", sentAt: now, updatedAt: now, refused: null, stuck: null, payload: null, photos: undefined, note: result.note ?? null };
     return { ...item, attempts: item.attempts + 1, refused: result.refused, stuck: result.stuck ?? null };
   });
   const sent = listOf(next, "sent");

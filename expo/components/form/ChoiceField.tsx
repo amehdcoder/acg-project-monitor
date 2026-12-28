@@ -23,6 +23,10 @@ interface Props {
   /** One value for a single choice, a list of values for a multiple choice. */
   value: unknown;
   onChange: (value: unknown) => void;
+  /** Always a drop-down list that opens to search, however few the choices: used for State, LGA and Ward. */
+  dropdown?: boolean | undefined;
+  /** Said in place of the list while there is nothing to choose from yet. */
+  emptyText?: string | undefined;
 }
 
 function selectedValues(value: unknown): string[] {
@@ -54,7 +58,7 @@ function OptionRow({ option, selected, multiple, last, onPress }: { option: Form
   );
 }
 
-export function ChoiceField({ label, options, multiple, value, onChange }: Props) {
+export function ChoiceField({ label, options, multiple, value, onChange, dropdown, emptyText }: Props) {
   const c = useFormColors();
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
@@ -77,10 +81,10 @@ export function ChoiceField({ label, options, multiple, value, onChange }: Props
   }, [options, search]);
 
   if (options.length === 0) {
-    return <Text className="text-[15px] text-muted-foreground">Answer the question above first.</Text>;
+    return <Text className="text-[15px] text-muted-foreground">{emptyText ?? "Answer the question above first."}</Text>;
   }
 
-  if (options.length <= INLINE_LIMIT) {
+  if (!dropdown && options.length <= INLINE_LIMIT) {
     return (
       <View>
         {options.map((option, index) => (
@@ -93,7 +97,8 @@ export function ChoiceField({ label, options, multiple, value, onChange }: Props
   const summary = options
     .filter((o) => chosen.includes(o.value))
     .map((o) => o.label)
-    .join(", ");
+    // An answer kept from before that is not on the list is still shown, never hidden behind "Choose".
+    .join(", ") || chosen.join(", ");
 
   return (
     <View>

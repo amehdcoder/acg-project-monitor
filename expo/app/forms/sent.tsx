@@ -31,6 +31,7 @@ export default function SentScreen() {
           <View className={index < sent.length - 1 ? "flex-1 gap-inline border-b-hairline border-border py-item" : "flex-1 gap-inline py-item"}>
             <Text className="text-[17px]">{item.title}</Text>
             <Text className="text-[13px] text-muted-foreground">{[KIND[item.kind], item.detail, `Sent ${formatWhen(item.sentAt ?? item.updatedAt)}`].filter(Boolean).join(" · ")}</Text>
+            {item.note ? <Text className="text-[13px] text-destructive">{item.note}</Text> : null}
           </View>
         </View>
       )}

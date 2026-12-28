@@ -14,14 +14,16 @@ import { getLivelihoodPathway, getRecordsSetup } from "@/lib/api.gen";
 import { saveAndSendNow } from "@/lib/entries";
 import { success } from "@/lib/haptics";
 import { answeredFields } from "@/lib/livelihood-core";
+import { usePlaces } from "@/lib/places";
+import { placeChoices, type PlaceLevel } from "@/lib/places-core";
 import { useSaved } from "@/lib/saved";
 import { readJson, removeKeys, writeJson } from "@/lib/storage";
 
-const RESIDENCE = [
-  { name: "res_state", label: "State" },
-  { name: "res_lga", label: "LGA" },
-  { name: "res_ward", label: "Ward" },
-  { name: "res_community", label: "Community or village" },
+const RESIDENCE: { name: string; label: string; level: PlaceLevel | null }[] = [
+  { name: "res_state", label: "State", level: "state" },
+  { name: "res_lga", label: "LGA", level: "lga" },
+  { name: "res_ward", label: "Ward", level: "ward" },
+  { name: "res_community", label: "Community or village", level: null },
 ];
 
 /** The livelihood vulnerability assessment: the web app's questionnaire, scored when it reaches the server. */
@@ -62,6 +64,18 @@ export default function LivelihoodAssessmentScreen() {
     };
   }, [started, pathway.loading, pathway.data, draftKey]);
 
+  const places = usePlaces();
+  // A new State empties the LGA and the Ward chosen under the old one; a new LGA empties the Ward.
+  const setPlace = (field: string, value: string) => {
+    setAnswers((previous) => {
+      if (previous[field] === value) return previous;
+      const next = { ...previous, [field]: value };
+      if (field === "res_state") next["res_lga"] = "";
+      if (field === "res_state" || field === "res_lga") next["res_ward"] = "";
+      void writeJson(draftKey, next);
+      return next;
+    });
+  };
   const set = (field: string, value: string) => {
     setAnswers((previous) => {
       const next = { ...previous, [field]: value };
@@ -121,12 +135,30 @@ export default function LivelihoodAssessmentScreen() {
               </Text>
               <Text className="text-[13px] text-muted-foreground">Used to match people to opportunities running in their area and to judge travel.</Text>
             </View>
-            {RESIDENCE.map((field) => (
-              <View key={field.name} className="gap-stack">
-                <Text className="text-[15px] font-semibold">{field.label}</Text>
-                <Input value={answers[field.name] ?? ""} onChangeText={(value) => set(field.name, value)} autoCapitalize="words" accessibilityLabel={field.label} />
-              </View>
-            ))}
+            {RESIDENCE.map((field) => {
+              // State, LGA and Ward are drop-down lists, each narrowed by the one above; a place the registry does
+              // not know, or a phone that has not saved the registry yet, is typed instead.
+              const place = field.level ? placeChoices(places, field.level, answers["res_state"], answers["res_lga"]) : null;
+              const listed = place !== null && (place.options.length > 0 || place.waiting);
+              return (
+                <View key={field.name} className="gap-stack">
+                  <Text className="text-[15px] font-semibold">{field.label}</Text>
+                  {listed ? (
+                    <ChoiceField
+                      dropdown
+                      label={field.label}
+                      multiple={false}
+                      options={place.options}
+                      value={answers[field.name] ?? ""}
+                      emptyText={`Choose the ${field.level === "ward" ? "LGA" : "State"} first.`}
+                      onChange={(value) => setPlace(field.name, String(value ?? ""))}
+                    />
+                  ) : (
+                    <Input value={answers[field.name] ?? ""} onChangeText={(value) => (field.level ? setPlace(field.name, value) : set(field.name, value))} autoCapitalize="words" accessibilityLabel={field.label} />
+                  )}
+                </View>
+              );
+            })}
           </View>
 
           {sections.map((section) => (

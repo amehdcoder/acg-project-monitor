@@ -35,6 +35,24 @@ function _knownEnums(value: unknown, shape: EnumShape): unknown {
   return value;
 }
 
+export interface AttachRecordPhotosInput {
+  projectId: string;
+  recordId: string;
+  kind: "beneficiary" | "casesearch";
+  /**
+   * @minItems 1
+   * @maxItems 2
+   */
+  paths: string[];
+}
+export interface AttachRecordPhotosOutput {
+  attached: number;
+}
+/** Name the stored pictures on the registration or potential case they were taken for; sending the same again is safe */
+export function attachRecordPhotos(input: AttachRecordPhotosInput): Promise<AttachRecordPhotosOutput> {
+  return api.post<AttachRecordPhotosOutput>(`/api/public/mobile/photos/attach`, input);
+}
+
 export interface FindBeneficiaryByCaseInput {
   code: string;
   projectId?: string;
@@ -353,6 +371,21 @@ export interface GetMobileHomeOutput {
 /** Who is signed in and which of their projects have forms and beneficiary records */
 export function getMobileHome(): Promise<GetMobileHomeOutput> {
   return api.get<GetMobileHomeOutput>(`/api/public/mobile/home`);
+}
+
+export interface GetPlacesOutput {
+  version: string;
+  states: {
+    [k: string]:
+      | {
+          [k: string]: string[] | undefined;
+        }
+      | undefined;
+  };
+}
+/** The national State, LGA and Ward registry the web app uses, kept on the phone so place lists work without signal */
+export function getPlaces(): Promise<GetPlacesOutput> {
+  return api.get<GetPlacesOutput>(`/api/public/mobile/places`);
 }
 
 export interface GetRecordsSetupInput {
@@ -749,10 +782,6 @@ export interface RecordPotentialCaseInput {
   notes?: string | null;
   latitude?: number | null;
   longitude?: number | null;
-  /**
-   * @maxItems 2
-   */
-  photos?: string[];
 }
 export interface RecordPotentialCaseOutput {
   id: string;
@@ -822,7 +851,6 @@ export interface RegisterBeneficiaryInput {
     [k: string]: unknown | undefined;
   };
   facilityId?: string | null;
-  photoPath?: string | null;
 }
 export interface RegisterBeneficiaryOutput {
   id: string;
@@ -902,7 +930,7 @@ export interface UploadRecordPhotoInput {
 export interface UploadRecordPhotoOutput {
   path: string;
 }
-/** Keep one picture for a registration or a potential case before the record itself is sent; sending the same picture again is safe */
+/** Keep one picture for a registration or a potential case once the record itself has been sent; sending the same picture again is safe */
 export function uploadRecordPhoto(input: UploadRecordPhotoInput): Promise<UploadRecordPhotoOutput> {
   return api.post<UploadRecordPhotoOutput>(`/api/public/mobile/photos`, input);
 }

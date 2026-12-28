@@ -109,5 +109,9 @@ test("an entry keeps its pictures until it is sent, then lets them go", () => {
   expect(failed[0]?.photos).toEqual([{ id: "photo-1" }]);
   const sent = settle(failed, "p", { ok: true }, "2026-01-01T02:00:00Z");
   expect(sent[0]?.photos).toBeUndefined();
+  expect(sent[0]?.note).toBeNull();
+  const noted = settle(ready, "p", { ok: true, note: "Sent without its picture" }, "2026-01-01T02:00:00Z");
+  expect(noted[0]?.status).toBe("sent");
+  expect(noted[0]?.note).toBe("Sent without its picture");
   expect(finalize([], person, "2026-01-01T00:00:00Z", { projectId: "x" })[0]?.photos).toBeUndefined();
 });

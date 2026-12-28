@@ -17,6 +17,7 @@ import {
   answerKey,
   isEmpty,
   optionsFor,
+  placeFor,
   problemsIn,
   referenceMap,
   visibleGroups,
@@ -26,6 +27,8 @@ import {
   type KeyBy,
 } from "@/lib/forms/logic";
 import type { FormTheme } from "@/lib/forms/look";
+import { usePlaces } from "@/lib/places";
+import { linkPlaces } from "@/lib/places-core";
 import type { Responses } from "@/lib/forms/skipLogic";
 import { symbolProps } from "@/lib/symbols";
 import { readJson, removeKey, writeJson } from "@/lib/storage";
@@ -75,7 +78,7 @@ interface Props {
 
 /** One section per screen, with Back and Next in thumb reach, and a draft saved as the person types. */
 export function StepForm({
-  groups,
+  groups: given,
   keyBy,
   draftKey,
   store: givenStore,
@@ -85,6 +88,9 @@ export function StepForm({
   onSaveDraft,
   onSubmit,
 }: Props) {
+  // State, LGA and Ward questions get their lists from the national registry kept on this phone.
+  const places = usePlaces();
+  const groups = useMemo(() => linkPlaces(given, places), [given, places]);
   const look = useLookFor(theme);
   const keyed = useMemo(() => keyedStore(draftKey), [draftKey]);
   const store = givenStore ?? keyed;
@@ -335,10 +341,12 @@ export function StepForm({
             }
             renderItem={({ item }) => {
               const key = answerKey(item, keyBy);
+              const place = placeFor(item, answers, keyOfId, places);
               return (
                 <QuestionField
                   question={item}
-                  options={optionsFor(item, answers, keyOfId)}
+                  options={place ? place.options : optionsFor(item, answers, keyOfId)}
+                  placeWaiting={place?.waiting}
                   value={answers[key]}
                   onChange={(value) => setAnswer(item, value)}
                   problem={showProblems ? problems[key] : undefined}

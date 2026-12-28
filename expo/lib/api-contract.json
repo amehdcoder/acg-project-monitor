@@ -3,6 +3,67 @@
   "unknownEnumValue": "__unknown__",
   "operations": [
     {
+      "name": "attachRecordPhotos",
+      "method": "POST",
+      "path": "/api/public/mobile/photos/attach",
+      "file": "src/routes/api/public/mobile/photos/attach.ts",
+      "summary": "Name the stored pictures on the registration or potential case they were taken for; sending the same again is safe",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "recordId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "beneficiary",
+              "casesearch"
+            ]
+          },
+          "paths": {
+            "minItems": 1,
+            "maxItems": 2,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 300
+            }
+          }
+        },
+        "required": [
+          "projectId",
+          "recordId",
+          "kind",
+          "paths"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "attached": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "attached"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "findBeneficiaryByCase",
       "method": "GET",
       "path": "/api/public/mobile/records/lookup",
@@ -1803,6 +1864,47 @@
         "required": [
           "user",
           "projects"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getPlaces",
+      "method": "GET",
+      "path": "/api/public/mobile/places",
+      "file": "src/routes/api/public/mobile/places.ts",
+      "summary": "The national State, LGA and Ward registry the web app uses, kept on the phone so place lists work without signal",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "states": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "required": [
+          "version",
+          "states"
         ],
         "additionalProperties": false
       }
@@ -4004,14 +4106,6 @@
                 "type": "null"
               }
             ]
-          },
-          "photos": {
-            "maxItems": 2,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "maxLength": 300
-            }
           }
         },
         "required": [
@@ -4352,17 +4446,6 @@
                 "type": "null"
               }
             ]
-          },
-          "photoPath": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 300
-              },
-              {
-                "type": "null"
-              }
-            ]
           }
         },
         "required": [
@@ -4668,8 +4751,8 @@
       "name": "uploadRecordPhoto",
       "method": "POST",
       "path": "/api/public/mobile/photos",
-      "file": "src/routes/api/public/mobile/photos.ts",
-      "summary": "Keep one picture for a registration or a potential case before the record itself is sent; sending the same picture again is safe",
+      "file": "src/routes/api/public/mobile/photos/index.ts",
+      "summary": "Keep one picture for a registration or a potential case once the record itself has been sent; sending the same picture again is safe",
       "public": false,
       "input": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -4720,6 +4803,7 @@
   ],
   "sources": {
     "expo/lib/lovable-api-version.ts": "sha256:bbc28bb4d07a1e7199dd69f190bbfaac8cdd318c897aebaf1647153f5536ce16",
+    "src/integrations/supabase/client.server.ts": "sha256:56ec7f9ac40ccdf96d8aba4f7fe33a586590ac63420b81e6cd5dc1e4777ee28e",
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
     "src/lib/api-schemas/mobile-access.server.ts": "sha256:07db39b0963c4f77d14150464fcf2f04efd6a4856a8fea5d975e5e20b281107d",
@@ -4744,7 +4828,7 @@
     "src/lib/standardAssessments/hfat.generated.ts": "sha256:daa751b8292979d1f10e11235f27d33370d8cf4161c8d401aad5946eea1e65e5",
     "src/lib/standardAssessments/lfat.generated.ts": "sha256:f3eece4cc09b458102d101c935ef6a22dc3e3192d3d792d511ef3e0b2c58d116",
     "src/lib/supabase-auth-api.server.ts": "sha256:c86f204e028cd834405e3e73045f139f12f423650c89774eb2a4857ccac9904e",
-    "src/routes/api/public/mobile/case-search.ts": "sha256:09755bf76654e31c1f3c78b90df1f139be1a7c5ba712c12de0e362c1f552e3a5",
+    "src/routes/api/public/mobile/case-search.ts": "sha256:4d831abad529f6734f9193e7d07b7ec8a3121f657e720eff9a129d8083d652b1",
     "src/routes/api/public/mobile/follow-ups.ts": "sha256:23e5cc14dfeb6f0e547c3b52b9f9d31174581f208d64892ad19bb97760439bc4",
     "src/routes/api/public/mobile/forms/$id.ts": "sha256:b52881c2e4d3307b259cb63ed4da51b824b8f37370130b0efa686cf3ddc90671",
     "src/routes/api/public/mobile/forms/index.ts": "sha256:1afcbe681263de9150e5682baac1fde62f5b9ba6d7a685ae6ff3b1129dc1188e",
@@ -4756,10 +4840,12 @@
     "src/routes/api/public/mobile/livelihood/work.ts": "sha256:a960c1fba2adcd362cd0fe513d75edc2b8d6f7c905adbfd93fd8161aa774acf0",
     "src/routes/api/public/mobile/microplan/$projectId.ts": "sha256:751cb002221400c3fdee8a29e9441d90f58699ced6edc473278086ac804c1e5b",
     "src/routes/api/public/mobile/microplan/index.ts": "sha256:e977a9497b4bf1dbde51181c2011a9cc22df7a7499c563b117254c3cd74df645",
-    "src/routes/api/public/mobile/photos.ts": "sha256:2d59f5a08e8e83a695a49ea0b32a0768ffb1502266dab2c04a6751b1e1511590",
+    "src/routes/api/public/mobile/photos/attach.ts": "sha256:411363f1fe47528cc8893a188bf8cd9fda927715107adb5020f4aa74aabb5ed7",
+    "src/routes/api/public/mobile/photos/index.ts": "sha256:2d4e312c8f83098b1d0a09e8abe8eaaced6179cdb04b9da240e4f89120313ddb",
+    "src/routes/api/public/mobile/places.ts": "sha256:9426ecb1b5310a68b90ff473e96cee2520d4d5a7fb0dc354e2e8322474dc0e14",
     "src/routes/api/public/mobile/record-setup.ts": "sha256:dc0f0c6585a65020653361ea94a352100925ede61a1f43ffd3be22f3c7ddf4c9",
     "src/routes/api/public/mobile/records/$id.ts": "sha256:8873cc46005a4fdeef6a117c14277b9373353b4547cd00818fdafbb6b505e62a",
-    "src/routes/api/public/mobile/records/index.ts": "sha256:efb621a9b987dc63a24651fdc0bc5990d707b7531fc087a4863b720014a90a9a",
+    "src/routes/api/public/mobile/records/index.ts": "sha256:1c3b207d4fd858da7349806b53cc9f1fc450fcfb3feea2f18cfb57e2e47f81e2",
     "src/routes/api/public/mobile/records/lookup.ts": "sha256:331f68469a2eb6b9fd93559fa0e02fe2ea5ebfff81ca339f87d18a27ed0b520f",
     "src/routes/api/public/mobile/records/work.ts": "sha256:ddfc02df52268615accfa7e04e9176f8fbb2a9e7ec253d2e05c9a8090aad4676",
     "src/routes/api/public/mobile/referrals.ts": "sha256:77807d68fd45a00f482f5da8c556b1a38a76e4b8261ae59c46df53fac64f9505",

@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 
 import {
   ApiError,
+  attachRecordPhotos,
   recordFollowUp,
   recordLivelihoodAssessment,
   recordLivelihoodVerification,
@@ -29,7 +30,7 @@ import {
 import { failureFor, finalize, remove, settle, upsertDraft, type Entry, type NewEntry, type SendResult } from "./entries-core";
 import type { Responses } from "./forms/skipLogic";
 import { forgetPhotos, readPhoto } from "./photos";
-import { withPhotos, type LocalPhoto } from "./photos-core";
+import { PHOTO_LEFT_OUT, photosToAttach, type LocalPhoto } from "./photos-core";
 import { renewSignIn, serverReason } from "./renew";
 import { readJson, removeKeys, writeJson } from "./storage";
 import { withTimeout } from "./timeout";
@@ -124,31 +125,48 @@ async function deliver<T>(call: () => Promise<T>, ms?: number): Promise<T> {
 /** A picture is far heavier than answers, so it is given longer to arrive on weak signal. */
 const PHOTO_WAIT = 60_000;
 
+const leftOut = (error: unknown): boolean => error instanceof ApiError && (error.status === 400 || error.status === 403 || error.status === 404 || error.status === 413);
+
 /**
- * Stores an entry's pictures on the server and returns where each one is, in order. Storing the same picture again
- * is safe. A picture that is no longer on this phone, or that the server will not keep for this account, is left
- * out so the record itself is never held back by its picture.
+ * Stores an entry's pictures and names them on its record, once the record itself is on the server: the storage
+ * rules look the record up. Doing it again after a lost reply is safe. No signal or a busy server throws, so the
+ * entry stays ready and is finished on the next send. A picture the server will not keep is left out, and the
+ * note returned says so: the record itself is never held back by its picture.
  */
-async function storePhotos(entry: Entry): Promise<string[]> {
+async function sendPhotos(entry: Entry): Promise<string | null> {
   const projectId = entry.payload?.["projectId"];
-  if (!entry.photos?.length || typeof projectId !== "string") return [];
+  if (!entry.photos?.length || typeof projectId !== "string") return null;
   const paths: string[] = [];
+  let missed = false;
   for (const photo of entry.photos) {
     const image = await readPhoto(photo);
-    if (!image) continue;
+    if (!image) {
+      missed = true;
+      continue;
+    }
     try {
       const stored = await deliver(() => uploadRecordPhoto({ projectId, recordId: entry.id, photoId: photo.id, image }), PHOTO_WAIT);
       paths.push(stored.path);
     } catch (error) {
-      if (error instanceof ApiError && (error.status === 400 || error.status === 403 || error.status === 413)) continue;
-      throw error;
+      if (!leftOut(error)) throw error;
+      missed = true;
     }
   }
-  return paths;
+  const attach = photosToAttach(entry.kind, paths);
+  if (attach) {
+    try {
+      await deliver(() => attachRecordPhotos({ projectId, recordId: entry.id, ...attach }));
+    } catch (error) {
+      if (!leftOut(error)) throw error;
+      missed = true;
+    }
+  }
+  return missed ? PHOTO_LEFT_OUT : null;
 }
 
 async function sendOne(entry: Entry): Promise<SendResult> {
   try {
+    let note: string | null = null;
     if (entry.kind === "form" || entry.kind === "microplan") {
       const body = await readEntryBody(entry.id);
       const payload = body?.payload;
@@ -158,8 +176,9 @@ async function sendOne(entry: Entry): Promise<SendResult> {
     } else if (!entry.payload) {
       return { ok: false, refused: "The details for this entry are no longer on this phone" };
     } else if (entry.kind === "beneficiary") {
-      const payload = withPhotos(entry.kind, entry.payload, await storePhotos(entry));
+      const payload = entry.payload;
       await deliver(() => registerBeneficiary(payload as unknown as RegisterBeneficiaryInput));
+      note = await sendPhotos(entry);
     } else if (entry.kind === "followup") {
       const payload = entry.payload;
       await deliver(() => recordFollowUp(payload as unknown as RecordFollowUpInput));
@@ -176,13 +195,14 @@ async function sendOne(entry: Entry): Promise<SendResult> {
       const payload = entry.payload;
       await deliver(() => setGraduationStep(payload as unknown as SetGraduationStepInput));
     } else if (entry.kind === "casesearch") {
-      const payload = withPhotos(entry.kind, entry.payload, await storePhotos(entry));
+      const payload = entry.payload;
       await deliver(() => recordPotentialCase(payload as unknown as RecordPotentialCaseInput));
+      note = await sendPhotos(entry);
     } else {
       const payload = entry.payload;
       await deliver(() => recordService(payload as unknown as RecordServiceInput));
     }
-    return { ok: true };
+    return { ok: true, note };
   } catch (error) {
     // A call that timed out may still arrive; sending the same entry again later is safe, it carries the same id.
     return failureFor(error instanceof ApiError ? error.status : null, serverReason(error));

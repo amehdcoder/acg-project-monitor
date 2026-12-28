@@ -1,5 +1,6 @@
 // Pure rules for filling in a form on the phone: which questions show, what is still missing, calculated values.
 import { buildNameToIdMap, evaluateRelevant, type NameToIdMap, type Responses } from "./skipLogic";
+import { placeChoices, type PlaceLink, type Places } from "../places-core";
 
 export interface FormOption {
   label: string;
@@ -31,6 +32,8 @@ export interface FormQuestion {
   pattern?: string | null | undefined;
   message?: string | null | undefined;
   constraintMessage?: string | null | undefined;
+  /** Set on this phone for a State, LGA or Ward question: its choices come from the national registry. */
+  place?: PlaceLink | undefined;
 }
 
 export interface FormGroup {
@@ -92,8 +95,19 @@ export function visibleQuestions(group: FormGroup, answers: Responses, map: Name
   return group.questions.filter((q) => q.type !== "calculate" && evaluateRelevant(q.relevant, answers, map));
 }
 
+/** What a State, LGA or Ward question offers for the answers given so far. */
+export function placeFor(question: FormQuestion, answers: Responses, keyOfId: (id: string) => string, places: Places | null): { options: FormOption[]; waiting: boolean } | null {
+  const link = question.place;
+  if (!link) return null;
+  const state = link.stateId ? answers[keyOfId(link.stateId)] : "";
+  const lga = link.lgaId ? answers[keyOfId(link.lgaId)] : "";
+  return placeChoices(places, link.level, state, lga, link.stateId !== null, link.lgaId !== null);
+}
+
 /** A cascading choice offers only the options that belong to its parent's current answer. */
-export function optionsFor(question: FormQuestion, answers: Responses, keyOfId: (id: string) => string): FormOption[] {
+export function optionsFor(question: FormQuestion, answers: Responses, keyOfId: (id: string) => string, places: Places | null = null): FormOption[] {
+  const place = placeFor(question, answers, keyOfId, places);
+  if (place) return place.options;
   if (!question.cascadeParentId || !question.options.some((o) => o.parentValue !== null)) return question.options;
   const parent = answers[keyOfId(question.cascadeParentId)];
   if (isEmpty(parent)) return [];

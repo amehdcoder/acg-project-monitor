@@ -45,7 +45,7 @@ import { Route as WitnessSurveyIdHhIdRouteImport } from './routes/witness/$surve
 import { Route as ApiPublicMobileCaseSearchRouteImport } from './routes/api/public/mobile/case-search'
 import { Route as ApiPublicMobileFollowUpsRouteImport } from './routes/api/public/mobile/follow-ups'
 import { Route as ApiPublicMobileHomeRouteImport } from './routes/api/public/mobile/home'
-import { Route as ApiPublicMobilePhotosRouteImport } from './routes/api/public/mobile/photos'
+import { Route as ApiPublicMobilePlacesRouteImport } from './routes/api/public/mobile/places'
 import { Route as ApiPublicMobileRecordSetupRouteImport } from './routes/api/public/mobile/record-setup'
 import { Route as ApiPublicMobileReferralsRouteImport } from './routes/api/public/mobile/referrals'
 import { Route as ApiPublicMobileServicesRouteImport } from './routes/api/public/mobile/services'
@@ -59,6 +59,8 @@ import { Route as ApiPublicMobileLivelihoodVerificationsRouteImport } from './ro
 import { Route as ApiPublicMobileLivelihoodWorkRouteImport } from './routes/api/public/mobile/livelihood/work'
 import { Route as ApiPublicMobileMicroplanIndexRouteImport } from './routes/api/public/mobile/microplan/index'
 import { Route as ApiPublicMobileMicroplanProjectIdRouteImport } from './routes/api/public/mobile/microplan/$projectId'
+import { Route as ApiPublicMobilePhotosIndexRouteImport } from './routes/api/public/mobile/photos/index'
+import { Route as ApiPublicMobilePhotosAttachRouteImport } from './routes/api/public/mobile/photos/attach'
 import { Route as ApiPublicMobileRecordsIndexRouteImport } from './routes/api/public/mobile/records/index'
 import { Route as ApiPublicMobileRecordsIdRouteImport } from './routes/api/public/mobile/records/$id'
 import { Route as ApiPublicMobileRecordsLookupRouteImport } from './routes/api/public/mobile/records/lookup'
@@ -253,9 +255,9 @@ const ApiPublicMobileHomeRoute = ApiPublicMobileHomeRouteImport.update({
   path: '/api/public/mobile/home',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicMobilePhotosRoute = ApiPublicMobilePhotosRouteImport.update({
-  id: '/api/public/mobile/photos',
-  path: '/api/public/mobile/photos',
+const ApiPublicMobilePlacesRoute = ApiPublicMobilePlacesRouteImport.update({
+  id: '/api/public/mobile/places',
+  path: '/api/public/mobile/places',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicMobileRecordSetupRoute =
@@ -334,6 +336,18 @@ const ApiPublicMobileMicroplanProjectIdRoute =
     path: '/api/public/mobile/microplan/$projectId',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicMobilePhotosIndexRoute =
+  ApiPublicMobilePhotosIndexRouteImport.update({
+    id: '/api/public/mobile/photos/',
+    path: '/api/public/mobile/photos/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicMobilePhotosAttachRoute =
+  ApiPublicMobilePhotosAttachRouteImport.update({
+    id: '/api/public/mobile/photos/attach',
+    path: '/api/public/mobile/photos/attach',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicMobileRecordsIndexRoute =
   ApiPublicMobileRecordsIndexRouteImport.update({
     id: '/api/public/mobile/records/',
@@ -396,7 +410,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/case-search': typeof ApiPublicMobileCaseSearchRoute
   '/api/public/mobile/follow-ups': typeof ApiPublicMobileFollowUpsRoute
   '/api/public/mobile/home': typeof ApiPublicMobileHomeRoute
-  '/api/public/mobile/photos': typeof ApiPublicMobilePhotosRoute
+  '/api/public/mobile/places': typeof ApiPublicMobilePlacesRoute
   '/api/public/mobile/record-setup': typeof ApiPublicMobileRecordSetupRoute
   '/api/public/mobile/referrals': typeof ApiPublicMobileReferralsRoute
   '/api/public/mobile/services': typeof ApiPublicMobileServicesRoute
@@ -408,11 +422,13 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/livelihood/verifications': typeof ApiPublicMobileLivelihoodVerificationsRoute
   '/api/public/mobile/livelihood/work': typeof ApiPublicMobileLivelihoodWorkRoute
   '/api/public/mobile/microplan/$projectId': typeof ApiPublicMobileMicroplanProjectIdRoute
+  '/api/public/mobile/photos/attach': typeof ApiPublicMobilePhotosAttachRoute
   '/api/public/mobile/records/$id': typeof ApiPublicMobileRecordsIdRoute
   '/api/public/mobile/records/lookup': typeof ApiPublicMobileRecordsLookupRoute
   '/api/public/mobile/records/work': typeof ApiPublicMobileRecordsWorkRoute
   '/api/public/mobile/forms/': typeof ApiPublicMobileFormsIndexRoute
   '/api/public/mobile/microplan/': typeof ApiPublicMobileMicroplanIndexRoute
+  '/api/public/mobile/photos/': typeof ApiPublicMobilePhotosIndexRoute
   '/api/public/mobile/records/': typeof ApiPublicMobileRecordsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -452,7 +468,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/case-search': typeof ApiPublicMobileCaseSearchRoute
   '/api/public/mobile/follow-ups': typeof ApiPublicMobileFollowUpsRoute
   '/api/public/mobile/home': typeof ApiPublicMobileHomeRoute
-  '/api/public/mobile/photos': typeof ApiPublicMobilePhotosRoute
+  '/api/public/mobile/places': typeof ApiPublicMobilePlacesRoute
   '/api/public/mobile/record-setup': typeof ApiPublicMobileRecordSetupRoute
   '/api/public/mobile/referrals': typeof ApiPublicMobileReferralsRoute
   '/api/public/mobile/services': typeof ApiPublicMobileServicesRoute
@@ -464,11 +480,13 @@ export interface FileRoutesByTo {
   '/api/public/mobile/livelihood/verifications': typeof ApiPublicMobileLivelihoodVerificationsRoute
   '/api/public/mobile/livelihood/work': typeof ApiPublicMobileLivelihoodWorkRoute
   '/api/public/mobile/microplan/$projectId': typeof ApiPublicMobileMicroplanProjectIdRoute
+  '/api/public/mobile/photos/attach': typeof ApiPublicMobilePhotosAttachRoute
   '/api/public/mobile/records/$id': typeof ApiPublicMobileRecordsIdRoute
   '/api/public/mobile/records/lookup': typeof ApiPublicMobileRecordsLookupRoute
   '/api/public/mobile/records/work': typeof ApiPublicMobileRecordsWorkRoute
   '/api/public/mobile/forms': typeof ApiPublicMobileFormsIndexRoute
   '/api/public/mobile/microplan': typeof ApiPublicMobileMicroplanIndexRoute
+  '/api/public/mobile/photos': typeof ApiPublicMobilePhotosIndexRoute
   '/api/public/mobile/records': typeof ApiPublicMobileRecordsIndexRoute
 }
 export interface FileRoutesById {
@@ -509,7 +527,7 @@ export interface FileRoutesById {
   '/api/public/mobile/case-search': typeof ApiPublicMobileCaseSearchRoute
   '/api/public/mobile/follow-ups': typeof ApiPublicMobileFollowUpsRoute
   '/api/public/mobile/home': typeof ApiPublicMobileHomeRoute
-  '/api/public/mobile/photos': typeof ApiPublicMobilePhotosRoute
+  '/api/public/mobile/places': typeof ApiPublicMobilePlacesRoute
   '/api/public/mobile/record-setup': typeof ApiPublicMobileRecordSetupRoute
   '/api/public/mobile/referrals': typeof ApiPublicMobileReferralsRoute
   '/api/public/mobile/services': typeof ApiPublicMobileServicesRoute
@@ -521,11 +539,13 @@ export interface FileRoutesById {
   '/api/public/mobile/livelihood/verifications': typeof ApiPublicMobileLivelihoodVerificationsRoute
   '/api/public/mobile/livelihood/work': typeof ApiPublicMobileLivelihoodWorkRoute
   '/api/public/mobile/microplan/$projectId': typeof ApiPublicMobileMicroplanProjectIdRoute
+  '/api/public/mobile/photos/attach': typeof ApiPublicMobilePhotosAttachRoute
   '/api/public/mobile/records/$id': typeof ApiPublicMobileRecordsIdRoute
   '/api/public/mobile/records/lookup': typeof ApiPublicMobileRecordsLookupRoute
   '/api/public/mobile/records/work': typeof ApiPublicMobileRecordsWorkRoute
   '/api/public/mobile/forms/': typeof ApiPublicMobileFormsIndexRoute
   '/api/public/mobile/microplan/': typeof ApiPublicMobileMicroplanIndexRoute
+  '/api/public/mobile/photos/': typeof ApiPublicMobilePhotosIndexRoute
   '/api/public/mobile/records/': typeof ApiPublicMobileRecordsIndexRoute
 }
 export interface FileRouteTypes {
@@ -567,7 +587,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/case-search'
     | '/api/public/mobile/follow-ups'
     | '/api/public/mobile/home'
-    | '/api/public/mobile/photos'
+    | '/api/public/mobile/places'
     | '/api/public/mobile/record-setup'
     | '/api/public/mobile/referrals'
     | '/api/public/mobile/services'
@@ -579,11 +599,13 @@ export interface FileRouteTypes {
     | '/api/public/mobile/livelihood/verifications'
     | '/api/public/mobile/livelihood/work'
     | '/api/public/mobile/microplan/$projectId'
+    | '/api/public/mobile/photos/attach'
     | '/api/public/mobile/records/$id'
     | '/api/public/mobile/records/lookup'
     | '/api/public/mobile/records/work'
     | '/api/public/mobile/forms/'
     | '/api/public/mobile/microplan/'
+    | '/api/public/mobile/photos/'
     | '/api/public/mobile/records/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -623,7 +645,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/case-search'
     | '/api/public/mobile/follow-ups'
     | '/api/public/mobile/home'
-    | '/api/public/mobile/photos'
+    | '/api/public/mobile/places'
     | '/api/public/mobile/record-setup'
     | '/api/public/mobile/referrals'
     | '/api/public/mobile/services'
@@ -635,11 +657,13 @@ export interface FileRouteTypes {
     | '/api/public/mobile/livelihood/verifications'
     | '/api/public/mobile/livelihood/work'
     | '/api/public/mobile/microplan/$projectId'
+    | '/api/public/mobile/photos/attach'
     | '/api/public/mobile/records/$id'
     | '/api/public/mobile/records/lookup'
     | '/api/public/mobile/records/work'
     | '/api/public/mobile/forms'
     | '/api/public/mobile/microplan'
+    | '/api/public/mobile/photos'
     | '/api/public/mobile/records'
   id:
     | '__root__'
@@ -679,7 +703,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/case-search'
     | '/api/public/mobile/follow-ups'
     | '/api/public/mobile/home'
-    | '/api/public/mobile/photos'
+    | '/api/public/mobile/places'
     | '/api/public/mobile/record-setup'
     | '/api/public/mobile/referrals'
     | '/api/public/mobile/services'
@@ -691,11 +715,13 @@ export interface FileRouteTypes {
     | '/api/public/mobile/livelihood/verifications'
     | '/api/public/mobile/livelihood/work'
     | '/api/public/mobile/microplan/$projectId'
+    | '/api/public/mobile/photos/attach'
     | '/api/public/mobile/records/$id'
     | '/api/public/mobile/records/lookup'
     | '/api/public/mobile/records/work'
     | '/api/public/mobile/forms/'
     | '/api/public/mobile/microplan/'
+    | '/api/public/mobile/photos/'
     | '/api/public/mobile/records/'
   fileRoutesById: FileRoutesById
 }
@@ -736,7 +762,7 @@ export interface RootRouteChildren {
   ApiPublicMobileCaseSearchRoute: typeof ApiPublicMobileCaseSearchRoute
   ApiPublicMobileFollowUpsRoute: typeof ApiPublicMobileFollowUpsRoute
   ApiPublicMobileHomeRoute: typeof ApiPublicMobileHomeRoute
-  ApiPublicMobilePhotosRoute: typeof ApiPublicMobilePhotosRoute
+  ApiPublicMobilePlacesRoute: typeof ApiPublicMobilePlacesRoute
   ApiPublicMobileRecordSetupRoute: typeof ApiPublicMobileRecordSetupRoute
   ApiPublicMobileReferralsRoute: typeof ApiPublicMobileReferralsRoute
   ApiPublicMobileServicesRoute: typeof ApiPublicMobileServicesRoute
@@ -748,11 +774,13 @@ export interface RootRouteChildren {
   ApiPublicMobileLivelihoodVerificationsRoute: typeof ApiPublicMobileLivelihoodVerificationsRoute
   ApiPublicMobileLivelihoodWorkRoute: typeof ApiPublicMobileLivelihoodWorkRoute
   ApiPublicMobileMicroplanProjectIdRoute: typeof ApiPublicMobileMicroplanProjectIdRoute
+  ApiPublicMobilePhotosAttachRoute: typeof ApiPublicMobilePhotosAttachRoute
   ApiPublicMobileRecordsIdRoute: typeof ApiPublicMobileRecordsIdRoute
   ApiPublicMobileRecordsLookupRoute: typeof ApiPublicMobileRecordsLookupRoute
   ApiPublicMobileRecordsWorkRoute: typeof ApiPublicMobileRecordsWorkRoute
   ApiPublicMobileFormsIndexRoute: typeof ApiPublicMobileFormsIndexRoute
   ApiPublicMobileMicroplanIndexRoute: typeof ApiPublicMobileMicroplanIndexRoute
+  ApiPublicMobilePhotosIndexRoute: typeof ApiPublicMobilePhotosIndexRoute
   ApiPublicMobileRecordsIndexRoute: typeof ApiPublicMobileRecordsIndexRoute
 }
 
@@ -1010,11 +1038,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobileHomeRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/mobile/photos': {
-      id: '/api/public/mobile/photos'
-      path: '/api/public/mobile/photos'
-      fullPath: '/api/public/mobile/photos'
-      preLoaderRoute: typeof ApiPublicMobilePhotosRouteImport
+    '/api/public/mobile/places': {
+      id: '/api/public/mobile/places'
+      path: '/api/public/mobile/places'
+      fullPath: '/api/public/mobile/places'
+      preLoaderRoute: typeof ApiPublicMobilePlacesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/mobile/record-setup': {
@@ -1108,6 +1136,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobileMicroplanProjectIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/mobile/photos/': {
+      id: '/api/public/mobile/photos/'
+      path: '/api/public/mobile/photos'
+      fullPath: '/api/public/mobile/photos/'
+      preLoaderRoute: typeof ApiPublicMobilePhotosIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/photos/attach': {
+      id: '/api/public/mobile/photos/attach'
+      path: '/api/public/mobile/photos/attach'
+      fullPath: '/api/public/mobile/photos/attach'
+      preLoaderRoute: typeof ApiPublicMobilePhotosAttachRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/mobile/records/': {
       id: '/api/public/mobile/records/'
       path: '/api/public/mobile/records'
@@ -1176,7 +1218,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMobileCaseSearchRoute: ApiPublicMobileCaseSearchRoute,
   ApiPublicMobileFollowUpsRoute: ApiPublicMobileFollowUpsRoute,
   ApiPublicMobileHomeRoute: ApiPublicMobileHomeRoute,
-  ApiPublicMobilePhotosRoute: ApiPublicMobilePhotosRoute,
+  ApiPublicMobilePlacesRoute: ApiPublicMobilePlacesRoute,
   ApiPublicMobileRecordSetupRoute: ApiPublicMobileRecordSetupRoute,
   ApiPublicMobileReferralsRoute: ApiPublicMobileReferralsRoute,
   ApiPublicMobileServicesRoute: ApiPublicMobileServicesRoute,
@@ -1191,11 +1233,13 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMobileLivelihoodWorkRoute: ApiPublicMobileLivelihoodWorkRoute,
   ApiPublicMobileMicroplanProjectIdRoute:
     ApiPublicMobileMicroplanProjectIdRoute,
+  ApiPublicMobilePhotosAttachRoute: ApiPublicMobilePhotosAttachRoute,
   ApiPublicMobileRecordsIdRoute: ApiPublicMobileRecordsIdRoute,
   ApiPublicMobileRecordsLookupRoute: ApiPublicMobileRecordsLookupRoute,
   ApiPublicMobileRecordsWorkRoute: ApiPublicMobileRecordsWorkRoute,
   ApiPublicMobileFormsIndexRoute: ApiPublicMobileFormsIndexRoute,
   ApiPublicMobileMicroplanIndexRoute: ApiPublicMobileMicroplanIndexRoute,
+  ApiPublicMobilePhotosIndexRoute: ApiPublicMobilePhotosIndexRoute,
   ApiPublicMobileRecordsIndexRoute: ApiPublicMobileRecordsIndexRoute,
 }
 export const routeTree = rootRouteImport
