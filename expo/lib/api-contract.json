@@ -854,6 +854,65 @@
                       },
                       "defaultToday": {
                         "type": "boolean"
+                      },
+                      "allowFuture": {
+                        "default": false,
+                        "type": "boolean"
+                      },
+                      "minDate": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "maxDate": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "pattern": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "message": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "constraintMessage": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       }
                     },
                     "required": [
@@ -872,7 +931,13 @@
                       "unit",
                       "wholeNumber",
                       "calculation",
-                      "defaultToday"
+                      "defaultToday",
+                      "allowFuture",
+                      "minDate",
+                      "maxDate",
+                      "pattern",
+                      "message",
+                      "constraintMessage"
                     ],
                     "additionalProperties": false
                   }
@@ -887,6 +952,117 @@
               ],
               "additionalProperties": false
             }
+          },
+          "theme": {
+            "default": null,
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "density": {
+                    "type": "string",
+                    "enum": [
+                      "compact",
+                      "comfortable",
+                      "spacious"
+                    ]
+                  },
+                  "radius": {
+                    "type": "number"
+                  },
+                  "light": {
+                    "type": "object",
+                    "properties": {
+                      "background": {
+                        "type": "string"
+                      },
+                      "foreground": {
+                        "type": "string"
+                      },
+                      "card": {
+                        "type": "string"
+                      },
+                      "primary": {
+                        "type": "string"
+                      },
+                      "accent": {
+                        "type": "string"
+                      },
+                      "headerBg": {
+                        "type": "string"
+                      },
+                      "headerText": {
+                        "type": "string"
+                      },
+                      "border": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "background",
+                      "foreground",
+                      "card",
+                      "primary",
+                      "accent",
+                      "headerBg",
+                      "headerText",
+                      "border"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "dark": {
+                    "type": "object",
+                    "properties": {
+                      "background": {
+                        "type": "string"
+                      },
+                      "foreground": {
+                        "type": "string"
+                      },
+                      "card": {
+                        "type": "string"
+                      },
+                      "primary": {
+                        "type": "string"
+                      },
+                      "accent": {
+                        "type": "string"
+                      },
+                      "headerBg": {
+                        "type": "string"
+                      },
+                      "headerText": {
+                        "type": "string"
+                      },
+                      "border": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "background",
+                      "foreground",
+                      "card",
+                      "primary",
+                      "accent",
+                      "headerBg",
+                      "headerText",
+                      "border"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "density",
+                  "radius",
+                  "light",
+                  "dark"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -899,7 +1075,8 @@
           "fillable",
           "requireLocation",
           "updatedAt",
-          "groups"
+          "groups",
+          "theme"
         ],
         "additionalProperties": false
       }
@@ -1427,6 +1604,65 @@
                       },
                       "defaultToday": {
                         "type": "boolean"
+                      },
+                      "allowFuture": {
+                        "default": false,
+                        "type": "boolean"
+                      },
+                      "minDate": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "maxDate": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "pattern": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "message": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "constraintMessage": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       }
                     },
                     "required": [
@@ -1445,7 +1681,13 @@
                       "unit",
                       "wholeNumber",
                       "calculation",
-                      "defaultToday"
+                      "defaultToday",
+                      "allowFuture",
+                      "minDate",
+                      "maxDate",
+                      "pattern",
+                      "message",
+                      "constraintMessage"
                     ],
                     "additionalProperties": false
                   }
@@ -1818,6 +2060,65 @@
                       },
                       "defaultToday": {
                         "type": "boolean"
+                      },
+                      "allowFuture": {
+                        "default": false,
+                        "type": "boolean"
+                      },
+                      "minDate": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "maxDate": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "pattern": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "message": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "constraintMessage": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       }
                     },
                     "required": [
@@ -1836,7 +2137,13 @@
                       "unit",
                       "wholeNumber",
                       "calculation",
-                      "defaultToday"
+                      "defaultToday",
+                      "allowFuture",
+                      "minDate",
+                      "maxDate",
+                      "pattern",
+                      "message",
+                      "constraintMessage"
                     ],
                     "additionalProperties": false
                   }
@@ -2005,6 +2312,65 @@
                       },
                       "defaultToday": {
                         "type": "boolean"
+                      },
+                      "allowFuture": {
+                        "default": false,
+                        "type": "boolean"
+                      },
+                      "minDate": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "maxDate": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "pattern": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "message": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "constraintMessage": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       }
                     },
                     "required": [
@@ -2023,7 +2389,13 @@
                       "unit",
                       "wholeNumber",
                       "calculation",
-                      "defaultToday"
+                      "defaultToday",
+                      "allowFuture",
+                      "minDate",
+                      "maxDate",
+                      "pattern",
+                      "message",
+                      "constraintMessage"
                     ],
                     "additionalProperties": false
                   }
@@ -4286,7 +4658,8 @@
     "src/lib/api-schemas/mobile-microplan.ts": "sha256:9a31ba4086212637497aba49d62b00d5d51ac65948924e48880a6dfb17f02d93",
     "src/lib/api-schemas/mobile-records.server.ts": "sha256:36faa207934f67d13e6e30e95cceb8a17d845bacac1510e6175409068294a24c",
     "src/lib/api-schemas/mobile-records.ts": "sha256:0bffe4ada76b0ac26c995d779cf372d8cdc4a3f98dadc9f8d4d26f8cad6dcc5a",
-    "src/lib/api-schemas/mobile.ts": "sha256:080323b8e739744aa5385933ed86625d034bec3d25d2bb6b3705ce6fb9e5c1bd",
+    "src/lib/api-schemas/mobile.ts": "sha256:d1d938baf55876f30c25e025023327b8475d59c4f51c2721558502cd6bd441f7",
+    "src/lib/formTheme.ts": "sha256:2c2e06bf40b33a977c1230e5da2e34d691df798ffe135b10b812d1d9ed64d826",
     "src/lib/nigeriaAdminData.ts": "sha256:06e0f81a156f53046157c862b7d6c3ca0f8a88977cae3f7264e5673be6410895",
     "src/lib/programmeModule/componentOutcomes.ts": "sha256:77e6c50aa000d68c1de9649e407048ad7efd434ab18ea875369b8fd9e5ad880c",
     "src/lib/programmeModule/graduation.ts": "sha256:7dc905b4485a31f6a8d0ec97fd6743c5b7be56eaf10f8ae81f156e7d59a58c01",
@@ -4300,7 +4673,7 @@
     "src/lib/supabase-auth-api.server.ts": "sha256:c86f204e028cd834405e3e73045f139f12f423650c89774eb2a4857ccac9904e",
     "src/routes/api/public/mobile/case-search.ts": "sha256:2fcd11a4e6f2abf909b929bfd316a15c2dbfe5076ba2f48fe46cb039a86fa56c",
     "src/routes/api/public/mobile/follow-ups.ts": "sha256:23e5cc14dfeb6f0e547c3b52b9f9d31174581f208d64892ad19bb97760439bc4",
-    "src/routes/api/public/mobile/forms/$id.ts": "sha256:584584e7b68eb9a8223f27791bf6807f349e3cfb55306652f3eaddc574016732",
+    "src/routes/api/public/mobile/forms/$id.ts": "sha256:b52881c2e4d3307b259cb63ed4da51b824b8f37370130b0efa686cf3ddc90671",
     "src/routes/api/public/mobile/forms/index.ts": "sha256:1afcbe681263de9150e5682baac1fde62f5b9ba6d7a685ae6ff3b1129dc1188e",
     "src/routes/api/public/mobile/home.ts": "sha256:3000514757f3b0e7a88d7c2b3ebad742958ae5b595604a5e27086846b54d0b76",
     "src/routes/api/public/mobile/livelihood/$id.ts": "sha256:8773835dea73b686ef8da87df83fb1268a050ec881877fe27319c14a14acf7f4",

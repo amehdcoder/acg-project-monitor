@@ -41,6 +41,7 @@ function fillable(saved: GetMicroplanFormOutput): GetFormOutput {
     questionCount: saved.questionCount,
     fillable: true,
     requireLocation: false,
+    theme: null,
     updatedAt: saved.updatedAt,
     groups: withPlaces(saved.groups, saved.places),
   };

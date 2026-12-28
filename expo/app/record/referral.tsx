@@ -23,8 +23,8 @@ const toDay = (date: Date) => `${date.getFullYear()}-${two(date.getMonth() + 1)}
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <View className="gap-stack">
-      <Text className="text-[17px] font-semibold">{label}</Text>
+    <View className="gap-item rounded-control border border-border bg-card p-inset">
+      <Text className="text-[17px] font-medium">{label}</Text>
       {children}
     </View>
   );

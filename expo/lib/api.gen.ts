@@ -6,6 +6,35 @@ export { ApiError } from "./lovable-api";
 
 setTokenProvider(getAccessToken);
 
+// An enum value in a response that this build was not generated with reaches screens as this literal.
+export const UNKNOWN_ENUM_VALUE = "__unknown__";
+
+interface EnumShape {
+  enum?: unknown[];
+  props?: Record<string, EnumShape>;
+  items?: EnumShape;
+  anyOf?: Record<string, EnumShape>;
+}
+
+function _knownEnums(value: unknown, shape: EnumShape): unknown {
+  if (shape.enum) return shape.enum.includes(value) ? value : UNKNOWN_ENUM_VALUE;
+  if (shape.anyOf) {
+    const branch = shape.anyOf[value === null ? "null" : Array.isArray(value) ? "array" : typeof value];
+    return branch ? _knownEnums(value, branch) : value;
+  }
+  if (Array.isArray(value)) {
+    const items = shape.items;
+    return items ? value.map((item) => _knownEnums(item, items)) : value;
+  }
+  if (value !== null && typeof value === "object" && shape.props) {
+    const record = value as Record<string, unknown>;
+    for (const [key, prop] of Object.entries(shape.props)) {
+      if (Object.prototype.hasOwnProperty.call(record, key)) record[key] = _knownEnums(record[key], prop);
+    }
+  }
+  return value;
+}
+
 export interface FindBeneficiaryByCaseInput {
   code: string;
   projectId?: string;
@@ -158,13 +187,43 @@ export interface GetFormOutput {
       wholeNumber: boolean;
       calculation: string | null;
       defaultToday: boolean;
+      allowFuture: boolean;
+      minDate: string | null;
+      maxDate: string | null;
+      pattern: string | null;
+      message: string | null;
+      constraintMessage: string | null;
     }[];
   }[];
+  theme: {
+    density: "compact" | "comfortable" | "spacious" | "__unknown__";
+    radius: number;
+    light: {
+      background: string;
+      foreground: string;
+      card: string;
+      primary: string;
+      accent: string;
+      headerBg: string;
+      headerText: string;
+      border: string;
+    };
+    dark: {
+      background: string;
+      foreground: string;
+      card: string;
+      primary: string;
+      accent: string;
+      headerBg: string;
+      headerText: string;
+      border: string;
+    };
+  } | null;
 }
 /** One form with its sections and questions */
 export function getForm(input: GetFormInput): Promise<GetFormOutput> {
   const { id, ...rest } = input;
-  return api.get<GetFormOutput>(`/api/public/mobile/forms/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+  return api.get<GetFormOutput>(`/api/public/mobile/forms/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"theme":{"anyOf":{"object":{"props":{"density":{"enum":["compact","comfortable","spacious"]}}}}}}}) as GetFormOutput);
 }
 
 export interface GetLivelihoodPathwayInput {
@@ -261,6 +320,12 @@ export interface GetMicroplanFormOutput {
       wholeNumber: boolean;
       calculation: string | null;
       defaultToday: boolean;
+      allowFuture: boolean;
+      minDate: string | null;
+      maxDate: string | null;
+      pattern: string | null;
+      message: string | null;
+      constraintMessage: string | null;
     }[];
   }[];
 }
@@ -333,6 +398,12 @@ export interface GetRecordsSetupOutput {
       wholeNumber: boolean;
       calculation: string | null;
       defaultToday: boolean;
+      allowFuture: boolean;
+      minDate: string | null;
+      maxDate: string | null;
+      pattern: string | null;
+      message: string | null;
+      constraintMessage: string | null;
     }[];
   }[];
   sections: {
@@ -359,6 +430,12 @@ export interface GetRecordsSetupOutput {
       wholeNumber: boolean;
       calculation: string | null;
       defaultToday: boolean;
+      allowFuture: boolean;
+      minDate: string | null;
+      maxDate: string | null;
+      pattern: string | null;
+      message: string | null;
+      constraintMessage: string | null;
     }[];
   }[];
   access?: {

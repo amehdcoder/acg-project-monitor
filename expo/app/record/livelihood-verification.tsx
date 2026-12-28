@@ -110,8 +110,8 @@ export default function LivelihoodVerificationScreen() {
         >
           {name ? <Text className="text-[15px] text-muted-foreground">For {name}</Text> : null}
           <DateField label="Date of visit" value={date} onChange={setDate} />
-          <View className="gap-stack">
-            <Text className="text-[17px] font-semibold">Who made the visit</Text>
+          <View className="gap-item rounded-control border border-border bg-card p-inset">
+            <Text className="text-[17px] font-medium">Who made the visit</Text>
             <ChoiceField
               label="Who made the visit"
               multiple={false}
@@ -167,8 +167,8 @@ export default function LivelihoodVerificationScreen() {
             </View>
           </View>
 
-          <View className="gap-stack">
-            <Text className="text-[17px] font-semibold">What the visit found</Text>
+          <View className="gap-item rounded-control border border-border bg-card p-inset">
+            <Text className="text-[17px] font-medium">What the visit found</Text>
             {!finding && seen.answered && predicted !== null ? <Text className="text-[13px] text-muted-foreground">Suggested from what you saw. Change it if you judge otherwise.</Text> : null}
             <ChoiceField
               label="What the visit found"
@@ -182,12 +182,12 @@ export default function LivelihoodVerificationScreen() {
             />
             {HOME_FINDINGS.includes(shownFinding) ? null : <Text className="text-[13px] text-muted-foreground">The home was not seen, so nothing above is scored.</Text>}
           </View>
-          <View className="gap-stack">
-            <Text className="text-[17px] font-semibold">Recommendation</Text>
+          <View className="gap-item rounded-control border border-border bg-card p-inset">
+            <Text className="text-[17px] font-medium">Recommendation</Text>
             <ChoiceField label="Recommendation" multiple={false} options={choices(livelihood.recommendations)} value={recommendation} onChange={(value) => setRecommendation(String(value ?? ""))} />
           </View>
-          <View className="gap-stack">
-            <Text className="text-[17px] font-semibold">Notes</Text>
+          <View className="gap-item rounded-control border border-border bg-card p-inset">
+            <Text className="text-[17px] font-medium">Notes</Text>
             <Input value={notes} onChangeText={setNotes} multiline placeholder="Anything else worth keeping" accessibilityLabel="Notes" />
           </View>
           <LocationRow value={position} onChange={setPosition} />

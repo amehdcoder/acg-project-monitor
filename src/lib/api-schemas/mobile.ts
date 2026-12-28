@@ -2,6 +2,8 @@
 // Installed phone builds depend on these shapes: change them additively (see the expo-backend-api skill).
 import { z } from "zod/v4";
 
+import { normalizeFormTheme, type FormThemeColors } from "@/lib/formTheme";
+
 export const MobileOption = z.object({
   label: z.string(),
   value: z.string(),
@@ -27,6 +29,19 @@ export const MobileQuestion = z.object({
   wholeNumber: z.boolean(),
   calculation: z.string().nullable(),
   defaultToday: z.boolean(),
+  // The web form's own answer checks (src/lib/formFieldValidation.ts). Added later: phones with an older saved copy
+  // of a form have none of them, so the phone reads each as optional.
+  /** A date may lie in the future only when the form says so. */
+  allowFuture: z.boolean().default(false),
+  /** Earliest and latest day: "today", "yesterday", "tomorrow" or a date. */
+  minDate: z.string().nullable().default(null),
+  maxDate: z.string().nullable().default(null),
+  /** The form's own format rule for the answer. */
+  pattern: z.string().nullable().default(null),
+  /** The form's own wording when a day falls outside its bounds. */
+  message: z.string().nullable().default(null),
+  /** The form's own wording when the answer is missing or in the wrong format. */
+  constraintMessage: z.string().nullable().default(null),
 });
 
 export const MobileGroup = z.object({
@@ -78,6 +93,12 @@ export function toMobileQuestion(raw: unknown, index: number): MobileQuestionSha
     wholeNumber: number["kind"] === "integer",
     calculation: text(raw["calculation"]),
     defaultToday: dateSettings["defaultTo"] === "today",
+    allowFuture: validation["allowFuture"] === true,
+    minDate: text(validation["minDate"]),
+    maxDate: text(validation["maxDate"]),
+    pattern: text(validation["regex"]),
+    message: text(validation["message"]),
+    constraintMessage: text(raw["constraintMessage"]),
   };
 }
 
@@ -155,7 +176,58 @@ export const MobileFormSummary = z.object({
   updatedAt: z.iso.datetime({ offset: true }),
 });
 
-export const MobileForm = MobileFormSummary.extend({ groups: z.array(MobileGroup) });
+const MobileThemeColors = z.object({
+  background: z.string(),
+  foreground: z.string(),
+  card: z.string(),
+  primary: z.string(),
+  accent: z.string(),
+  headerBg: z.string(),
+  headerText: z.string(),
+  border: z.string(),
+});
+
+/** A form's own look from the web Form Builder: what the web form filler applies, in units the phone draws. */
+export const MobileFormTheme = z.object({
+  density: z.enum(["compact", "comfortable", "spacious"]),
+  /** Corner radius in points. */
+  radius: z.number(),
+  light: MobileThemeColors,
+  dark: MobileThemeColors,
+});
+
+const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+const safeColors = (colors: FormThemeColors, fallback: FormThemeColors): FormThemeColors => {
+  const out = { ...fallback };
+  for (const key of Object.keys(fallback) as (keyof FormThemeColors)[]) {
+    const value = colors[key];
+    if (typeof value === "string" && HEX.test(value.trim())) out[key] = value.trim();
+  }
+  return out;
+};
+
+/** "0.75rem", "12px" or 12 as points, kept within what a card can carry. */
+function radiusPoints(value: unknown): number {
+  const match = /^(\d+(?:\.\d+)?)(rem|px)?$/.exec(String(value ?? "").trim());
+  const points = match ? Number(match[1]) * (match[2] === "rem" ? 16 : 1) : 12;
+  return Math.min(32, Math.max(0, Math.round(points)));
+}
+
+/** The form's own theme, or null when it uses the app's look (as the web does when the theme is off). */
+export function toMobileTheme(settings: unknown): z.input<typeof MobileFormTheme> | null {
+  if (!isObject(settings) || !isObject(settings["theme"])) return null;
+  const theme = normalizeFormTheme(settings["theme"]);
+  if (!theme.enabled) return null;
+  const defaults = normalizeFormTheme(null);
+  return {
+    density: theme.density === "compact" || theme.density === "spacious" ? theme.density : "comfortable",
+    radius: radiusPoints(theme.radius),
+    light: safeColors(theme.light, defaults.light),
+    dark: safeColors(theme.dark, defaults.dark),
+  };
+}
+
+export const MobileForm = MobileFormSummary.extend({ groups: z.array(MobileGroup), theme: MobileFormTheme.nullable().default(null) });
 
 export const MobileStatusOption = z.object({ value: z.string(), label: z.string(), tone: z.string() });
 

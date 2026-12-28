@@ -3,7 +3,7 @@ import { z } from "zod/v4";
 
 import { apiError, apiGet, apiHandlers } from "@/lib/api-route";
 import { memberProjects, requireActiveAccount } from "@/lib/api-schemas/mobile-access.server";
-import { countQuestions, isDashboardForm, isFillable, MobileForm, toIso, toMobileGroups } from "@/lib/api-schemas/mobile";
+import { countQuestions, isDashboardForm, isFillable, MobileForm, toIso, toMobileGroups, toMobileTheme } from "@/lib/api-schemas/mobile";
 
 export const Route = createFileRoute("/api/public/mobile/forms/$id")({
   server: {
@@ -38,6 +38,7 @@ export const Route = createFileRoute("/api/public/mobile/forms/$id")({
             requireLocation: settings?.["requireLocation"] === true,
             updatedAt: toIso(form.updated_at),
             groups,
+            theme: toMobileTheme(form.settings),
           };
         },
       }),

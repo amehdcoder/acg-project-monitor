@@ -145,8 +145,8 @@ export default function ServiceScreen() {
           contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 44 + 24 + insets.bottom + 48, gap: 32, width: "100%", maxWidth: 640, alignSelf: "center" }}
         >
           {name ? <Text className="text-[15px] text-muted-foreground">For {name}</Text> : null}
-          <View className="gap-stack">
-            <Text className="text-[17px] font-semibold">Programme area</Text>
+          <View className="gap-item rounded-control border border-border bg-card p-inset">
+            <Text className="text-[17px] font-medium">Programme area</Text>
             <ChoiceField
               label="Programme area"
               multiple={false}
@@ -162,8 +162,8 @@ export default function ServiceScreen() {
             />
           </View>
           {component && component.services.length > 0 ? (
-            <View className="gap-stack">
-              <Text className="text-[17px] font-semibold">Service</Text>
+            <View className="gap-item rounded-control border border-border bg-card p-inset">
+              <Text className="text-[17px] font-medium">Service</Text>
               <ChoiceField
                 label="Service"
                 multiple={false}
@@ -187,8 +187,8 @@ export default function ServiceScreen() {
             <>
             <DateField label="Date of service" value={date} onChange={setDate} />
             {statuses.length > 0 ? (
-              <View className="gap-stack">
-                <Text className="text-[17px] font-semibold">Status</Text>
+              <View className="gap-item rounded-control border border-border bg-card p-inset">
+                <Text className="text-[17px] font-medium">Status</Text>
                 <ChoiceField
                   label="Status"
                   multiple={false}
@@ -198,8 +198,8 @@ export default function ServiceScreen() {
                 />
               </View>
             ) : null}
-            <View className="gap-stack">
-              <Text className="text-[17px] font-semibold">Result or outcome</Text>
+            <View className="gap-item rounded-control border border-border bg-card p-inset">
+              <Text className="text-[17px] font-medium">Result or outcome</Text>
               <Input value={result} onChangeText={setResult} multiline placeholder="What was found or done" accessibilityLabel="Result or outcome" />
             </View>
             {extra.map((question) => {

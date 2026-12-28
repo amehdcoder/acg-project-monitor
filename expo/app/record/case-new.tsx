@@ -30,8 +30,8 @@ const number = (text: string): number | null => {
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <View className="gap-stack">
-      <Text className="text-[17px] font-semibold">{label}</Text>
+    <View className="gap-item rounded-control border border-border bg-card p-inset">
+      <Text className="text-[17px] font-medium">{label}</Text>
       {children}
     </View>
   );

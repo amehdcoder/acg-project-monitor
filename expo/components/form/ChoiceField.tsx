@@ -9,7 +9,9 @@ import { Text } from "@/components/ui/Text";
 import type { FormOption } from "@/lib/forms/logic";
 import { tick } from "@/lib/haptics";
 import { symbolProps } from "@/lib/symbols";
-import { useThemeColors } from "@/lib/theme";
+import { cn } from "@/lib/utils";
+
+import { useFormColors } from "./look";
 
 /** A short list is answered in place; a long one opens a searchable list. */
 const INLINE_LIMIT = 6;
@@ -28,8 +30,8 @@ function selectedValues(value: unknown): string[] {
   return value === undefined || value === null || value === "" ? [] : [String(value)];
 }
 
-function OptionRow({ option, selected, multiple, onPress }: { option: FormOption; selected: boolean; multiple: boolean; onPress: () => void }) {
-  const c = useThemeColors();
+function OptionRow({ option, selected, multiple, last, onPress }: { option: FormOption; selected: boolean; multiple: boolean; last: boolean; onPress: () => void }) {
+  const c = useFormColors();
   const icon = multiple
     ? selected
       ? symbolProps("checkmark.square.fill", { android: "check_box" })
@@ -43,7 +45,8 @@ function OptionRow({ option, selected, multiple, onPress }: { option: FormOption
       accessibilityState={{ checked: selected }}
       aria-checked={selected}
       onPress={onPress}
-      className="min-h-[48px] flex-row items-center gap-item py-stack active:opacity-60"
+      // The web form's choice rows: full width, 52 points tall, a thin line between them.
+      className={cn("min-h-[52px] flex-row items-center gap-item px-inline py-item active:bg-primary/5", last ? null : "border-b border-border")}
     >
       <SymbolView {...icon} size={24} tintColor={selected ? c.primary : c.mutedForeground} />
       <Text className={selected ? "flex-1 text-[17px] font-semibold" : "flex-1 text-[17px]"}>{option.label}</Text>
@@ -52,7 +55,7 @@ function OptionRow({ option, selected, multiple, onPress }: { option: FormOption
 }
 
 export function ChoiceField({ label, options, multiple, value, onChange }: Props) {
-  const c = useThemeColors();
+  const c = useFormColors();
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -80,8 +83,8 @@ export function ChoiceField({ label, options, multiple, value, onChange }: Props
   if (options.length <= INLINE_LIMIT) {
     return (
       <View>
-        {options.map((option) => (
-          <OptionRow key={option.value} option={option} multiple={multiple} selected={chosen.includes(option.value)} onPress={() => toggle(option)} />
+        {options.map((option, index) => (
+          <OptionRow key={option.value} option={option} multiple={multiple} last={index === options.length - 1} selected={chosen.includes(option.value)} onPress={() => toggle(option)} />
         ))}
       </View>
     );
@@ -121,9 +124,10 @@ export function ChoiceField({ label, options, multiple, value, onChange }: Props
             keyExtractor={(option) => option.value}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 20 }}
-            renderItem={({ item }) => (
+            renderItem={({ item, index }) => (
               <OptionRow
                 option={item}
+                last={index === shown.length - 1}
                 multiple={multiple}
                 selected={chosen.includes(item.value)}
                 onPress={() => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { countQuestions, hasCustomLayout, isDashboardForm, isFillable, placeOf, toMobileGroups } from "./mobile";
+import { countQuestions, hasCustomLayout, isDashboardForm, isFillable, placeOf, toMobileGroups, toMobileTheme } from "./mobile";
 
 describe("forms offered to the mobile app", () => {
   it("leaves out dashboards that are stored as forms", () => {
@@ -52,6 +52,25 @@ describe("forms offered to the mobile app", () => {
     expect(lga).toMatchObject({ cascadeParentId: "q0", options: [{ label: "Fagge", value: "fagge", parentValue: "kano" }] });
     // Notes are shown but are not questions to answer.
     expect(countQuestions(groups)).toBe(3);
+  });
+
+  it("passes on the form's own answer checks", () => {
+    const [day, code] = toMobileGroups([
+      { id: "d", type: "date", label: "Visit", validation: { allowFuture: true, minDate: "2026-01-01", maxDate: "today", message: "Pick a day this year" } },
+      { id: "c", type: "text", label: "Code", validation: { regex: "^[A-Z]{3}$" }, constraintMessage: "Three capital letters" },
+    ])[0]?.questions ?? [];
+    expect(day).toMatchObject({ allowFuture: true, minDate: "2026-01-01", maxDate: "today", message: "Pick a day this year" });
+    expect(code).toMatchObject({ pattern: "^[A-Z]{3}$", constraintMessage: "Three capital letters", allowFuture: false });
+  });
+
+  it("sends a form's own look only when its theme is on", () => {
+    expect(toMobileTheme({})).toBeNull();
+    expect(toMobileTheme({ theme: { enabled: false, light: { primary: "#ff0000" } } })).toBeNull();
+    const theme = toMobileTheme({ theme: { enabled: true, density: "spacious", radius: "0.5rem", light: { primary: "#ff0000", card: "javascript:1" } } });
+    expect(theme).toMatchObject({ density: "spacious", radius: 8 });
+    expect(theme?.light.primary).toBe("#ff0000");
+    // A colour that is not a colour falls back to the standard one.
+    expect(theme?.light.card).toBe("#ffffff");
   });
 
   it("puts a flat question list into one section and counts no questions for an empty form", () => {

@@ -24,6 +24,13 @@ export interface FormQuestion {
   wholeNumber: boolean;
   calculation: string | null;
   defaultToday: boolean;
+  // The web form's own checks. Optional: a form saved to the phone before they were sent has none.
+  allowFuture?: boolean | undefined;
+  minDate?: string | null | undefined;
+  maxDate?: string | null | undefined;
+  pattern?: string | null | undefined;
+  message?: string | null | undefined;
+  constraintMessage?: string | null | undefined;
 }
 
 export interface FormGroup {
@@ -93,18 +100,72 @@ export function optionsFor(question: FormQuestion, answers: Responses, keyOfId: 
   return question.options.filter((o) => o.parentValue === null || o.parentValue === String(parent));
 }
 
-/** What is wrong with one answer, in the person's words, or null when it can be sent. */
-export function problemWith(question: FormQuestion, value: unknown): string | null {
+const two = (n: number) => String(n).padStart(2, "0");
+const dayOf = (date: Date) => `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+
+/** A date bound as a day: "today", "yesterday", "tomorrow" or a date. Mirrors the web `resolveDateBound`. */
+export function resolveDateBound(token: string | null | undefined, now: Date = new Date()): string | null {
+  if (!token) return null;
+  const word = token.trim().toLowerCase();
+  if (word === "today" || word === "now") return dayOf(now);
+  if (word === "yesterday") return dayOf(new Date(now.getTime() - 86400000));
+  if (word === "tomorrow") return dayOf(new Date(now.getTime() + 86400000));
+  const plain = /^(\d{4}-\d{2}-\d{2})/.exec(token.trim());
+  if (plain) return plain[1] ?? null;
+  const parsed = new Date(token);
+  return Number.isNaN(parsed.getTime()) ? null : dayOf(parsed);
+}
+
+const PATTERN_MAX_INPUT = 500;
+const PATTERN_MAX_LENGTH = 300;
+// Nested repeats such as (a+)+ can take exponential time.
+const NESTED_REPEAT = /\([^)]*[+*}][^)]*\)\s*[+*{]/;
+
+/** Tests a form's own format rule safely: null when the rule cannot be run, as the web `safeRegexTest`. */
+export function matchesPattern(pattern: string, value: unknown): boolean | null {
+  if (!pattern.trim() || pattern.length > PATTERN_MAX_LENGTH || NESTED_REPEAT.test(pattern)) return null;
+  const text = String(value ?? "");
+  if (text.length > PATTERN_MAX_INPUT) return false;
+  try {
+    return new RegExp(pattern).test(text);
+  } catch {
+    return null;
+  }
+}
+
+const DATE_TYPES = new Set(["date", "datetime", "datetime-local"]);
+
+/**
+ * What is wrong with one answer, in the web form's own words, or null when it can be sent.
+ * Mirrors the web `validateFieldValue` and the form filler's required check; keep them in step.
+ */
+export function problemWith(question: FormQuestion, value: unknown, now: Date = new Date()): string | null {
   if (SILENT.has(question.type) || !isSupported(question)) return null;
+  const label = plainText(question.label) || "This field";
   if (isEmpty(value) || (question.type === "acknowledge" && value !== true)) {
-    return question.required ? "This answer is needed" : null;
+    if (!question.required) return null;
+    return question.constraintMessage || (Array.isArray(value) ? "Please select at least one option" : "This field is required");
   }
   if (question.type === "number" || question.type === "range") {
     const n = typeof value === "number" ? value : Number(String(value).replace(",", "."));
     if (!Number.isFinite(n)) return "Enter a number";
     if (question.wholeNumber && !Number.isInteger(n)) return "Enter a whole number";
-    if (question.min !== null && n < question.min) return `Enter ${question.min} or more`;
-    if (question.max !== null && n > question.max) return `Enter ${question.max} or less`;
+    // A number cannot be negative unless the form gives it a lowest value below zero.
+    if (question.min !== null && n < question.min) return `Value must be at least ${question.min}`;
+    if (question.min === null && question.type === "number" && n < 0) return `${label} cannot be negative`;
+    if (question.max !== null && n > question.max) return `Value must be at most ${question.max}`;
+  }
+  if (DATE_TYPES.has(question.type)) {
+    const day = String(value).slice(0, 10);
+    // No future dates unless the form allows them or sets its own latest day.
+    if (!question.allowFuture && !question.maxDate && day > dayOf(now)) return `${label} cannot be in the future`;
+    const earliest = resolveDateBound(question.minDate, now);
+    const latest = resolveDateBound(question.maxDate, now);
+    if (earliest && day < earliest) return question.message || `${label} cannot be in the past`;
+    if (latest && day > latest) return question.message || `${label} cannot be in the future`;
+  }
+  if (question.pattern && matchesPattern(question.pattern, value) === false) {
+    return question.constraintMessage || `${label} has an invalid format`;
   }
   return null;
 }

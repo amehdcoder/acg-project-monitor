@@ -7,7 +7,7 @@ import { symbolProps } from "@/lib/symbols";
 import { useThemeColors } from "@/lib/theme";
 
 /** A header back arrow that always has somewhere to go: the previous screen, otherwise the Forms home. */
-export function BackButton({ home = false }: { home?: boolean }) {
+export function BackButton({ home = false, tint }: { home?: boolean; /** For a header with its own colour. */ tint?: string | undefined }) {
   const router = useRouter();
   const colors = useThemeColors();
   const back = () => {
@@ -22,7 +22,7 @@ export function BackButton({ home = false }: { home?: boolean }) {
       onPress={back}
       className="min-h-[44px] min-w-[44px] items-center justify-center active:opacity-60"
     >
-      <SymbolView {...symbolProps(Platform.OS === "ios" ? "chevron.left" : "arrow.left")} size={24} tintColor={colors.foreground} />
+      <SymbolView {...symbolProps(Platform.OS === "ios" ? "chevron.left" : "arrow.left")} size={24} tintColor={tint ?? colors.foreground} />
     </Pressable>
   );
 }

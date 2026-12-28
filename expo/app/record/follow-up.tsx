@@ -84,8 +84,8 @@ export default function FollowUpScreen() {
         >
           {name ? <Text className="text-[15px] text-muted-foreground">For {name}</Text> : null}
           <DateField label="Date of visit" value={date} onChange={setDate} />
-          <View className="gap-stack">
-            <Text className="text-[17px] font-semibold">Who made the visit</Text>
+          <View className="gap-item rounded-control border border-border bg-card p-inset">
+            <Text className="text-[17px] font-medium">Who made the visit</Text>
             <ChoiceField
               label="Who made the visit"
               multiple={false}
@@ -98,8 +98,8 @@ export default function FollowUpScreen() {
             />
             <Input value={visitor} onChangeText={setVisitor} placeholder="Name of the person who visited" autoCapitalize="words" accessibilityLabel="Name of the person who visited" />
           </View>
-          <View className="gap-stack">
-            <Text className="text-[17px] font-semibold">What happened</Text>
+          <View className="gap-item rounded-control border border-border bg-card p-inset">
+            <Text className="text-[17px] font-medium">What happened</Text>
             <ChoiceField
               label="What happened"
               multiple={false}
@@ -114,8 +114,8 @@ export default function FollowUpScreen() {
               }}
             />
           </View>
-          <View className="gap-stack">
-            <Text className="text-[17px] font-semibold">Next appointment</Text>
+          <View className="gap-item rounded-control border border-border bg-card p-inset">
+            <Text className="text-[17px] font-medium">Next appointment</Text>
             <ChoiceField
               label="Next appointment"
               multiple={false}
@@ -128,12 +128,12 @@ export default function FollowUpScreen() {
             />
             {rebook ? <DateField label="Next appointment date" value={next} onChange={setNext} /> : null}
           </View>
-          <View className="gap-stack">
-            <Text className="text-[17px] font-semibold">Action taken</Text>
+          <View className="gap-item rounded-control border border-border bg-card p-inset">
+            <Text className="text-[17px] font-medium">Action taken</Text>
             <Input value={action} onChangeText={setAction} multiline placeholder="What was done or agreed" accessibilityLabel="Action taken" />
           </View>
-          <View className="gap-stack">
-            <Text className="text-[17px] font-semibold">Notes</Text>
+          <View className="gap-item rounded-control border border-border bg-card p-inset">
+            <Text className="text-[17px] font-medium">Notes</Text>
             <Input value={notes} onChangeText={setNotes} multiline placeholder="Anything else worth keeping" accessibilityLabel="Notes" />
           </View>
           <LocationRow value={position} onChange={setPosition} />

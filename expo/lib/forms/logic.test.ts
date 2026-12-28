@@ -32,17 +32,48 @@ describe("which questions show", () => {
 });
 
 describe("what blocks sending", () => {
-  test("a required answer is needed, an optional one is not", () => {
-    expect(problemWith(q({ id: "a", required: true }), "")).toBe("This answer is needed");
+  test("a required answer is asked for in the web form's words", () => {
+    expect(problemWith(q({ id: "a", required: true }), "")).toBe("This field is required");
+    expect(problemWith(q({ id: "a", type: "select_multiple", required: true }), [])).toBe("Please select at least one option");
+    expect(problemWith(q({ id: "a", required: true, constraintMessage: "Give the village name" }), "")).toBe("Give the village name");
     expect(problemWith(q({ id: "a" }), "")).toBeNull();
   });
   test("numbers respect their limits", () => {
     const pct = q({ id: "p", type: "number", min: 0, max: 100, wholeNumber: true });
-    expect(problemWith(pct, "101")).toBe("Enter 100 or less");
-    expect(problemWith(pct, "-1")).toBe("Enter 0 or more");
+    expect(problemWith(pct, "101")).toBe("Value must be at most 100");
+    expect(problemWith(pct, "-1")).toBe("Value must be at least 0");
     expect(problemWith(pct, "4.5")).toBe("Enter a whole number");
     expect(problemWith(pct, "abc")).toBe("Enter a number");
     expect(problemWith(pct, "100")).toBeNull();
+  });
+  test("a number cannot be negative unless the form sets a lowest value below zero", () => {
+    expect(problemWith(q({ id: "n", type: "number", label: "<b>Doses</b>" }), "-3")).toBe("Doses cannot be negative");
+    expect(problemWith(q({ id: "n", type: "number" }), "0")).toBeNull();
+    expect(problemWith(q({ id: "t", type: "number", min: -40 }), "-12")).toBeNull();
+    expect(problemWith(q({ id: "t", type: "number", min: -40 }), "-41")).toBe("Value must be at least -40");
+  });
+  test("a date cannot be in the future unless the form allows it", () => {
+    const now = new Date(2026, 11, 28, 9, 0);
+    const visit = q({ id: "d", type: "date", label: "Visit date" });
+    expect(problemWith(visit, "2026-12-29", now)).toBe("Visit date cannot be in the future");
+    expect(problemWith(visit, "2026-12-28", now)).toBeNull();
+    expect(problemWith({ ...visit, allowFuture: true }, "2027-03-01", now)).toBeNull();
+  });
+  test("a form's earliest and latest days are kept, with its own wording", () => {
+    const now = new Date(2026, 11, 28, 9, 0);
+    const due = q({ id: "d", type: "date", label: "Due", minDate: "today", maxDate: "2027-01-31" });
+    expect(problemWith(due, "2026-12-27", now)).toBe("Due cannot be in the past");
+    expect(problemWith(due, "2027-01-15", now)).toBeNull();
+    expect(problemWith(due, "2027-02-01", now)).toBe("Due cannot be in the future");
+    expect(problemWith({ ...due, message: "Pick a day in January" }, "2027-02-01", now)).toBe("Pick a day in January");
+  });
+  test("a form's own format rule is checked, and a risky rule never blocks", () => {
+    const code = q({ id: "c", label: "Code", pattern: "^[A-Z]{3}$" });
+    expect(problemWith(code, "ABC")).toBeNull();
+    expect(problemWith(code, "abc")).toBe("Code has an invalid format");
+    expect(problemWith({ ...code, constraintMessage: "Three capital letters" }, "abc")).toBe("Three capital letters");
+    expect(problemWith(q({ id: "c", pattern: "(a+)+$" }), "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab")).toBeNull();
+    expect(problemWith(q({ id: "c", pattern: "[" }), "x")).toBeNull();
   });
   test("a signature the phone cannot capture never blocks sending", () => {
     expect(problemWith(q({ id: "s", type: "signature", required: true }), undefined)).toBeNull();
@@ -54,7 +85,7 @@ describe("what blocks sending", () => {
     ] };
     const map = referenceMap([group], "id");
     expect(problemsIn(group, { a: "no" }, map, "id")).toEqual({});
-    expect(problemsIn(group, { a: "yes" }, map, "id")).toEqual({ b: "This answer is needed" });
+    expect(problemsIn(group, { a: "yes" }, map, "id")).toEqual({ b: "This field is required" });
     expect(visibleQuestions(group, { a: "no" }, map).map((x) => x.id)).toEqual(["a"]);
   });
 });

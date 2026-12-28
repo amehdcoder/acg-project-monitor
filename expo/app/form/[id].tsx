@@ -2,9 +2,11 @@ import * as Crypto from "expo-crypto";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { BackButton } from "@/components/back-button";
+import { useLookFor } from "@/components/form/look";
 import { StepForm, type DraftStore } from "@/components/form/StepForm";
 import { EmptyState, HeaderActions } from "@/components/native";
 import { ListSkeleton } from "@/components/states";
@@ -41,6 +43,8 @@ export default function FormScreen() {
   const [sendProblem, setSendProblem] = useState<string | null>(null);
   const typed = useRef(false);
   // The Geo Microplanning entry form is filled in like any other, and sent to the project's microplan.
+  // A form with its own theme on the web carries it here: header band, colours, corners and spacing.
+  const header = useLookFor(form?.theme).colors;
   const kind = isMicroplanId(id) ? ("microplan" as const) : ("form" as const);
 
   useEffect(() => {
@@ -165,7 +169,19 @@ export default function FormScreen() {
 
   return (
     <View className="flex-1 bg-background">
-      <Stack.Screen options={{ title: form?.name ?? "Form" }} />
+      <Stack.Screen
+        options={{
+          title: form?.name ?? "Form",
+          ...(header
+            ? {
+                headerStyle: { backgroundColor: header.headerBg },
+                headerTintColor: header.headerText,
+                headerTitleStyle: { color: header.headerText },
+                headerLeft: ({ canGoBack }: { canGoBack?: boolean }) => (canGoBack && Platform.OS !== "web" ? null : <BackButton tint={header.headerText} />),
+              }
+            : {}),
+        }}
+      />
       {form === undefined ? (
         <ListSkeleton rows={5} />
       ) : form === null || !store ? (
@@ -176,8 +192,8 @@ export default function FormScreen() {
         />
       ) : (
         <>
-          <HeaderActions actions={[{ icon: "square.and.arrow.down", android: "save", label: "Save as draft", onPress: saveAsDraft }]} />
-          <StepForm key={entryId} groups={form.groups} keyBy="id" draftKey={`form:${form.id}`} store={store} submitLabel="Finalize" onTouch={markTyped} onSubmit={finish} onSaveDraft={keptAsDraft} />
+          <HeaderActions tint={header?.headerText} actions={[{ icon: "square.and.arrow.down", android: "save", label: "Save as draft", onPress: saveAsDraft }]} />
+          <StepForm key={entryId} groups={form.groups} keyBy="id" draftKey={`form:${form.id}`} store={store} submitLabel="Finalize" theme={form.theme} onTouch={markTyped} onSubmit={finish} onSaveDraft={keptAsDraft} />
         </>
       )}
     </View>

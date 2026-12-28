@@ -1,3 +1,4 @@
+import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 
@@ -6,9 +7,14 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { isSupported, type FormOption, type FormQuestion, plainText } from "@/lib/forms/logic";
+import { noteColors } from "@/lib/forms/look";
 import { capturePosition, describePosition, type Position } from "@/lib/location";
+import { symbolProps } from "@/lib/symbols";
+import { useAppColorScheme } from "@/lib/theme";
+import { cn } from "@/lib/utils";
 
 import { ChoiceField } from "./ChoiceField";
+import { useFormColors, useFormLook } from "./look";
 
 interface Props {
   question: FormQuestion;
@@ -17,7 +23,12 @@ interface Props {
   value: unknown;
   onChange: (value: unknown) => void;
   problem?: string | undefined;
+  /** The question's number in its section, shown in the badge as on the web form. */
+  number?: number | undefined;
 }
+
+// A box with a problem is outlined in red, as on the web form.
+const INVALID = "border border-destructive";
 
 const two = (n: number) => String(n).padStart(2, "0");
 const toDay = (date: Date) => `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
@@ -65,7 +76,8 @@ function LocationInput({ value, onChange }: { value: unknown; onChange: (value: 
   );
 }
 
-function Answer({ question, options, value, onChange }: Props) {
+function Answer({ question, options, value, onChange, problem }: Props) {
+  const invalid = problem ? INVALID : undefined;
   if (!isSupported(question)) {
     return (
       <Text className="text-[15px] text-muted-foreground">
@@ -78,23 +90,25 @@ function Answer({ question, options, value, onChange }: Props) {
     case "select_multiple":
       // A place question whose list is kept by the web app has no choices stored with it: it is typed here.
       if (question.options.length === 0) {
-        return <Input value={typeof value === "string" ? value : ""} onChangeText={onChange} placeholder="Type the name" autoCorrect={false} accessibilityLabel={question.label} />;
+        return <Input value={typeof value === "string" ? value : ""} onChangeText={onChange} className={invalid} placeholder="Type the name" autoCorrect={false} accessibilityLabel={question.label} />;
       }
       return <ChoiceField label={question.label} options={options} multiple={question.type === "select_multiple"} value={value} onChange={onChange} />;
     case "number":
     case "range": {
+      // A number with no lowest value of its own starts at 0, as on the web form.
+      const lowest = question.min ?? (question.type === "number" ? 0 : null);
       const limits =
-        question.min !== null && question.max !== null
-          ? `${question.min} to ${question.max}`
-          : question.min !== null
-            ? `${question.min} or more`
-            : question.max !== null
-              ? `${question.max} or less`
+        lowest !== null && question.max !== null
+          ? `${lowest} to ${question.max}`
+          : question.max !== null
+            ? `${question.max} or less`
+            : question.min !== null
+              ? `${question.min} or more`
               : "";
       return (
         <View className="flex-row items-center gap-item">
           <Input
-            className="flex-1"
+            className={cn("flex-1", invalid)}
             value={value === undefined || value === null ? "" : String(value)}
             // Typed text is kept as typed; the rules read "4,5" and "4.5" alike.
             onChangeText={(text) => onChange(text.replace(",", "."))}
@@ -156,6 +170,7 @@ function Answer({ question, options, value, onChange }: Props) {
           onChangeText={onChange}
           // Short answers stay on one line; anything that is not a plain text question gets room to write.
           multiline={question.type !== "text"}
+          className={invalid}
           keyboardType={phone ? "phone-pad" : "default"}
           textContentType={phone ? "telephoneNumber" : "none"}
           placeholder="Your answer"
@@ -166,30 +181,70 @@ function Answer({ question, options, value, onChange }: Props) {
   }
 }
 
-export function QuestionField(props: Props) {
-  const { question, problem } = props;
-  if (question.type === "note") {
-    return (
-      <View className="gap-inline rounded-control bg-card px-inset py-item">
-        <Text className="text-[17px]">{plainText(question.label)}</Text>
-        {question.hint ? <Text className="text-[15px] text-muted-foreground">{plainText(question.hint)}</Text> : null}
-      </View>
-    );
-  }
+/** A note: one of the web form's soft coloured cards, with its accent bar and spark. */
+function Note({ question }: { question: FormQuestion }) {
+  const look = useFormLook();
+  const colors = noteColors(question.id, useAppColorScheme() === "dark");
   return (
-    <View className="gap-stack">
-      <View className="gap-inline">
-        <Text className="text-[17px] font-semibold">
-          {plainText(question.label)}
-          {question.required ? <Text className="text-[17px] font-semibold text-primary"> *</Text> : null}
-        </Text>
-        {question.hint ? <Text className="text-[15px] text-muted-foreground">{plainText(question.hint)}</Text> : null}
+    <View
+      className="flex-row overflow-hidden rounded-control border"
+      style={[{ backgroundColor: colors.background, borderColor: colors.accent }, look.radius === null ? null : { borderRadius: look.radius }]}
+    >
+      <View style={{ width: 6, backgroundColor: colors.accent }} />
+      <View className="flex-1 flex-row items-start gap-item p-inset">
+        <View className="h-[28px] w-[28px] items-center justify-center rounded-full" style={{ backgroundColor: colors.accent }}>
+          <SymbolView {...symbolProps("sparkles")} size={16} tintColor={colors.background} />
+        </View>
+        <View className="flex-1 gap-inline pt-[3px]">
+          <Text className="text-[15px] font-medium leading-[22px]" style={{ color: colors.ink }}>
+            {plainText(question.label)}
+          </Text>
+          {question.hint ? (
+            <Text className="text-[13px] leading-[18px]" style={{ color: colors.ink }}>
+              {plainText(question.hint)}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+/** One question in its own card: number badge, label with a red star when required, the answer, then any problem. */
+export function QuestionField(props: Props) {
+  const { question, problem, number } = props;
+  const look = useFormLook();
+  const c = useFormColors();
+  if (question.type === "note") return <Note question={question} />;
+  return (
+    <View
+      className={cn("gap-item rounded-control border bg-card p-inset", problem ? "border-destructive" : "border-border")}
+      style={look.radius === null ? undefined : { borderRadius: look.radius }}
+    >
+      <View className="flex-row items-start gap-stack">
+        {number ? (
+          <View className="h-[24px] min-w-[24px] items-center justify-center rounded-full bg-primary/10 px-[5px]">
+            <Text className="text-[12px] font-medium text-primary" style={{ fontVariant: ["tabular-nums"] }}>
+              {number}
+            </Text>
+          </View>
+        ) : null}
+        <View className="flex-1 gap-inline">
+          <Text className="text-[17px] font-medium leading-[24px]">
+            {plainText(question.label)}
+            {question.required ? <Text className="text-[17px] font-medium text-destructive"> *</Text> : null}
+          </Text>
+          {question.hint ? <Text className="text-[15px] text-muted-foreground">{plainText(question.hint)}</Text> : null}
+        </View>
       </View>
       <Answer {...props} />
       {problem ? (
-        <Text accessibilityLiveRegion="polite" className="text-[13px] text-destructive">
-          {problem}
-        </Text>
+        <View accessibilityLiveRegion="polite" className="flex-row items-start gap-inline">
+          <View className="pt-[2px]">
+            <SymbolView {...symbolProps("exclamationmark.circle", { android: "error" })} size={14} tintColor={c.destructive} />
+          </View>
+          <Text className="flex-1 text-[14px] text-destructive">{problem}</Text>
+        </View>
       ) : null}
     </View>
   );
