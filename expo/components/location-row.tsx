@@ -22,7 +22,7 @@ export function LocationRow({ value, onChange }: { value: Position | null; onCha
       <Text className="text-[17px] font-semibold">Location (optional)</Text>
       {value ? <Text selectable className="text-[15px]">{describePosition(value)}</Text> : <Text className="text-[15px] text-muted-foreground">Not captured</Text>}
       {problem ? <Text accessibilityLiveRegion="polite" className="text-[13px] text-destructive">{problem}</Text> : null}
-      <View className="flex-row gap-stack">
+      <View className="flex-row flex-wrap gap-stack">
         <Button variant="tinted" disabled={busy} onPress={capture}>
           {busy ? "Finding you…" : value ? "Capture again" : "Capture where I am"}
         </Button>

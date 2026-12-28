@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState } from "@/components/native";
 import { Text } from "@/components/ui/Text";
 import { formatWhen } from "@/lib/dates";
-import { useEntries } from "@/lib/entries";
+import { useProjectEntries } from "@/lib/project";
 import { listOf, SENT_KEPT, type EntryKind } from "@/lib/entries-core";
 import { symbolProps } from "@/lib/symbols";
 import { useThemeColors } from "@/lib/theme";
@@ -16,7 +16,7 @@ const KIND: Record<EntryKind, string> = { form: "Form", microplan: "Microplan en
 export default function SentScreen() {
   const c = useThemeColors();
   const insets = useSafeAreaInsets();
-  const sent = listOf(useEntries(), "sent");
+  const sent = listOf(useProjectEntries(), "sent");
   return (
     <FlatList
       className="bg-background"

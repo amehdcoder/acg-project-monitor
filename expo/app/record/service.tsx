@@ -83,7 +83,7 @@ export default function ServiceScreen() {
     const chosenService = serviceName || component.services[0] || component.label;
     setSaving(true);
     const sent = await saveAndSendNow(
-      { id: entryId.current, kind: "service", title: chosenService, detail: null, formId: null },
+      { id: entryId.current, kind: "service", title: chosenService, detail: null, formId: null, projectId: projectId ?? null },
       {
         id: entryId.current,
         beneficiaryId,
@@ -128,7 +128,7 @@ export default function ServiceScreen() {
           onDone={() => router.back()}
           onSubmit={(submission) =>
             saveAndSendNow(
-              { id: entryId.current, kind: "service", title: chosenService, detail: submission.result, formId: null },
+              { id: entryId.current, kind: "service", title: chosenService, detail: submission.result, formId: null, projectId: projectId ?? null },
               { id: entryId.current, beneficiaryId, componentKey: component.key, serviceName: chosenService, ...submission },
             )
           }

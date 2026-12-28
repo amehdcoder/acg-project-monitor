@@ -17,6 +17,8 @@ export interface Entry {
   /** The project it belongs to, shown under the title. */
   detail: string | null;
   formId: string | null;
+  /** The project the entry was made in. Entries made before projects could be switched carry none. */
+  projectId?: string | null | undefined;
   createdAt: string;
   updatedAt: string;
   finalizedAt: string | null;
@@ -46,6 +48,7 @@ export interface NewEntry {
   title: string;
   detail: string | null;
   formId: string | null;
+  projectId?: string | null | undefined;
 }
 
 /** Sent entries kept in the Sent list; older ones drop off so the list cannot fill the phone. */

@@ -58,7 +58,7 @@ export default function FormScreen() {
 
   const store = useMemo<DraftStore | null>(() => {
     if (!form) return null;
-    const meta = { id: entryId, kind, title: form.name, detail: form.projectName, formId: form.id };
+    const meta = { id: entryId, kind, title: form.name, detail: form.projectName, formId: form.id, projectId: form.projectId };
     return {
       load: async () => {
         const body = await readEntryBody(entryId);
@@ -95,7 +95,7 @@ export default function FormScreen() {
       }
       payload = { formId: form.id, submissionId: entryId, answers: cleaned, location, completedAt: new Date().toISOString() };
     }
-    const kept = await finalizeForm({ id: entryId, kind, title: form.name, detail: form.projectName, formId: form.id }, { answers, step: 0, payload });
+    const kept = await finalizeForm({ id: entryId, kind, title: form.name, detail: form.projectName, formId: form.id, projectId: form.projectId }, { answers, step: 0, payload });
     if (!kept) return "This phone could not keep the form. Free some space and try again.";
     success();
     setFinalized(true);

@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState } from "@/components/native";
 import { Text } from "@/components/ui/Text";
 import { formatWhen } from "@/lib/dates";
-import { useEntries } from "@/lib/entries";
+import { useProjectEntries } from "@/lib/project";
 import { listOf } from "@/lib/entries-core";
 import { symbolProps } from "@/lib/symbols";
 import { useThemeColors } from "@/lib/theme";
@@ -15,7 +15,7 @@ import { useThemeColors } from "@/lib/theme";
 export default function DraftsScreen() {
   const c = useThemeColors();
   const insets = useSafeAreaInsets();
-  const drafts = listOf(useEntries(), "draft");
+  const drafts = listOf(useProjectEntries(), "draft");
   return (
     <FlatList
       className="bg-background"

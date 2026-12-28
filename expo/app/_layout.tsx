@@ -19,6 +19,7 @@ import { platformStackOptions } from "../components/native/stackOptions";
 import { OSBridge } from "../components/os/OSBridge";
 import { ExpandHost } from "../components/ui/ExpandCard";
 import { PlacesProvider } from "@/lib/places";
+import { ProjectProvider } from "@/lib/project";
 import { HomeProvider } from "../lib/home";
 import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
 import { useSession } from "../lib/session";
@@ -96,6 +97,7 @@ export default function RootLayout() {
                   <LovableApiGate>
                     <HomeProvider enabled={signedIn}>
                       <PlacesProvider enabled={signedIn}>
+                      <ProjectProvider>
                       <Stack
                         screenOptions={{
                           headerShown: true,
@@ -131,12 +133,14 @@ export default function RootLayout() {
                           <Stack.Screen name="forms/sent" options={{ title: "Sent" }} />
                           <Stack.Screen name="forms/download" options={{ title: "Download form" }} />
                           <Stack.Screen name="forms/delete" options={{ title: "Delete form" }} />
+                          <Stack.Screen name="projects" options={{ title: "Projects", presentation: "modal" }} />
                           <Stack.Screen name="reconnect" options={{ title: "Confirm your account" }} />
                         </Stack.Protected>
                         <Stack.Protected guard={!signedIn}>
                           <Stack.Screen name="sign-in" options={{ headerShown: false }} />
                         </Stack.Protected>
                       </Stack>
+                      </ProjectProvider>
                       </PlacesProvider>
                     </HomeProvider>
                   </LovableApiGate>

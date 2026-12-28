@@ -7,7 +7,8 @@ import { EmptyState, SegmentedControl } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
-import { deleteBlankForms, useBlankForms } from "@/lib/blank-forms";
+import { deleteBlankForms } from "@/lib/blank-forms";
+import { useProjectBlanks } from "@/lib/project";
 import { formatWhen } from "@/lib/dates";
 import { deleteEntries, useEntries } from "@/lib/entries";
 
@@ -26,7 +27,7 @@ export default function DeleteScreen() {
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const entries = useEntries();
-  const blanks = useBlankForms();
+  const blanks = useProjectBlanks();
   const [tab, setTab] = useState<Tab>("saved");
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   const [confirming, setConfirming] = useState(false);

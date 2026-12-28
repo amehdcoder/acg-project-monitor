@@ -7,20 +7,19 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { homeHeaderLeft } from "@/components/back-button";
 import { useTabBarClearance } from "@/components/floating-tab-bar";
-import { EmptyState, MenuButton } from "@/components/native";
+import { EmptyState } from "@/components/native";
+import { ProjectSwitcher } from "@/components/project-switcher";
 import { ListSkeleton, SavedCopyNote } from "@/components/states";
 import { Text } from "@/components/ui/Text";
 import { WaitingStrip } from "@/components/waiting-strip";
 import { getRecordsSetup, listLivelihoodWork, listRecordsWork } from "@/lib/api.gen";
-import { recordsProjects, useHome } from "@/lib/home";
+import { useHome } from "@/lib/home";
+import { useProject } from "@/lib/project";
 import { LIVELIHOOD_LISTS, type LivelihoodListKey } from "@/lib/livelihood-core";
 import { OPEN_ACCESS, WORK_LISTS, type WorkListKey } from "@/lib/records-core";
 import { useSaved } from "@/lib/saved";
-import { readJson, writeJson } from "@/lib/storage";
 import { symbolProps } from "@/lib/symbols";
 import { useThemeColors } from "@/lib/theme";
-
-const CHOSEN = "records:project";
 
 interface Row {
   key: string;
@@ -77,20 +76,10 @@ export default function RecordsScreen() {
   const insets = useSafeAreaInsets();
   const clearance = useTabBarClearance();
   const home = useHome();
-  const projects = recordsProjects(home.data);
-  const [projectId, setProjectId] = useState<string | null>(null);
-  const project = projects.find((p) => p.id === projectId) ?? projects[0] ?? null;
-
-  // The project last worked in is the one the tab opens on.
-  useEffect(() => {
-    void readJson<string>(CHOSEN).then((saved) => {
-      if (saved) setProjectId((current) => current ?? saved);
-    });
-  }, []);
-  const choose = (id: string) => {
-    setProjectId(id);
-    void writeJson(CHOSEN, id);
-  };
+  // Records follows the project open in the app: the same one Forms shows.
+  const { projects, current } = useProject();
+  const project = current?.recordsEnabled ? current : null;
+  const elsewhere = projects.some((item) => item.recordsEnabled);
 
   const id = project?.id ?? null;
   const setup = useSaved(id ? `setup:${id}` : null, () => getRecordsSetup({ projectId: id ?? "" }));
@@ -118,7 +107,17 @@ export default function RecordsScreen() {
     return (
       <>
         <Stack.Screen options={{ title: "Records", headerLeft: homeHeaderLeft }} />
-        {home.loading ? <ListSkeleton /> : <EmptyState title="No beneficiary records" description="Records appear here for projects where Longitudinal Beneficiary Records is set up and you are a member." />}
+        {home.loading ? (
+          <ListSkeleton />
+        ) : current && elsewhere ? (
+          <EmptyState
+            title="No beneficiary records in this project"
+            description={`Longitudinal Beneficiary Records is not set up for ${current.name}. Switch to a project that has it.`}
+            action={{ label: "Switch project", onPress: () => router.push("/projects") }}
+          />
+        ) : (
+          <EmptyState title="No beneficiary records" description="Records appear here for projects where Longitudinal Beneficiary Records is set up and you are a member." />
+        )}
       </>
     );
   }
@@ -203,16 +202,7 @@ export default function RecordsScreen() {
       >
         <View className="gap-item">
           <View className="gap-inline px-margin">
-            {projects.length > 1 ? (
-              <View className="flex-row">
-                <MenuButton label={project.name} actions={projects.map((p) => ({ label: p.name, onPress: () => choose(p.id) }))} />
-              </View>
-            ) : (
-              <Text accessibilityRole="header" className="text-[22px] font-bold leading-[28px]">
-                {project.name}
-              </Text>
-            )}
-            {project.recordsTitle ? <Text className="text-[15px] text-muted-foreground">{project.recordsTitle}</Text> : null}
+            <ProjectSwitcher detail={project.recordsTitle} />
           </View>
           {setup.offline || (lists && work.offline) || (livelihood && pathways.offline) ? <SavedCopyNote /> : null}
           <WaitingStrip />

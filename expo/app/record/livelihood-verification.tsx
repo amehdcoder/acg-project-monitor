@@ -65,7 +65,7 @@ export default function LivelihoodVerificationScreen() {
     setSaving(true);
     const label = livelihood.findings.find((item) => item.value === shownFinding)?.label ?? shownFinding;
     const sent = await saveAndSendNow(
-      { id: entryId.current, kind: "verification", title: name ? `Home verification: ${name}` : "Home verification", detail: label, formId: null },
+      { id: entryId.current, kind: "verification", title: name ? `Home verification: ${name}` : "Home verification", detail: label, formId: null, projectId: projectId ?? null },
       {
         id: entryId.current,
         beneficiaryId,

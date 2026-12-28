@@ -8,8 +8,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTabBarClearance } from "@/components/floating-tab-bar";
 import { HeaderActions } from "@/components/native";
 import { Text } from "@/components/ui/Text";
-import { useBlankForms } from "@/lib/blank-forms";
-import { useEntries } from "@/lib/entries";
+import { ProjectSwitcher } from "@/components/project-switcher";
+import { useProjectBlanks, useProjectEntries } from "@/lib/project";
 import { counts } from "@/lib/entries-core";
 import { useHome } from "@/lib/home";
 import { signOut, useSession } from "@/lib/session";
@@ -31,21 +31,10 @@ export default function FormsHome() {
   const clearance = useTabBarClearance();
   const home = useHome();
   const session = useSession();
-  const blanks = useBlankForms();
-  const total = counts(useEntries());
-
-  const projects = new Set(blanks.map((blank) => blank.projectName));
+  // Everything on this screen belongs to the open project, as in KoboCollect.
+  const blanks = useProjectBlanks();
+  const total = counts(useProjectEntries());
   const who = home.data?.user.name || session.email || "";
-  const where =
-    home.data && home.data.projects.length
-      ? home.data.projects.length === 1
-        ? (home.data.projects[0]?.name ?? "")
-        : `${home.data.projects.length} projects`
-      : projects.size === 1
-        ? [...projects][0]
-        : projects.size
-          ? `${projects.size} projects`
-          : "";
 
   const items: Item[] = [
     { label: "Drafts", icon: "square.and.pencil", android: "edit_note", to: "/forms/drafts", count: total.draft },
@@ -80,14 +69,7 @@ export default function FormsHome() {
           alignSelf: "center",
         }}
       >
-        <View className="gap-inline pb-stack">
-          {where ? (
-            <Text accessibilityRole="header" className="text-[22px] font-bold leading-[28px]">
-              {where}
-            </Text>
-          ) : null}
-          {who ? <Text className="text-[15px] text-muted-foreground">{who}</Text> : null}
-        </View>
+        <ProjectSwitcher detail={who} />
 
         {!session.connected ? (
           <Pressable

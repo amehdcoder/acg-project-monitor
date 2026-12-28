@@ -87,7 +87,7 @@ export default function ReferralScreen() {
     }
     setSaving(true);
     const sent = await saveAndSendNow(
-      { id: entryId.current, kind: "referral", title: name ? `Referral: ${name}` : "Referral", detail: facility.name, formId: null },
+      { id: entryId.current, kind: "referral", title: name ? `Referral: ${name}` : "Referral", detail: facility.name, formId: null, projectId: projectId ?? null },
       {
         id: entryId.current,
         beneficiaryId,

@@ -250,9 +250,9 @@ export function ScreenerForm({
                 accessibilityRole="button"
                 disabled={saving}
                 onPress={submit}
-                className={`min-h-[48px] flex-1 items-center justify-center rounded-control px-4 ${look.button}`}
+                className={`min-h-[48px] flex-1 items-center justify-center rounded-control px-3 py-3 ${look.button}`}
               >
-                <Text className="font-semibold text-white">
+                <Text className="text-center font-semibold text-white">
                   {saving ? "Saving…" : "Save assessment"}
                 </Text>
               </Pressable>
@@ -300,7 +300,7 @@ export function ScreenerForm({
               onPress={onDone}
               className={`mt-stack min-h-[48px] items-center justify-center self-stretch rounded-control px-4 ${look.button}`}
             >
-              <Text className="font-semibold text-white">Back to record</Text>
+              <Text className="text-center font-semibold text-white">Back to record</Text>
             </Pressable>
           </View>
         </Animated.View>
@@ -523,9 +523,9 @@ export function ScreenerForm({
                 accessibilityRole="button"
                 disabled={saving}
                 onPress={review}
-                className={`min-h-[48px] flex-1 items-center justify-center rounded-control px-4 ${look.button}`}
+                className={`min-h-[48px] flex-1 items-center justify-center rounded-control px-3 py-3 ${look.button}`}
               >
-                <Text className="font-semibold text-white">Continue to result</Text>
+                <Text className="text-center font-semibold text-white">Continue to result</Text>
               </Pressable>
             </View>
           </View>

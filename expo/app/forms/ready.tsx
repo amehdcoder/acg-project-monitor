@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { formatWhen } from "@/lib/dates";
-import { sendEntries, useEntries } from "@/lib/entries";
+import { sendEntries } from "@/lib/entries";
+import { useProjectEntries } from "@/lib/project";
 import { listOf, type EntryKind } from "@/lib/entries-core";
 import { success } from "@/lib/haptics";
 
@@ -19,7 +20,7 @@ const KIND: Record<EntryKind, string> = { form: "Form", microplan: "Microplan en
 export default function ReadyScreen() {
   const insets = useSafeAreaInsets();
   const toast = useToast();
-  const ready = listOf(useEntries(), "ready");
+  const ready = listOf(useProjectEntries(), "ready");
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   const [sending, setSending] = useState(false);
 

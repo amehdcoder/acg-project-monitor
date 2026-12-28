@@ -70,7 +70,7 @@ function LocationInput({ value, onChange }: { value: unknown; onChange: (value: 
     <View className="gap-stack">
       {isPosition(value) ? <Text className="text-[17px]">{describePosition(value)}</Text> : null}
       {problem ? <Text className="text-[15px] text-destructive">{problem}</Text> : null}
-      <View className="flex-row items-center gap-item">
+      <View className="flex-row flex-wrap items-center gap-item">
         <Button variant="tinted" disabled={busy} onPress={capture}>
           {isPosition(value) ? "Capture again" : "Capture my location"}
         </Button>

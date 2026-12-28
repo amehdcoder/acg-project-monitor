@@ -24,7 +24,7 @@ const inTwoWeeks = () => new Date(Date.now() + 14 * 86_400_000);
 
 /** Documents one follow-up visit: who went, what happened and when the person is expected next. */
 export default function FollowUpScreen() {
-  const { beneficiaryId, name } = useLocalSearchParams<{ beneficiaryId: string; projectId: string; name: string }>();
+  const { beneficiaryId, projectId, name } = useLocalSearchParams<{ beneficiaryId: string; projectId: string; name: string }>();
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const home = useHome();
@@ -54,7 +54,7 @@ export default function FollowUpScreen() {
     }
     setSaving(true);
     const sent = await saveAndSendNow(
-      { id: entryId.current, kind: "followup", title: name ? `Follow-up: ${name}` : "Follow-up", detail: chosen.label, formId: null },
+      { id: entryId.current, kind: "followup", title: name ? `Follow-up: ${name}` : "Follow-up", detail: chosen.label, formId: null, projectId: projectId ?? null },
       {
         id: entryId.current,
         beneficiaryId,

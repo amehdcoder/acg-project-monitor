@@ -12,6 +12,8 @@ import { useToast } from "@/components/ui/Toast";
 import { ApiError, listForms, listMicroplanForms } from "@/lib/api.gen";
 import { downloadState, type DownloadState } from "@/lib/blank-core";
 import { downloadForms, useBlankForms } from "@/lib/blank-forms";
+import { useProject } from "@/lib/project";
+import { inProject } from "@/lib/project-core";
 import { microplanBlankId } from "@/lib/microplan-core";
 import { renewSignIn } from "@/lib/renew";
 import { withTimeout } from "@/lib/timeout";
@@ -20,6 +22,7 @@ import { withTimeout } from "@/lib/timeout";
 interface Form {
   id: string;
   name: string;
+  projectId: string;
   projectName: string;
   fillable: boolean;
   updatedAt: string;
@@ -44,8 +47,8 @@ async function fetchList(): Promise<Form[]> {
     }),
   ]);
   return [
-    ...forms.forms.map((form) => ({ id: form.id, name: form.name, projectName: form.projectName, fillable: form.fillable, updatedAt: form.updatedAt })),
-    ...microplans.forms.map((form) => ({ id: microplanBlankId(form.projectId), name: form.name, projectName: form.projectName, fillable: true, updatedAt: form.updatedAt })),
+    ...forms.forms.map((form) => ({ id: form.id, name: form.name, projectId: form.projectId, projectName: form.projectName, fillable: form.fillable, updatedAt: form.updatedAt })),
+    ...microplans.forms.map((form) => ({ id: microplanBlankId(form.projectId), name: form.name, projectId: form.projectId, projectName: form.projectName, fillable: true, updatedAt: form.updatedAt })),
   ].sort((a, b) => a.projectName.localeCompare(b.projectName) || a.name.localeCompare(b.name));
 }
 
@@ -60,7 +63,10 @@ export default function DownloadScreen() {
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const blanks = useBlankForms();
-  const [forms, setForms] = useState<Form[] | null>(null);
+  const [listed, setForms] = useState<Form[] | null>(null);
+  // As in KoboCollect, the list is the open project's forms; switching project shows another project's.
+  const { current } = useProject();
+  const forms = useMemo(() => (listed ? listed.filter((form) => inProject(form, current)) : null), [listed, current]);
   const [failed, setFailed] = useState<Failure | null>(null);
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   const [progress, setProgress] = useState<number | null>(null);
@@ -149,7 +155,7 @@ export default function DownloadScreen() {
             <Text className="px-margin pb-stack pt-inset text-[15px] text-muted-foreground">Tick the forms to keep on this phone. Ticking one that is already here fetches its latest version.</Text>
           ) : undefined
         }
-        ListEmptyComponent={<EmptyState title="No forms yet" description="Forms appear here when an administrator adds you to a project that has them." action={{ label: "Check again", onPress: load }} />}
+        ListEmptyComponent={<EmptyState title="No forms yet" description={current ? `${current.name} has no forms to download yet. Forms appear here when an administrator adds them to this project.` : "Forms appear here when an administrator adds you to a project that has them."} action={{ label: "Check again", onPress: load }} />}
         renderItem={({ item, index }) => {
           const state = STATE[downloadState(item, blanks)];
           return (

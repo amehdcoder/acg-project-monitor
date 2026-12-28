@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState } from "@/components/native";
 import { Text } from "@/components/ui/Text";
 import type { BlankForm } from "@/lib/blank-core";
-import { useBlankForms } from "@/lib/blank-forms";
+import { useProjectBlanks } from "@/lib/project";
 import { formatWhen } from "@/lib/dates";
 import { symbolProps } from "@/lib/symbols";
 import { useThemeColors } from "@/lib/theme";
@@ -16,7 +16,7 @@ import { useThemeColors } from "@/lib/theme";
 export default function StartScreen() {
   const c = useThemeColors();
   const insets = useSafeAreaInsets();
-  const blanks = useBlankForms();
+  const blanks = useProjectBlanks();
 
   const sections = useMemo(() => {
     const byProject = new Map<string, { title: string; data: BlankForm[] }>();

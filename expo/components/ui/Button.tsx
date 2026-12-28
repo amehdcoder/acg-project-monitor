@@ -10,7 +10,9 @@ interface ButtonProps extends PressableProps {
   children: string;
 }
 
-const baseStyles = "min-h-[44px] items-center justify-center rounded-control px-4 py-3";
+// The name is always shown whole: it is centred and wraps onto a second line in a narrow button, and a button
+// beside others may shrink to share the row instead of running off the screen.
+const baseStyles = "min-h-[44px] shrink items-center justify-center rounded-control px-3 py-3";
 
 // Tinted pressed state stops at 18% in dark mode: the label falls under 4.5:1 on a card beyond that.
 const variantStyles = {
@@ -28,7 +30,7 @@ const textVariantStyles = {
 export function Button({ variant = "default", children, className, ...props }: ButtonProps) {
   return (
     <Pressable accessibilityRole="button" className={cn(baseStyles, variantStyles[variant], className)} {...props}>
-      <Text className={textVariantStyles[variant]}>{children}</Text>
+      <Text className={cn("text-center", textVariantStyles[variant])}>{children}</Text>
     </Pressable>
   );
 }

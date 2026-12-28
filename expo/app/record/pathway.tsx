@@ -90,7 +90,7 @@ export default function PathwayScreen() {
     const entryId = Crypto.randomUUID();
     const label = next === "not_selected" ? "Not selected" : STEP_LABEL[next];
     const sent = await saveAndSendNow(
-      { id: entryId, kind: "step", title: `${label}: ${person.fullName}`, detail: "Graduation pathway", formId: null },
+      { id: entryId, kind: "step", title: `${label}: ${person.fullName}`, detail: "Graduation pathway", formId: null, projectId: projectId ?? null },
       { id: entryId, beneficiaryId: person.id, status: next, reason: why ?? null },
     );
     success();

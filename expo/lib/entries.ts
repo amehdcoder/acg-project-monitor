@@ -252,7 +252,9 @@ export function sendEntries(ids: string[]): Promise<SendSummary> {
  */
 export async function saveAndSendNow(entry: NewEntry, payload: Record<string, unknown>, photos: LocalPhoto[] = []): Promise<boolean> {
   await loadEntries();
-  await publish(finalize(entries, entry, new Date().toISOString(), payload, photos));
+  // Every record entry names its project in what it sends; the entry is filed under that project on the phone.
+  const project = entry.projectId ?? (typeof payload["projectId"] === "string" ? payload["projectId"] : null);
+  await publish(finalize(entries, { ...entry, projectId: project }, new Date().toISOString(), payload, photos));
   const summary = await sendEntries([entry.id]);
   return summary.sent === 1;
 }

@@ -92,7 +92,7 @@ export default function LivelihoodAssessmentScreen() {
     setSaving(true);
     const kept = Object.fromEntries(Object.entries(answers).filter(([, value]) => value.trim() !== ""));
     const sent = await saveAndSendNow(
-      { id: entryId.current, kind: "assessment", title: name ? `Livelihood assessment: ${name}` : "Livelihood assessment", detail: `${progress.answered} of ${progress.total} questions answered`, formId: null },
+      { id: entryId.current, kind: "assessment", title: name ? `Livelihood assessment: ${name}` : "Livelihood assessment", detail: `${progress.answered} of ${progress.total} questions answered`, formId: null, projectId: projectId ?? null },
       { id: entryId.current, beneficiaryId, answers: kept },
     );
     await removeKeys([`${draftKey}`]);
