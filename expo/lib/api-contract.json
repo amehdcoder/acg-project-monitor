@@ -9179,7 +9179,7 @@
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
     "src/lib/api-schemas/mobile-access.server.ts": "sha256:07db39b0963c4f77d14150464fcf2f04efd6a4856a8fea5d975e5e20b281107d",
-    "src/lib/api-schemas/mobile-device.server.ts": "sha256:a5cf00b159c86ddf820fff2f06df11ea205e9df0753a55fdd55274273fab2fdf",
+    "src/lib/api-schemas/mobile-device.server.ts": "sha256:fba0eb2708628be79d05b9a6b3b14bc2ea9c2e28d2b77d8be6e550c1fc7444a8",
     "src/lib/api-schemas/mobile-device.ts": "sha256:b846fb956b2f1ab0d381955107893d22c919042955dcd1ced60dc81e2f8654c9",
     "src/lib/api-schemas/mobile-documents.ts": "sha256:e46b1c8217460a78a8ba175cbd4326d4b1d94e49e8ca98f2876801699af6b818",
     "src/lib/api-schemas/mobile-livelihood.server.ts": "sha256:8997b10532ccdfb1dc73901c755ccb4bd86c34de13547126de74763cc9bb1b82",
