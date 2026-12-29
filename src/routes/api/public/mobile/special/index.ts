@@ -7,6 +7,7 @@ import { requireActiveAccount } from "@/lib/api-schemas/mobile-access.server";
 import {
   bloombergSchoolKey,
   countSpecialQuestions,
+  NO_CHOICES,
   parseSpecialId,
   SpecialFormSummary,
   specialMeta,
@@ -14,11 +15,13 @@ import {
   specialProblem,
   toBloombergRow,
   toBmzRow,
+  toEyeDailyRow,
   toIrfRow,
   toSarmaanData,
+  toSeeclearRow,
   type BuildContext,
 } from "@/lib/api-schemas/mobile-special";
-import { bloombergSchool, offeredSpecialForms } from "@/lib/api-schemas/mobile-special.server";
+import { bloombergSchool, eyeFacilities, offeredSpecialForms } from "@/lib/api-schemas/mobile-special.server";
 
 const Location = z.object({
   lat: z.number().min(-90).max(90),
@@ -33,7 +36,7 @@ export const Route = createFileRoute("/api/public/mobile/special/")({
     handlers: apiHandlers(
       apiGet({
         name: "listSpecialForms",
-        summary: "The purpose-built forms (Bloomberg, BMZ Eye Health, SARMAAN) the caller may fill in, per project",
+        summary: "The purpose-built forms (Bloomberg, BMZ and See Clear Eye Health, SARMAAN) the caller may fill in, per project",
         output: z.object({ forms: z.array(SpecialFormSummary) }),
         handler: async ({ supabase, userId }) => {
           await requireActiveAccount(supabase, userId);
@@ -79,9 +82,10 @@ export const Route = createFileRoute("/api/public/mobile/special/")({
           const form = (await offeredSpecialForms(supabase, userId)).find((item) => item.id === input.formId.trim().toLowerCase());
           if (!form) throw apiError(403, "Your account is no longer set up to send this form");
           const entryId = input.entryId.toLowerCase();
-          const problem = specialProblem(form.code, input.answers, userId, entryId);
-          if (problem) throw apiError(400, problem);
           const context: BuildContext = { userId, entryId, projectId: form.project.id, completedAt: input.completedAt };
+          const facilities = form.code === "eye_daily" ? await eyeFacilities(supabase, form.project.id) : [];
+          const problem = specialProblem(form.code, input.answers, context, { ...NO_CHOICES, facilities });
+          if (problem) throw apiError(400, problem);
           const sent = { id: entryId, alreadySent: false };
           const again = { id: entryId, alreadySent: true };
           const taken = apiError(409, "This entry was already sent from another account");
@@ -104,6 +108,28 @@ export const Route = createFileRoute("/api/public/mobile/special/")({
               if (!error) return sent;
               if (error.code !== "23505") throw error;
               const existing = await supabase.from("bmz_monitoring").select("id").eq("id", entryId).eq("monitor_id", userId).maybeSingle();
+              if (!existing.data) throw taken;
+              return again;
+            }
+            if (form.code === "eye_daily") {
+              const chosen = typeof input.answers["facility"] === "string" ? input.answers["facility"] : "";
+              const facility = chosen ? (facilities.find((item) => item.id === chosen) ?? null) : null;
+              if (chosen && !facility) throw apiError(400, "That facility is no longer on this project's list. Download the form again and choose the facility.");
+              const row = toEyeDailyRow(input.answers, facility, context);
+              const { error } = await supabase.from("eye_daily_reports").insert({ ...row, summary: asJson(row.summary), csom: row.csom ? asJson(row.csom) : null, attachments: asJson(row.attachments), gps: asJson(row.gps) });
+              if (!error) return sent;
+              if (error.code !== "23505") throw error;
+              const existing = await supabase.from("eye_daily_reports").select("id").eq("id", entryId).eq("created_by", userId).maybeSingle();
+              if (existing.data) return again;
+              // One report per facility per day: a second one is an edit, which the web app makes.
+              throw apiError(409, `A report for ${row.facility_name} on ${row.report_date} already exists. Edit that report in the web app instead.`);
+            }
+            if (form.code === "seeclear") {
+              const row = toSeeclearRow(input.answers, context);
+              const { error } = await supabase.from("seeclear_monitoring").insert({ ...row, team_members: asJson(row.team_members), general: asJson(row.general), equipment: asJson(row.equipment), challenges: asJson(row.challenges), recommendations: asJson(row.recommendations), evidence: asJson(row.evidence) });
+              if (!error) return sent;
+              if (error.code !== "23505") throw error;
+              const existing = await supabase.from("seeclear_monitoring").select("id").eq("id", entryId).eq("monitor_id", userId).maybeSingle();
               if (!existing.data) throw taken;
               return again;
             }

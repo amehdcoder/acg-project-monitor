@@ -19,7 +19,7 @@ export const Route = createFileRoute("/api/public/mobile/special/$id")({
           const form = (await offeredSpecialForms(supabase, userId)).find((item) => item.id === input.id.trim().toLowerCase());
           const meta = form ? specialMeta(form.code) : null;
           if (!form || !meta) throw apiError(404, "Form not found");
-          const groups = specialGroups(form.code, await specialChoices(supabase, userId, form.code));
+          const groups = specialGroups(form.code, await specialChoices(supabase, userId, form.code, form.project.id));
           return {
             id: form.id,
             code: form.code,

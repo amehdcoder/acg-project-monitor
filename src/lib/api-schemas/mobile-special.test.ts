@@ -11,8 +11,10 @@ import {
   specialProblem,
   toBloombergRow,
   toBmzRow,
+  toEyeDailyRow,
   toIrfRow,
   toSarmaanData,
+  toSeeclearRow,
   type SchoolRow,
 } from "./mobile-special";
 import { MobileGroup } from "./mobile";
@@ -22,7 +24,8 @@ const USER = "11111111-1111-4111-8111-111111111111";
 const ENTRY = "22222222-2222-4222-8222-222222222222";
 const PROJECT = "33333333-3333-4333-8333-333333333333";
 const PHOTO = "44444444-4444-4444-8444-444444444444";
-const context = { userId: USER, entryId: ENTRY, projectId: PROJECT, completedAt: "2026-12-29T08:00:00.000Z" };
+const OWNER = { userId: USER, entryId: ENTRY, projectId: PROJECT };
+const context = { ...OWNER, completedAt: "2026-12-29T08:00:00.000Z" };
 const school: SchoolRow = {
   school_key: "kano-dala-001",
   school_name: "Dala Primary",
@@ -40,6 +43,8 @@ const school: SchoolRow = {
   location_label: "Gwammaja",
 };
 
+const facility = { id: "55555555-5555-4555-8555-555555555555", name: "Dutse General Hospital", state: "Jigawa", lga: "Dutse" };
+
 describe("special form ids", () => {
   it("round-trips a code and project, and refuses anything else", () => {
     expect(parseSpecialId(specialId("irf_town_announcers", PROJECT))).toEqual({ code: "irf_town_announcers", projectId: PROJECT });
@@ -50,8 +55,8 @@ describe("special form ids", () => {
 
 describe("every special form", () => {
   it("is made of questions the phone can draw", () => {
-    for (const code of ["bloomberg", "bmz", "sarmaan", "irf_advocacy_supervision", "irf_town_announcers", "irf_compound_meeting", "irf_community_dialogue"]) {
-      const groups = specialGroups(code, { schools: [school], lgas: ["Dutse"] });
+    for (const code of ["bloomberg", "bmz", "eye_daily", "seeclear", "sarmaan", "irf_advocacy_supervision", "irf_town_announcers", "irf_compound_meeting", "irf_community_dialogue"]) {
+      const groups = specialGroups(code, { schools: [school], lgas: ["Dutse"], facilities: [facility] });
       expect(groups.length).toBeGreaterThan(0);
       for (const group of groups) expect(() => MobileGroup.parse(group)).not.toThrow();
       const ids = groups.flatMap((group) => group.questions.map((question) => question.id));
@@ -84,9 +89,9 @@ describe("Bloomberg", () => {
       head_teacher: "Malam Sani",
       head_phone: "08030000000",
       date_of_visit: "2026-12-28",
-      evidence_signboard: specialPhotoPath("bloomberg", USER, ENTRY, PHOTO),
-      evidence_classroom: specialPhotoPath("bloomberg", USER, ENTRY, PHOTO),
-      evidence_register: specialPhotoPath("bloomberg", USER, ENTRY, PHOTO),
+      evidence_signboard: specialPhotoPath("bloomberg", OWNER, PHOTO),
+      evidence_classroom: specialPhotoPath("bloomberg", OWNER, PHOTO),
+      evidence_register: specialPhotoPath("bloomberg", OWNER, PHOTO),
       remarks: "Counted from the register",
       confirmed: true,
     };
@@ -98,7 +103,7 @@ describe("Bloomberg", () => {
   };
 
   it("accepts a complete validation and adds the classes up", () => {
-    expect(specialProblem("bloomberg", answers(), USER, ENTRY)).toBeNull();
+    expect(specialProblem("bloomberg", answers(), OWNER)).toBeNull();
     const row = toBloombergRow(answers(), school, context);
     expect(row).toMatchObject({ total_male: 120, total_female: 144, grand_total: 264, state: "kano", school_name: "Dala Primary", validator_id: USER, id: ENTRY });
     expect(row.specified_locations).toEqual({ ward: "Gwammaja Ward" });
@@ -109,22 +114,22 @@ describe("Bloomberg", () => {
   it("asks for the name the dataset left out, the three pictures and every class", () => {
     const noSpecify = answers();
     delete noSpecify["specify_ward"];
-    expect(specialProblem("bloomberg", noSpecify, USER, ENTRY)).toBe("Complete: Specify Ward.");
+    expect(specialProblem("bloomberg", noSpecify, OWNER)).toBe("Complete: Specify Ward.");
     const noPicture = answers();
     delete noPicture["evidence_register"];
-    expect(specialProblem("bloomberg", noPicture, USER, ENTRY)).toBe("Complete: Attendance Register.");
+    expect(specialProblem("bloomberg", noPicture, OWNER)).toBe("Complete: Attendance Register.");
     const noClass = answers();
     delete noClass["jss2_female"];
-    expect(specialProblem("bloomberg", noClass, USER, ENTRY)).toBe("Complete: JSS 2 — Female.");
+    expect(specialProblem("bloomberg", noClass, OWNER)).toBe("Complete: JSS 2 — Female.");
   });
 
   it("never takes a picture stored for another account or another entry", () => {
     const other = answers();
-    other["evidence_signboard"] = specialPhotoPath("bloomberg", "99999999-9999-4999-8999-999999999999", ENTRY, PHOTO);
-    expect(specialProblem("bloomberg", other, USER, ENTRY)).toMatch(/was not received/);
+    other["evidence_signboard"] = specialPhotoPath("bloomberg", { ...OWNER, userId: "99999999-9999-4999-8999-999999999999" }, PHOTO);
+    expect(specialProblem("bloomberg", other, OWNER)).toMatch(/was not received/);
     const elsewhere = answers();
-    elsewhere["evidence_signboard"] = specialPhotoPath("bloomberg", USER, PROJECT, PHOTO);
-    expect(specialProblem("bloomberg", elsewhere, USER, ENTRY)).toMatch(/was not received/);
+    elsewhere["evidence_signboard"] = specialPhotoPath("bloomberg", { ...OWNER, entryId: PROJECT }, PHOTO);
+    expect(specialProblem("bloomberg", elsewhere, OWNER)).toMatch(/was not received/);
   });
 });
 
@@ -159,7 +164,7 @@ describe("BMZ Eye Health", () => {
   };
 
   it("is complete as the web form requires, and scores the visit with the web's own index", () => {
-    expect(specialProblem("bmz", answers, USER, ENTRY)).toBeNull();
+    expect(specialProblem("bmz", answers, OWNER)).toBeNull();
     const row = toBmzRow(answers, context);
     // 2 trained + 2 refresher + 2 activities + 2 kits + 1 poster + 0 register + 2 referrals = 11 of 14.
     expect(row.compliance_score).toBe(79);
@@ -170,9 +175,9 @@ describe("BMZ Eye Health", () => {
   });
 
   it("asks for what follows from an answer", () => {
-    expect(specialProblem("bmz", { ...answers, register_reason: "" }, USER, ENTRY)).toBe("Complete: If No, reason.");
-    expect(specialProblem("bmz", { ...answers, referrals_made: "yes" }, USER, ENTRY)).toBe("Complete: Number of referrals.");
-    expect(specialProblem("bmz", { ...answers, challenge_transport: "" }, USER, ENTRY)).toBe("Complete: Transport / logistics — please explain.");
+    expect(specialProblem("bmz", { ...answers, register_reason: "" }, OWNER)).toBe("Complete: If No, reason.");
+    expect(specialProblem("bmz", { ...answers, referrals_made: "yes" }, OWNER)).toBe("Complete: Number of referrals.");
+    expect(specialProblem("bmz", { ...answers, challenge_transport: "" }, OWNER)).toBe("Complete: Transport / logistics — please explain.");
   });
 });
 
@@ -195,8 +200,8 @@ describe("SARMAAN supervision checklist", () => {
     expect(() => toSarmaanData({ teams_planned: 4, teams_went_out: 3 })).toThrow(SpecialProblem);
     const groups = specialGroups("sarmaan");
     const required = Object.fromEntries(groups.flatMap((group) => group.questions.filter((question) => question.required).map((question) => [question.id, question.type === "acknowledge" ? true : question.type === "number" ? 2 : "Yes"])));
-    expect(specialProblem("sarmaan", { ...required, supervisor_signature: "scribble" }, USER, ENTRY)).toBe("Sign again: Supervisor signature.");
-    expect(specialProblem("sarmaan", { ...required, supervisor_signature: "data:image/svg+xml;utf8,%3Csvg%3E" }, USER, ENTRY)).toBeNull();
+    expect(specialProblem("sarmaan", { ...required, supervisor_signature: "scribble" }, OWNER)).toBe("Sign again: Supervisor signature.");
+    expect(specialProblem("sarmaan", { ...required, supervisor_signature: "data:image/svg+xml;utf8,%3Csvg%3E" }, OWNER)).toBeNull();
   });
 });
 
@@ -217,27 +222,122 @@ describe("SARMAAN indicator (SAIRF) forms", () => {
   };
 
   it("saves direct columns, free answers and the typed 'other' as the web does", () => {
-    expect(specialProblem("irf_town_announcers", base, USER, ENTRY)).toBeNull();
+    expect(specialProblem("irf_town_announcers", base, OWNER)).toBeNull();
     const row = toIrfRow("irf_town_announcers", base, context);
     expect(row).toMatchObject({ form_category: "town_announcers", reporting_month: "2026-12-01", reporting_period: "December 2026", town_announcements: 9, outcome_level: "High", visit_date: "2026-12-20", project_id: PROJECT, created_by: USER, lga: "Dala" });
     expect(row.answers).toMatchObject({ announcers_supervised: 3, message_channel: "Motor park" });
     expect(row.evidence).toEqual([]);
   });
 
+  it("never takes another account's picture through a slot that is not shown", () => {
+    const foreign = specialPhotoPath("irf_town_announcers", { ...OWNER, userId: "99999999-9999-4999-8999-999999999999" }, PHOTO);
+    const own = specialPhotoPath("irf_town_announcers", OWNER, PHOTO);
+    expect(specialProblem("irf_town_announcers", { ...base, photo_2: foreign, consent_2: own, informed_2: true }, OWNER)).toMatch(/was not received/);
+  });
+
   it("needs the LGA only at LGA level", () => {
-    expect(specialProblem("irf_town_announcers", { ...base, lga: "" }, USER, ENTRY)).toBe("Complete: LGA.");
-    expect(specialProblem("irf_town_announcers", { ...base, reporting_level: "state", lga: "" }, USER, ENTRY)).toBeNull();
+    expect(specialProblem("irf_town_announcers", { ...base, lga: "" }, OWNER)).toBe("Complete: LGA.");
+    expect(specialProblem("irf_town_announcers", { ...base, reporting_level: "state", lga: "" }, OWNER)).toBeNull();
     expect(toIrfRow("irf_town_announcers", { ...base, reporting_level: "state" }, context).lga).toBeNull();
   });
 
   it("never keeps an activity picture without its consent form and confirmation", () => {
-    const picture = specialPhotoPath("irf_town_announcers", USER, ENTRY, PHOTO);
-    expect(specialProblem("irf_town_announcers", { ...base, photo_1: picture }, USER, ENTRY)).toBe("Complete: Signed consent form for picture 1.");
-    expect(specialProblem("irf_town_announcers", { ...base, photo_1: picture, consent_1: picture }, USER, ENTRY)).toBe("Complete: INFORMED CONSENT was given for picture 1.");
+    const picture = specialPhotoPath("irf_town_announcers", OWNER, PHOTO);
+    expect(specialProblem("irf_town_announcers", { ...base, photo_1: picture }, OWNER)).toBe("Complete: Signed consent form for picture 1.");
+    expect(specialProblem("irf_town_announcers", { ...base, photo_1: picture, consent_1: picture }, OWNER)).toBe("Complete: INFORMED CONSENT was given for picture 1.");
     const complete = { ...base, photo_1: picture, consent_1: picture, informed_1: true, caption_1: "Announcer at the market" };
-    expect(specialProblem("irf_town_announcers", complete, USER, ENTRY)).toBeNull();
+    expect(specialProblem("irf_town_announcers", complete, OWNER)).toBeNull();
     expect(toIrfRow("irf_town_announcers", complete, context).evidence).toEqual([
       { path: picture, caption: "Announcer at the market", consent: true, informed_consent: true, consent_form_path: picture, consent_form_name: null, consented_at: context.completedAt },
     ]);
+  });
+});
+
+describe("Eye Health daily facility report", () => {
+  const document = specialPhotoPath("eye_daily", OWNER, PHOTO);
+  const base = {
+    facility: facility.id,
+    report_date: "2026-12-28",
+    gps: { lat: 11.7, lng: 9.3, accuracy: 8 },
+    consult_a15_39_m: 6,
+    consult_a40_f: 4,
+    screen_cataract_a40_f: 3,
+    screen_refractive_a15_39_m: 2,
+    referout_cataract_f: 1,
+    csom: "no",
+    doc_1: document,
+    doc_1_label: "Outpatient register p.4",
+    prepared_by: "Records officer",
+    confirmed_by: "Dr Musa",
+  };
+
+  it("keeps a source document under the project's eye reports, as the web does", () => {
+    expect(document).toBe(`${PROJECT}/eye-reports/${ENTRY}/${PHOTO}.jpg`);
+    const choices = { schools: [], lgas: [], facilities: [facility] };
+    expect(specialProblem("eye_daily", base, OWNER, choices)).toBeNull();
+    expect(specialProblem("eye_daily", { ...base, facility: "" }, OWNER, choices)).toBe("Complete: Reporting facility.");
+    expect(specialProblem("eye_daily", { ...base, doc_1: specialPhotoPath("eye_daily", { ...OWNER, projectId: ENTRY }, PHOTO) }, OWNER, choices)).toMatch(/was not received/);
+  });
+
+  it("saves the day as the web's own summary, with item totals taken from the age bands", () => {
+    const row = toEyeDailyRow(base, facility, context);
+    expect(row).toMatchObject({ facility_id: facility.id, facility_name: "Dutse General Hospital", state: "Jigawa", lga: "Dutse", report_date: "2026-12-28", csom: null, created_by: USER, project_id: PROJECT });
+    expect(row.summary.consult.a15_39).toEqual({ m: 6, f: 0 });
+    expect(row.summary.screen.cataract).toEqual({ m: 0, f: 3 });
+    expect(row.summary.referOut["cataract"]).toEqual({ m: 0, f: 1 });
+    expect(row.attachments[0]).toMatchObject({ ref: document, label: "Outpatient register p.4", kind: "image" });
+    expect(row.gps).toEqual({ lat: 11.7, lng: 9.3, accuracy: 8, captured_at: context.completedAt });
+  });
+
+  it("refuses what the web refuses", () => {
+    expect(() => toEyeDailyRow({ ...base, screen_cataract_a40_f: 9 }, facility, context)).toThrow(/cannot exceed female persons consulted/);
+    expect(() => toEyeDailyRow({ ...base, screen_other_a40_f: 1 }, facility, context)).toThrow(/Specify the other eye conditions/);
+    expect(() => toEyeDailyRow({ ...base, report_date: "2999-01-01" }, facility, context)).toThrow(/cannot be in the future/);
+    expect(() => toEyeDailyRow({ ...base, csom: "yes", csom_surgeries: 2, csom_iol: 3 }, facility, context)).toThrow(/IOL cannot exceed/);
+  });
+
+  it("asks for a confirmation before saving a figure that only looks unusual", () => {
+    const unusual = { ...base, glasses_dv_a40_f: 2 };
+    expect(() => toEyeDailyRow(unusual, facility, context)).toThrow(/tick the confirmation/);
+    expect(toEyeDailyRow({ ...unusual, confirm_unusual: true }, facility, context).summary.glasses.dv).toEqual({ m: 0, f: 2 });
+  });
+});
+
+describe("See Clear facility checklist", () => {
+  const picture = specialPhotoPath("seeclear", OWNER, PHOTO);
+  const answers = (): Record<string, unknown> => {
+    const groups = specialGroups("seeclear");
+    const out: Record<string, unknown> = {};
+    for (const question of groups.flatMap((group) => group.questions)) {
+      if (!question.required) continue;
+      out[question.id] = question.type === "photo" ? picture : question.type === "geopoint" ? { lat: 9, lng: 7 } : question.type === "number" ? 5 : question.type === "date" ? "2026-12-28" : question.type === "select_multiple" ? [question.options[0]?.value] : (question.options[0]?.value ?? "Text");
+    }
+    return out;
+  };
+
+  it("scores the visit with the web's own rules", () => {
+    const all = answers();
+    expect(specialProblem("seeclear", all, OWNER)).toBeNull();
+    const row = toSeeclearRow(all, context);
+    // Every yes/no is "yes": 4 of the 6 general points (two reward "no"), 10 + 10, and 11 items at 2 each.
+    expect(row).toMatchObject({ hr_score: 10, hr_max: 10, infra_score: 10, infra_max: 10, equip_score: 22, equip_max: 22, readiness_score: 96, referral_compliance: true, essential_supplies: true, monitor_id: USER });
+    expect(row.general).toMatchObject({ functional: "yes", hr_gaps: "yes" });
+    expect(row.critical_gap).toBe("Staff shortage");
+    expect(Object.keys(row.evidence)).toEqual(["front", "clinic", "register"]);
+  });
+
+  it("leaves equipment marked not applicable out of the score, and names the team", () => {
+    const row = toSeeclearRow({ ...answers(), eq_slit_lamp: "na", eq_tonometer: "unavailable", team_1_name: "Ngozi", team_1_role: "Driver" }, context);
+    expect(row).toMatchObject({ equip_score: 18, equip_max: 20 });
+    expect(row.team_members).toEqual([{ name: "Ngozi", role: "Driver" }]);
+  });
+
+  it("needs every checklist item and the three required pictures", () => {
+    const noItem = answers();
+    delete noItem["in_power"];
+    expect(specialProblem("seeclear", noItem, OWNER)).toBe("Complete: Reliable power supply.");
+    const noPicture = answers();
+    delete noPicture["evidence_clinic"];
+    expect(specialProblem("seeclear", noPicture, OWNER)).toBe("Complete: Eye Clinic Room.");
   });
 });

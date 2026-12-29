@@ -7,7 +7,7 @@ import { IRF_CATEGORY_FORMS } from "@/lib/irf/categoryForms";
 import { NIGERIA_ADMIN_DATA } from "@/lib/nigeriaAdminData";
 
 import { memberProjects, type MemberProject } from "./mobile-access.server";
-import { irfCode, NO_CHOICES, specialId, specialMeta, type SchoolRow, type SpecialChoices } from "./mobile-special";
+import { irfCode, NO_CHOICES, specialId, specialMeta, type FacilityRow, type SchoolRow, type SpecialChoices } from "./mobile-special";
 
 type Client = SupabaseClient<Database>;
 
@@ -66,6 +66,21 @@ export async function offeredSpecialForms(supabase: Client, userId: string): Pro
   const bmzProjects = new Set((bmz.data ?? []).map((row) => row.project_id));
   const grants = (irfGrants.data ?? []).filter((grant) => (grant.grant_type === "user" ? grant.user_id === userId : !!designation && grant.designation === designation));
 
+  // The Eye Health daily report: projects that opted in, where this account may report.
+  const eyeProjects = (await supabase.from("eye_report_projects").select("project_id").in("project_id", ids).limit(1000)).data ?? [];
+  const eye = new Set<string>();
+  await Promise.all(
+    eyeProjects.map(async (row) => {
+      const permitted = await supabase.rpc("can_eye_report", { _user: userId, _project: row.project_id });
+      if (!permitted.error && permitted.data === true) eye.add(row.project_id);
+    }),
+  );
+
+  // See Clear is open to everyone unless switched off or the account is limited to named forms. It is listed under
+  // the See Clear project; an account given it by name with no such project gets it under each of its projects.
+  const seeclearNamed = projects.filter((project) => /see\s*clear/i.test(project.name));
+  const seeclearProjects = new Set<string>(!allowed("seeclear_form") ? [] : seeclearNamed.length ? seeclearNamed.map((project) => project.id) : explicit.has("seeclear_form") ? ids : []);
+
   const out: OfferedSpecial[] = [];
   const offer = (code: string, project: MemberProject, storedFormId: string | null) => {
     const meta = specialMeta(code);
@@ -74,6 +89,8 @@ export async function offeredSpecialForms(supabase: Client, userId: string): Pro
   for (const project of projects) {
     const bloomberg = storedIn(project.id, "bloomberg");
     if (allowed("bloomberg_form") && (bloomberg || ((owner.data === true || explicit.has("bloomberg_form")) && /bloomberg/i.test(project.name)))) offer("bloomberg", project, bloomberg);
+    if (eye.has(project.id)) offer("eye_daily", project, null);
+    if (seeclearProjects.has(project.id)) offer("seeclear", project, null);
     if (allowed("bmz_form") && (bmzProjects.has(project.id) || (explicit.has("bmz_form") && /bmz/i.test(project.name)))) offer("bmz", project, null);
     // The checklist is a form of its project: who may see that form is decided where forms are.
     const sarmaan = storedIn(project.id, "sarmaan");
@@ -122,8 +139,15 @@ export async function bloombergSchool(supabase: Client, key: string): Promise<Sc
   return data;
 }
 
+export async function eyeFacilities(supabase: Client, projectId: string): Promise<FacilityRow[]> {
+  const { data, error } = await supabase.from("health_facilities").select("id, name, state, lga").eq("project_id", projectId).order("name", { ascending: true }).limit(2000);
+  if (error) throw error;
+  return data;
+}
+
 /** What fills a form's choices when it is downloaded. */
-export async function specialChoices(supabase: Client, userId: string, code: string): Promise<SpecialChoices> {
+export async function specialChoices(supabase: Client, userId: string, code: string, projectId: string): Promise<SpecialChoices> {
+  if (code === "eye_daily") return { ...NO_CHOICES, facilities: await eyeFacilities(supabase, projectId) };
   if (code === "bloomberg") return { ...NO_CHOICES, schools: await bloombergSchools(supabase, userId) };
   if (code === "bmz") return { ...NO_CHOICES, lgas: Object.keys(NIGERIA_ADMIN_DATA["Jigawa"] ?? {}).sort() };
   return NO_CHOICES;

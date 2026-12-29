@@ -30,9 +30,9 @@ export const Route = createFileRoute("/api/public/mobile/special/photos")({
           if (!form || !bucket) throw apiError(403, "Your account is not set up to attach pictures to this form");
           const decoded = decodeJpeg(input.image);
           if ("problem" in decoded) throw apiError(400, decoded.problem);
-          const path = specialPhotoPath(form.code, userId, input.entryId, input.photoId);
+          const path = specialPhotoPath(form.code, { userId, entryId: input.entryId, projectId: form.project.id }, input.photoId);
           // Stored as the caller, in their own folder, so the storage rules decide exactly as for the web app.
-          const store = bucket === "bloomberg-evidence" ? supabase.storage.from("bloomberg-evidence") : supabase.storage.from("irf-evidence");
+          const store = bucket === "bloomberg-evidence" ? supabase.storage.from("bloomberg-evidence") : bucket === "irf-evidence" ? supabase.storage.from("irf-evidence") : bucket === "seeclear-evidence" ? supabase.storage.from("seeclear-evidence") : supabase.storage.from("beneficiary-media");
           const { error } = await store.upload(path, decoded.bytes, { contentType: "image/jpeg", upsert: false });
           if (error) {
             const status = String((error as { statusCode?: unknown; status?: unknown }).statusCode ?? (error as { status?: unknown }).status ?? "");

@@ -776,7 +776,7 @@ export interface ListSpecialFormsOutput {
     updatedAt: string;
   }[];
 }
-/** The purpose-built forms (Bloomberg, BMZ Eye Health, SARMAAN) the caller may fill in, per project */
+/** The purpose-built forms (Bloomberg, BMZ and See Clear Eye Health, SARMAAN) the caller may fill in, per project */
 export function listSpecialForms(): Promise<ListSpecialFormsOutput> {
   return api.get<ListSpecialFormsOutput>(`/api/public/mobile/special`);
 }

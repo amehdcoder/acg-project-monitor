@@ -7,9 +7,42 @@ import { z } from "zod/v4";
 
 import { ALL_CLASSES, JSS_CLASSES, MISSING_LOCATION_LABEL, normalizeMissingLabel, NOT_FOUND_REASONS, OPERATIONAL_STATUS, PRIMARY_CLASSES, SSS_CLASSES, BLOOMBERG_FORM_DESC, BLOOMBERG_FORM_NAME, type ClassDef } from "@/lib/bloomberg/definition";
 import { AVAIL_OPTIONS, BMZ_FORM_DESC, BMZ_FORM_NAME, CADRE_OPTIONS, CHALLENGE_ITEMS, computeCompliance, PRIMARY_ACTIVITIES, readinessBand, REFRESHER_OPTIONS, SEX_OPTIONS } from "@/lib/bmz/definition";
+import {
+  AGE_BANDS,
+  EYE_REPORT_NAME,
+  LENS_TYPES,
+  normCsom,
+  normSummary,
+  REFER_IN,
+  REFER_OUT,
+  SCREEN_ITEMS,
+  SURGERY_ITEMS,
+  validateReport,
+  type EyeAttachment,
+} from "@/lib/eyeReport/definition";
 import { normalizeFormTheme } from "@/lib/formTheme";
 import { ACCEPTANCE_LEVELS, getCategoryForm, IRF_CATEGORY_FORMS, MINISTRY_DEPARTMENTS, OTHER_OPTION, type IrfCategoryField, type IrfCategoryForm } from "@/lib/irf/categoryForms";
 import { getReportingMonthOptions } from "@/lib/irf/reportingMonths";
+import {
+  CHALLENGE_OPTIONS as SEECLEAR_CHALLENGES,
+  computeScores,
+  EQUIP_STATUS_META,
+  EQUIPMENT_ITEMS,
+  EVIDENCE_SLOTS as SEECLEAR_EVIDENCE,
+  FACILITY_LEVELS,
+  FUNCTIONAL_STATUS,
+  GENERAL_QUESTIONS,
+  HR_QUESTIONS,
+  INFRA_QUESTIONS,
+  OWNERSHIP_TYPES,
+  RECOMMENDATION_OPTIONS,
+  SEECLEAR_FORM_DESC,
+  SEECLEAR_FORM_NAME,
+  type EquipAnswers,
+  type EquipStatus,
+  type YesNoAnswers,
+  type YesNoQ,
+} from "@/lib/seeclear/definition";
 import {
   ACSM_FIELD,
   ANNOUNCEMENT_CONTENT_ITEMS,
@@ -40,7 +73,7 @@ export function parseSpecialId(id: string): { code: string; projectId: string } 
 }
 
 export const irfCode = (category: string): string => `irf_${category}`;
-export const SPECIAL_CODES = ["bloomberg", "bmz", "sarmaan", ...IRF_CATEGORY_FORMS.map((form) => irfCode(form.id))];
+export const SPECIAL_CODES = ["bloomberg", "bmz", "eye_daily", "seeclear", "sarmaan", ...IRF_CATEGORY_FORMS.map((form) => irfCode(form.id))];
 const irfForm = (code: string): IrfCategoryForm | null => (code.startsWith("irf_") ? (getCategoryForm(code.slice(4)) ?? null) : null);
 
 export const SpecialFormSummary = z.object({
@@ -84,8 +117,17 @@ export interface SpecialChoices {
   schools: SchoolRow[];
   /** BMZ: the LGAs of Jigawa. */
   lgas: string[];
+  /** Eye Health daily report: the project's facilities. */
+  facilities: FacilityRow[];
 }
-export const NO_CHOICES: SpecialChoices = { schools: [], lgas: [] };
+export const NO_CHOICES: SpecialChoices = { schools: [], lgas: [], facilities: [] };
+
+export interface FacilityRow {
+  id: string;
+  name: string;
+  state: string | null;
+  lga: string | null;
+}
 
 // ---------- question helpers ----------
 
@@ -417,6 +459,126 @@ function irfGroups(form: IrfCategoryForm): MobileGroupShape[] {
   ];
 }
 
+
+// ---------- Eye Health Daily Facility Report ----------
+
+const SEXES = [
+  ["m", "Male"],
+  ["f", "Female"],
+] as const;
+/** Source documents (register or tally sheet pages) a daily report may carry; the first is required, as on the web. */
+export const EYE_DOCUMENT_SLOTS = [1, 2, 3] as const;
+const VA_BANDS = [
+  ["good", "Good"],
+  ["borderline", "Borderline"],
+  ["poor", "Poor"],
+] as const;
+const byAgeAndSex = (prefix: string, label: string) => AGE_BANDS.flatMap((band) => SEXES.map(([sex, word]) => count(`${prefix}_${band.key}_${sex}`, `${label} — ${band.label}, ${word}`, { max: 5000 })));
+const bySex = (prefix: string, label: string) => SEXES.map(([sex, word]) => count(`${prefix}_${sex}`, `${label} — ${word}`, { max: 5000 }));
+const bands = (prefix: string, label: string) => VA_BANDS.map(([band, word]) => count(`${prefix}_${band}`, `${label} — ${word}`, { max: 5000, relevant: is("csom", "yes") }));
+
+function eyeDailyGroups(facilities: FacilityRow[]): MobileGroupShape[] {
+  const typed = facilities.length === 0;
+  const place = typed || facilities.some((facility) => !facility.state || !facility.lga);
+  const blank = q("eye_blank_note", "note", "Leave a box empty where the figure is zero.");
+  return [
+    group("who", "Reporting facility", [
+      typed
+        ? q("facility_name", "text", "Reporting facility", { required: true })
+        : choice(
+            "facility",
+            "Reporting facility",
+            facilities.map((facility) => [facility.id, facility.lga ? `${facility.name} (${facility.lga})` : facility.name] as const),
+            { required: true },
+          ),
+      ...(place ? [q("state", "select_one", "State", { required: typed, hint: typed ? null : "Only needed when the facility has no State on record." }), q("lga", "select_one", "LGA", { required: typed, hint: typed ? null : "Only needed when the facility has no LGA on record." })] : []),
+      q("report_date", "date", "Report date", { required: true, defaultToday: true }),
+      q("gps", "geopoint", "Reporting GPS location", { required: true, hint: "Capture it at the facility." }),
+    ]),
+    group("consult", "Persons consulted", [blank, ...byAgeAndSex("consult", "Persons consulted"), ...byAgeAndSex("pwd", "Persons with disability")]),
+    ...SCREEN_ITEMS.map((item) =>
+      group(`screen_${item.key}`, `Screening — ${item.label}`, [
+        ...byAgeAndSex(`screen_${item.key}`, item.label),
+        ...(item.key === "other" ? [q("screen_other_text", "text", "Specify the other eye conditions screened", { hint: "Needed when any are recorded." })] : []),
+      ]),
+    ),
+    ...SURGERY_ITEMS.map((item) => group(`surgery_${item.key}`, `Surgery — ${item.label}`, byAgeAndSex(`surgery_${item.key}`, item.label))),
+    ...LENS_TYPES.map((item) => group(`lenses_${item.key}`, `Lenses prescribed — ${item.label}`, byAgeAndSex(`lenses_${item.key}`, "Lenses prescribed"))),
+    ...LENS_TYPES.map((item) => group(`glasses_${item.key}`, `Glasses dispensed — ${item.label}`, byAgeAndSex(`glasses_${item.key}`, "Glasses dispensed"))),
+    group("refer_in", "Referrals received", REFER_IN.flatMap((item) => bySex(`referin_${item.key}`, item.label))),
+    group("refer_out", "Referrals sent out", REFER_OUT.flatMap((item) => bySex(`referout_${item.key}`, item.label))),
+    group("csom", "Cataract Surgery Outcome Monitoring (CSOM)", [
+      choice("csom", "Record cataract surgery outcomes with this report?", YES_NO, { required: true }),
+      count("csom_surgeries", "Surgeries in this CSOM episode", { required: true, max: 5000, relevant: is("csom", "yes") }),
+      count("csom_biometry", "Surgeries done after biometry", { max: 5000, relevant: is("csom", "yes") }),
+      count("csom_iol", "Surgeries with IOL", { max: 5000, relevant: is("csom", "yes") }),
+      count("csom_discharge_surgeries", "Surgeries assessed at discharge", { max: 5000, relevant: is("csom", "yes"), hint: "Leave empty to use the episode's surgeries." }),
+      ...bands("csom_discharge_presenting", "At discharge, presenting vision"),
+      ...bands("csom_discharge_pinhole", "At discharge, pinhole vision"),
+      count("csom_followup_surgeries", "Surgeries assessed at follow-up (4 weeks or more)", { max: 5000, relevant: is("csom", "yes"), hint: "Leave empty to use the episode's surgeries." }),
+      ...bands("csom_followup_presenting", "At follow-up, presenting vision"),
+      ...bands("csom_followup_bcva", "At follow-up, pinhole / best corrected vision"),
+    ]),
+    group("signoff", "Source documents & sign-off", [
+      ...EYE_DOCUMENT_SLOTS.flatMap((slot) => [
+        q(`doc_${slot}`, "photo", slot === 1 ? "Photo of the source document (register or tally sheet)" : `Source document ${slot}`, slot === 1 ? { required: true } : { relevant: `\${doc_${slot - 1}}` }),
+        q(`doc_${slot}_label`, "text", `Label for source document ${slot}`, { required: true, relevant: `\${doc_${slot}}`, hint: "For example: Outpatient register p.4" }),
+      ]),
+      q("prepared_by", "text", "Prepared by", { required: true }),
+      q("confirmed_by", "text", "Confirmed by (facility in-charge)", { required: true }),
+      q("notes", "textarea", "Notes (optional)"),
+      q("confirm_unusual", "acknowledge", "I have checked any figures that look unusual against the register"),
+    ]),
+  ];
+}
+
+// ---------- See Clear: Eye Health Facility Monitoring Checklist ----------
+
+/** Monitoring team members a visit may name besides the officer. */
+export const SEECLEAR_TEAM_SLOTS = [1, 2, 3] as const;
+const EQUIP_STATUSES = (Object.keys(EQUIP_STATUS_META) as EquipStatus[]).map((status) => [status, EQUIP_STATUS_META[status].label] as const);
+const yesNoBlock = (prefix: string, questions: YesNoQ[]) => questions.map((item) => choice(`${prefix}${item.key}`, item.label, YES_NO, { required: true }));
+
+function seeclearGroups(): MobileGroupShape[] {
+  return [
+    group("profile", "Facility Profile", [
+      q("date_of_visit", "date", "Date of Visit", { required: true, defaultToday: true }),
+      q("state", "select_one", "State", { required: true }),
+      q("lga", "select_one", "LGA", { required: true }),
+      q("ward", "select_one", "Ward", { required: true }),
+      q("community", "text", "Community / Location", { required: true }),
+      q("facility_name", "text", "Facility Name", { required: true }),
+      choice("facility_level", "Facility Level", pairs(FACILITY_LEVELS), { required: true }),
+      choice("ownership", "Ownership", pairs(OWNERSHIP_TYPES), { required: true }),
+      choice("functional_status", "Facility Functional Status", pairs(FUNCTIONAL_STATUS), { required: true }),
+      q("focal_name", "text", "Facility focal person — Name", { required: true }),
+      q("focal_designation", "text", "Facility focal person — Designation", { required: true, hint: "e.g. Community Health Officer" }),
+      q("focal_phone", "text", "Facility focal person — Phone Number", { required: true }),
+      ...SEECLEAR_TEAM_SLOTS.flatMap((slot) => [
+        q(`team_${slot}_name`, "text", `Monitoring team member ${slot} — Name`, slot === 1 ? {} : { relevant: `\${team_${slot - 1}_name}` }),
+        q(`team_${slot}_role`, "text", `Monitoring team member ${slot} — Role`, { relevant: `\${team_${slot}_name}` }),
+      ]),
+      q("gps", "geopoint", "GPS Location", { required: true, hint: "Capture it at the facility." }),
+    ]),
+    group("general", "1. General Facility Assessment", [...yesNoBlock("gen_", GENERAL_QUESTIONS), count("staff_on_duty", "Staff on duty", { required: true })]),
+    group("hr", "2. Human Resources", yesNoBlock("", HR_QUESTIONS)),
+    group("infra", "3. Infrastructure & Utilities", yesNoBlock("", INFRA_QUESTIONS)),
+    group(
+      "equipment",
+      "4. Equipment & Medical Supplies",
+      EQUIPMENT_ITEMS.map((item) => choice(`eq_${item.key}`, item.label, EQUIP_STATUSES, { required: true })),
+    ),
+    group("review", "Evidence & Review", [
+      ...SEECLEAR_EVIDENCE.map((item) => q(`evidence_${item.slot}`, "photo", item.label, { required: item.required })),
+      many("challenge_list", "Key challenges", same(SEECLEAR_CHALLENGES), { required: true }),
+      many("recommendation_list", "Recommendations", same(RECOMMENDATION_OPTIONS), { required: true }),
+      q("remarks", "textarea", "Remarks", { required: true }),
+      q("officer_signature", "text", "Monitoring Officer Signature (name)", { required: true }),
+      q("incharge_signature", "text", "Facility In-Charge Signature (name)", { required: true }),
+    ]),
+  ];
+}
+
 // ---------- registry ----------
 
 interface Meta {
@@ -428,12 +590,14 @@ interface Meta {
   colors: [header: string, primary: string];
   requireLocation: boolean;
   /** The private store its pictures are kept in, as on the web. */
-  bucket: "bloomberg-evidence" | "irf-evidence" | null;
+  bucket: "bloomberg-evidence" | "irf-evidence" | "beneficiary-media" | "seeclear-evidence" | null;
 }
 
 export function specialMeta(code: string): Meta | null {
   if (code === "bloomberg") return { name: BLOOMBERG_FORM_NAME, description: BLOOMBERG_FORM_DESC, version: "2026-12-29T00:00:00.000Z", colors: ["#0c2340", "#1f6feb"], requireLocation: false, bucket: "bloomberg-evidence" };
   if (code === "bmz") return { name: BMZ_FORM_NAME, description: BMZ_FORM_DESC, version: "2026-12-29T00:00:00.000Z", colors: ["#0b3d2e", "#0f6b52"], requireLocation: false, bucket: null };
+  if (code === "eye_daily") return { name: EYE_REPORT_NAME, description: "State Ministry of Health primary eye care: one report per facility per day, with cataract surgery outcomes.", version: "2026-12-29T00:00:00.000Z", colors: ["#0c4a6e", "#0284c7"], requireLocation: false, bucket: "beneficiary-media" };
+  if (code === "seeclear") return { name: SEECLEAR_FORM_NAME, description: SEECLEAR_FORM_DESC, version: "2026-12-29T00:00:00.000Z", colors: ["#0b3b6f", "#0d9488"], requireLocation: false, bucket: "seeclear-evidence" };
   if (code === "sarmaan") return { name: SARMAAN_ACSM_FORM_NAME, description: SARMAAN_ACSM_DESC, version: "2026-12-29T00:00:00.000Z", colors: ["#12325b", "#2f6fe6"], requireLocation: true, bucket: null };
   const form = irfForm(code);
   if (!form) return null;
@@ -446,6 +610,8 @@ export function specialMeta(code: string): Meta | null {
 export function specialGroups(code: string, choices: SpecialChoices = NO_CHOICES): MobileGroupShape[] {
   if (code === "bloomberg") return bloombergGroups(choices.schools);
   if (code === "bmz") return bmzGroups(choices.lgas);
+  if (code === "eye_daily") return eyeDailyGroups(choices.facilities);
+  if (code === "seeclear") return seeclearGroups();
   if (code === "sarmaan") return sarmaanGroups();
   const form = irfForm(code);
   return form ? irfGroups(form) : [];
@@ -514,16 +680,27 @@ const pointOf = (answers: Answers, key: string): Point | null => {
   return { lat, lng, accuracy: typeof accuracy === "number" && accuracy >= 0 ? accuracy : null };
 };
 
-/** Where a form's pictures are kept: under the caller's own folder, as the storage rules require. */
-export function specialPhotoPrefix(code: string, userId: string, entryId: string): string {
-  const category = code.startsWith("irf_") ? code.slice(4) : null;
-  return (category ? `${userId}/${category}/${entryId}-` : `${userId}/${entryId}/`).toLowerCase();
+/** Whose entry it is: the pictures it names must be the ones stored for this very entry. */
+export interface EntryOwner {
+  userId: string;
+  entryId: string;
+  projectId: string;
 }
-export const specialPhotoPath = (code: string, userId: string, entryId: string, photoId: string): string => `${specialPhotoPrefix(code, userId, entryId)}${photoId.toLowerCase()}.jpg`;
+
+/**
+ * Where a form's pictures are kept, as on the web: under the caller's own folder for Bloomberg and SAIRF, and
+ * under the project's eye reports for a daily report's source documents. The storage rules require exactly these.
+ */
+export function specialPhotoPrefix(code: string, owner: EntryOwner): string {
+  if (code === "eye_daily") return `${owner.projectId}/eye-reports/${owner.entryId}/`.toLowerCase();
+  const category = code.startsWith("irf_") ? code.slice(4) : null;
+  return (category ? `${owner.userId}/${category}/${owner.entryId}-` : `${owner.userId}/${owner.entryId}/`).toLowerCase();
+}
+export const specialPhotoPath = (code: string, owner: EntryOwner, photoId: string): string => `${specialPhotoPrefix(code, owner)}${photoId.toLowerCase()}.jpg`;
 const PHOTO_NAME = new RegExp(`^${UUID}\\.jpg$`);
-const ownPhoto = (path: unknown, code: string, userId: string, entryId: string): path is string => {
+const ownPhoto = (path: unknown, code: string, owner: EntryOwner): path is string => {
   if (typeof path !== "string") return false;
-  const prefix = specialPhotoPrefix(code, userId, entryId);
+  const prefix = specialPhotoPrefix(code, owner);
   return path.startsWith(prefix) && PHOTO_NAME.test(path.slice(prefix.length));
 };
 
@@ -534,9 +711,14 @@ const MAX_SIGNATURE = 200_000;
  * What stops these answers being saved, by the form's own rules: a required question that shows and has no answer,
  * a picture that is not this entry's, a signature that is not one. Null when the entry is complete.
  */
-export function specialProblem(code: string, answers: Answers, userId: string, entryId: string): string | null {
-  const groups = specialGroups(code);
+export function specialProblem(code: string, answers: Answers, owner: EntryOwner, choices: SpecialChoices = NO_CHOICES): string | null {
+  // The choices matter only where they change which questions are asked (a project with no facility list).
+  const groups = specialGroups(code, choices);
   const map = buildNameToIdMap(groups.flatMap((item) => item.questions.map((question) => ({ id: question.id, name: question.name ?? undefined }))));
+  // A picture is checked wherever it is named, shown or not: what is saved reads every picture slot.
+  for (const question of groups.flatMap((item) => item.questions)) {
+    if (question.type === "photo" && !empty(answers[question.id]) && !ownPhoto(answers[question.id], code, owner)) return `The picture for "${question.label}" was not received. Send the entry again.`;
+  }
   for (const item of groups) {
     if (!evaluateRelevant(item.relevant ?? undefined, answers, map)) continue;
     for (const question of item.questions) {
@@ -547,17 +729,14 @@ export function specialProblem(code: string, answers: Answers, userId: string, e
         if (question.required) return `Complete: ${question.label}.`;
         continue;
       }
-      if (question.type === "photo" && !ownPhoto(value, code, userId, entryId)) return `The picture for "${question.label}" was not received. Send the entry again.`;
+      if (question.type === "photo" && !ownPhoto(value, code, owner)) return `The picture for "${question.label}" was not received. Send the entry again.`;
       if (question.type === "signature" && (typeof value !== "string" || !SIGNATURE.test(value) || value.length > MAX_SIGNATURE)) return `Sign again: ${question.label}.`;
     }
   }
   return null;
 }
 
-export interface BuildContext {
-  userId: string;
-  entryId: string;
-  projectId: string;
+export interface BuildContext extends EntryOwner {
   completedAt: string;
 }
 
@@ -680,6 +859,151 @@ export function toBmzRow(answers: Answers, context: BuildContext) {
     gps_accuracy: gps?.accuracy ?? null,
     compliance_score: compliance,
     readiness_band: readinessBand(compliance).label,
+    status: "sent",
+    submission_uuid: context.entryId,
+    client_submitted_at: context.completedAt,
+  };
+}
+
+
+// ---------- Eye Health daily report row ----------
+
+/** Today in Nigeria: a report cannot be dated after it. */
+const lagosToday = (): string => new Date(Date.now() + 3_600_000).toISOString().slice(0, 10);
+
+/**
+ * One facility's day, as the web saves it. The web's own rules decide (`validateReport`): an error stops the
+ * report, and a figure that only looks unusual needs the collector's confirmation, as the web asks for.
+ */
+export function toEyeDailyRow(answers: Answers, facility: FacilityRow | null, context: BuildContext) {
+  const name = facility?.name ?? textOf(answers, "facility_name", 200) ?? "";
+  const state = facility?.state || textOf(answers, "state", 120) || "";
+  const lga = facility?.lga || textOf(answers, "lga", 120) || "";
+  const mf = (prefix: string) => ({ m: countOf(answers, `${prefix}_m`) ?? 0, f: countOf(answers, `${prefix}_f`) ?? 0 });
+  const ages = (prefix: string) => Object.fromEntries(AGE_BANDS.map((band) => [band.key, mf(`${prefix}_${band.key}`)]));
+  const summary = normSummary({
+    consult: ages("consult"),
+    pwdAge: ages("pwd"),
+    ages: {
+      ...Object.fromEntries(SCREEN_ITEMS.map((item) => [`screen.${item.key}`, ages(`screen_${item.key}`)])),
+      ...Object.fromEntries(SURGERY_ITEMS.map((item) => [`surgery.${item.key}`, ages(`surgery_${item.key}`)])),
+      ...Object.fromEntries(LENS_TYPES.flatMap((item) => [[`lenses.${item.key}`, ages(`lenses_${item.key}`)], [`glasses.${item.key}`, ages(`glasses_${item.key}`)]])),
+    },
+    screenOther: textOf(answers, "screen_other_text", 300) ?? "",
+    referIn: Object.fromEntries(REFER_IN.map((item) => [item.key, mf(`referin_${item.key}`)])),
+    referOut: Object.fromEntries(REFER_OUT.map((item) => [item.key, mf(`referout_${item.key}`)])),
+  });
+  const band = (prefix: string) => Object.fromEntries(VA_BANDS.map(([key]) => [key, countOf(answers, `${prefix}_${key}`) ?? 0]));
+  const csom =
+    answers["csom"] === "yes"
+      ? normCsom({
+          surgeries: countOf(answers, "csom_surgeries") ?? 0,
+          biometry: countOf(answers, "csom_biometry") ?? 0,
+          iol: countOf(answers, "csom_iol") ?? 0,
+          dischargeSurgeries: countOf(answers, "csom_discharge_surgeries"),
+          followupSurgeries: countOf(answers, "csom_followup_surgeries"),
+          discharge: { presenting: band("csom_discharge_presenting"), pinhole: band("csom_discharge_pinhole") },
+          followup: { presenting: band("csom_followup_presenting"), bcva: band("csom_followup_bcva") },
+        })
+      : null;
+  const attachments: EyeAttachment[] = EYE_DOCUMENT_SLOTS.flatMap((slot) => {
+    const ref = answers[`doc_${slot}`];
+    if (typeof ref !== "string" || !ref) return [];
+    return [{ ref, name: `source document ${slot}.jpg`, label: textOf(answers, `doc_${slot}_label`, 200) ?? "", mime: "image/jpeg", size: 0, kind: "image" as const, captured_at: context.completedAt }];
+  });
+  const gps = pointOf(answers, "gps");
+  if (!gps) throw new SpecialProblem("Capture the reporting GPS location before saving this report.");
+  const date = dayOf(answers, "report_date") ?? "";
+  const preparedBy = textOf(answers, "prepared_by", 200) ?? "";
+  const confirmedBy = textOf(answers, "confirmed_by", 200) ?? "";
+  const issues = validateReport({ facility: name, date, summary, csom, today: lagosToday(), state, lga, preparedBy, confirmedBy, attachments });
+  const error = issues.find((issue) => issue.level === "error");
+  if (error) throw new SpecialProblem(error.message);
+  const warning = issues.find((issue) => issue.level === "warning");
+  if (warning && answers["confirm_unusual"] !== true) throw new SpecialProblem(`${warning.message} If the figure is right, tick the confirmation at the end of the form and send it again.`);
+  return {
+    id: context.entryId,
+    project_id: context.projectId,
+    facility_id: facility?.id ?? null,
+    facility_name: name.trim(),
+    state: state || null,
+    lga: lga || null,
+    report_date: date,
+    summary,
+    csom,
+    notes: textOf(answers, "notes", 2000),
+    prepared_by: preparedBy,
+    confirmed_by: confirmedBy,
+    created_by: context.userId,
+    attachments,
+    gps: { lat: gps.lat, lng: gps.lng, accuracy: gps.accuracy ?? 9999, captured_at: context.completedAt },
+  };
+}
+
+// ---------- See Clear row ----------
+
+export function toSeeclearRow(answers: Answers, context: BuildContext) {
+  const gps = pointOf(answers, "gps");
+  if (!gps) throw new SpecialProblem("Capture the GPS location at the facility.");
+  const yesNo = (prefix: string, questions: YesNoQ[]): YesNoAnswers => Object.fromEntries(questions.map((item) => [item.key, answers[`${prefix}${item.key}`] === "yes" ? "yes" : answers[`${prefix}${item.key}`] === "no" ? "no" : ""]));
+  const general = yesNo("gen_", GENERAL_QUESTIONS);
+  const equipment: EquipAnswers = {};
+  for (const item of EQUIPMENT_ITEMS) {
+    const status = answers[`eq_${item.key}`];
+    if (typeof status === "string" && status in EQUIP_STATUS_META) equipment[item.key] = status as EquipStatus;
+  }
+  const scores = computeScores(general, yesNo("", HR_QUESTIONS), yesNo("", INFRA_QUESTIONS), equipment);
+  const evidence: Record<string, string> = {};
+  for (const item of SEECLEAR_EVIDENCE) {
+    const path = answers[`evidence_${item.slot}`];
+    if (typeof path === "string" && path) evidence[item.slot] = path;
+  }
+  const challenges = listOf(answers, "challenge_list");
+  const status = textOf(answers, "functional_status", 40);
+  return {
+    id: context.entryId,
+    monitor_id: context.userId,
+    date_of_visit: dayOf(answers, "date_of_visit"),
+    state: textOf(answers, "state", 120),
+    lga: textOf(answers, "lga", 120),
+    ward: textOf(answers, "ward", 120),
+    community: textOf(answers, "community", 200),
+    facility_name: textOf(answers, "facility_name", 200),
+    facility_level: textOf(answers, "facility_level", 40),
+    ownership: textOf(answers, "ownership", 40),
+    functional_status: status,
+    is_functional: general["functional"] === "yes" || status === "fully",
+    staff_on_duty: countOf(answers, "staff_on_duty"),
+    focal_name: textOf(answers, "focal_name", 200),
+    focal_designation: textOf(answers, "focal_designation", 200),
+    focal_phone: textOf(answers, "focal_phone", 40),
+    team_members: SEECLEAR_TEAM_SLOTS.flatMap((slot) => {
+      const name = textOf(answers, `team_${slot}_name`, 200);
+      return name ? [{ name, role: textOf(answers, `team_${slot}_role`, 200) ?? "" }] : [];
+    }),
+    gps_lat: gps.lat,
+    gps_lng: gps.lng,
+    gps_accuracy: gps.accuracy,
+    general,
+    hr_score: scores.hr.score,
+    hr_max: scores.hr.max,
+    infra_score: scores.infra.score,
+    infra_max: scores.infra.max,
+    equipment,
+    equip_score: scores.equip.score,
+    equip_max: scores.equip.max,
+    essential_supplies: general["supplies"] === "yes",
+    complete_records: general["records"] === "yes",
+    referral_compliance: scores.overallPct >= 60,
+    readiness_score: scores.overallPct,
+    overall_score: scores.overallPct,
+    challenges,
+    recommendations: listOf(answers, "recommendation_list"),
+    remarks: textOf(answers, "remarks", 5000),
+    officer_signature: textOf(answers, "officer_signature", 200),
+    incharge_signature: textOf(answers, "incharge_signature", 200),
+    critical_gap: challenges[0] ?? null,
+    evidence,
     status: "sent",
     submission_uuid: context.entryId,
     client_submitted_at: context.completedAt,
