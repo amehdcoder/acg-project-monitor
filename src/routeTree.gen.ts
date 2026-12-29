@@ -62,6 +62,8 @@ import { Route as ApiPublicMobileMicroplanIndexRouteImport } from './routes/api/
 import { Route as ApiPublicMobileMicroplanProjectIdRouteImport } from './routes/api/public/mobile/microplan/$projectId'
 import { Route as ApiPublicMobilePhotosIndexRouteImport } from './routes/api/public/mobile/photos/index'
 import { Route as ApiPublicMobilePhotosAttachRouteImport } from './routes/api/public/mobile/photos/attach'
+import { Route as ApiPublicMobileQuizzesIndexRouteImport } from './routes/api/public/mobile/quizzes/index'
+import { Route as ApiPublicMobileQuizzesIdRouteImport } from './routes/api/public/mobile/quizzes/$id'
 import { Route as ApiPublicMobileRecordsIndexRouteImport } from './routes/api/public/mobile/records/index'
 import { Route as ApiPublicMobileRecordsIdRouteImport } from './routes/api/public/mobile/records/$id'
 import { Route as ApiPublicMobileRecordsLookupRouteImport } from './routes/api/public/mobile/records/lookup'
@@ -358,6 +360,18 @@ const ApiPublicMobilePhotosAttachRoute =
     path: '/api/public/mobile/photos/attach',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicMobileQuizzesIndexRoute =
+  ApiPublicMobileQuizzesIndexRouteImport.update({
+    id: '/api/public/mobile/quizzes/',
+    path: '/api/public/mobile/quizzes/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicMobileQuizzesIdRoute =
+  ApiPublicMobileQuizzesIdRouteImport.update({
+    id: '/api/public/mobile/quizzes/$id',
+    path: '/api/public/mobile/quizzes/$id',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicMobileRecordsIndexRoute =
   ApiPublicMobileRecordsIndexRouteImport.update({
     id: '/api/public/mobile/records/',
@@ -452,6 +466,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/livelihood/work': typeof ApiPublicMobileLivelihoodWorkRoute
   '/api/public/mobile/microplan/$projectId': typeof ApiPublicMobileMicroplanProjectIdRoute
   '/api/public/mobile/photos/attach': typeof ApiPublicMobilePhotosAttachRoute
+  '/api/public/mobile/quizzes/$id': typeof ApiPublicMobileQuizzesIdRoute
   '/api/public/mobile/records/$id': typeof ApiPublicMobileRecordsIdRoute
   '/api/public/mobile/records/lookup': typeof ApiPublicMobileRecordsLookupRoute
   '/api/public/mobile/records/work': typeof ApiPublicMobileRecordsWorkRoute
@@ -460,6 +475,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/forms/': typeof ApiPublicMobileFormsIndexRoute
   '/api/public/mobile/microplan/': typeof ApiPublicMobileMicroplanIndexRoute
   '/api/public/mobile/photos/': typeof ApiPublicMobilePhotosIndexRoute
+  '/api/public/mobile/quizzes/': typeof ApiPublicMobileQuizzesIndexRoute
   '/api/public/mobile/records/': typeof ApiPublicMobileRecordsIndexRoute
   '/api/public/mobile/special/': typeof ApiPublicMobileSpecialIndexRoute
 }
@@ -514,6 +530,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/livelihood/work': typeof ApiPublicMobileLivelihoodWorkRoute
   '/api/public/mobile/microplan/$projectId': typeof ApiPublicMobileMicroplanProjectIdRoute
   '/api/public/mobile/photos/attach': typeof ApiPublicMobilePhotosAttachRoute
+  '/api/public/mobile/quizzes/$id': typeof ApiPublicMobileQuizzesIdRoute
   '/api/public/mobile/records/$id': typeof ApiPublicMobileRecordsIdRoute
   '/api/public/mobile/records/lookup': typeof ApiPublicMobileRecordsLookupRoute
   '/api/public/mobile/records/work': typeof ApiPublicMobileRecordsWorkRoute
@@ -522,6 +539,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/forms': typeof ApiPublicMobileFormsIndexRoute
   '/api/public/mobile/microplan': typeof ApiPublicMobileMicroplanIndexRoute
   '/api/public/mobile/photos': typeof ApiPublicMobilePhotosIndexRoute
+  '/api/public/mobile/quizzes': typeof ApiPublicMobileQuizzesIndexRoute
   '/api/public/mobile/records': typeof ApiPublicMobileRecordsIndexRoute
   '/api/public/mobile/special': typeof ApiPublicMobileSpecialIndexRoute
 }
@@ -577,6 +595,7 @@ export interface FileRoutesById {
   '/api/public/mobile/livelihood/work': typeof ApiPublicMobileLivelihoodWorkRoute
   '/api/public/mobile/microplan/$projectId': typeof ApiPublicMobileMicroplanProjectIdRoute
   '/api/public/mobile/photos/attach': typeof ApiPublicMobilePhotosAttachRoute
+  '/api/public/mobile/quizzes/$id': typeof ApiPublicMobileQuizzesIdRoute
   '/api/public/mobile/records/$id': typeof ApiPublicMobileRecordsIdRoute
   '/api/public/mobile/records/lookup': typeof ApiPublicMobileRecordsLookupRoute
   '/api/public/mobile/records/work': typeof ApiPublicMobileRecordsWorkRoute
@@ -585,6 +604,7 @@ export interface FileRoutesById {
   '/api/public/mobile/forms/': typeof ApiPublicMobileFormsIndexRoute
   '/api/public/mobile/microplan/': typeof ApiPublicMobileMicroplanIndexRoute
   '/api/public/mobile/photos/': typeof ApiPublicMobilePhotosIndexRoute
+  '/api/public/mobile/quizzes/': typeof ApiPublicMobileQuizzesIndexRoute
   '/api/public/mobile/records/': typeof ApiPublicMobileRecordsIndexRoute
   '/api/public/mobile/special/': typeof ApiPublicMobileSpecialIndexRoute
 }
@@ -641,6 +661,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/livelihood/work'
     | '/api/public/mobile/microplan/$projectId'
     | '/api/public/mobile/photos/attach'
+    | '/api/public/mobile/quizzes/$id'
     | '/api/public/mobile/records/$id'
     | '/api/public/mobile/records/lookup'
     | '/api/public/mobile/records/work'
@@ -649,6 +670,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/forms/'
     | '/api/public/mobile/microplan/'
     | '/api/public/mobile/photos/'
+    | '/api/public/mobile/quizzes/'
     | '/api/public/mobile/records/'
     | '/api/public/mobile/special/'
   fileRoutesByTo: FileRoutesByTo
@@ -703,6 +725,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/livelihood/work'
     | '/api/public/mobile/microplan/$projectId'
     | '/api/public/mobile/photos/attach'
+    | '/api/public/mobile/quizzes/$id'
     | '/api/public/mobile/records/$id'
     | '/api/public/mobile/records/lookup'
     | '/api/public/mobile/records/work'
@@ -711,6 +734,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/forms'
     | '/api/public/mobile/microplan'
     | '/api/public/mobile/photos'
+    | '/api/public/mobile/quizzes'
     | '/api/public/mobile/records'
     | '/api/public/mobile/special'
   id:
@@ -765,6 +789,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/livelihood/work'
     | '/api/public/mobile/microplan/$projectId'
     | '/api/public/mobile/photos/attach'
+    | '/api/public/mobile/quizzes/$id'
     | '/api/public/mobile/records/$id'
     | '/api/public/mobile/records/lookup'
     | '/api/public/mobile/records/work'
@@ -773,6 +798,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/forms/'
     | '/api/public/mobile/microplan/'
     | '/api/public/mobile/photos/'
+    | '/api/public/mobile/quizzes/'
     | '/api/public/mobile/records/'
     | '/api/public/mobile/special/'
   fileRoutesById: FileRoutesById
@@ -828,6 +854,7 @@ export interface RootRouteChildren {
   ApiPublicMobileLivelihoodWorkRoute: typeof ApiPublicMobileLivelihoodWorkRoute
   ApiPublicMobileMicroplanProjectIdRoute: typeof ApiPublicMobileMicroplanProjectIdRoute
   ApiPublicMobilePhotosAttachRoute: typeof ApiPublicMobilePhotosAttachRoute
+  ApiPublicMobileQuizzesIdRoute: typeof ApiPublicMobileQuizzesIdRoute
   ApiPublicMobileRecordsIdRoute: typeof ApiPublicMobileRecordsIdRoute
   ApiPublicMobileRecordsLookupRoute: typeof ApiPublicMobileRecordsLookupRoute
   ApiPublicMobileRecordsWorkRoute: typeof ApiPublicMobileRecordsWorkRoute
@@ -836,6 +863,7 @@ export interface RootRouteChildren {
   ApiPublicMobileFormsIndexRoute: typeof ApiPublicMobileFormsIndexRoute
   ApiPublicMobileMicroplanIndexRoute: typeof ApiPublicMobileMicroplanIndexRoute
   ApiPublicMobilePhotosIndexRoute: typeof ApiPublicMobilePhotosIndexRoute
+  ApiPublicMobileQuizzesIndexRoute: typeof ApiPublicMobileQuizzesIndexRoute
   ApiPublicMobileRecordsIndexRoute: typeof ApiPublicMobileRecordsIndexRoute
   ApiPublicMobileSpecialIndexRoute: typeof ApiPublicMobileSpecialIndexRoute
 }
@@ -1213,6 +1241,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobilePhotosAttachRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/mobile/quizzes/': {
+      id: '/api/public/mobile/quizzes/'
+      path: '/api/public/mobile/quizzes'
+      fullPath: '/api/public/mobile/quizzes/'
+      preLoaderRoute: typeof ApiPublicMobileQuizzesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/quizzes/$id': {
+      id: '/api/public/mobile/quizzes/$id'
+      path: '/api/public/mobile/quizzes/$id'
+      fullPath: '/api/public/mobile/quizzes/$id'
+      preLoaderRoute: typeof ApiPublicMobileQuizzesIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/mobile/records/': {
       id: '/api/public/mobile/records/'
       path: '/api/public/mobile/records'
@@ -1319,6 +1361,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMobileMicroplanProjectIdRoute:
     ApiPublicMobileMicroplanProjectIdRoute,
   ApiPublicMobilePhotosAttachRoute: ApiPublicMobilePhotosAttachRoute,
+  ApiPublicMobileQuizzesIdRoute: ApiPublicMobileQuizzesIdRoute,
   ApiPublicMobileRecordsIdRoute: ApiPublicMobileRecordsIdRoute,
   ApiPublicMobileRecordsLookupRoute: ApiPublicMobileRecordsLookupRoute,
   ApiPublicMobileRecordsWorkRoute: ApiPublicMobileRecordsWorkRoute,
@@ -1327,6 +1370,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMobileFormsIndexRoute: ApiPublicMobileFormsIndexRoute,
   ApiPublicMobileMicroplanIndexRoute: ApiPublicMobileMicroplanIndexRoute,
   ApiPublicMobilePhotosIndexRoute: ApiPublicMobilePhotosIndexRoute,
+  ApiPublicMobileQuizzesIndexRoute: ApiPublicMobileQuizzesIndexRoute,
   ApiPublicMobileRecordsIndexRoute: ApiPublicMobileRecordsIndexRoute,
   ApiPublicMobileSpecialIndexRoute: ApiPublicMobileSpecialIndexRoute,
 }

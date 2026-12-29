@@ -108,6 +108,15 @@ Deno.serve(async (req) => {
       const submissionId = String(row?._id ?? row?.["meta/instanceID"] ?? row?._uuid ?? "");
       if (!submissionId) { errors.push("submission without _id skipped"); continue; }
 
+      // An attempt taken in the mobile app is scored there and then added to the Kobo form: when Kobo sends it
+      // back, the result already held is kept as it is and never stored a second time.
+      const uuid = String(row?._uuid ?? "").trim();
+      if (uuid) {
+        const { data: mine } = await supabase.from("quiz_kobo_submissions").select("id")
+          .eq("quiz_id", quizId).eq("kobo_uuid", uuid).like("kobo_submission_id", "app:%").limit(1);
+        if (mine?.length) { saved += 1; continue; }
+      }
+
       const scored = scoreSubmission(row, questions, identity, choiceLabelFor);
 
       const { data: stored, error } = await supabase.from("quiz_kobo_submissions").upsert({

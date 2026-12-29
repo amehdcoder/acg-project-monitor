@@ -50,6 +50,8 @@ export async function fullSyncKobo(config: QuizKoboConfig): Promise<FullSyncResu
   // when we hold a complete, authoritative picture of the Kobo form — a partial
   // fetch must never wipe local rows.
   let pagesOk = true;
+  // True only once Kobo answered with a short or empty page: a full last page at the cap is not the end.
+  let exhausted = false;
 
   try {
     for (let page = 0; page <= 50; page += 1) {
@@ -67,7 +69,7 @@ export async function fullSyncKobo(config: QuizKoboConfig): Promise<FullSyncResu
       if ((data as any)?.error) throw new Error((data as any).detail || (data as any).error);
 
       const results: any[] = Array.isArray((data as any)?.results) ? (data as any).results : [];
-      if (!results.length) break;
+      if (!results.length) { exhausted = true; break; }
       fetched += results.length;
       for (const r of results) {
         const id = String(r?._id ?? r?.["meta/instanceID"] ?? r?._uuid ?? "");
@@ -82,7 +84,7 @@ export async function fullSyncKobo(config: QuizKoboConfig): Promise<FullSyncResu
       });
       saved += Number((replay as any)?.saved ?? 0);
 
-      if (results.length < PAGE) break;
+      if (results.length < PAGE) { exhausted = true; break; }
     }
   } catch (e) {
     pagesOk = false;
@@ -93,14 +95,15 @@ export async function fullSyncKobo(config: QuizKoboConfig): Promise<FullSyncResu
   // returns ZERO submissions (every submission deleted there) — the previous
   // `fetched > 0` guard left orphaned rows on the dashboard forever.
   let deleted = 0;
-  if (pagesOk) {
+  if (pagesOk && exhausted) {
     const { data: local } = await supabase
       .from("quiz_kobo_submissions")
       .select("id, kobo_submission_id")
       .eq("quiz_id", config.quiz_id)
       .limit(5000);
     const stale = (local ?? [])
-      .filter((r: any) => !liveIds.has(String(r.kobo_submission_id)))
+      // Attempts taken in the mobile app are kept under an `app:` id and are never judged against Kobo's list.
+      .filter((r: any) => !String(r.kobo_submission_id).startsWith("app:") && !liveIds.has(String(r.kobo_submission_id)))
       .map((r: any) => r.id as string);
     for (let i = 0; i < stale.length; i += 100) {
       const chunk = stale.slice(i, i + 100);

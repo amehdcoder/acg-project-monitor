@@ -485,3 +485,8 @@
 - [ ] Card scanning with a real camera on iPhone and Android is not yet confirmed (Quick view has no camera); iOS needs its app shell rebuilt for the camera.
 - [x] Phone: ACSM and SBC Indicator Reporting, Patient Disability Screening (WG-SS, one entry per patient), the Eye Health daily report's outreach split and corrections of a day already sent; picture questions in ordinary forms, registrations and services; every choice list is a compact drop-down.
 - [ ] Not confirmed with a signed-in account or on a phone: sending the new forms, correcting a day, and a form picture reaching the web. A correction is filled in afresh (earlier figures are not shown on the phone).
+
+## Quizzes tab on the phone
+- [x] Quizzes tab beside Forms and Records: the open project's published quizzes, taken in the app with the score shown at the end; no dashboard or analytics. List, quiz, questions and score checked in Quick view (light and dark) against stand-in replies.
+- [x] KoboToolbox-linked quizzes are answered in the app, scored here, and each attempt is also added to the Kobo form as a submission (owner's choice).
+- [ ] Not confirmed: taking a quiz with a signed-in account, and an attempt actually arriving in KoboToolbox (not tried, so no test submission was put into the live Kobo forms). "Integrated NTD Knowledge Assessment" keeps its answer key in Kobo, so it shows as "In KoboToolbox only". Certificates are not sent for Kobo quizzes taken in the app.

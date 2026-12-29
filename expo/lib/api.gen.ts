@@ -388,6 +388,83 @@ export function getPlaces(): Promise<GetPlacesOutput> {
   return api.get<GetPlacesOutput>(`/api/public/mobile/places`);
 }
 
+export interface GetQuizInput {
+  id: string;
+}
+export interface GetQuizOutput {
+  id: string;
+  title: string;
+  description: string | null;
+  projectId: string | null;
+  projectName: string;
+  kind: "app" | "kobo" | "__unknown__";
+  questionCount: number;
+  timeLimitMinutes: number | null;
+  passingScore: number;
+  test: "pre_test" | "post_test" | "__unknown__";
+  state: "open" | "done" | "closed" | "unavailable" | "__unknown__";
+  note: string | null;
+  pre: {
+    score: number;
+    total: number;
+    percentage: number;
+    completedAt: string | null;
+  } | null;
+  post: {
+    score: number;
+    total: number;
+    percentage: number;
+    completedAt: string | null;
+  } | null;
+  questions: {
+    id: string;
+    text: string;
+    section: string | null;
+    kind: "one" | "many" | "number" | "__unknown__";
+    options: {
+      value: string;
+      label: string;
+    }[];
+  }[];
+  sections: {
+    code: string;
+    label: string;
+    count: number;
+  }[];
+  participants: string[];
+  participant: string | null;
+  result: {
+    attemptId: string;
+    test: "pre_test" | "post_test" | "__unknown__";
+    score: number;
+    total: number;
+    percentage: number;
+    passed: boolean;
+    passingScore: number;
+    message: string;
+    completedAt: string | null;
+    already: boolean;
+    pre: {
+      score: number;
+      total: number;
+      percentage: number;
+      completedAt: string | null;
+    } | null;
+    post: {
+      score: number;
+      total: number;
+      percentage: number;
+      completedAt: string | null;
+    } | null;
+    kobo: "sent" | "waiting" | "__unknown__" | null;
+  } | null;
+}
+/** One quiz with its questions and choices, never the correct answers, and the caller's own result when there is one */
+export function getQuiz(input: GetQuizInput): Promise<GetQuizOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetQuizOutput>(`/api/public/mobile/quizzes/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"kind":{"enum":["app","kobo"]},"test":{"enum":["pre_test","post_test"]},"state":{"enum":["open","done","closed","unavailable"]},"questions":{"items":{"props":{"kind":{"enum":["one","many","number"]}}}},"result":{"anyOf":{"object":{"props":{"test":{"enum":["pre_test","post_test"]},"kobo":{"anyOf":{"string":{"enum":["sent","waiting"]}}}}}}}}}) as GetQuizOutput);
+}
+
 export interface GetRecordsSetupInput {
   projectId: string;
 }
@@ -734,6 +811,39 @@ export function listMySubmissions(): Promise<ListMySubmissionsOutput> {
   return api.get<ListMySubmissionsOutput>(`/api/public/mobile/submissions`);
 }
 
+export interface ListQuizzesOutput {
+  quizzes: {
+    id: string;
+    title: string;
+    description: string | null;
+    projectId: string | null;
+    projectName: string;
+    kind: "app" | "kobo" | "__unknown__";
+    questionCount: number;
+    timeLimitMinutes: number | null;
+    passingScore: number;
+    test: "pre_test" | "post_test" | "__unknown__";
+    state: "open" | "done" | "closed" | "unavailable" | "__unknown__";
+    note: string | null;
+    pre: {
+      score: number;
+      total: number;
+      percentage: number;
+      completedAt: string | null;
+    } | null;
+    post: {
+      score: number;
+      total: number;
+      percentage: number;
+      completedAt: string | null;
+    } | null;
+  }[];
+}
+/** The published quizzes of the caller's projects, with what the caller has already taken; never questions' answers or other people's results */
+export function listQuizzes(): Promise<ListQuizzesOutput> {
+  return api.get<ListQuizzesOutput>(`/api/public/mobile/quizzes`).then((data) => _knownEnums(data, {"props":{"quizzes":{"items":{"props":{"kind":{"enum":["app","kobo"]},"test":{"enum":["pre_test","post_test"]},"state":{"enum":["open","done","closed","unavailable"]}}}}}}) as ListQuizzesOutput);
+}
+
 export interface ListRecordsWorkInput {
   projectId: string;
   list?: "due" | "lost" | "unserved";
@@ -1014,6 +1124,47 @@ export interface SubmitMicroplanEntryOutput {
 /** Send one Geo Microplanning entry; sending the same entryId again is safe */
 export function submitMicroplanEntry(input: SubmitMicroplanEntryInput): Promise<SubmitMicroplanEntryOutput> {
   return api.post<SubmitMicroplanEntryOutput>(`/api/public/mobile/microplan`, input);
+}
+
+export interface SubmitQuizInput {
+  attemptId: string;
+  quizId: string;
+  test: "pre_test" | "post_test";
+  answers: {
+    [k: string]: string | undefined;
+  };
+  startedAt: string;
+  participant?: string | null;
+  section?: string | null;
+}
+export interface SubmitQuizOutput {
+  attemptId: string;
+  test: "pre_test" | "post_test" | "__unknown__";
+  score: number;
+  total: number;
+  percentage: number;
+  passed: boolean;
+  passingScore: number;
+  message: string;
+  completedAt: string | null;
+  already: boolean;
+  pre: {
+    score: number;
+    total: number;
+    percentage: number;
+    completedAt: string | null;
+  } | null;
+  post: {
+    score: number;
+    total: number;
+    percentage: number;
+    completedAt: string | null;
+  } | null;
+  kobo: "sent" | "waiting" | "__unknown__" | null;
+}
+/** Score one quiz attempt on the server and keep it; sending the same attempt again returns the result already held */
+export function submitQuiz(input: SubmitQuizInput): Promise<SubmitQuizOutput> {
+  return api.post<SubmitQuizOutput>(`/api/public/mobile/quizzes`, input).then((data) => _knownEnums(data, {"props":{"test":{"enum":["pre_test","post_test"]},"kobo":{"anyOf":{"string":{"enum":["sent","waiting"]}}}}}) as SubmitQuizOutput);
 }
 
 export interface SubmitSpecialEntryInput {

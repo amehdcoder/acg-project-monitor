@@ -1910,6 +1910,471 @@
       }
     },
     {
+      "name": "getQuiz",
+      "method": "GET",
+      "path": "/api/public/mobile/quizzes/$id",
+      "file": "src/routes/api/public/mobile/quizzes/$id.ts",
+      "summary": "One quiz with its questions and choices, never the correct answers, and the caller's own result when there is one",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "projectId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "app",
+              "kobo"
+            ]
+          },
+          "questionCount": {
+            "type": "number"
+          },
+          "timeLimitMinutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "passingScore": {
+            "type": "number"
+          },
+          "test": {
+            "type": "string",
+            "enum": [
+              "pre_test",
+              "post_test"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "done",
+              "closed",
+              "unavailable"
+            ]
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pre": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "score": {
+                    "type": "number"
+                  },
+                  "total": {
+                    "type": "number"
+                  },
+                  "percentage": {
+                    "type": "number"
+                  },
+                  "completedAt": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "score",
+                  "total",
+                  "percentage",
+                  "completedAt"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "post": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "score": {
+                    "type": "number"
+                  },
+                  "total": {
+                    "type": "number"
+                  },
+                  "percentage": {
+                    "type": "number"
+                  },
+                  "completedAt": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "score",
+                  "total",
+                  "percentage",
+                  "completedAt"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "section": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "one",
+                    "many",
+                    "number"
+                  ]
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "label"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "text",
+                "section",
+                "kind",
+                "options"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "code",
+                "label",
+                "count"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "participants": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "participant": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "attemptId": {
+                    "type": "string"
+                  },
+                  "test": {
+                    "type": "string",
+                    "enum": [
+                      "pre_test",
+                      "post_test"
+                    ]
+                  },
+                  "score": {
+                    "type": "number"
+                  },
+                  "total": {
+                    "type": "number"
+                  },
+                  "percentage": {
+                    "type": "number"
+                  },
+                  "passed": {
+                    "type": "boolean"
+                  },
+                  "passingScore": {
+                    "type": "number"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "completedAt": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "already": {
+                    "type": "boolean"
+                  },
+                  "pre": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "score": {
+                            "type": "number"
+                          },
+                          "total": {
+                            "type": "number"
+                          },
+                          "percentage": {
+                            "type": "number"
+                          },
+                          "completedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "score",
+                          "total",
+                          "percentage",
+                          "completedAt"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "post": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "score": {
+                            "type": "number"
+                          },
+                          "total": {
+                            "type": "number"
+                          },
+                          "percentage": {
+                            "type": "number"
+                          },
+                          "completedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "score",
+                          "total",
+                          "percentage",
+                          "completedAt"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "kobo": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "sent",
+                          "waiting"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "attemptId",
+                  "test",
+                  "score",
+                  "total",
+                  "percentage",
+                  "passed",
+                  "passingScore",
+                  "message",
+                  "completedAt",
+                  "already",
+                  "pre",
+                  "post",
+                  "kobo"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "projectId",
+          "projectName",
+          "kind",
+          "questionCount",
+          "timeLimitMinutes",
+          "passingScore",
+          "test",
+          "state",
+          "note",
+          "pre",
+          "post",
+          "questions",
+          "sections",
+          "participants",
+          "participant",
+          "result"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "getRecordsSetup",
       "method": "GET",
       "path": "/api/public/mobile/record-setup",
@@ -3829,6 +4294,208 @@
       }
     },
     {
+      "name": "listQuizzes",
+      "method": "GET",
+      "path": "/api/public/mobile/quizzes",
+      "file": "src/routes/api/public/mobile/quizzes/index.ts",
+      "summary": "The published quizzes of the caller's projects, with what the caller has already taken; never questions' answers or other people's results",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "quizzes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "description": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "projectId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "projectName": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "app",
+                    "kobo"
+                  ]
+                },
+                "questionCount": {
+                  "type": "number"
+                },
+                "timeLimitMinutes": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "passingScore": {
+                  "type": "number"
+                },
+                "test": {
+                  "type": "string",
+                  "enum": [
+                    "pre_test",
+                    "post_test"
+                  ]
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "open",
+                    "done",
+                    "closed",
+                    "unavailable"
+                  ]
+                },
+                "note": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "pre": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "score": {
+                          "type": "number"
+                        },
+                        "total": {
+                          "type": "number"
+                        },
+                        "percentage": {
+                          "type": "number"
+                        },
+                        "completedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "score",
+                        "total",
+                        "percentage",
+                        "completedAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "post": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "score": {
+                          "type": "number"
+                        },
+                        "total": {
+                          "type": "number"
+                        },
+                        "percentage": {
+                          "type": "number"
+                        },
+                        "completedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "score",
+                        "total",
+                        "percentage",
+                        "completedAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "description",
+                "projectId",
+                "projectName",
+                "kind",
+                "questionCount",
+                "timeLimitMinutes",
+                "passingScore",
+                "test",
+                "state",
+                "note",
+                "pre",
+                "post"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "quizzes"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "listRecordsWork",
       "method": "GET",
       "path": "/api/public/mobile/records/work",
@@ -5276,6 +5943,235 @@
       }
     },
     {
+      "name": "submitQuiz",
+      "method": "POST",
+      "path": "/api/public/mobile/quizzes",
+      "file": "src/routes/api/public/mobile/quizzes/index.ts",
+      "summary": "Score one quiz attempt on the server and keep it; sending the same attempt again returns the result already held",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "attemptId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "quizId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "test": {
+            "type": "string",
+            "enum": [
+              "pre_test",
+              "post_test"
+            ]
+          },
+          "answers": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 2000
+            }
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+          },
+          "participant": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "section": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "attemptId",
+          "quizId",
+          "test",
+          "answers",
+          "startedAt"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "attemptId": {
+            "type": "string"
+          },
+          "test": {
+            "type": "string",
+            "enum": [
+              "pre_test",
+              "post_test"
+            ]
+          },
+          "score": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          },
+          "percentage": {
+            "type": "number"
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "passingScore": {
+            "type": "number"
+          },
+          "message": {
+            "type": "string"
+          },
+          "completedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "already": {
+            "type": "boolean"
+          },
+          "pre": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "score": {
+                    "type": "number"
+                  },
+                  "total": {
+                    "type": "number"
+                  },
+                  "percentage": {
+                    "type": "number"
+                  },
+                  "completedAt": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "score",
+                  "total",
+                  "percentage",
+                  "completedAt"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "post": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "score": {
+                    "type": "number"
+                  },
+                  "total": {
+                    "type": "number"
+                  },
+                  "percentage": {
+                    "type": "number"
+                  },
+                  "completedAt": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "score",
+                  "total",
+                  "percentage",
+                  "completedAt"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kobo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "sent",
+                  "waiting"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "attemptId",
+          "test",
+          "score",
+          "total",
+          "percentage",
+          "passed",
+          "passingScore",
+          "message",
+          "completedAt",
+          "already",
+          "pre",
+          "post",
+          "kobo"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "submitSpecialEntry",
       "method": "POST",
       "path": "/api/public/mobile/special",
@@ -5542,6 +6438,8 @@
     "src/lib/api-schemas/mobile-photos.ts": "sha256:4094789f8d6bed1b22586c04c3ddcad03e6ce8b4733082a53b4725e917d21768",
     "src/lib/api-schemas/mobile-pictures.server.ts": "sha256:578565d3dc799e0b5663017ccb75d1559d0c394da3a531e4e2b260596ba6496b",
     "src/lib/api-schemas/mobile-pictures.ts": "sha256:d368f20dfd8f235ce4fbd16cb8c2837772bbb2fb99d53b344866ceda9fbefb48",
+    "src/lib/api-schemas/mobile-quiz.server.ts": "sha256:6c9def7f21e9710011d96b07d44b0b283f92a6ce4063b3ba79c156552639b451",
+    "src/lib/api-schemas/mobile-quiz.ts": "sha256:a380b4775f84989ef9529b3efd25972ee8e18dd4656999b1a520f89b291a4f24",
     "src/lib/api-schemas/mobile-records.server.ts": "sha256:36faa207934f67d13e6e30e95cceb8a17d845bacac1510e6175409068294a24c",
     "src/lib/api-schemas/mobile-records.ts": "sha256:0bffe4ada76b0ac26c995d779cf372d8cdc4a3f98dadc9f8d4d26f8cad6dcc5a",
     "src/lib/api-schemas/mobile-special.server.ts": "sha256:aac2da96972c90302ad0853173dd6a41b58e6f981d1244bc3e3a1dcfc3bfb863",
@@ -5560,6 +6458,8 @@
     "src/lib/programmeModule/livelihoodObservation.ts": "sha256:bc76661f82121476af2335ee8761403ef59a222dfcdaba8d020f262718620476",
     "src/lib/programmeModule/livelihoodScoring.ts": "sha256:6c60225a37afcdb9dd6d37b858dd7b9e329b863534a34033641e6e53ed3c66ab",
     "src/lib/programmeModule/washingtonGroup.ts": "sha256:c6f52d6cc7a9b795842176933cce20cacb7fa1caaeed5988c93e160d5234c87a",
+    "src/lib/quizKobo/scoring.ts": "sha256:f455df7376e6235308da6f2c4e7ef925f8181b614c489770913bedfd7dbe999a",
+    "src/lib/quizTokens.ts": "sha256:14dfab34f4f6a33b46d6325dfed1726d9da44733ed5f94bf58f82bcb1f16b78d",
     "src/lib/sarmaan/acsmChecklist.ts": "sha256:67c425084343a1a652cca284e5a6b82f203a9ad6c47ccd83423d8cc6db9d3327",
     "src/lib/sbc/definition.ts": "sha256:66217d70a70ecabdc063697b371221402f562f3ce799be8603be2a3faf06c0fa",
     "src/lib/seeclear/definition.ts": "sha256:d669b34db9dce9c2e5312f37db4992ffa9ef352ff4f8964ba57fa73eebfee891",
@@ -5584,6 +6484,8 @@
     "src/routes/api/public/mobile/photos/attach.ts": "sha256:411363f1fe47528cc8893a188bf8cd9fda927715107adb5020f4aa74aabb5ed7",
     "src/routes/api/public/mobile/photos/index.ts": "sha256:2d4e312c8f83098b1d0a09e8abe8eaaced6179cdb04b9da240e4f89120313ddb",
     "src/routes/api/public/mobile/places.ts": "sha256:9426ecb1b5310a68b90ff473e96cee2520d4d5a7fb0dc354e2e8322474dc0e14",
+    "src/routes/api/public/mobile/quizzes/$id.ts": "sha256:99db33317f552da22e00cfb74092ebfd1a4648fdcf038a260ae20dd9a3c50b35",
+    "src/routes/api/public/mobile/quizzes/index.ts": "sha256:85b48ed7fe642eefbae0a2fab0d301fbb27774729263744f6b710b1f35261a49",
     "src/routes/api/public/mobile/record-setup.ts": "sha256:dc0f0c6585a65020653361ea94a352100925ede61a1f43ffd3be22f3c7ddf4c9",
     "src/routes/api/public/mobile/records/$id.ts": "sha256:8873cc46005a4fdeef6a117c14277b9373353b4547cd00818fdafbb6b505e62a",
     "src/routes/api/public/mobile/records/index.ts": "sha256:c8292ff02bdbc6c8552ae5c00247876fe8bf7ba5a824a02c6a00287816d5478f",

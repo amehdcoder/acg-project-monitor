@@ -42,6 +42,7 @@ export function SavedCopyNote() {
 const TONES: Record<string, string> = {
   active: "bg-primary/15 text-primary",
   on_track: "bg-primary/15 text-primary",
+  done: "bg-emerald-100 dark:bg-emerald-900 text-emerald-800 dark:text-emerald-200",
   due: "bg-accent text-accent-foreground",
   on_hold: "bg-accent text-accent-foreground",
   overdue: "bg-destructive/15 text-destructive",
@@ -53,7 +54,10 @@ const TONES: Record<string, string> = {
 export function StatusTag({ value, label: given }: { value: string; label?: string }) {
   const label = given ?? value.replace(/_/g, " ").replace(/^./, (first) => first.toUpperCase());
   const tone = TONES[value] ?? "bg-muted text-muted-foreground";
-  const [fill, ink] = tone.split(" ");
+  // A tone is its fill classes, then its text classes.
+  const at = tone.indexOf(" text-");
+  const fill = tone.slice(0, at);
+  const ink = tone.slice(at + 1);
   return (
     <View className={`self-start rounded-control px-stack py-inline ${fill}`}>
       <Text className={`text-[13px] font-semibold ${ink}`}>{label}</Text>

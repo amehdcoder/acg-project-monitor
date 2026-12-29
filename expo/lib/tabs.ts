@@ -10,10 +10,11 @@ export interface AppTab {
   web: AndroidSymbol;
 }
 
-/** The app's two places. Records is offered only to people with a project where it is set up. */
+/** The app's three places. Records is offered only to people with a project where it is set up. */
 export const tabs: AppTab[] = [
   { name: "(forms)", title: "Forms", sf: { default: "doc.text", selected: "doc.text.fill" }, md: "description", web: "description" },
   { name: "records", title: "Records", sf: { default: "person.2", selected: "person.2.fill" }, md: "group", web: "group" },
+  { name: "quizzes", title: "Quizzes", sf: { default: "checkmark.seal", selected: "checkmark.seal.fill" }, md: "quiz", web: "quiz" },
 ];
 
 export const accent = palette.light.primary;
