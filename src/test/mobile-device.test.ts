@@ -66,6 +66,17 @@ describe("what a joined phone is given", () => {
     expect(toWorkspace({ access: {}, bundle: { project: null, forms: [] } }, "Aisha")).toBeNull();
   });
 
+  it("does not offer shared or unscoped forms that project-collect cannot accept", () => {
+    const workspace = toWorkspace(reply({ forms: [
+      form,
+      { ...form, id: "shared-form", project_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" },
+      { ...form, id: "unscoped-form", project_id: null },
+      { ...form, id: "missing-project-form", project_id: undefined },
+    ] }), "Aisha");
+    expect(workspace?.forms.map((item) => item.id)).toEqual([formId]);
+    expect(workspace?.forms.every((item) => item.projectId === project)).toBe(true);
+  });
+
   it("says what went wrong in the web's own words", () => {
     expect(joinProblem("invalid_code")).toBe("That project code was not recognised.");
     expect(joinProblem("invalid_pin")).toBe("That PIN is not correct for this project.");

@@ -125,6 +125,8 @@ export function toWorkspace(reply: Record<string, unknown>, label: string): Devi
   const forms: DeviceWorkspaceShape["forms"] = [];
   for (const form of Array.isArray(bundle["forms"]) ? bundle["forms"] : []) {
     if (!isObject(form) || typeof form["id"] !== "string") continue;
+    // project-collect accepts only forms owned by the joined project, not shared grants.
+    if (form["project_id"] !== project.id) continue;
     const name = typeof form["name"] === "string" ? form["name"] : "Form";
     const shaped = { name, settings: form["settings"], questions: form["questions"] };
     if (isDashboardForm(form["settings"]) || storedSpecialCode(shaped) || !isFillable(shaped)) continue;
