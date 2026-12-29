@@ -137,7 +137,17 @@ export default function RecordsScreen() {
       ]
     : [];
 
+  // The order the owner asked for: who finds cases, the cases they find, new people, then what is done for them.
   const record: Row[] = [];
+  if (access.registerCdd) {
+    record.push({ key: "cdd", label: "Register a CDD", detail: "A community distributor trained for case search", icon: "person.crop.circle.badge.plus", android: "how_to_reg", onPress: () => router.push({ pathname: "/record/cdd-new", params }) });
+  }
+  if (access.caseSearch) {
+    record.push({ key: "case", label: "Document case search", detail: "Potential cases found in the community", icon: "magnifyingglass", android: "search", onPress: () => router.push({ pathname: "/record/case-search", params }) });
+  }
+  if (access.register) {
+    record.push({ key: "register", label: "Register a person", detail: "Add someone new to the register", icon: "person.badge.plus", android: "person_add", onPress: () => router.push({ pathname: "/record/new", params }) });
+  }
   if (access.recordService && access.viewRecords) {
     record.push({ key: "service", label: "Record a service", detail: "Choose the person, then what was offered", icon: "cross.case", android: "medical_services", onPress: () => router.push({ pathname: "/record/people", params: { ...params, mode: "service" } }) });
   }
@@ -146,12 +156,6 @@ export default function RecordsScreen() {
   }
   if (access.refer && access.viewRecords) {
     record.push({ key: "referral", label: "Make a referral", detail: "Send a person to another facility for care", icon: "arrow.triangle.branch", android: "alt_route", onPress: () => router.push({ pathname: "/record/people", params: { ...params, mode: "referral" } }) });
-  }
-  if (access.caseSearch) {
-    record.push({ key: "case", label: "Document case search", detail: "Potential cases found in the community", icon: "magnifyingglass", android: "search", onPress: () => router.push({ pathname: "/record/case-search", params }) });
-  }
-  if (access.register) {
-    record.push({ key: "register", label: "Register a person", detail: "Add someone new to the register", icon: "person.badge.plus", android: "person_add", onPress: () => router.push({ pathname: "/record/new", params }) });
   }
 
   const register: Row[] = access.viewRecords

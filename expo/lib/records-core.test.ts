@@ -88,3 +88,27 @@ describe("mandatory answers on services and registration", () => {
     expect(asked.map((question) => question.required)).toEqual([true, true, true, true, false, true, false]);
   });
 });
+
+import { cddProblem, facilityPlaces } from "./records-core";
+
+describe("registering a CDD", () => {
+  const good = { facilityId: "f", fullName: "Musa Ibrahim", phone: "", trainingStatus: "trained", trainedOn: null };
+  it("needs the name and the facility, as the web form does", () => {
+    expect(cddProblem(good, "2026-12-29")).toBeNull();
+    expect(cddProblem({ ...good, facilityId: "" }, "2026-12-29")).toMatch(/facility/);
+    expect(cddProblem({ ...good, fullName: "  " }, "2026-12-29")).toMatch(/name/);
+  });
+  it("refuses a date trained in the future and a phone number with letters", () => {
+    expect(cddProblem({ ...good, trainedOn: "2026-12-30" }, "2026-12-29")).toMatch(/future/);
+    expect(cddProblem({ ...good, trainedOn: "2026-12-29" }, "2026-12-29")).toBeNull();
+    expect(cddProblem({ ...good, phone: "call me" }, "2026-12-29")).toMatch(/phone/);
+    expect(cddProblem({ ...good, phone: "0803 123 4567" }, "2026-12-29")).toBeNull();
+  });
+  it("fills only the blank place levels from the facility", () => {
+    const facility = { state: "Kano", lga: "Dala", ward: "Gwammaja" };
+    expect(facilityPlaces(facility, { state: "", lga: "", ward: "" })).toEqual({ state: "Kano", lga: "Dala", ward: "Gwammaja" });
+    expect(facilityPlaces(facility, { state: "Kano", lga: "Gwale", ward: "" })).toEqual({ state: "Kano", lga: "Gwale", ward: "" });
+    expect(facilityPlaces(facility, { state: "Jigawa", lga: "", ward: "" })).toEqual({ state: "Jigawa", lga: "", ward: "" });
+    expect(facilityPlaces(null, { state: "", lga: "", ward: "" })).toEqual({ state: "", lga: "", ward: "" });
+  });
+});

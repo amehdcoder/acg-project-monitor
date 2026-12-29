@@ -11,6 +11,13 @@ const registeredIds: string[] = [];
 const questionUploads: string[] = [];
 const attachedIds: string[] = [];
 let interrupt = true;
+// Documents: the files on this phone, what the server has stored, and what was recorded.
+const kept = new Set<string>();
+const storedFiles = new Set<string>();
+const uploads: string[] = [];
+const documents: { id: string; attachments: { path: string }[]; files?: unknown }[] = [];
+const cdds: string[] = [];
+let uploadStatus = 200;
 const unused = async () => ({});
 
 mock.module("./api.gen", () => ({
@@ -29,6 +36,15 @@ mock.module("./api.gen", () => ({
     return { path: "project/patient/picture.jpg" };
   },
   attachRecordPhotos: async (input: { recordId: string }) => { attachedIds.push(input.recordId); },
+  startDocumentUpload: async (input: { fileId: string }) => ({ path: `project/person/${input.fileId}.pdf`, uploadUrl: storedFiles.has(input.fileId) ? null : `https://store/${input.fileId}` }),
+  recordDocument: async (input: { id: string; attachments: { path: string }[] }) => {
+    documents.push(input);
+    return {};
+  },
+  registerCdd: async (input: { id: string }) => {
+    cdds.push(input.id);
+    return {};
+  },
   recordFollowUp: unused, recordLivelihoodAssessment: unused, recordLivelihoodVerification: unused,
   recordPotentialCase: unused, recordReferral: unused, recordService: unused, setGraduationStep: unused,
   submitForm: unused, submitMicroplanEntry: unused, submitSpecialEntry: unused, uploadSpecialPhoto: unused,
@@ -66,6 +82,15 @@ mock.module("./storage", () => ({
 mock.module("./photos", () => ({
   readPhoto: async (photo: LocalPhoto) => pictures.has(photo.id) ? "jpeg" : null,
   forgetPhotos: (photos?: LocalPhoto[]) => { photos?.forEach((photo) => pictures.delete(photo.id)); },
+}));
+mock.module("./files", () => ({
+  fileKept: (file: { id: string }) => kept.has(file.id),
+  forgetFiles: (files?: { id: string }[]) => { files?.forEach((file) => kept.delete(file.id)); },
+  uploadFile: async (file: { id: string }) => {
+    uploads.push(file.id);
+    if (uploadStatus === 200) storedFiles.add(file.id);
+    return uploadStatus;
+  },
 }));
 mock.module("./blank-forms", () => ({ readBlankForm: async () => null }));
 mock.module("./renew", () => ({ renewSignIn: async () => false, serverReason: (error: Error) => error.message }));
@@ -160,4 +185,56 @@ test("deleting entries removes only the chosen ones", async () => {
   expect(saved.has("entries:row:a")).toBe(false);
   expect(saved.has("entry:a")).toBe(false);
   expect(row("b")?.status).toBe("ready");
+});
+
+const file = (id: string) => ({ id, name: `${id}.pdf`, mime: "application/pdf", size: 1200, capturedAt: "2026-12-29T09:00:00.000Z", ext: "pdf" });
+
+test("a document's files are stored first, kept through a failed upload, and never stored twice", async () => {
+  saved.clear();
+  resetEntries();
+  kept.add("consent").add("letter");
+  const entry = { id: "doc", kind: "document" as const, title: "Consent form", detail: null, formId: null, projectId: "project" };
+  const payload = { id: "doc", beneficiaryId: "person", componentKey: "documents", serviceName: "Consent form", serviceDate: "2026-12-29", files: [file("consent"), file("letter")], consent: {}, notes: null };
+
+  // The store takes the first file and fails on the second: nothing is recorded and both files stay on the phone.
+  uploadStatus = 200;
+  const original = uploads.push.bind(uploads);
+  uploads.push = (id: string) => {
+    uploadStatus = id === "letter" ? 503 : 200;
+    return original(id);
+  };
+  expect(await saveAndSendNow(entry, payload)).toBe(false);
+  expect(documents).toEqual([]);
+  expect(row("doc")?.status).toBe("ready");
+  expect(row("doc")?.refused ?? null).toBeNull();
+  expect([...kept]).toEqual(["consent", "letter"]);
+
+  // The retry stores only the file still missing, then records the document naming both, without the phone's copies.
+  uploads.push = original;
+  uploadStatus = 200;
+  expect(await sendEntries(["doc"])).toEqual({ sent: 1, waiting: 0, refused: 0, failed: 0, lapsed: false });
+  expect(uploads).toEqual(["consent", "letter", "letter"]);
+  expect(documents).toHaveLength(1);
+  expect(documents[0]?.attachments.map((item) => item.path)).toEqual(["project/person/consent.pdf", "project/person/letter.pdf"]);
+  expect(documents[0]?.files).toBeUndefined();
+  expect(row("doc")?.status).toBe("sent");
+  expect(kept.size).toBe(0);
+});
+
+test("a document whose file is no longer on the phone is refused, not sent without it", async () => {
+  saved.clear();
+  resetEntries();
+  documents.length = 0;
+  const entry = { id: "doc2", kind: "document" as const, title: "Consent form", detail: null, formId: null, projectId: "project" };
+  expect(await saveAndSendNow(entry, { id: "doc2", beneficiaryId: "person", files: [file("missing")] })).toBe(false);
+  expect(documents).toEqual([]);
+  expect(row("doc2")?.refused).toMatch(/no longer on this phone/);
+});
+
+test("a CDD registration is sent under the id made on the phone", async () => {
+  saved.clear();
+  resetEntries();
+  expect(await saveAndSendNow({ id: "cdd-1", kind: "cdd", title: "Musa Ibrahim", detail: "Gwammaja PHC", formId: null, projectId: "project" }, { id: "cdd-1", projectId: "project", facilityId: "f", fullName: "Musa Ibrahim" })).toBe(true);
+  expect(cdds).toEqual(["cdd-1"]);
+  expect(row("cdd-1")?.status).toBe("sent");
 });

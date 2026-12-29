@@ -10,6 +10,8 @@ export interface RecordsAccess {
   caseSearch: boolean;
   /** Absent on a server that does not offer referrals yet. */
   refer?: boolean | undefined;
+  /** Absent on a server that does not offer CDD registration yet. */
+  registerCdd?: boolean | undefined;
 }
 
 /** Until the project's set-up has been read, and on a server that does not say, nothing is held back. */
@@ -146,4 +148,35 @@ export const ESSENTIAL_REGISTRATION: readonly string[] = ["full_name", "gender",
 /** The registration questions with the essential ones made mandatory; the others keep the project's own setting. */
 export function withEssentials<Q extends { name: string | null; required: boolean }>(questions: readonly Q[]): Q[] {
   return questions.map((question) => (question.name && ESSENTIAL_REGISTRATION.includes(question.name) && !question.required ? { ...question, required: true } : question));
+}
+
+/** Reasons a CDD cannot be registered yet; null when they can. The web form asks for the name and the facility. */
+export function cddProblem(input: { facilityId: string; fullName: string; phone: string; trainingStatus: string; trainedOn: string | null }, today: string): string | null {
+  if (!input.facilityId) return "Choose the health facility the CDD works under.";
+  if (!input.fullName.trim()) return "Enter the CDD's full name.";
+  if (input.phone.trim() && !/^\+?[\d\s-]{7,20}$/.test(input.phone.trim())) return "Enter the phone number in digits only.";
+  if (!input.trainingStatus) return "Choose the training status.";
+  if (input.trainedOn && (daysUntil(input.trainedOn, today) ?? 0) > 0) return "The date trained cannot be in the future.";
+  return null;
+}
+
+interface PlaceLevels {
+  state: string;
+  lga: string;
+  ward: string;
+}
+
+/**
+ * The State, LGA and Ward a chosen facility fills in: only the levels still blank, and an LGA or ward only under
+ * the facility's own State and LGA. Mirrors the web's `facilityGeoPatch`.
+ */
+export function facilityPlaces(facility: { state: string | null; lga: string | null; ward: string | null } | null | undefined, current: PlaceLevels): PlaceLevels {
+  if (!facility) return current;
+  const next = { ...current };
+  if (!current.state.trim() && facility.state) next.state = facility.state;
+  const stateAligned = !current.state.trim() || current.state === facility.state;
+  if (stateAligned && !current.lga.trim() && facility.lga) next.lga = facility.lga;
+  const lgaAligned = !current.lga.trim() || current.lga === facility.lga;
+  if (stateAligned && lgaAligned && !current.ward.trim() && facility.ward) next.ward = facility.ward;
+  return next;
 }
