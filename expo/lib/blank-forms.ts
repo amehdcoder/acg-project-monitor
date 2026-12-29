@@ -4,9 +4,11 @@ import { useSyncExternalStore } from "react";
 
 import { getForm, getMicroplanForm, getSpecialForm, type GetFormOutput, type GetMicroplanFormOutput } from "./api.gen";
 import { withBlank, type BlankForm } from "./blank-core";
+import { fetchWorkspace, type Workspace } from "./device";
+import { isDeviceAccount } from "./device-core";
 import { isMicroplanId, microplanBlankId, withPlaces } from "./microplan-core";
 import { isSpecialId } from "./special-core";
-import { listKeys, readJson, readStored, removeKeys, writeJson } from "./storage";
+import { listKeys, readJson, readStored, removeKeys, storageAccount, writeJson } from "./storage";
 import { withTimeout } from "./timeout";
 
 const INDEX = "blank:index";
@@ -86,8 +88,46 @@ export async function readBlankForm(id: string): Promise<GetFormOutput | null> {
   return saved ? fillable(saved) : null;
 }
 
+/** Keeps one form of a joined project from the project as the server gave it. */
+async function keepFromWorkspace(workspace: Workspace, id: string): Promise<Omit<BlankForm, "downloadedAt"> | null> {
+  if (isMicroplanId(id)) {
+    const form = workspace.microplan;
+    if (!form || microplanBlankId(form.projectId) !== id || !(await writeJson(formKey(id), form))) return null;
+    return { id, name: form.name, projectId: form.projectId, projectName: form.projectName, questionCount: form.questionCount, updatedAt: form.updatedAt };
+  }
+  const form = workspace.forms.find((item) => item.id === id);
+  if (!form || !form.fillable || !(await writeJson(formKey(id), form))) return null;
+  return { id: form.id, name: form.name, projectId: form.projectId, projectName: form.projectName, questionCount: form.questionCount, updatedAt: form.updatedAt };
+}
+
+/** The ids of every form a joined project gives this phone. */
+export const workspaceFormIds = (workspace: Workspace): string[] => [...workspace.forms.filter((form) => form.fillable).map((form) => form.id), ...(workspace.microplan ? [microplanBlankId(workspace.microplan.projectId)] : [])];
+
+/** Keeps every form of the project just joined, so the phone can collect without signal straight away. */
+export async function keepDeviceForms(workspace: Workspace): Promise<{ downloaded: number; failed: number }> {
+  if (!(await loadBlankForms())) return { downloaded: 0, failed: workspaceFormIds(workspace).length };
+  let next = blanks;
+  let downloaded = 0;
+  let failed = 0;
+  for (const id of workspaceFormIds(workspace)) {
+    const blank = await keepFromWorkspace(workspace, id);
+    if (!blank) {
+      failed++;
+      continue;
+    }
+    next = withBlank(next, { ...blank, downloadedAt: new Date().toISOString() });
+    downloaded++;
+  }
+  if (downloaded && !(await writeJson(INDEX, next))) return { downloaded: 0, failed: downloaded + failed };
+  blanks = next;
+  notify();
+  return { downloaded, failed };
+}
+
 /** Fetches one form and keeps it. Resolves with its line for the list, or null when it cannot be filled in here. */
 async function fetchBlank(id: string): Promise<Omit<BlankForm, "downloadedAt"> | null> {
+  // A phone that joined a project by code reads its forms from that project, not from an account.
+  if (isDeviceAccount(storageAccount())) return keepFromWorkspace(await fetchWorkspace(), id);
   if (isMicroplanId(id)) {
     const form = await withTimeout(getMicroplanForm({ projectId: id.slice(microplanBlankId("").length) }), 30_000);
     if (!(await writeJson(formKey(id), form))) return null;

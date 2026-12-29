@@ -188,6 +188,146 @@ export function getCddSetup(input: GetCddSetupInput): Promise<GetCddSetupOutput>
   return api.get<GetCddSetupOutput>(`/api/public/mobile/cdds` + "?input=" + encodeURIComponent(JSON.stringify(input)));
 }
 
+export interface GetDeviceWorkspaceInput {
+  token: string;
+}
+export interface GetDeviceWorkspaceOutput {
+  project: {
+    id: string;
+    name: string;
+  };
+  label: string;
+  access: {
+    forms: boolean;
+    cases: boolean;
+    seeclear: boolean;
+    microplanning: boolean;
+    eyeReporting: boolean;
+  };
+  forms: {
+    id: string;
+    name: string;
+    description: string | null;
+    projectId: string;
+    projectName: string;
+    questionCount: number;
+    fillable: boolean;
+    requireLocation: boolean;
+    updatedAt: string;
+    groups: {
+      id: string;
+      label: string;
+      relevant: string | null;
+      repeat: boolean;
+      questions: {
+        id: string;
+        name: string | null;
+        type: string;
+        label: string;
+        hint: string | null;
+        required: boolean;
+        relevant: string | null;
+        options: {
+          label: string;
+          value: string;
+          parentValue: string | null;
+        }[];
+        cascadeParentId: string | null;
+        min: number | null;
+        max: number | null;
+        step: number | null;
+        unit: string | null;
+        wholeNumber: boolean;
+        calculation: string | null;
+        defaultToday: boolean;
+        allowFuture: boolean;
+        minDate: string | null;
+        maxDate: string | null;
+        pattern: string | null;
+        message: string | null;
+        constraintMessage: string | null;
+      }[];
+    }[];
+    theme: {
+      density: "compact" | "comfortable" | "spacious" | "__unknown__";
+      radius: number;
+      light: {
+        background: string;
+        foreground: string;
+        card: string;
+        primary: string;
+        accent: string;
+        headerBg: string;
+        headerText: string;
+        border: string;
+      };
+      dark: {
+        background: string;
+        foreground: string;
+        card: string;
+        primary: string;
+        accent: string;
+        headerBg: string;
+        headerText: string;
+        border: string;
+      };
+    } | null;
+  }[];
+  microplan: {
+    projectId: string;
+    projectName: string;
+    name: string;
+    questionCount: number;
+    updatedAt: string;
+    places: {
+      [k: string]:
+        | {
+            [k: string]: string[] | undefined;
+          }
+        | undefined;
+    };
+    groups: {
+      id: string;
+      label: string;
+      relevant: string | null;
+      repeat: boolean;
+      questions: {
+        id: string;
+        name: string | null;
+        type: string;
+        label: string;
+        hint: string | null;
+        required: boolean;
+        relevant: string | null;
+        options: {
+          label: string;
+          value: string;
+          parentValue: string | null;
+        }[];
+        cascadeParentId: string | null;
+        min: number | null;
+        max: number | null;
+        step: number | null;
+        unit: string | null;
+        wholeNumber: boolean;
+        calculation: string | null;
+        defaultToday: boolean;
+        allowFuture: boolean;
+        minDate: string | null;
+        maxDate: string | null;
+        pattern: string | null;
+        message: string | null;
+        constraintMessage: string | null;
+      }[];
+    }[];
+  } | null;
+  syncedAt: string;
+}
+/** The project a joined phone works in and every form it may fill in, as the project is set up now */
+export function getDeviceWorkspace(input: GetDeviceWorkspaceInput): Promise<GetDeviceWorkspaceOutput> {
+  return api.post<GetDeviceWorkspaceOutput>(`/api/public/mobile/device/workspace`, input).then((data) => _knownEnums(data, {"props":{"forms":{"items":{"props":{"theme":{"anyOf":{"object":{"props":{"density":{"enum":["compact","comfortable","spacious"]}}}}}}}}}}) as GetDeviceWorkspaceOutput);
+}
+
 export interface GetFormInput {
   id: string;
 }
@@ -775,6 +915,152 @@ export function getSpecialForm(input: GetSpecialFormInput): Promise<GetSpecialFo
   return api.get<GetSpecialFormOutput>(`/api/public/mobile/special/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"theme":{"anyOf":{"object":{"props":{"density":{"enum":["compact","comfortable","spacious"]}}}}}}}) as GetSpecialFormOutput);
 }
 
+export interface JoinProjectInput {
+  code: string;
+  pin?: string;
+  label: string;
+  deviceId: string;
+}
+export interface JoinProjectOutput {
+  token: string;
+  workspace: {
+    project: {
+      id: string;
+      name: string;
+    };
+    label: string;
+    access: {
+      forms: boolean;
+      cases: boolean;
+      seeclear: boolean;
+      microplanning: boolean;
+      eyeReporting: boolean;
+    };
+    forms: {
+      id: string;
+      name: string;
+      description: string | null;
+      projectId: string;
+      projectName: string;
+      questionCount: number;
+      fillable: boolean;
+      requireLocation: boolean;
+      updatedAt: string;
+      groups: {
+        id: string;
+        label: string;
+        relevant: string | null;
+        repeat: boolean;
+        questions: {
+          id: string;
+          name: string | null;
+          type: string;
+          label: string;
+          hint: string | null;
+          required: boolean;
+          relevant: string | null;
+          options: {
+            label: string;
+            value: string;
+            parentValue: string | null;
+          }[];
+          cascadeParentId: string | null;
+          min: number | null;
+          max: number | null;
+          step: number | null;
+          unit: string | null;
+          wholeNumber: boolean;
+          calculation: string | null;
+          defaultToday: boolean;
+          allowFuture: boolean;
+          minDate: string | null;
+          maxDate: string | null;
+          pattern: string | null;
+          message: string | null;
+          constraintMessage: string | null;
+        }[];
+      }[];
+      theme: {
+        density: "compact" | "comfortable" | "spacious" | "__unknown__";
+        radius: number;
+        light: {
+          background: string;
+          foreground: string;
+          card: string;
+          primary: string;
+          accent: string;
+          headerBg: string;
+          headerText: string;
+          border: string;
+        };
+        dark: {
+          background: string;
+          foreground: string;
+          card: string;
+          primary: string;
+          accent: string;
+          headerBg: string;
+          headerText: string;
+          border: string;
+        };
+      } | null;
+    }[];
+    microplan: {
+      projectId: string;
+      projectName: string;
+      name: string;
+      questionCount: number;
+      updatedAt: string;
+      places: {
+        [k: string]:
+          | {
+              [k: string]: string[] | undefined;
+            }
+          | undefined;
+      };
+      groups: {
+        id: string;
+        label: string;
+        relevant: string | null;
+        repeat: boolean;
+        questions: {
+          id: string;
+          name: string | null;
+          type: string;
+          label: string;
+          hint: string | null;
+          required: boolean;
+          relevant: string | null;
+          options: {
+            label: string;
+            value: string;
+            parentValue: string | null;
+          }[];
+          cascadeParentId: string | null;
+          min: number | null;
+          max: number | null;
+          step: number | null;
+          unit: string | null;
+          wholeNumber: boolean;
+          calculation: string | null;
+          defaultToday: boolean;
+          allowFuture: boolean;
+          minDate: string | null;
+          maxDate: string | null;
+          pattern: string | null;
+          message: string | null;
+          constraintMessage: string | null;
+        }[];
+      }[];
+    } | null;
+    syncedAt: string;
+  };
+}
+/** Join one project without an account, with its project code (from the QR code or typed), its PIN when it has one, and a name for this phone */
+export function joinProject(input: JoinProjectInput): Promise<JoinProjectOutput> {
+  return api.post<JoinProjectOutput>(`/api/public/mobile/device/join`, input).then((data) => _knownEnums(data, {"props":{"workspace":{"props":{"forms":{"items":{"props":{"theme":{"anyOf":{"object":{"props":{"density":{"enum":["compact","comfortable","spacious"]}}}}}}}}}}}}) as JoinProjectOutput);
+}
+
 export interface ListBeneficiariesInput {
   projectId: string;
   search?: string;
@@ -1208,6 +1494,30 @@ export function registerCdd(input: RegisterCddInput): Promise<RegisterCddOutput>
   return api.post<RegisterCddOutput>(`/api/public/mobile/cdds`, input);
 }
 
+export interface SendDeviceEntryInput {
+  token: string;
+  kind: "form" | "special" | "microplan";
+  formId: string;
+  entryId: string;
+  answers: {
+    [k: string]: unknown | undefined;
+  };
+  location?: {
+    lat: number;
+    lng: number;
+    accuracy?: number | null;
+  } | null;
+  completedAt: string;
+}
+export interface SendDeviceEntryOutput {
+  id: string;
+  alreadySent: boolean;
+}
+/** Send one finished entry from a phone that joined a project without an account; sending the same entryId again is safe */
+export function sendDeviceEntry(input: SendDeviceEntryInput): Promise<SendDeviceEntryOutput> {
+  return api.post<SendDeviceEntryOutput>(`/api/public/mobile/device/entries`, input);
+}
+
 export interface SetGraduationStepInput {
   id: string;
   beneficiaryId: string;
@@ -1340,6 +1650,20 @@ export interface SubmitSpecialEntryOutput {
 /** Send one filled-in special form; sending the same entryId again is safe */
 export function submitSpecialEntry(input: SubmitSpecialEntryInput): Promise<SubmitSpecialEntryOutput> {
   return api.post<SubmitSpecialEntryOutput>(`/api/public/mobile/special`, input);
+}
+
+export interface UploadDevicePictureInput {
+  token: string;
+  entryId: string;
+  photoId: string;
+  image: string;
+}
+export interface UploadDevicePictureOutput {
+  ref: string;
+}
+/** Keep one picture for a joined phone's entry before the entry itself is sent; sending the same picture again is safe */
+export function uploadDevicePicture(input: UploadDevicePictureInput): Promise<UploadDevicePictureOutput> {
+  return api.post<UploadDevicePictureOutput>(`/api/public/mobile/device/pictures`, input);
 }
 
 export interface UploadFormPictureInput {

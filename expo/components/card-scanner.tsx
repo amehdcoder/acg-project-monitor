@@ -19,7 +19,22 @@ function Note({ children }: { children: string }) {
   );
 }
 
-function Live({ camera, onScanned }: { camera: typeof import("expo-camera"); onScanned: (text: string) => void }) {
+/** What the scanner says, for what is being scanned. The patient card wording is the default. */
+export interface ScannerWords {
+  denied: string;
+  failed: string;
+  missing: string;
+  hint: string;
+}
+
+const CARD: ScannerWords = {
+  denied: "Camera access is off for Amehnities. Allow it to scan a patient card, or type the case number below.",
+  failed: "The camera could not be started on this device. Type the case number below.",
+  missing: "Scanning is not available in this version of the app. Update the app, or type the case number below.",
+  hint: "Hold the QR code or the barcode on the card inside the square.",
+};
+
+function Live({ camera, onScanned, words }: { camera: typeof import("expo-camera"); onScanned: (text: string) => void; words: ScannerWords }) {
   const [permission, request] = camera.useCameraPermissions();
   const [failed, setFailed] = useState(false);
   const read = useRef(false);
@@ -33,7 +48,7 @@ function Live({ camera, onScanned }: { camera: typeof import("expo-camera"); onS
   if (!permission.granted) {
     return (
       <View className="gap-stack">
-        <Note>Camera access is off for Amehnities. Allow it to scan a patient card, or type the case number below.</Note>
+        <Note>{words.denied}</Note>
         {permission.canAskAgain ? (
           <View className="flex-row">
             <Button variant="tinted" onPress={() => void request()}>
@@ -44,7 +59,7 @@ function Live({ camera, onScanned }: { camera: typeof import("expo-camera"); onS
       </View>
     );
   }
-  if (failed) return <Note>The camera could not be started on this device. Type the case number below.</Note>;
+  if (failed) return <Note>{words.failed}</Note>;
   const { CameraView } = camera;
   return (
     <View className="gap-stack">
@@ -62,13 +77,13 @@ function Live({ camera, onScanned }: { camera: typeof import("expo-camera"); onS
           }}
         />
       </View>
-      <Note>Hold the QR code or the barcode on the card inside the square.</Note>
+      <Note>{words.hint}</Note>
     </View>
   );
 }
 
 /** A live camera that reads the QR code or barcode on a patient card and reports its text once. */
-export function CardScanner({ onScanned }: { onScanned: (text: string) => void }) {
-  if (!Camera) return <Note>Scanning is not available in this version of the app. Update the app, or type the case number below.</Note>;
-  return <Live camera={Camera} onScanned={onScanned} />;
+export function CardScanner({ onScanned, words = CARD }: { onScanned: (text: string) => void; words?: ScannerWords }) {
+  if (!Camera) return <Note>{words.missing}</Note>;
+  return <Live camera={Camera} onScanned={onScanned} words={words} />;
 }

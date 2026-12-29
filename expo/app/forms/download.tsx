@@ -12,6 +12,8 @@ import { useToast } from "@/components/ui/Toast";
 import { ApiError, listForms, listMicroplanForms, listSpecialForms } from "@/lib/api.gen";
 import { downloadState, type DownloadState } from "@/lib/blank-core";
 import { downloadForms, useBlankForms } from "@/lib/blank-forms";
+import { fetchWorkspace } from "@/lib/device";
+import { useSession } from "@/lib/session";
 import { useProject } from "@/lib/project";
 import { inProject } from "@/lib/project-core";
 import { microplanBlankId } from "@/lib/microplan-core";
@@ -28,14 +30,25 @@ interface Form {
   updatedAt: string;
 }
 
-type Failure = "offline" | "server" | "lapsed" | "off";
+type Failure = "offline" | "server" | "lapsed" | "off" | "ended";
 
 const FAILURE: Record<Failure, { title: string; description: string; action: string }> = {
   offline: { title: "No connection", description: "Downloading forms needs the internet. Forms already on this phone can still be filled in from Start new form.", action: "Try again" },
   server: { title: "The forms could not be listed", description: "The server did not answer properly. Forms already on this phone can still be filled in from Start new form.", action: "Try again" },
   lapsed: { title: "Confirm your account", description: "The server no longer accepts the sign-in kept on this phone. Confirm your account to download forms; everything saved here stays.", action: "Confirm account" },
+  ended: { title: "This phone's project access has ended", description: "Ask your supervisor for the project code and join the project again. Forms and entries already on this phone are kept.", action: "Try again" },
   off: { title: "This account is switched off", description: "Ask your administrator to switch it back on. Forms already on this phone can still be filled in.", action: "Try again" },
 };
+
+/** A phone that joined a project by code lists that project's forms, as the project is set up now. */
+async function fetchDeviceList(): Promise<Form[]> {
+  const workspace = await fetchWorkspace();
+  const { id: projectId, name: projectName } = workspace.project;
+  return [
+    ...workspace.forms.map((form) => ({ id: form.id, name: form.name, projectId, projectName, fillable: form.fillable, updatedAt: form.updatedAt })),
+    ...(workspace.microplan ? [{ id: microplanBlankId(projectId), name: workspace.microplan.name, projectId, projectName, fillable: true, updatedAt: workspace.microplan.updatedAt }] : []),
+  ].sort((a, b) => a.name.localeCompare(b.name));
+}
 
 async function fetchList(): Promise<Form[]> {
   // A list that cannot be read adds nothing, and the project forms still list; a sign-in problem is still raised.
@@ -68,6 +81,7 @@ export default function DownloadScreen() {
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const blanks = useBlankForms();
+  const joined = !!useSession().device;
   const [listed, setForms] = useState<Form[] | null>(null);
   // As in KoboCollect, the list is the open project's forms; switching project shows another project's.
   const { current } = useProject();
@@ -79,6 +93,15 @@ export default function DownloadScreen() {
   const load = useCallback(async () => {
     setFailed(null);
     setForms(null);
+    if (joined) {
+      try {
+        setForms(await fetchDeviceList());
+      } catch (error) {
+        const status = error instanceof ApiError ? error.status : null;
+        setFailed(status === 403 || status === 401 ? "ended" : status !== null && status >= 400 ? "server" : "offline");
+      }
+      return;
+    }
     try {
       setForms(await fetchList());
     } catch (first) {
@@ -96,7 +119,7 @@ export default function DownloadScreen() {
       const status = error instanceof ApiError ? error.status : null;
       setFailed(status === 401 ? "lapsed" : status === 403 ? "off" : status !== null && status >= 400 ? "server" : "offline");
     }
-  }, []);
+  }, [joined]);
 
   useEffect(() => {
     void load();
@@ -160,7 +183,7 @@ export default function DownloadScreen() {
             <Text className="px-margin pb-stack pt-inset text-[15px] text-muted-foreground">Tick the forms to keep on this phone. Ticking one that is already here fetches its latest version.</Text>
           ) : undefined
         }
-        ListEmptyComponent={<EmptyState systemImage="square.and.arrow.down" title="No forms to download yet" description={current ? `${current.name} has no forms to download yet. Forms appear here when an administrator adds them to this project.` : "Forms appear here when an administrator adds you to a project that has them."} action={{ label: "Check again", onPress: load }} />}
+        ListEmptyComponent={<EmptyState systemImage="square.and.arrow.down" title="No forms to download yet" description={joined ? "This project has no forms for joined phones yet. They appear here when your supervisor adds them." : current ? `${current.name} has no forms to download yet. Forms appear here when an administrator adds them to this project.` : "Forms appear here when an administrator adds you to a project that has them."} action={{ label: "Check again", onPress: load }} />}
         renderItem={({ item, index }) => {
           const state = STATE[downloadState(item, blanks)];
           return (

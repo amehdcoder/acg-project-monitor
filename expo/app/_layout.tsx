@@ -65,7 +65,7 @@ export default function RootLayout() {
   const scheme = useAppColorScheme();
   const entranceReady = useEntranceReady();
   const colors = useThemeColors();
-  const { signedIn, loading } = useSession();
+  const { signedIn, loading, device } = useSession();
   // While signed in and open, the lists on screen are kept in step with the server without anyone asking.
   useFreshness(signedIn);
 
@@ -98,7 +98,7 @@ export default function RootLayout() {
                 <StatusBar style="auto" />
                 <ExpandHost>
                   <LovableApiGate>
-                    <HomeProvider enabled={signedIn}>
+                    <HomeProvider enabled={signedIn} device={!!device}>
                       <PlacesProvider enabled={signedIn}>
                       <ProjectProvider>
                       <Stack
@@ -144,6 +144,7 @@ export default function RootLayout() {
                         </Stack.Protected>
                         <Stack.Protected guard={!signedIn}>
                           <Stack.Screen name="sign-in" options={{ headerShown: false }} />
+                          <Stack.Screen name="use-project-code" options={{ title: "Join a project" }} />
                         </Stack.Protected>
                       </Stack>
                       </ProjectProvider>

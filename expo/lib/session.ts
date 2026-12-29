@@ -8,15 +8,26 @@
 import { useSyncExternalStore } from "react";
 
 import { supabase } from "../integrations/supabase/client";
-import { resetBlankForms } from "./blank-forms";
+import { keepDeviceForms, resetBlankForms } from "./blank-forms";
+import { forgetDevice, join } from "./device";
+import { deviceAccountId, homeOf } from "./device-core";
 import { resetEntries } from "./entries";
 import { googleSignIn } from "./google-sign-in";
-import { readDeviceJson, setStorageAccount, writeDeviceJson } from "./storage";
+import { readDeviceJson, setStorageAccount, writeDeviceJson, writeJson } from "./storage";
 import { signIn as signInWithPassword } from "./supabase-auth";
+
+/** The project a phone joined without an account, and the collector or device name it gave. */
+export interface JoinedProject {
+  projectId: string;
+  projectName: string;
+  label: string;
+}
 
 interface Account {
   userId: string;
   email: string;
+  /** Set when the phone joined a project with its code instead of signing in. */
+  device?: JoinedProject | undefined;
 }
 
 interface State {
@@ -41,7 +52,7 @@ function apply(account: Account | null, remember: boolean, connected = account !
     resetEntries();
     resetBlankForms();
   }
-  if (changed || state.loading || state.account?.email !== account?.email || state.connected !== connected) {
+  if (changed || state.loading || state.account?.email !== account?.email || state.account?.device?.projectName !== account?.device?.projectName || state.connected !== connected) {
     state = { loading: false, account, connected };
     listeners.forEach((listener) => listener());
   }
@@ -52,6 +63,8 @@ function start() {
   if (started) return;
   started = true;
   supabase.auth.onAuthStateChange((event, session) => {
+    // A phone that joined a project by code has no sign-in to gain or lose.
+    if (state.account?.device) return;
     if (session?.user) apply({ userId: session.user.id, email: session.user.email ?? "" }, true);
     else if (event === "SIGNED_OUT") {
       // Only the person's own Sign out forgets the account. When the server ends the sign-in, the phone keeps
@@ -64,6 +77,8 @@ function start() {
     // The remembered account opens at once: renewing a lapsed sign-in can take half a minute without signal.
     const remembered = await readDeviceJson<Account>(REMEMBERED);
     if (remembered?.userId && state.loading) apply(remembered, false);
+    // A joined project stays open: its access is checked by the server each time the phone sends or downloads.
+    if (remembered?.device) return;
     const { data, error } = await supabase.auth.getSession().catch((failure: unknown) => ({ data: { session: null }, error: failure }));
     if (data.session?.user) apply({ userId: data.session.user.id, email: data.session.user.email ?? "" }, true);
     // No error and no stored sign-in: a remembered account stays open and is asked to confirm when it goes online.
@@ -80,9 +95,9 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 
-export function useSession(): { signedIn: boolean; loading: boolean; email: string | null; connected: boolean } {
+export function useSession(): { signedIn: boolean; loading: boolean; email: string | null; connected: boolean; device: JoinedProject | null } {
   const current = useSyncExternalStore(subscribe, () => state, () => state);
-  return { signedIn: current.account !== null, loading: current.loading, email: current.account?.email ?? null, connected: current.connected };
+  return { signedIn: current.account !== null, loading: current.loading, email: current.account?.email ?? null, connected: current.connected, device: current.account?.device ?? null };
 }
 
 const failure = (error: unknown) => {
@@ -111,8 +126,37 @@ export async function signInWithGoogle(): Promise<boolean> {
   }
 }
 
+/**
+ * Joins a project without an account: its code (scanned or typed), its PIN when it has one, and a name for this
+ * phone. Needs a connection once. Every form the project gives joined phones is kept at once, so the phone can
+ * collect without signal from then on. Rejects with `offline: true` when the server could not be reached, or with
+ * the server's own words in `reason`.
+ */
+export async function joinAsDevice(input: { code: string; pin?: string; label: string }): Promise<{ projectName: string; forms: number }> {
+  let workspace;
+  try {
+    workspace = await join(input);
+  } catch (error) {
+    const status = typeof (error as { status?: unknown })?.status === "number" ? (error as { status: number }).status : null;
+    const body = (error as { body?: unknown } | null)?.body;
+    const reason = body && typeof body === "object" && typeof (body as { error?: unknown }).error === "string" ? (body as { error: string }).error : "";
+    throw Object.assign(new Error("Joining failed"), { offline: status === null, reason });
+  }
+  const account: Account = { userId: deviceAccountId(workspace.project.id), email: "", device: { projectId: workspace.project.id, projectName: workspace.project.name, label: workspace.label } };
+  // Kept before any screen opens, so the first thing the collector sees is their forms.
+  setStorageAccount(account.userId);
+  resetEntries();
+  resetBlankForms();
+  await writeJson("saved:home", homeOf(workspace));
+  const kept = await keepDeviceForms(workspace);
+  apply(account, true);
+  return { projectName: workspace.project.name, forms: kept.downloaded };
+}
+
 export async function signOut(): Promise<void> {
   leaving = true;
+  // Leaving a joined project forgets its access only: drafts and unsent entries stay for when it is joined again.
+  if (state.account?.device) await forgetDevice();
   // "local" ends the sign-in on this phone even without signal. Saved work stays under the account that made it.
   await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
   apply(null, true);

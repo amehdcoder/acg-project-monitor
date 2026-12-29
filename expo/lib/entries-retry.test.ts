@@ -19,9 +19,32 @@ const documents: { id: string; attachments: { path: string }[]; files?: unknown 
 const cdds: string[] = [];
 let uploadStatus = 200;
 const unused = async () => ({});
+// A phone that joined a project by code: what it sent, and what the server answers.
+let account = "someone";
+let deviceToken: string | null = "device-token";
+let deviceRefusal: { status: number; message: string } | null = null;
+const deviceSent: { token: string; kind: string; formId: string; entryId: string; answers: Record<string, unknown> }[] = [];
+const devicePictures: string[] = [];
 
+class ApiError extends Error {
+  status: number;
+  constructor(status = 500, message = "") {
+    super(message);
+    this.status = status;
+  }
+}
+mock.module("./device", () => ({ deviceToken: async () => deviceToken }));
 mock.module("./api.gen", () => ({
-  ApiError: class extends Error { status = 500; },
+  ApiError,
+  sendDeviceEntry: async (input: (typeof deviceSent)[number]) => {
+    if (deviceRefusal) throw new ApiError(deviceRefusal.status, deviceRefusal.message);
+    deviceSent.push(input);
+    return { id: input.entryId, alreadySent: false };
+  },
+  uploadDevicePicture: async (input: { photoId: string; token: string }) => {
+    devicePictures.push(`${input.token}:${input.photoId}`);
+    return { ref: `picture:${input.photoId}` };
+  },
   registerBeneficiary: async (input: { id: string }) => {
     registeredIds.push(input.id);
     registrations.add(input.id);
@@ -53,7 +76,7 @@ mock.module("./api.gen", () => ({
 let unreadable = false;
 let full = false;
 mock.module("./storage", () => ({
-  storageAccount: () => "someone",
+  storageAccount: () => account,
   readJson: async (key: string) => saved.get(key) ?? null,
   readStored: async (key: string) => (unreadable ? { ok: false, damaged: false } : { ok: true, value: saved.get(key) ?? null }),
   listKeys: async (prefix: string) => (unreadable ? null : [...saved.keys()].filter((key) => key.startsWith(prefix))),
@@ -237,4 +260,38 @@ test("a CDD registration is sent under the id made on the phone", async () => {
   expect(await saveAndSendNow({ id: "cdd-1", kind: "cdd", title: "Musa Ibrahim", detail: "Gwammaja PHC", formId: null, projectId: "project" }, { id: "cdd-1", projectId: "project", facilityId: "f", fullName: "Musa Ibrahim" })).toBe(true);
   expect(cdds).toEqual(["cdd-1"]);
   expect(row("cdd-1")?.status).toBe("sent");
+});
+
+test("a phone that joined a project by code sends its forms with its device token, pictures first, and nothing through an account", async () => {
+  saved.clear();
+  resetEntries();
+  account = "device:project-1";
+  const entry = { id: "joined-entry", kind: "form" as const, title: "Household visit", detail: "Kano MDA", formId: "form-1", projectId: "project-1" };
+  const payload = { formId: "form-1", submissionId: entry.id, answers: { q1: "Kaugama", photo: { id: "joined-picture" } }, location: null, completedAt: "2026-12-29T09:00:00.000Z" };
+  pictures.add("joined-picture");
+  expect(await finalizeForm(entry, { answers: payload.answers, step: 0, payload }, [{ id: "joined-picture" }] as never)).toBe(true);
+
+  // The project's access has ended: the entry stays in Ready to send with the reason, and nothing is lost.
+  deviceRefusal = { status: 403, message: "This phone's access to the project has ended." };
+  expect(await sendEntries([entry.id])).toMatchObject({ sent: 0, refused: 1 });
+  expect(row(entry.id)).toMatchObject({ status: "ready", refused: "This phone's access to the project has ended." });
+
+  deviceRefusal = null;
+  expect(await sendEntries([entry.id])).toMatchObject({ sent: 1, refused: 0 });
+  expect(deviceSent).toEqual([{ token: "device-token", kind: "form", formId: "form-1", entryId: entry.id, answers: { q1: "Kaugama", photo: "picture:joined-picture" }, completedAt: payload.completedAt } as never]);
+  expect(devicePictures.at(-1)).toBe("device-token:joined-picture");
+  expect(row(entry.id)?.status).toBe("sent");
+
+  // A record entry needs an account; a phone with no token is told to join again and keeps the entry.
+  const record = { id: "joined-record", kind: "cdd" as const, title: "CDD", detail: null, formId: null };
+  expect(await saveAndSendNow(record, { id: record.id })).toBe(false);
+  expect(row(record.id)?.refused).toContain("signed-in account");
+  deviceToken = null;
+  const second = { ...entry, id: "joined-entry-2" };
+  expect(await finalizeForm(second, { answers: { q1: "x" }, step: 0, payload: { ...payload, submissionId: second.id, answers: { q1: "x" } } })).toBe(true);
+  expect(await sendEntries([second.id])).toMatchObject({ sent: 0, refused: 1 });
+  expect(row(second.id)?.refused).toContain("Join it again");
+  expect(cdds).not.toContain(record.id);
+  account = "someone";
+  deviceToken = "device-token";
 });

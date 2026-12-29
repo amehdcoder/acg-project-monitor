@@ -2,11 +2,13 @@ import Constants from "expo-constants";
 import { router, Stack } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import type { AndroidSymbol, SFSymbol } from "expo-symbols";
+import { useState } from "react";
 import { Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useTabBarClearance } from "@/components/floating-tab-bar";
 import { HeaderActions } from "@/components/native";
+import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { ProjectSwitcher } from "@/components/project-switcher";
 import { useProjectBlanks, useProjectEntries } from "@/lib/project";
@@ -36,7 +38,10 @@ export default function FormsHome() {
   const blanks = useProjectBlanks();
   const total = counts(useProjectEntries());
   const health = useEntriesHealth();
-  const who = home.data?.user.name || session.email || "";
+  const device = session.device;
+  const who = device ? device.label : home.data?.user.name || session.email || "";
+  // Leaving a joined project is asked once more: joining again needs the project code and a connection.
+  const [leaving, setLeaving] = useState(false);
 
   const items: Item[] = [
     { label: "Drafts", icon: "square.and.pencil", android: "edit_note", to: "/forms/drafts", count: total.draft },
@@ -54,7 +59,11 @@ export default function FormsHome() {
           {
             icon: "person.circle",
             label: "Account",
-            menu: [{ label: "Sign out", icon: "rectangle.portrait.and.arrow.right", destructive: true, onPress: () => void signOut() }],
+            menu: [
+              device
+                ? { label: "Leave project", icon: "rectangle.portrait.and.arrow.right", destructive: true, onPress: () => setLeaving(true) }
+                : { label: "Sign out", icon: "rectangle.portrait.and.arrow.right", destructive: true, onPress: () => void signOut() },
+            ],
           },
         ]}
       />
@@ -72,6 +81,23 @@ export default function FormsHome() {
         }}
       >
         <ProjectSwitcher detail={who} />
+
+        {leaving && device ? (
+          <View className="gap-item rounded-card bg-accent px-inset py-inset">
+            <Text className="text-[17px] font-semibold text-accent-foreground">Leave {device.projectName}?</Text>
+            <Text className="text-[15px] text-accent-foreground">
+              {total.ready + total.draft > 0
+                ? `${total.ready} ready to send and ${total.draft} in drafts stay on this phone, but they can only be sent after joining this project again. Joining again needs the project code and a connection.`
+                : "Joining again needs the project code and a connection. Forms kept on this phone stay for when you join again."}
+            </Text>
+            <View className="flex-row flex-wrap gap-item">
+              <Button variant="tinted" onPress={() => setLeaving(false)}>
+                Stay
+              </Button>
+              <Button onPress={() => void signOut()}>Leave project</Button>
+            </View>
+          </View>
+        ) : null}
 
         {!session.connected ? (
           <Pressable
@@ -148,7 +174,7 @@ export default function FormsHome() {
 
         {blanks.length === 0 ? (
           <Text className="pt-stack text-center text-[15px] text-muted-foreground">
-            Use Download form while you have a connection. After that, forms can be filled in and kept without one.
+            {device ? "This project has no forms for joined phones yet. Check Download form when your supervisor adds them." : "Use Download form while you have a connection. After that, forms can be filled in and kept without one."}
           </Text>
         ) : null}
         <Text className="pt-inset text-center text-[13px] text-muted-foreground">Amehnities v{Constants.expoConfig?.version ?? "1.0.0"}</Text>

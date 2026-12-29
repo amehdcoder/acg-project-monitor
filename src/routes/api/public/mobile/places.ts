@@ -19,8 +19,10 @@ export const Route = createFileRoute("/api/public/mobile/places")({
           /** State → LGA → wards. */
           states: z.record(z.string(), z.record(z.string(), z.array(z.string()))),
         }),
+        // The national registry is public knowledge; a phone joined to a project without an account reads it too.
+        public: true,
         handler: async ({ supabase, userId }) => {
-          await requireActiveAccount(supabase, userId);
+          if (userId) await requireActiveAccount(supabase, userId);
           return { version: PLACES_VERSION, states: NIGERIA_ADMIN_DATA };
         },
       }),

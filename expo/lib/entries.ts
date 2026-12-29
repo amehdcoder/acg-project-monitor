@@ -19,6 +19,8 @@ import {
   submitForm,
   submitMicroplanEntry,
   submitSpecialEntry,
+  sendDeviceEntry,
+  uploadDevicePicture,
   uploadFormPicture,
   uploadRecordPhoto,
   uploadSpecialPhoto,
@@ -37,6 +39,8 @@ import {
 } from "./api.gen";
 import { failureFor, finalize, remove, settle, upsertDraft, type Entry, type NewEntry, type SendResult } from "./entries-core";
 import { readBlankForm } from "./blank-forms";
+import { deviceToken } from "./device";
+import { isDeviceAccount } from "./device-core";
 import { reviewFromPayload, reviewOf, type Review } from "./forms/overview";
 import type { Responses } from "./forms/skipLogic";
 import { fileKept, forgetFiles, uploadFile } from "./files";
@@ -336,8 +340,52 @@ async function sendDocument(entry: Entry, payload: Record<string, unknown>): Pro
   return { ok: true, note: null };
 }
 
+const NEEDS_ACCOUNT = "This entry needs a signed-in account. A phone that joined a project by code sends forms only.";
+
+/**
+ * Sends one entry from a phone that joined its project by code. Its pictures go first, each under its own id, and
+ * the entry names them; the server keeps both under the project's collection account with this phone's name.
+ */
+async function sendFromDevice(entry: Entry): Promise<SendResult> {
+  if (entry.kind !== "form" && entry.kind !== "microplan" && entry.kind !== "special") return { ok: false, refused: NEEDS_ACCOUNT };
+  const kind = entry.kind;
+  let body: EntryBody | null;
+  try {
+    body = await readEntryBody(entry.id);
+  } catch {
+    return { ok: false, refused: null, stuck: "This phone could not read this entry just now. It is kept here; try again." };
+  }
+  const payload = body?.payload;
+  if (!payload) return { ok: false, refused: "The answers for this entry are no longer on this phone" };
+  const token = await deviceToken();
+  if (!token) return { ok: false, refused: "This phone is no longer joined to the project. Join it again with the project code; this entry is kept and can be sent then." };
+  const answers = (payload["answers"] ?? {}) as Record<string, unknown>;
+  const stored: Record<string, string> = {};
+  for (const { key, photo } of localPhotosIn(answers)) {
+    const image = await readPhoto(photo);
+    if (!image) return { ok: false, refused: PHOTO_GONE };
+    const kept = await withTimeout(uploadDevicePicture({ token, entryId: entry.id, photoId: photo.id, image }), PHOTO_WAIT);
+    stored[key] = kept.ref;
+  }
+  const location = payload["location"] as SubmitFormInput["location"];
+  await withTimeout(
+    sendDeviceEntry({
+      token,
+      kind,
+      formId: String(payload["formId"] ?? entry.formId ?? "microplan"),
+      entryId: entry.id,
+      answers: withStoredPhotos(answers, stored),
+      completedAt: String(payload["completedAt"] ?? entry.finalizedAt ?? new Date().toISOString()),
+      ...(location ? { location } : {}),
+    }),
+    PHOTO_WAIT,
+  );
+  return { ok: true, note: null };
+}
+
 async function sendOne(entry: Entry): Promise<SendResult> {
   try {
+    if (isDeviceAccount(storageAccount())) return await sendFromDevice(entry);
     let note: string | null = null;
     if (entry.kind === "form" || entry.kind === "microplan" || entry.kind === "special") {
       let body: EntryBody | null;
