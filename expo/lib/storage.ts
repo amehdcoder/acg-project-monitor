@@ -28,6 +28,82 @@ export async function readJson<T>(key: string): Promise<T | null> {
   }
 }
 
+/**
+ * A read that tells "nothing is kept" apart from "the phone could not read it". Lists of the person's own work are
+ * read this way: a failed read must never be taken for an empty list and then saved over the real one.
+ * `damaged` marks a value that is there but can no longer be understood.
+ */
+export type Stored<T> = { ok: true; value: T | null } | { ok: false; damaged: boolean };
+
+export async function readStored<T>(key: string): Promise<Stored<T>> {
+  const full = scoped(key);
+  if (!full) return { ok: true, value: null };
+  let raw: string | null;
+  try {
+    raw = await AsyncStorage.getItem(full);
+  } catch {
+    return { ok: false, damaged: false };
+  }
+  if (raw === null) return { ok: true, value: null };
+  try {
+    return { ok: true, value: JSON.parse(raw) as T };
+  } catch {
+    return { ok: false, damaged: true };
+  }
+}
+
+/** The names kept under this account that start with `prefix`. Null when the phone could not list them. */
+export async function listKeys(prefix: string): Promise<string[] | null> {
+  const full = scoped(prefix);
+  if (!full) return [];
+  try {
+    const cut = full.length - prefix.length;
+    return (await AsyncStorage.getAllKeys()).filter((key) => key.startsWith(full)).map((key) => key.slice(cut));
+  } catch {
+    return null;
+  }
+}
+
+/** Reads many values at once. A value that cannot be understood is named in `damaged` and left where it is. */
+export async function readAll<T>(keys: string[]): Promise<{ values: Map<string, T>; damaged: string[] } | null> {
+  const values = new Map<string, T>();
+  const damaged: string[] = [];
+  const full = keys.map(scoped);
+  if (!full.length || full.some((key) => key === null)) return { values, damaged };
+  try {
+    const rows = await AsyncStorage.multiGet(full as string[]);
+    rows.forEach(([, raw], at) => {
+      const key = keys[at];
+      if (key === undefined || raw === null) return;
+      try {
+        values.set(key, JSON.parse(raw) as T);
+      } catch {
+        damaged.push(key);
+      }
+    });
+    return { values, damaged };
+  } catch {
+    return null;
+  }
+}
+
+/** Keeps several values together. Resolves false when the phone could not keep them. */
+export async function writeAll(pairs: [string, unknown][]): Promise<boolean> {
+  if (!pairs.length) return true;
+  const full: [string, string][] = [];
+  for (const [key, value] of pairs) {
+    const name = scoped(key);
+    if (!name) return false;
+    full.push([name, JSON.stringify(value)]);
+  }
+  try {
+    await AsyncStorage.multiSet(full);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Resolves false when the phone could not keep the value, so the caller can say so instead of losing it quietly. */
 export async function writeJson(key: string, value: unknown): Promise<boolean> {
   const full = scoped(key);

@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { getLivelihoodPathway, getRecordsSetup } from "@/lib/api.gen";
-import { saveAndSendNow } from "@/lib/entries";
+import { NOT_KEPT, saveAndSendNow } from "@/lib/entries";
 import { success } from "@/lib/haptics";
 import { answeredFields } from "@/lib/livelihood-core";
 import { usePlaces } from "@/lib/places";
@@ -95,6 +95,11 @@ export default function LivelihoodAssessmentScreen() {
       { id: entryId.current, kind: "assessment", title: name ? `Livelihood assessment: ${name}` : "Livelihood assessment", detail: `${progress.answered} of ${progress.total} questions answered`, formId: null, projectId: projectId ?? null },
       { id: entryId.current, beneficiaryId, answers: kept },
     );
+    if (sent === null) {
+      setSaving(false);
+      toast.show({ message: NOT_KEPT });
+      return;
+    }
     await removeKeys([`${draftKey}`]);
     success();
     toast.show({ message: sent ? "Assessment saved and scored" : "Assessment kept on this phone. It is scored when you send it." });

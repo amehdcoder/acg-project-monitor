@@ -71,8 +71,12 @@ export default function DeleteScreen() {
 
   const remove = async () => {
     const ids = picked.map((row) => row.id);
-    if (tab === "saved") await deleteEntries(ids);
-    else await deleteBlankForms(ids);
+    if (tab === "saved" && !(await deleteEntries(ids))) {
+      setConfirming(false);
+      toast.show({ message: "This phone could not delete them just now. Try again." });
+      return;
+    }
+    if (tab !== "saved") await deleteBlankForms(ids);
     setChosen(new Set());
     setConfirming(false);
     toast.show({ message: ids.length === 1 ? "1 deleted from this phone" : `${ids.length} deleted from this phone` });

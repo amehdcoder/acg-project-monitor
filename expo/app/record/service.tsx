@@ -19,7 +19,7 @@ import { today } from "@/lib/dates";
 import { answerKey, answersToSend, problemsIn, referenceMap, visibleQuestions, type FormGroup } from "@/lib/forms/logic";
 import type { Responses } from "@/lib/forms/skipLogic";
 import { success } from "@/lib/haptics";
-import { saveAndSendNow } from "@/lib/entries";
+import { NOT_KEPT, saveAndSendNow } from "@/lib/entries";
 import { screenerForService, SCREENERS, type ScreenerCode } from "@/lib/screeners";
 import { serviceProblem } from "@/lib/records-core";
 import { useSaved } from "@/lib/saved";
@@ -99,6 +99,11 @@ export default function ServiceScreen() {
         answers: answersToSend([group], answers, "name"),
       },
     );
+    if (sent === null) {
+      setSaving(false);
+      setProblem(NOT_KEPT);
+      return;
+    }
     success();
     toast.show({ message: sent ? "Service recorded" : "Service kept on this phone. Send from Ready to send." });
     router.back();

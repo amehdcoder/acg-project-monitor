@@ -2,6 +2,7 @@ import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState,
 import { SymbolView } from "expo-symbols";
 import {
   ActivityIndicator,
+  AppState,
   BackHandler,
   FlatList,
   KeyboardAvoidingView,
@@ -12,6 +13,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { LoadProblem } from "@/components/states";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
@@ -35,7 +37,7 @@ import { usePlaces } from "@/lib/places";
 import { linkPlaces } from "@/lib/places-core";
 import type { Responses } from "@/lib/forms/skipLogic";
 import { symbolProps } from "@/lib/symbols";
-import { readJson, removeKey, writeJson } from "@/lib/storage";
+import { readStored, removeKey, writeJson } from "@/lib/storage";
 import { useThemeColors } from "@/lib/theme";
 
 import { FormLookProvider, useLookFor } from "./look";
@@ -49,6 +51,7 @@ export interface Draft {
 /** Where unfinished answers are kept. Forms keep them as an entry in Drafts; other screens under a plain key. */
 export interface DraftStore {
   load: () => Promise<Draft | null>;
+  /** Resolves false when the phone could not keep the draft. */
   save: (draft: Draft) => void | Promise<unknown>;
   /** Called once the answers have been handed over, when a plain draft is no longer needed. */
   clear: () => void | Promise<unknown>;
@@ -56,7 +59,12 @@ export interface DraftStore {
 
 function keyedStore(draftKey: string): DraftStore {
   return {
-    load: () => readJson<Draft>(`draft:${draftKey}`),
+    // Rejects when the phone could not read it, so answers typed earlier are never replaced by an empty form.
+    load: async () => {
+      const stored = await readStored<Draft>(`draft:${draftKey}`);
+      if (!stored.ok && !stored.damaged) throw new Error("The draft could not be read");
+      return stored.ok ? stored.value : null;
+    },
     save: (draft) => writeJson(`draft:${draftKey}`, draft),
     clear: () => removeKey(`draft:${draftKey}`),
   };
@@ -117,6 +125,9 @@ export function StepForm({
   const [answers, setAnswers] = useState<Responses>({});
   const [step, setStep] = useState(0);
   const [ready, setReady] = useState(false);
+  // True when the answers kept on the phone could not be read: the form stays closed rather than opening empty.
+  const [unread, setUnread] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [showProblems, setShowProblems] = useState(false);
   const [sending, setSending] = useState(false);
   const [sendProblem, setSendProblem] = useState<string | null>(null);
@@ -133,6 +144,7 @@ export function StepForm({
   // The saved draft comes back first; dates that default to today are filled where nothing was answered.
   useEffect(() => {
     let live = true;
+    setUnread(false);
     store.load().then((draft) => {
       if (!live) return;
       // An opened form the person has not touched leaves nothing behind; a reopened draft is kept up to date.
@@ -147,11 +159,11 @@ export function StepForm({
       setAnswers(start);
       setStep(draft?.step ?? 0);
       setReady(true);
-    });
+    }, () => live && setUnread(true));
     return () => {
       live = false;
     };
-  }, [store, groups, keyBy]);
+  }, [store, groups, keyBy, attempt]);
 
   // Saved shortly after each change, and at once when the person leaves the screen, so nothing typed is lost.
   const latest = useRef<Draft | null>(null);
@@ -163,12 +175,19 @@ export function StepForm({
     const timer = setTimeout(() => void store.save(draft), 300);
     return () => clearTimeout(timer);
   }, [answers, step, ready, store]);
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    const now = () => {
       if (latest.current && !finished.current) void store.save(latest.current);
-    },
-    [store],
-  );
+    };
+    // A phone may close an app left in the background without warning: what was just typed is kept before that.
+    const leaving = AppState.addEventListener("change", (state) => {
+      if (state !== "active") now();
+    });
+    return () => {
+      leaving.remove();
+      now();
+    };
+  }, [store]);
 
   const shownGroups = useMemo(
     () => visibleGroups(groups, answers, map),
@@ -326,10 +345,22 @@ export function StepForm({
     touched.current = true;
     const draft = { answers, step: index };
     latest.current = draft;
-    await store.save(draft);
+    const kept = await store.save(draft);
     setSending(false);
+    if (kept === false) {
+      setSendProblem("This phone could not keep the draft. Free some space on the phone, then save it again.");
+      return;
+    }
     onSaveDraft?.();
   };
+
+  if (unread) {
+    return (
+      <View className="flex-1 bg-background">
+        <LoadProblem what="The answers kept on this phone" onRetry={() => setAttempt((n) => n + 1)} />
+      </View>
+    );
+  }
 
   if (!ready || !group) {
     return (

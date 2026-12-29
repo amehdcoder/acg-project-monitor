@@ -13,7 +13,10 @@ import {
   toAcsmRow,
   toBloombergRow,
   toBmzRow,
+  eyeScreenings,
   toEyeDailyRow,
+  toEyeScreeningRows,
+  withScreenedDisability,
   toEyeWgRow,
   toIrfRow,
   toSarmaanData,
@@ -429,5 +432,89 @@ describe("ACSM and SBC indicator reports", () => {
   it("saves an SBC report with its engagement details", () => {
     const row = toSbcRow({ ...base, category: "exposure", indicator: "recall_messages", stakeholder: "Community Members", engagement: "Household Visit", channel: "Radio", reach_type: "indirect", female: 40, male: 30, target: 100, actual: 85 }, context);
     expect(row).toMatchObject({ category: "exposure", indicator: "recall_messages", achievement_pct: 85, status: "on_track", stakeholder_type: "Community Members", communication_channel: "Radio", reach_type: "indirect", female_count: 40, male_count: 30 });
+  });
+});
+
+describe("Eye Health daily report: patients screened with the WG-SS", () => {
+  const choices = { schools: [], lgas: [], facilities: [facility] };
+  const base = {
+    facility: facility.id,
+    report_date: "2026-12-28",
+    gps: { lat: 11.7, lng: 9.3, accuracy: 8 },
+    consult_a15_39_m: 6,
+    consult_a40_f: 4,
+    pwd_a15_39_m: 5,
+    csom: "no",
+    doc_1: specialPhotoPath("eye_daily", OWNER, PHOTO),
+    doc_1_label: "Outpatient register p.4",
+    prepared_by: "Records officer",
+    confirmed_by: "Dr Musa",
+  };
+  const domains = specialGroups("eye_daily", choices)
+    .find((group) => group.id === "wg_p1")!
+    .questions.filter((question) => question.type === "select_one" && !["wg1_sex", "wg1_age_band"].includes(question.id))
+    .map((question) => question.id.slice("wg1_".length));
+  // One patient: `hard` marks a lot of difficulty in the first domain, which the web counts as a disability.
+  const patient = (at: number, sex: string, band: string, hard: boolean) => ({
+    [`wg${at}_label`]: `Patient ${at}`,
+    [`wg${at}_sex`]: sex,
+    [`wg${at}_age_band`]: band,
+    ...Object.fromEntries(domains.map((domain, index) => [`wg${at}_${domain}`, hard && index === 0 ? "a_lot" : "none"])),
+  });
+  const screened = { ...base, wg_screen: "yes", wg_count: "2", ...patient(1, "f", "a40", true), ...patient(2, "m", "a15_39", false) };
+
+  it("asks the six questions for each patient entered, and only for those", () => {
+    expect(domains).toHaveLength(6);
+    expect(specialProblem("eye_daily", base, OWNER, choices)).toBeNull();
+    expect(specialProblem("eye_daily", { ...base, wg_screen: "yes" }, OWNER, choices)).toBe("Complete: How many patients are you entering?.");
+    expect(specialProblem("eye_daily", screened, OWNER, choices)).toBeNull();
+    expect(specialProblem("eye_daily", { ...screened, wg_count: "3" }, OWNER, choices)).toBe("Complete: Patient name or initials.");
+    expect(specialProblem("eye_daily", { ...screened, [`wg2_${domains[3]}`]: "" }, OWNER, choices)).toMatch(/^Complete: /);
+  });
+
+  it("counts persons with disability from the screenings, as the web does", () => {
+    // Without screenings the figure typed in is kept.
+    expect(toEyeDailyRow(base, facility, context).summary.pwd).toEqual({ m: 5, f: 0 });
+    const row = toEyeDailyRow(screened, facility, context);
+    expect(row.summary.pwdAge.a40).toEqual({ m: 0, f: 1 });
+    expect(row.summary.pwd).toEqual({ m: 0, f: 1 });
+    // The same holds with outreach the same day.
+    const both = toEyeDailyRow({ ...screened, outreach: "yes", outreach_community: "Kofar Fada", out_consult_a40_f: 2 }, facility, context);
+    expect(both.summary.pwd).toEqual({ m: 0, f: 1 });
+  });
+
+  it("saves each patient as a screening of the report, once", () => {
+    const row = toEyeDailyRow(screened, facility, context);
+    const rows = toEyeScreeningRows(screened, row, ENTRY, context);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({ report_id: ENTRY, project_id: PROJECT, facility_id: facility.id, facility_name: "Dutse General Hospital", report_date: "2026-12-28", patient_label: "Patient 1", sex: "f", age_band: "a40", has_disability: true, created_by: USER });
+    expect(rows[1]).toMatchObject({ patient_label: "Patient 2", has_disability: false });
+    expect(rows[0]!.wg_ss.completed_at).toBe(context.completedAt);
+    // Ids are made from the report's, so sending again names the same rows; they are real ids and differ.
+    const ids = rows.map((item) => item.id);
+    expect(toEyeScreeningRows(screened, row, ENTRY, context).map((item) => item.id)).toEqual(ids);
+    expect(new Set([...ids, ENTRY]).size).toBe(3);
+    for (const id of ids) expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+    // A correction ties them to the earlier report.
+    expect(toEyeScreeningRows(screened, row, facility.id, context)[0]!.report_id).toBe(facility.id);
+  });
+
+  it("refuses more patients screened in an age group than were consulted, and incomplete patients", () => {
+    expect(() => toEyeDailyRow({ ...screened, consult_a15_39_m: 0 }, facility, context)).toThrow(/screened with the WG-SS, but only 0 were consulted/);
+    expect(() => toEyeDailyRow({ ...screened, wg2_sex: "" }, facility, context)).toThrow(/sex of disability screening patient 2/);
+    expect(() => toEyeDailyRow({ ...screened, wg_count: "40" }, facility, context)).toThrow(/how many patients/);
+    expect(eyeScreenings({ ...screened, wg_screen: "no" })).toEqual([]);
+  });
+
+  it("counts a corrected report's disability from every screening held for it", () => {
+    const row = toEyeDailyRow(screened, facility, context);
+    const all = [
+      { sex: "f", age_band: "a40", has_disability: true },
+      { sex: "m", age_band: "a15_39", has_disability: true },
+      { sex: "m", age_band: "a15_39", has_disability: false },
+    ];
+    const summary = withScreenedDisability(row.summary, all);
+    expect(summary.pwd).toEqual({ m: 1, f: 1 });
+    expect(summary.consult).toEqual(row.summary.consult);
   });
 });

@@ -15,7 +15,7 @@ import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { getRecordsSetup } from "@/lib/api.gen";
 import { today } from "@/lib/dates";
-import { saveAndSendNow } from "@/lib/entries";
+import { NOT_KEPT, saveAndSendNow } from "@/lib/entries";
 import { success } from "@/lib/haptics";
 import { useHome } from "@/lib/home";
 import { HOME_FINDINGS, scoreObservation, suggestedFinding, verificationProblem } from "@/lib/livelihood-core";
@@ -81,6 +81,11 @@ export default function LivelihoodVerificationScreen() {
         longitude: position?.lng ?? null,
       },
     );
+    if (sent === null) {
+      setSaving(false);
+      setProblem(NOT_KEPT);
+      return;
+    }
     success();
     toast.show({ message: sent ? "Home visit recorded" : "Home visit kept on this phone. Send from Ready to send." });
     router.back();

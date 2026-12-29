@@ -40,10 +40,14 @@ import { PHOTO_LEFT_OUT, photosToAttach, type LocalPhoto } from "./photos-core";
 import { renewSignIn, serverReason } from "./renew";
 import { refreshSaved } from "./saved";
 import { localPhotosIn, PHOTO_GONE, withStoredPhotos } from "./special-core";
-import { readJson, removeKeys, writeJson } from "./storage";
+import { listKeys, readAll, readStored, removeKeys, storageAccount, writeAll, writeJson } from "./storage";
 import { withTimeout } from "./timeout";
 
-const INDEX = "entries:index";
+// Each entry is kept under its own name, so a failed write can touch one entry and never the others. Versions of
+// the app before this kept every entry in one list; that list is moved over the first time it is read.
+const OLD_INDEX = "entries:index";
+const ROW = "entries:row:";
+const rowKey = (id: string) => `${ROW}${id}`;
 const bodyKey = (id: string) => `entry:${id}`;
 
 /** A form's answers, where the person stopped, and once finalized exactly what is sent. */
@@ -67,60 +71,141 @@ export interface SendSummary {
   lapsed: boolean;
 }
 
+/** Whether the phone could read what it keeps. Shown on the home screen, so trouble is never mistaken for "nothing here". */
+export interface EntriesHealth {
+  /** The entries could not be read; nothing is shown and nothing is changed until they can be. */
+  unread: boolean;
+  /** Entries that are kept but can no longer be understood. They are left in place. */
+  damaged: number;
+}
+
 let entries: Entry[] = [];
-let loaded: Promise<void> | null = null;
+let health: EntriesHealth = { unread: false, damaged: 0 };
+let loaded: Promise<boolean> | null = null;
+/** Goes up when the account changes, so a read started for the previous account is never shown to the next. */
+let generation = 0;
 let queue: Promise<unknown> = Promise.resolve();
+let changes: Promise<unknown> = Promise.resolve();
 const listeners = new Set<() => void>();
 
 const notify = () => listeners.forEach((listener) => listener());
 
-async function publish(next: Entry[]): Promise<boolean> {
-  if (next === entries) return true;
-  const gone = entries.filter((item) => !next.some((kept) => kept.id === item.id)).map((item) => bodyKey(item.id));
-  entries = next;
-  notify();
-  const kept = await writeJson(INDEX, next);
-  if (gone.length) await removeKeys(gone);
-  return kept;
+const isEntry = (value: unknown): value is Entry => {
+  const item = value as Partial<Entry> | null;
+  return !!item && typeof item === "object" && typeof item.id === "string" && typeof item.kind === "string" && (item.status === "draft" || item.status === "ready" || item.status === "sent");
+};
+
+/** Everything kept for this account, or null when the phone could not read it. */
+async function readEntries(): Promise<{ entries: Entry[]; damaged: number } | null> {
+  const names = await listKeys(ROW);
+  if (!names) return null;
+  const rows = await readAll<unknown>(names);
+  if (!rows) return null;
+  const byId = new Map<string, Entry>();
+  let damaged = rows.damaged.length;
+  for (const value of rows.values.values()) {
+    if (isEntry(value)) byId.set(value.id, value);
+    else damaged++;
+  }
+  const old = await readStored<unknown>(OLD_INDEX);
+  if (!old.ok && !old.damaged) return null;
+  if (old.ok && Array.isArray(old.value)) {
+    const missing = old.value.filter((item): item is Entry => isEntry(item) && !byId.has(item.id));
+    const moved = await writeAll(missing.map((item) => [rowKey(item.id), item]));
+    for (const item of missing) byId.set(item.id, item);
+    // The old list goes only once every entry in it is kept on its own.
+    if (moved) await removeKeys([OLD_INDEX]);
+  } else if (!old.ok) damaged++;
+  return { entries: [...byId.values()], damaged };
 }
 
-export function loadEntries(): Promise<void> {
-  loaded ??= readJson<Entry[]>(INDEX).then((saved) => {
-    entries = Array.isArray(saved) ? saved : [];
+/** Resolves false when the entries could not be read. The next call tries again. */
+export function loadEntries(): Promise<boolean> {
+  const mine = generation;
+  loaded ??= readEntries().then((found) => {
+    if (mine !== generation) return false;
+    if (!found) {
+      loaded = null;
+      if (!health.unread) {
+        health = { unread: true, damaged: 0 };
+        notify();
+      }
+      return false;
+    }
+    entries = found.entries;
+    health = { unread: false, damaged: found.damaged };
     notify();
+    return true;
   });
   return loaded;
 }
 
+/**
+ * Changes the entries, one change at a time, keeping only the entries that changed. With `must`, a change the
+ * phone could not keep is not made at all and resolves false, so the screen can say so while the answers are still
+ * in front of the person. Without it (the server already has the entry) the list in memory moves on regardless.
+ */
+function change(make: (now: Entry[]) => Entry[], must: boolean): Promise<boolean> {
+  const run = async (): Promise<boolean> => {
+    const account = storageAccount();
+    if (!(await loadEntries())) return false;
+    const before = entries;
+    const next = make(before);
+    if (next === before) return true;
+    const was = new Map(before.map((item) => [item.id, item]));
+    const now = new Set(next.map((item) => item.id));
+    const changed = next.filter((item) => was.get(item.id) !== item);
+    const gone = before.filter((item) => !now.has(item.id)).map((item) => item.id);
+    const kept = await writeAll(changed.map((item) => [rowKey(item.id), item]));
+    // The account changed while this was being kept: what is in memory now belongs to someone else.
+    if (storageAccount() !== account || entries !== before) return false;
+    if (!kept && must) return false;
+    entries = next;
+    notify();
+    if (gone.length) await removeKeys([...gone.map(rowKey), ...gone.map(bodyKey)]);
+    return kept;
+  };
+  const next = changes.then(run, run);
+  changes = next.catch(() => undefined);
+  return next;
+}
+
 /** Forgets the lists in memory when the account changes; what is stored stays with the account that made it. */
 export function resetEntries() {
+  generation++;
   entries = [];
+  health = { unread: false, damaged: 0 };
   loaded = null;
   notify();
 }
 
-export function readEntryBody(id: string): Promise<EntryBody | null> {
-  return readJson<EntryBody>(bodyKey(id));
+/** The answers kept for an entry, or null when there are none. Rejects when the phone could not read them: an
+ *  unread draft must never open as an empty form and then be saved over. */
+export async function readEntryBody(id: string): Promise<EntryBody | null> {
+  const stored = await readStored<EntryBody>(bodyKey(id));
+  if (!stored.ok) throw new Error("The answers could not be read");
+  return stored.value;
 }
 
 /** Keeps a form that is being filled in. Resolves false when the phone could not store it. */
 export async function saveDraft(entry: NewEntry, body: { answers: Responses; step: number }): Promise<boolean> {
-  await loadEntries();
+  if (!(await loadEntries())) return false;
   const existing = entries.find((item) => item.id === entry.id);
   // A late autosave after finalizing must not overwrite what is about to be sent.
   if (existing && existing.status !== "draft") return true;
   const stored = await writeJson(bodyKey(entry.id), { ...body, payload: null } satisfies EntryBody);
   if (!stored) return false;
-  return publish(upsertDraft(entries, entry, new Date().toISOString()));
+  return change((now) => upsertDraft(now, entry, new Date().toISOString()), true);
 }
 
 /** Marks a filled-in form complete and keeps exactly what will be sent. Resolves false when it could not be stored. */
 export async function finalizeForm(entry: NewEntry, body: EntryBody, photos: LocalPhoto[] = []): Promise<boolean> {
-  await loadEntries();
+  if (!(await loadEntries())) return false;
+  if (entries.find((item) => item.id === entry.id)?.status === "sent") return true;
   const stored = await writeJson(bodyKey(entry.id), body);
   if (!stored) return false;
   // The pictures are named on the entry too, so they are removed from the phone once it is sent or deleted.
-  return publish(finalize(entries, entry, new Date().toISOString(), null, photos));
+  return change((now) => finalize(now, entry, new Date().toISOString(), null, photos), true);
 }
 
 /**
@@ -221,7 +306,13 @@ async function sendOne(entry: Entry): Promise<SendResult> {
   try {
     let note: string | null = null;
     if (entry.kind === "form" || entry.kind === "microplan" || entry.kind === "special") {
-      const body = await readEntryBody(entry.id);
+      let body: EntryBody | null;
+      try {
+        body = await readEntryBody(entry.id);
+      } catch {
+        // Kept, but not readable just now: it stays ready and the entries after it are still sent.
+        return { ok: false, refused: null, stuck: "This phone could not read this entry just now. It is kept here; try again." };
+      }
       const payload = body?.payload;
       if (!payload) return { ok: false, refused: "The answers for this entry are no longer on this phone" };
       if (entry.kind === "form") {
@@ -293,8 +384,9 @@ async function sendOne(entry: Entry): Promise<SendResult> {
 /** Sends the chosen ready entries, one at a time and oldest first. Runs only when the person asks. */
 export function sendEntries(ids: string[]): Promise<SendSummary> {
   const run = async (): Promise<SendSummary> => {
-    await loadEntries();
     const summary: SendSummary = { sent: 0, waiting: 0, refused: 0, failed: 0, lapsed: false };
+    const account = storageAccount();
+    if (!(await loadEntries())) return summary;
     const chosen = new Set(ids);
     const list = entries.filter((item) => item.status === "ready" && chosen.has(item.id)).sort((a, b) => (a.finalizedAt ?? "").localeCompare(b.finalizedAt ?? ""));
     let offline = false;
@@ -304,8 +396,12 @@ export function sendEntries(ids: string[]): Promise<SendSummary> {
         summary.waiting++;
         continue;
       }
+      // Someone else signed in while this was running: their phone, their entries.
+      if (storageAccount() !== account) break;
       const result = await sendOne(entry);
-      await publish(settle(entries, entry.id, result, new Date().toISOString()));
+      if (storageAccount() !== account) break;
+      // Should the phone fail to note this, the entry is simply sent again later; the server keeps one copy.
+      await change((now) => settle(now, entry.id, result, new Date().toISOString()), false);
       if (result.ok) {
         summary.sent++;
         forgetPhotos(entry.photos);
@@ -329,24 +425,39 @@ export function sendEntries(ids: string[]): Promise<SendSummary> {
   return next;
 }
 
+export const NOT_KEPT = "This phone could not keep this entry, and it could not be sent. Stay on this page, free some space on the phone or find signal, then save again.";
+
 /**
  * Keeps a registration or a service as ready and tries to send it once, there and then. Resolves true when the
- * server has it; otherwise it waits in Ready to send.
+ * server has it and false when it waits in Ready to send. Resolves null when the phone could not keep it and it
+ * could not be sent either: the screen must stay open and say so, the entry exists only while the app is open.
  */
-export async function saveAndSendNow(entry: NewEntry, payload: Record<string, unknown>, photos: LocalPhoto[] = []): Promise<boolean> {
-  await loadEntries();
+export async function saveAndSendNow(entry: NewEntry, payload: Record<string, unknown>, photos: LocalPhoto[] = []): Promise<boolean | null> {
   // Every record entry names its project in what it sends; the entry is filed under that project on the phone.
   const project = entry.projectId ?? (typeof payload["projectId"] === "string" ? payload["projectId"] : null);
-  await publish(finalize(entries, { ...entry, projectId: project }, new Date().toISOString(), payload, photos));
+  const kept = await change((now) => finalize(now, { ...entry, projectId: project }, new Date().toISOString(), payload, photos), false);
   const summary = await sendEntries([entry.id]);
-  return summary.sent === 1;
+  if (summary.sent === 1) return true;
+  return kept ? false : null;
 }
 
-export async function deleteEntries(ids: string[]): Promise<void> {
-  await loadEntries();
+/** Removes entries the person chose to delete, with their answers and pictures. Resolves false when it could not. */
+export async function deleteEntries(ids: string[]): Promise<boolean> {
+  if (!(await loadEntries())) return false;
   const gone = new Set(ids);
-  for (const entry of entries) if (gone.has(entry.id)) forgetPhotos(entry.photos);
-  await publish(remove(entries, ids));
+  const chosen = entries.filter((item) => gone.has(item.id));
+  // A draft's pictures are named only in its answers.
+  const drafts: LocalPhoto[] = [];
+  for (const entry of chosen) {
+    if (entry.status !== "draft") continue;
+    const body = await readEntryBody(entry.id).catch(() => null);
+    if (body) drafts.push(...localPhotosIn(body.answers as Record<string, unknown>).map((item) => item.photo));
+  }
+  const done = await change((now) => remove(now, ids), false);
+  if (!done && entries.some((item) => gone.has(item.id))) return false;
+  for (const entry of chosen) forgetPhotos(entry.photos);
+  forgetPhotos(drafts);
+  return true;
 }
 
 const subscribe = (listener: () => void) => {
@@ -357,4 +468,8 @@ const subscribe = (listener: () => void) => {
 
 export function useEntries(): Entry[] {
   return useSyncExternalStore(subscribe, () => entries, () => entries);
+}
+
+export function useEntriesHealth(): EntriesHealth {
+  return useSyncExternalStore(subscribe, () => health, () => health);
 }

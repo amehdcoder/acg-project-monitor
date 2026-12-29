@@ -16,7 +16,7 @@ import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { getCaseSearch } from "@/lib/api.gen";
 import { today } from "@/lib/dates";
-import { saveAndSendNow } from "@/lib/entries";
+import { NOT_KEPT, saveAndSendNow } from "@/lib/entries";
 import { success } from "@/lib/haptics";
 import type { Position } from "@/lib/location";
 import type { LocalPhoto } from "@/lib/photos-core";
@@ -114,6 +114,11 @@ export default function CaseNewScreen() {
       },
       [photo, secondPhoto].filter((item): item is LocalPhoto => item !== null),
     );
+    if (sent === null) {
+      setSaving(false);
+      setProblem(NOT_KEPT);
+      return;
+    }
     success();
     toast.show({ message: sent ? "Case documented" : "Case kept on this phone. Send from Ready to send." });
     router.back();

@@ -13,7 +13,7 @@ import { isLocalPhoto } from "@/lib/photos-core";
 import { withEssentials } from "@/lib/records-core";
 import type { Responses } from "@/lib/forms/skipLogic";
 import { success } from "@/lib/haptics";
-import { saveAndSendNow } from "@/lib/entries";
+import { NOT_KEPT, saveAndSendNow } from "@/lib/entries";
 import { useSaved } from "@/lib/saved";
 
 /** The answer key of the facility question this screen adds; it is sent beside the answers, never inside them. */
@@ -89,6 +89,7 @@ export default function RegisterScreen() {
       { projectId, id: entryId.current, answers: cleaned, ...(chosen ? { facilityId: chosen } : {}) },
       photo ? [photo] : [],
     );
+    if (sent === null) return NOT_KEPT;
     success();
     toast.show({ message: sent ? `${name} registered` : `${name} kept on this phone. Send from Ready to send.` });
     router.back();

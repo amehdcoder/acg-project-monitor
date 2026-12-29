@@ -12,7 +12,7 @@ import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { getLivelihoodPathway, getRecordsSetup } from "@/lib/api.gen";
 import { formatDay } from "@/lib/dates";
-import { saveAndSendNow, useEntries } from "@/lib/entries";
+import { NOT_KEPT, saveAndSendNow, useEntries } from "@/lib/entries";
 import { listOf } from "@/lib/entries-core";
 import { success } from "@/lib/haptics";
 import { STEP_LABEL } from "@/lib/livelihood-core";
@@ -93,6 +93,11 @@ export default function PathwayScreen() {
       { id: entryId, kind: "step", title: `${label}: ${person.fullName}`, detail: "Graduation pathway", formId: null, projectId: projectId ?? null },
       { id: entryId, beneficiaryId: person.id, status: next, reason: why ?? null },
     );
+    if (sent === null) {
+      setBusy(false);
+      toast.show({ message: NOT_KEPT });
+      return;
+    }
     success();
     toast.show({ message: sent ? `Marked ${label?.toLowerCase()}` : "Kept on this phone. Send from Ready to send." });
     setRejecting(false);

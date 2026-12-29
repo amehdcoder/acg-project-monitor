@@ -35,7 +35,10 @@ import {
   REFER_OUT,
   SCREEN_ITEMS,
   SURGERY_ITEMS,
+  sumMF,
   validateReport,
+  wgAgeIssues,
+  wgPwdByAge,
   type EyeAttachment,
 } from "@/lib/eyeReport/definition";
 import { normalizeFormTheme } from "@/lib/formTheme";
@@ -529,6 +532,47 @@ function eyeWho(facilities: FacilityRow[]): MobileQuestionShape[] {
   ];
 }
 
+/** How many patients one daily report can screen with the WG-SS; more go through the screening form of their own. */
+export const EYE_WG_SLOTS = 10;
+const SCREENED = is("wg_screen", "yes");
+const NOT_SCREENED = "${wg_screen} != 'yes'";
+
+/** The patient and the six Washington Group questions, as the web's screening wizard asks them. */
+function wgPatientQuestions(prefix: string, example: string): MobileQuestionShape[] {
+  return [
+    q(`${prefix}label`, "text", "Patient name or initials", { required: true, hint: `For example: Amina B. or ${example}` }),
+    choice(`${prefix}sex`, "Sex", SEXES, { required: true }),
+    choice(`${prefix}age_band`, "Age band", AGE_BANDS.map((band) => [band.key, band.label] as const), { required: true }),
+    q(`${prefix}note`, "note", "Ask each of the six questions as it is written. Read the answers out and choose the one the patient gives."),
+    ...WG_DOMAINS.map((domain) => choice(`${prefix}${domain.key}`, domain.question, WG_LEVELS.map((level) => [level.value, level.label] as const), { required: true, hint: domain.label })),
+  ];
+}
+
+/**
+ * Disability screening inside the daily report, as on the web: the patients screened that day are entered with the
+ * report and saved as its screenings, and they decide the day's persons with disability.
+ */
+function eyeScreeningGroups(): MobileGroupShape[] {
+  const numbers: Pair[] = Array.from({ length: EYE_WG_SLOTS }, (_, at) => [String(at + 1), at === 0 ? "1 patient" : `${at + 1} patients`] as const);
+  return [
+    group("wg", "Disability screening (WG-SS)", [
+      q("wg_intro", "note", "The Washington Group Short Set asks each patient six short questions about seeing, hearing, walking, remembering, self-care and communicating. The answers show who has a disability, so eye care is planned for everyone."),
+      choice("wg_screen", "Are you entering patients screened with the WG-SS in this report?", YES_NO, {
+        hint: "Choose Yes to enter each patient here. The report then counts persons with disability from their answers.",
+      }),
+      choice("wg_count", "How many patients are you entering?", numbers, {
+        required: true,
+        relevant: SCREENED,
+        hint: `Up to ${EYE_WG_SLOTS} in one report. Send any others with the form "${EYE_WG_NAME}".`,
+      }),
+      q("wg_correction_note", "note", "In a correction, enter only patients who were not sent with the earlier report: the earlier screenings are kept.", { relevant: `${SCREENED} and ${is("correction", "correct")}` }),
+    ]),
+    ...Array.from({ length: EYE_WG_SLOTS }, (_, at) =>
+      group(`wg_p${at + 1}`, `Disability screening — Patient ${at + 1}`, wgPatientQuestions(`wg${at + 1}_`, `Patient ${at + 1}`), `${SCREENED} and \${wg_count} >= ${at + 1}`),
+    ),
+  ];
+}
+
 /** Answers of the outreach arm carry this in front of the facility arm's own names. */
 const OUTREACH = "out_";
 const HELD_OUTREACH = is("outreach", "yes");
@@ -543,7 +587,22 @@ function eyeArmGroups(prefix: "" | typeof OUTREACH): MobileGroupShape[] {
   const title = (label: string) => (outreach ? `Outreach — ${label}` : label);
   const blank = q(`${prefix}eye_blank_note`, "note", outreach ? "Outreach figures only. Leave a box empty where the figure is zero." : "Leave a box empty where the figure is zero.");
   return [
-    group(`${prefix}consult`, title("Persons consulted"), [blank, ...byAgeAndSex(`${prefix}consult`, "Persons consulted"), ...(outreach ? [] : byAgeAndSex("pwd", "Persons with disability"))], shown),
+    group(
+      `${prefix}consult`,
+      title("Persons consulted"),
+      [
+        blank,
+        ...byAgeAndSex(`${prefix}consult`, "Persons consulted"),
+        // With patients screened in this report, persons with disability are counted from their answers, as on the web.
+        ...(outreach
+          ? []
+          : [
+              q("pwd_from_wg", "note", "Persons with disability are counted from the WG-SS screenings entered in this report.", { relevant: SCREENED }),
+              ...byAgeAndSex("pwd", "Persons with disability").map((item) => ({ ...item, relevant: NOT_SCREENED })),
+            ]),
+      ],
+      shown,
+    ),
     ...SCREEN_ITEMS.map((item) =>
       group(
         `${prefix}screen_${item.key}`,
@@ -580,6 +639,7 @@ function eyeDailyGroups(facilities: FacilityRow[]): MobileGroupShape[] {
       choice("outreach", "Was community outreach also held today?", YES_NO, { hint: "Choose Yes to record outreach figures separately. The report totals combine facility and outreach." }),
       q("outreach_community", "text", "Community where the outreach was held", { required: true, relevant: HELD_OUTREACH, hint: "For example: Kofar Fada community" }),
     ]),
+    ...eyeScreeningGroups(),
     ...eyeArmGroups(""),
     ...eyeArmGroups(OUTREACH),
     group("csom", "Cataract Surgery Outcome Monitoring (CSOM)", [
@@ -788,7 +848,7 @@ interface Meta {
 }
 
 /** When these definitions last changed: phones holding an older copy are offered the form as updated. */
-const FORMS_VERSION = "2026-12-30T00:00:00.000Z";
+const FORMS_VERSION = "2026-12-31T00:00:00.000Z";
 
 export function specialMeta(code: string): Meta | null {
   if (code === "bloomberg") return { name: BLOOMBERG_FORM_NAME, description: BLOOMBERG_FORM_DESC, version: "2026-12-29T00:00:00.000Z", colors: ["#0c2340", "#1f6feb"], requireLocation: false, bucket: "bloomberg-evidence" };
@@ -1103,7 +1163,10 @@ export function toEyeDailyRow(answers: Answers, facility: FacilityRow | null, co
       referIn: Object.fromEntries(REFER_IN.map((item) => [item.key, mf(`${prefix}referin_${item.key}`)])),
       referOut: Object.fromEntries(REFER_OUT.map((item) => [item.key, mf(`${prefix}referout_${item.key}`)])),
     });
-  const routine = arm("");
+  // Patients screened in this report decide the day's persons with disability, as on the web.
+  const screened = eyeScreenings(answers);
+  const screens = screened.map((item) => ({ sex: item.sex, age_band: item.age_band, has_disability: item.record.hasDisability }));
+  const routine = screened.length ? normSummary({ ...arm(""), pwdAge: wgPwdByAge(screens) }) : arm("");
   // With outreach held the same day, the report keeps both arms and totals them, as the web does.
   const summary = answers["outreach"] === "yes" ? combineArms(routine, arm(OUTREACH), { ...routine, outreachCommunity: textOf(answers, "outreach_community", 200) ?? "" }) : routine;
   const band = (prefix: string) => Object.fromEntries(VA_BANDS.map(([key]) => [key, countOf(answers, `${prefix}_${key}`) ?? 0]));
@@ -1130,7 +1193,9 @@ export function toEyeDailyRow(answers: Answers, facility: FacilityRow | null, co
   const preparedBy = textOf(answers, "prepared_by", 200) ?? "";
   const confirmedBy = textOf(answers, "confirmed_by", 200) ?? "";
   const issues = validateReport({ facility: name, date, summary, csom, today: lagosToday(), state, lga, preparedBy, confirmedBy, attachments });
-  const error = issues.find((issue) => issue.level === "error");
+  // More patients screened in an age group than were consulted is a mistake, as on the web. Fewer is expected here:
+  // a report on the phone carries only some of the day's screenings, so it is not asked to be confirmed.
+  const error = [...issues, ...wgAgeIssues(screens, summary)].find((issue) => issue.level === "error");
   if (error) throw new SpecialProblem(error.message);
   const warning = issues.find((issue) => issue.level === "warning");
   if (warning && answers["confirm_unusual"] !== true) throw new SpecialProblem(`${warning.message} If the figure is right, tick the confirmation at the end of the form and send it again.`);
@@ -1153,6 +1218,76 @@ export function toEyeDailyRow(answers: Answers, facility: FacilityRow | null, co
   };
 }
 
+interface EyeScreening {
+  label: string;
+  sex: "m" | "f";
+  age_band: string;
+  record: ReturnType<typeof buildWgRecord>;
+}
+
+function wgAnswersOf(answers: Answers, prefix: string): WgAnswers {
+  const levels = new Set<string>(WG_LEVELS.map((level) => level.value));
+  const wg: WgAnswers = {};
+  for (const domain of WG_DOMAINS) {
+    const level = answers[`${prefix}${domain.key}`];
+    if (typeof level === "string" && levels.has(level)) wg[domain.key] = level as WgLevel;
+  }
+  return wg;
+}
+
+/** The patients screened inside a daily report, each classified by the web's own rule. */
+export function eyeScreenings(answers: Answers): EyeScreening[] {
+  if (answers["wg_screen"] !== "yes") return [];
+  const asked = Number(answers["wg_count"]);
+  if (!Number.isInteger(asked) || asked < 1 || asked > EYE_WG_SLOTS) throw new SpecialProblem("Choose how many patients you are entering for the disability screening.");
+  return Array.from({ length: asked }, (_, at) => {
+    const prefix = `wg${at + 1}_`;
+    const who = `disability screening patient ${at + 1}`;
+    const label = textOf(answers, `${prefix}label`, 80);
+    if (!label) throw new SpecialProblem(`Enter the name or initials of ${who}.`);
+    const sex = answers[`${prefix}sex`];
+    if (sex !== "m" && sex !== "f") throw new SpecialProblem(`Choose the sex of ${who}.`);
+    const band = AGE_BANDS.find((item) => item.key === answers[`${prefix}age_band`]);
+    if (!band) throw new SpecialProblem(`Choose the age band of ${who}.`);
+    const wg = wgAnswersOf(answers, prefix);
+    if (!wgComplete(wg)) throw new SpecialProblem(`Answer all six Washington Group questions for ${who}.`);
+    return { label, sex, age_band: band.key, record: buildWgRecord(wg) };
+  });
+}
+
+/** A report's summary with its persons with disability counted from every screening held for it. */
+export function withScreenedDisability<T extends { pwdAge: unknown; pwd: unknown }>(summary: T, screens: { sex: string | null; age_band: string | null; has_disability: boolean }[]): T {
+  const pwdAge = wgPwdByAge(screens);
+  return { ...summary, pwdAge, pwd: sumMF(pwdAge.a0_14, pwdAge.a15_39, pwdAge.a40) };
+}
+
+/** A screening's own id, made from its report's: sending the report again never saves a patient twice. */
+const screeningId = (entryId: string, at: number): string => `${entryId.slice(0, 34)}${(at + 1).toString(16).padStart(2, "0")}`;
+
+/**
+ * The screenings of a daily report as the web saves them: one row per patient, tied to the report and carrying its
+ * facility and day. `reportId` is the report they belong to, which for a correction is the earlier report.
+ */
+export function toEyeScreeningRows(answers: Answers, report: ReturnType<typeof toEyeDailyRow>, reportId: string, context: BuildContext) {
+  return eyeScreenings(answers).map((item, at) => ({
+    id: screeningId(context.entryId, at),
+    project_id: report.project_id,
+    report_id: reportId,
+    facility_id: report.facility_id,
+    facility_name: report.facility_name,
+    state: report.state,
+    lga: report.lga,
+    report_date: report.report_date,
+    patient_label: item.label,
+    sex: item.sex,
+    age_band: item.age_band,
+    wg_ss: { ...item.record, completed_at: context.completedAt },
+    has_disability: item.record.hasDisability,
+    disability_domains: item.record.disabilityDomains,
+    created_by: context.userId,
+  }));
+}
+
 /** Whether these answers correct a report already sent for the facility and day, rather than start a new one. */
 export const isEyeCorrection = (answers: Answers): boolean => answers["correction"] === "correct";
 
@@ -1171,12 +1306,7 @@ export function toEyeWgRow(answers: Answers, facility: FacilityRow | null, conte
   if (sex !== "m" && sex !== "f") throw new SpecialProblem("Choose the patient's sex.");
   const band = AGE_BANDS.find((item) => item.key === answers["age_band"]);
   if (!band) throw new SpecialProblem("Choose the patient's age band.");
-  const levels = new Set<string>(WG_LEVELS.map((level) => level.value));
-  const wg: WgAnswers = {};
-  for (const domain of WG_DOMAINS) {
-    const level = answers[`wg_${domain.key}`];
-    if (typeof level === "string" && levels.has(level)) wg[domain.key] = level as WgLevel;
-  }
+  const wg = wgAnswersOf(answers, "wg_");
   if (!wgComplete(wg)) throw new SpecialProblem("Answer all six Washington Group questions.");
   const record = { ...buildWgRecord(wg), completed_at: context.completedAt };
   return {

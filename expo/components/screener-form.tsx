@@ -68,8 +68,8 @@ export interface ScreenerSubmission {
 interface Props {
   code: ScreenerCode;
   person: string | null;
-  /** Keeps the assessment and tries to send it; resolves true when the server has it. */
-  onSubmit: (submission: ScreenerSubmission) => Promise<boolean>;
+  /** Keeps the assessment and tries to send it; resolves true when the server has it, null when it could not be kept at all. */
+  onSubmit: (submission: ScreenerSubmission) => Promise<boolean | null>;
   onCancel: () => void;
   onDone: () => void;
 }
@@ -143,6 +143,11 @@ export function ScreenerForm({
         ...(outcomeNote ? { outcome_note: outcomeNote } : {}),
       },
     });
+    if (sent === null) {
+      setSaving(false);
+      setProblem("This phone could not keep this assessment, and it could not be sent. Stay on this page, free some space on the phone or find signal, then save again.");
+      return;
+    }
     success();
     setSaving(false);
     setOutcome({ score, sent });

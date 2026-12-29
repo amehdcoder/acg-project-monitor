@@ -23,6 +23,7 @@
     },
     "plugins": [
       "./plugins/lovable-android-min-sdk",
+      "./plugins/async-storage-size",
       "expo-router",
       "expo-asset",
       "expo-status-bar",

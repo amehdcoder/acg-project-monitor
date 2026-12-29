@@ -15,7 +15,10 @@ import {
   specialProblem,
   toBloombergRow,
   toBmzRow,
+  eyeScreenings,
   toEyeDailyRow,
+  toEyeScreeningRows,
+  withScreenedDisability,
   toIrfRow,
   isEyeCorrection,
   toAcsmRow,
@@ -120,6 +123,18 @@ export const Route = createFileRoute("/api/public/mobile/special/")({
               const facility = chosen ? (facilities.find((item) => item.id === chosen) ?? null) : null;
               if (chosen && !facility) throw apiError(400, "That facility is no longer on this project's list. Download the form again and choose the facility.");
               const row = toEyeDailyRow(input.answers, facility, context);
+              // The patients screened in the report are saved once the report is: each keeps an id made from the
+              // report's, so a report sent again after a lost reply never saves a patient twice.
+              const withScreenings = async (reportId: string, done: { id: string; alreadySent: boolean }) => {
+                const patients = toEyeScreeningRows(input.answers, row, reportId, context);
+                if (patients.length) {
+                  const saved = await supabase
+                    .from("eye_daily_patients")
+                    .upsert(patients.map((patient) => ({ ...patient, wg_ss: asJson(patient.wg_ss) })), { onConflict: "id", ignoreDuplicates: true });
+                  if (saved.error) throw saved.error;
+                }
+                return done;
+              };
               if (isEyeCorrection(input.answers)) {
                 // A correction replaces the figures of the report already held for this facility and day. The source
                 // documents sent earlier are kept and the new ones added, so no evidence is lost.
@@ -153,14 +168,25 @@ export const Route = createFileRoute("/api/public/mobile/special/")({
                     .select("id");
                   if (changed.error) throw changed.error;
                   if (!changed.data.length) throw apiError(403, "Only the person who sent that report, or an administrator, can correct it.");
-                  return { id: held.data.id, alreadySent: false };
+                  const corrected = await withScreenings(held.data.id, { id: held.data.id, alreadySent: false });
+                  if (eyeScreenings(input.answers).length) {
+                    // The earlier screenings are kept, so persons with disability are counted from all of them.
+                    const all = await supabase.from("eye_daily_patients").select("sex, age_band, has_disability").eq("report_id", held.data.id);
+                    if (all.error) throw all.error;
+                    const counted = await supabase
+                      .from("eye_daily_reports")
+                      .update({ summary: asJson(withScreenedDisability(row.summary, all.data)) })
+                      .eq("id", held.data.id);
+                    if (counted.error) throw counted.error;
+                  }
+                  return corrected;
                 }
               }
               const { error } = await supabase.from("eye_daily_reports").insert({ ...row, summary: asJson(row.summary), csom: row.csom ? asJson(row.csom) : null, attachments: asJson(row.attachments), gps: asJson(row.gps) });
-              if (!error) return sent;
+              if (!error) return await withScreenings(entryId, sent);
               if (error.code !== "23505") throw error;
               const existing = await supabase.from("eye_daily_reports").select("id").eq("id", entryId).eq("created_by", userId).maybeSingle();
-              if (existing.data) return again;
+              if (existing.data) return await withScreenings(entryId, again);
               // One report per facility per day: a second one is an edit, which the web app makes.
               throw apiError(409, `A report for ${row.facility_name} on ${row.report_date} already exists. To change it, fill the form in again and choose "Correction of a report already sent".`);
             }

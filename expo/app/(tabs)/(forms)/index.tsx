@@ -10,6 +10,7 @@ import { HeaderActions } from "@/components/native";
 import { Text } from "@/components/ui/Text";
 import { ProjectSwitcher } from "@/components/project-switcher";
 import { useProjectBlanks, useProjectEntries } from "@/lib/project";
+import { loadEntries, useEntriesHealth } from "@/lib/entries";
 import { counts } from "@/lib/entries-core";
 import { useHome } from "@/lib/home";
 import { signOut, useSession } from "@/lib/session";
@@ -34,6 +35,7 @@ export default function FormsHome() {
   // Everything on this screen belongs to the open project, as in KoboCollect.
   const blanks = useProjectBlanks();
   const total = counts(useProjectEntries());
+  const health = useEntriesHealth();
   const who = home.data?.user.name || session.email || "";
 
   const items: Item[] = [
@@ -88,6 +90,26 @@ export default function FormsHome() {
         ) : home.data && !home.data.user.approved ? (
           <View className="rounded-card bg-accent px-inset py-item">
             <Text className="text-[15px] text-accent-foreground">This account is waiting for an administrator's approval. Forms appear once you are added to a project.</Text>
+          </View>
+        ) : null}
+
+        {health.unread ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Read the saved entries again"
+            onPress={() => void loadEntries()}
+            className="min-h-[60px] flex-row items-center gap-item rounded-card bg-accent px-inset py-item active:opacity-80"
+          >
+            <SymbolView {...symbolProps("exclamationmark.triangle", { android: "warning" })} size={24} tintColor={c.accentForeground} />
+            <Text className="flex-1 text-[15px] text-accent-foreground">
+              This phone could not read its drafts and entries just now. They are still kept. Tap to try again; if this stays, close the app and open it again.
+            </Text>
+          </Pressable>
+        ) : health.damaged ? (
+          <View className="rounded-card bg-accent px-inset py-item">
+            <Text className="text-[15px] text-accent-foreground">
+              {health.damaged === 1 ? "1 entry kept on this phone can no longer be read." : `${health.damaged} entries kept on this phone can no longer be read.`} The others are not affected.
+            </Text>
           </View>
         ) : null}
 

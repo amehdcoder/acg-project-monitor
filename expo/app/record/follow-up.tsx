@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { today } from "@/lib/dates";
-import { saveAndSendNow } from "@/lib/entries";
+import { NOT_KEPT, saveAndSendNow } from "@/lib/entries";
 import { success } from "@/lib/haptics";
 import { useHome } from "@/lib/home";
 import type { Position } from "@/lib/location";
@@ -71,6 +71,11 @@ export default function FollowUpScreen() {
         longitude: position?.lng ?? null,
       },
     );
+    if (sent === null) {
+      setSaving(false);
+      setProblem(NOT_KEPT);
+      return;
+    }
     success();
     toast.show({ message: sent ? "Follow-up documented" : "Follow-up kept on this phone. Send from Ready to send." });
     router.back();

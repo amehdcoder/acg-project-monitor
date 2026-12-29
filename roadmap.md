@@ -15,6 +15,8 @@
 - [x] Special forms on the phone: Bloomberg, BMZ checklist, Eye Health daily report, See Clear checklist, SARMAAN checklist and the four SAIRF forms download, fill offline and send (rules tested; not yet sent from a signed-in account, which this backend does not allow from the sandbox).
 - [x] Added ACSM Indicator Reporting, SBC Indicator Reporting, WG-SS patient screening, Eye Health daily outreach figures and correction of an existing day; rules tested. Corrections are entered afresh, without loading earlier figures. Signed-in sending and physical-phone checks remain unverified.
 - [x] Review fix: registration keeps question pictures when the patient photograph upload is interrupted; a regression exercises the real send queue, retries the same registration ID and completes picture attachment. All 113 mobile tests pass; mobile typechecks/lint and app check are clean.
+- [x] Phone storage reliability: entries kept one per item, failed reads never taken for empty, unsaved entries reported, Android storage limit raised (needs a new app build); tested with a failing and a full store, and in Quick view. Not exercised on a physical phone.
+- [x] WG-SS patient screening inside the Eye Health daily report (up to 10 patients per report); rules tested, form tried in Quick view; sending from a signed-in account not exercised.
 - [ ] Rebuild offline use for the web app, the Android collector build and self-hosting, which expected the old static build — waits on the user's decision.
 
 ## Precise Out-of-State GPS audit judgements

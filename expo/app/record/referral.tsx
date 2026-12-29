@@ -14,7 +14,7 @@ import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { getBeneficiary, getRecordsSetup } from "@/lib/api.gen";
 import { today } from "@/lib/dates";
-import { saveAndSendNow } from "@/lib/entries";
+import { NOT_KEPT, saveAndSendNow } from "@/lib/entries";
 import { success } from "@/lib/haptics";
 import { referralProblem } from "@/lib/records-core";
 import { useSaved } from "@/lib/saved";
@@ -92,6 +92,11 @@ export default function ReferralScreen() {
         notes: notes.trim() || null,
       },
     );
+    if (sent === null) {
+      setSaving(false);
+      setProblem(NOT_KEPT);
+      return;
+    }
     success();
     toast.show({ message: sent ? "Referral made" : "Referral kept on this phone. Send from Ready to send." });
     router.back();

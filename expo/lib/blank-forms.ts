@@ -6,26 +6,58 @@ import { getForm, getMicroplanForm, getSpecialForm, type GetFormOutput, type Get
 import { withBlank, type BlankForm } from "./blank-core";
 import { isMicroplanId, microplanBlankId, withPlaces } from "./microplan-core";
 import { isSpecialId } from "./special-core";
-import { readJson, removeKeys, writeJson } from "./storage";
+import { listKeys, readJson, readStored, removeKeys, writeJson } from "./storage";
 import { withTimeout } from "./timeout";
 
 const INDEX = "blank:index";
 const formKey = (id: string) => `blank:form:${id}`;
 
 let blanks: BlankForm[] = [];
-let loaded: Promise<void> | null = null;
+let loaded: Promise<boolean> | null = null;
+let generation = 0;
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((listener) => listener());
 
-export function loadBlankForms(): Promise<void> {
-  loaded ??= readJson<BlankForm[]>(INDEX).then((saved) => {
-    blanks = Array.isArray(saved) ? saved : [];
+/** The list rebuilt from the forms themselves, for a list that is lost or can no longer be understood. */
+async function rebuilt(): Promise<BlankForm[] | null> {
+  const names = await listKeys(formKey(""));
+  if (!names) return null;
+  const found: BlankForm[] = [];
+  for (const name of names) {
+    const form = await readJson<GetFormOutput>(name);
+    if (!form || typeof form.name !== "string") continue;
+    const id = name.slice(formKey("").length);
+    found.push({ id, name: form.name, projectId: form.projectId, projectName: form.projectName, questionCount: form.questionCount, updatedAt: form.updatedAt, downloadedAt: form.updatedAt });
+  }
+  return found;
+}
+
+/** Resolves false when the list of forms could not be read; it is then left alone and read again next time. */
+export function loadBlankForms(): Promise<boolean> {
+  const mine = generation;
+  loaded ??= (async () => {
+    const saved = await readStored<BlankForm[]>(INDEX);
+    let list: BlankForm[] | null = null;
+    if (saved.ok && Array.isArray(saved.value)) list = saved.value;
+    // No list, or one that cannot be understood: the forms themselves are still on the phone.
+    else if (saved.ok || saved.damaged) {
+      list = await rebuilt();
+      if (list?.length) await writeJson(INDEX, list);
+    }
+    if (mine !== generation) return false;
+    if (!list) {
+      loaded = null;
+      return false;
+    }
+    blanks = list;
     notify();
-  });
+    return true;
+  })();
   return loaded;
 }
 
 export function resetBlankForms() {
+  generation++;
   blanks = [];
   loaded = null;
   notify();
@@ -88,7 +120,8 @@ async function fetchBlank(id: string): Promise<Omit<BlankForm, "downloadedAt"> |
 
 /** Fetches the chosen forms, one at a time. Returns how many are now on the phone and how many could not be fetched. */
 export async function downloadForms(ids: string[], onProgress?: (done: number) => void): Promise<{ downloaded: number; failed: number }> {
-  await loadBlankForms();
+  // Without the list of what is already here, adding to it would drop the forms it names.
+  if (!(await loadBlankForms())) return { downloaded: 0, failed: ids.length };
   let downloaded = 0;
   let failed = 0;
   for (const id of ids) {
@@ -99,8 +132,13 @@ export async function downloadForms(ids: string[], onProgress?: (done: number) =
         onProgress?.(downloaded + failed);
         continue;
       }
-      blanks = withBlank(blanks, { ...blank, downloadedAt: new Date().toISOString() });
-      await writeJson(INDEX, blanks);
+      const next = withBlank(blanks, { ...blank, downloadedAt: new Date().toISOString() });
+      if (!(await writeJson(INDEX, next))) {
+        failed++;
+        onProgress?.(downloaded + failed);
+        continue;
+      }
+      blanks = next;
       notify();
       downloaded++;
     } catch {
@@ -112,7 +150,7 @@ export async function downloadForms(ids: string[], onProgress?: (done: number) =
 }
 
 export async function deleteBlankForms(ids: string[]): Promise<void> {
-  await loadBlankForms();
+  if (!(await loadBlankForms())) return;
   const gone = new Set(ids);
   blanks = blanks.filter((blank) => !gone.has(blank.id));
   notify();

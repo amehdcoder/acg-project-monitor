@@ -70,7 +70,9 @@ export default function FormScreen() {
         return body ? { answers: body.answers, step: body.step } : null;
       },
       save: async (draft) => {
-        if (!(await saveDraft(meta, draft))) toast.show({ message: "This phone could not keep the draft. Free some space, then change an answer to save again." });
+        const kept = await saveDraft(meta, draft);
+        if (!kept) toast.show({ message: "This phone could not keep the draft. Free some space, then change an answer to save again." });
+        return kept;
       },
       // Finalizing turns the draft into the entry in Ready to send; there is nothing separate to clear.
       clear: () => undefined,
