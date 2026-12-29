@@ -4,7 +4,8 @@ import { z } from "zod/v4";
 import { apiError, apiGet, apiHandlers } from "@/lib/api-route";
 import { requireActiveAccount } from "@/lib/api-schemas/mobile-access.server";
 import { koboParticipants, koboQuestions, koboQuestionsFor, koboSections, QuizDetail, resultMessage, toQuizQuestion, type QuizQuestion } from "@/lib/api-schemas/mobile-quiz";
-import { forwardKoboRow, loadQuizzes } from "@/lib/api-schemas/mobile-quiz.server";
+import { forwardKoboRow, loadQuizzes, takenKeys, type KoboDelivery } from "@/lib/api-schemas/mobile-quiz.server";
+import { normalizeKey } from "@/lib/quizKobo/scoring";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -25,6 +26,7 @@ export const Route = createFileRoute("/api/public/mobile/quizzes/$id")({
           let sections: { code: string; label: string; count: number }[] = [];
           let participants: string[] = [];
           let participant: string | null = null;
+          let taken: string[] = [];
           if (quiz.kobo) {
             const scored = koboQuestions(quiz.kobo);
             sections = koboSections(scored);
@@ -34,6 +36,11 @@ export const Route = createFileRoute("/api/public/mobile/quizzes/$id")({
             const people = koboParticipants(quiz.kobo.identity_fields, account.name);
             participants = people.names;
             participant = people.own;
+            // The names that already hold a result for the test open now, so nobody starts a test they cannot send.
+            if (people.names.length && quiz.summary.state === "open") {
+              const keys = await takenKeys(quiz.row.id, quiz.summary.test);
+              taken = people.names.filter((name) => keys.has(normalizeKey(name)));
+            }
           } else if (!quiz.summary.note) {
             // The database's own reader for an attempt: it never returns the correct answer.
             const { data, error } = await supabase.rpc("get_quiz_questions_for_attempt", { p_quiz_id: quiz.row.id });
@@ -55,9 +62,9 @@ export const Route = createFileRoute("/api/public/mobile/quizzes/$id")({
           const attempt = shown === "pre_test" ? quiz.pre : shown === "post_test" ? quiz.post : null;
           const name = account.name === "Signed in" ? "" : account.name.includes("@") ? (account.name.split("@")[0] ?? "") : account.name;
           // An attempt whose copy for KoboToolbox did not get through is tried again whenever its result is opened.
-          let kobo: "sent" | "waiting" | null = null;
+          let kobo: KoboDelivery | null = null;
           if (quiz.kobo && shown) {
-            const row = quiz.koboRows.filter((item) => item.assessment_type === (shown === "pre_test" ? "pre" : "post")).pop();
+            const row = quiz.koboRows.find((item) => item.assessment_type === (shown === "pre_test" ? "pre" : "post"));
             kobo = row ? await forwardKoboRow(quiz.kobo, row) : null;
           }
           return {
@@ -66,6 +73,7 @@ export const Route = createFileRoute("/api/public/mobile/quizzes/$id")({
             sections,
             participants,
             participant,
+            taken,
             result:
               shown && attempt
                 ? {
@@ -81,7 +89,8 @@ export const Route = createFileRoute("/api/public/mobile/quizzes/$id")({
                     already: true,
                     pre: quiz.pre,
                     post: quiz.post,
-                    kobo,
+                    kobo: kobo?.kobo ?? null,
+                    koboNote: kobo?.note ?? null,
                   }
                 : null,
           };

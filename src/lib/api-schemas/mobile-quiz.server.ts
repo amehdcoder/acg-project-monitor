@@ -7,10 +7,12 @@ import type { QuizKoboIdentityFields, QuizKoboQuestion } from "@/lib/quizKobo/sc
 
 import { memberProjects } from "./mobile-access.server";
 import {
+  koboAssetUrl,
   koboProblem,
   koboQuestions,
-  koboSubmissionBody,
+  koboRefusal,
   koboSubmissionUrl,
+  koboSubmissionXml,
   quizStanding,
   type KoboQuizConfig,
   type QuizAttempt,
@@ -104,7 +106,8 @@ export async function loadQuizzes(supabase: Client, userId: string, only?: strin
     const mine = kobo ? ((koboRows.data ?? []).filter((item) => item.quiz_id === row.id) as unknown as KoboRow[]) : [];
     const latest = (test: QuizTest): QuizAttempt | null => {
       if (kobo) {
-        const found = mine.filter((item) => item.assessment_type === (test === "pre_test" ? "pre" : "post")).pop();
+        // Each test is taken once: the first attempt is the one that stands.
+        const found = mine.find((item) => item.assessment_type === (test === "pre_test" ? "pre" : "post"));
         return found ? koboAttempt(found) : null;
       }
       const found = (attempts.data ?? []).filter((item) => item.quiz_id === row.id && item.attempt_type === test).pop();
@@ -145,35 +148,112 @@ export async function loadQuizzes(supabase: Client, userId: string, only?: strin
   });
 }
 
-/**
- * Adds one attempt to the Kobo form with the access kept for the quiz. True once Kobo has it; sending the same
- * attempt again is safe, because Kobo keeps one submission per instance id.
- */
-export async function sendToKobo(config: { server_url: string; form_uid: string; api_token: string | null }, payload: Record<string, string>): Promise<boolean> {
-  const url = koboSubmissionUrl(config.server_url);
-  if (!url || !config.api_token || !config.form_uid) return false;
+type KoboAccess = { server_url: string; form_uid: string; api_token: string | null };
+export type KoboDelivery = { kobo: "sent" | "waiting"; note: string | null };
+
+const KOBO_TYPE = { pre_test: "pre", post_test: "post" } as const;
+
+/** Whether this name already holds a result for the test, from the app or from Kobo itself; `except` leaves one row out. */
+export async function nameTaken(quizId: string, test: QuizTest, participantKey: string, except?: string): Promise<boolean> {
+  if (!participantKey || participantKey === "unknown") return false;
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin
+    .from("quiz_kobo_submissions")
+    .select("id")
+    .eq("quiz_id", quizId)
+    .eq("assessment_type", KOBO_TYPE[test])
+    .eq("participant_key", participantKey)
+    .order("submitted_at", { ascending: true })
+    .order("id", { ascending: true })
+    .limit(1);
+  if (error) throw error;
+  const first = data[0];
+  return !!first && first.id !== except;
+}
+
+/** The names (as keys) that already hold a result for the test. */
+export async function takenKeys(quizId: string, test: QuizTest): Promise<Set<string>> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const keys = new Set<string>();
+  // Read a page at a time: one request returns at most a thousand rows.
+  for (let from = 0; from < 20000; from += 1000) {
+    const { data, error } = await supabaseAdmin
+      .from("quiz_kobo_submissions")
+      .select("participant_key")
+      .eq("quiz_id", quizId)
+      .eq("assessment_type", KOBO_TYPE[test])
+      .order("id", { ascending: true })
+      .range(from, from + 999);
+    if (error) throw error;
+    for (const row of data) if (row.participant_key && row.participant_key !== "unknown") keys.add(row.participant_key);
+    if (data.length < 1000) break;
+  }
+  return keys;
+}
+
+/** Removes a result kept a moment ago, when the same name turned out to have been kept first by another phone. */
+export async function dropKoboRow(id: string): Promise<void> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { error } = await supabaseAdmin.from("quiz_kobo_submissions").delete().eq("id", id);
+  if (error) throw error;
+}
+
+/** Whether the Kobo form is archived, asked only after Kobo refused a submission; null when Kobo does not say. */
+async function koboArchived(config: KoboAccess): Promise<boolean | null> {
+  const url = koboAssetUrl(config.server_url, config.form_uid);
+  if (!url || !config.api_token) return null;
   try {
-    const reply = await fetch(url, {
-      method: "POST",
-      redirect: "error",
-      headers: { Authorization: `Token ${config.api_token}`, "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify(koboSubmissionBody(config.form_uid, payload)),
-      signal: AbortSignal.timeout(15_000),
-    });
-    // 201: taken; 202: Kobo already holds this instance.
-    return reply.status === 201 || reply.status === 202;
+    const reply = await fetch(url, { redirect: "error", headers: { Authorization: `Token ${config.api_token}`, Accept: "application/json" }, signal: AbortSignal.timeout(8_000) });
+    if (!reply.ok) return null;
+    const asset = (await reply.json()) as { deployment__active?: unknown; deployment_status?: unknown };
+    return asset.deployment_status === "archived" || asset.deployment__active === false;
   } catch {
-    return false;
+    return null;
   }
 }
 
+/**
+ * Adds one attempt to the Kobo form with the access kept for the quiz, the way KoboCollect sends one. Sending the
+ * same attempt again is safe, because Kobo keeps one submission per instance id. When Kobo does not take it, the
+ * reason is given in plain words where Kobo's answer says it.
+ */
+export async function sendToKobo(config: KoboAccess, payload: Record<string, string>): Promise<{ ok: true } | { ok: false; note: string | null }> {
+  const url = koboSubmissionUrl(config.server_url);
+  const xml = koboSubmissionXml(config.form_uid, payload);
+  if (!url || !xml) return { ok: false, note: "The KoboToolbox form linked to this quiz is not set up correctly. An administrator needs to link it again on the web." };
+  if (!config.api_token) return { ok: false, note: "No KoboToolbox access is saved for this quiz. An administrator needs to save it on the web." };
+  let status: number;
+  try {
+    // The form body is written out by hand, so it is the same bytes whatever runs this code.
+    const boundary = `----amehnities${crypto.randomUUID().replace(/-/g, "")}`;
+    const form = `--${boundary}\r\nContent-Disposition: form-data; name="xml_submission_file"; filename="submission.xml"\r\nContent-Type: text/xml\r\n\r\n${xml}\r\n--${boundary}--\r\n`;
+    const reply = await fetch(url, {
+      method: "POST",
+      redirect: "error",
+      headers: { Authorization: `Token ${config.api_token}`, "X-OpenRosa-Version": "1.0", "Content-Type": `multipart/form-data; boundary=${boundary}` },
+      body: form,
+      signal: AbortSignal.timeout(15_000),
+    });
+    status = reply.status;
+  } catch {
+    return { ok: false, note: "KoboToolbox could not be reached just now." };
+  }
+  // 201: taken; 202: Kobo already holds this instance.
+  if (status === 201 || status === 202) return { ok: true };
+  console.warn("Kobo did not take a quiz attempt", status);
+  const archived = status === 402 || status === 401 || status === 403 ? null : await koboArchived(config);
+  return { ok: false, note: koboRefusal(status, archived) ?? `KoboToolbox did not take it (answer ${status}).` };
+}
+
 /** Tries the Kobo copy of an app attempt that has not got through yet, and marks it once Kobo has it. */
-export async function forwardKoboRow(config: { server_url: string; form_uid: string; api_token: string | null }, row: KoboRow): Promise<"sent" | "waiting"> {
-  if (row.raw["_kobo_sent"] === true) return "sent";
+export async function forwardKoboRow(config: KoboAccess, row: KoboRow): Promise<KoboDelivery> {
+  if (row.raw["_kobo_sent"] === true) return { kobo: "sent", note: null };
   // What Kobo is given is the attempt itself: nothing about the account that took it.
   const payload = Object.fromEntries(Object.entries(row.raw).filter((entry): entry is [string, string] => typeof entry[1] === "string" && !entry[0].startsWith("_app_")));
-  if (!(await sendToKobo(config, payload))) return "waiting";
+  const sent = await sendToKobo(config, payload);
+  if (!sent.ok) return { kobo: "waiting", note: sent.note };
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  await supabaseAdmin.from("quiz_kobo_submissions").update({ raw: { ...row.raw, _kobo_sent: true } as never }).eq("id", row.id);
-  return "sent";
+  const { error } = await supabaseAdmin.from("quiz_kobo_submissions").update({ raw: { ...row.raw, _kobo_sent: true } as never }).eq("id", row.id);
+  if (error) console.warn("A quiz attempt reached Kobo but could not be marked as sent", error.message);
+  return { kobo: "sent", note: null };
 }

@@ -455,6 +455,7 @@ export interface GetQuizOutput {
   }[];
   participants: string[];
   participant: string | null;
+  taken: string[];
   result: {
     attemptId: string;
     test: "pre_test" | "post_test" | "__unknown__";
@@ -479,6 +480,7 @@ export interface GetQuizOutput {
       completedAt: string | null;
     } | null;
     kobo: "sent" | "waiting" | "__unknown__" | null;
+    koboNote: string | null;
   } | null;
 }
 /** One quiz with its questions and choices, never the correct answers, and the caller's own result when there is one */
@@ -1301,6 +1303,7 @@ export interface SubmitQuizOutput {
     completedAt: string | null;
   } | null;
   kobo: "sent" | "waiting" | "__unknown__" | null;
+  koboNote: string | null;
 }
 /** Score one quiz attempt on the server and keep it; sending the same attempt again returns the result already held */
 export function submitQuiz(input: SubmitQuizInput): Promise<SubmitQuizOutput> {

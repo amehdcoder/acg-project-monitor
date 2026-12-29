@@ -13,16 +13,17 @@ import {
   QuizSubmission,
   QuizSummary,
   resultMessage,
+  takenMessage,
   type QuizAttempt,
   type QuizTest,
 } from "@/lib/api-schemas/mobile-quiz";
-import { forwardKoboRow, koboAttempt, loadQuizzes, type KoboRow, type LoadedQuiz } from "@/lib/api-schemas/mobile-quiz.server";
+import { dropKoboRow, forwardKoboRow, koboAttempt, loadQuizzes, nameTaken, type KoboDelivery, type KoboRow, type LoadedQuiz } from "@/lib/api-schemas/mobile-quiz.server";
 import { scoreSubmission } from "@/lib/quizKobo/scoring";
 
 /** The name a result message greets: the account's own, never its whole email address. */
 const greeting = (name: string): string => (name === "Signed in" ? "" : name.includes("@") ? (name.split("@")[0] ?? "") : name);
 
-function reply(quiz: LoadedQuiz, test: QuizTest, attemptId: string, attempt: QuizAttempt, name: string, extra: { already: boolean; kobo: "sent" | "waiting" | null }) {
+function reply(quiz: LoadedQuiz, test: QuizTest, attemptId: string, attempt: QuizAttempt, name: string, extra: { already: boolean; kobo: KoboDelivery | null }) {
   const pre = test === "pre_test" ? attempt : quiz.pre;
   const post = test === "post_test" ? attempt : quiz.post;
   return {
@@ -38,7 +39,8 @@ function reply(quiz: LoadedQuiz, test: QuizTest, attemptId: string, attempt: Qui
     already: extra.already,
     pre,
     post,
-    kobo: extra.kobo,
+    kobo: extra.kobo?.kobo ?? null,
+    koboNote: extra.kobo?.note ?? null,
   };
 }
 
@@ -86,8 +88,12 @@ export const Route = createFileRoute("/api/public/mobile/quizzes/")({
             });
             // The same attempt sent again (a lost reply) is the one started at the same moment.
             const started = new Date(input.startedAt).getTime();
-            const before = (await held()).find((row) => row.started_at && new Date(row.started_at).getTime() === started);
+            const earlier = await held();
+            const before = earlier.find((row) => row.started_at && new Date(row.started_at).getTime() === started);
             if (before) return reply(quiz, input.test, before.id, asAttempt(before), account.name, { already: false, kobo: null });
+            // Each account takes each test once, administrators included: the result held is shown, never a second attempt.
+            const taken = earlier[0];
+            if (taken) return reply(quiz, input.test, taken.id, asAttempt(taken), account.name, { already: true, kobo: null });
 
             // The web's own path: the function scores through the database rule (membership, open test, one attempt,
             // answers never leaving the server) and then sends any certificate the result earns.
@@ -131,9 +137,11 @@ export const Route = createFileRoute("/api/public/mobile/quizzes/")({
           // that arrive from Kobo, then added to the Kobo form.
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const config = quiz.kobo;
-          const key = koboAttemptKey({ admin: quiz.admin, userId, test: input.test, attemptId: input.attemptId });
+          const key = koboAttemptKey({ userId, test: input.test });
+          const type = input.test === "pre_test" ? "pre" : "post";
           const forward = (row: KoboRow) => forwardKoboRow(config, row);
-          const existing = quiz.koboRows.find((row) => row.kobo_submission_id === key);
+          // Each account takes each test once: this attempt sent again, or the first one this account took.
+          const existing = quiz.koboRows.find((row) => row.raw["_app_attempt"] === input.attemptId) ?? quiz.koboRows.find((row) => row.assessment_type === type);
           if (existing) {
             // Sent again: the result held stands, and a Kobo copy that did not get through is tried again.
             const again = existing.raw["_app_attempt"] === input.attemptId;
@@ -155,6 +163,8 @@ export const Route = createFileRoute("/api/public/mobile/quizzes/")({
           const payload = koboPayload(config, { attemptId: input.attemptId, test: input.test, section, participant, answers: input.answers, startedAt: input.startedAt, now });
           const result = scoreSubmission(payload, config.question_config, config.identity_fields, (field, value) => config.question_config.find((q) => q.name === field)?.choices?.find((c) => c.name === value)?.label ?? "");
           if (result.maxScore <= 0) throw apiError(409, "This quiz cannot be scored in the app.");
+          // Each person takes each test once, whichever account or app (this one or KoboToolbox) their name came through.
+          if (await nameTaken(input.quizId, input.test, result.participantKey)) throw apiError(409, takenMessage(result.participantName, input.test));
           const raw = { ...payload, _source: "amehnities_app", _app_user: userId, _app_attempt: input.attemptId, _kobo_sent: false };
           const stored = await supabaseAdmin
             .from("quiz_kobo_submissions")
@@ -192,6 +202,11 @@ export const Route = createFileRoute("/api/public/mobile/quizzes/")({
             return reply(quiz, input.test, row.id, koboAttempt(row), account.name, { already: row.raw["_app_attempt"] !== input.attemptId, kobo: await forward(row) });
           }
           const row = stored.data as unknown as KoboRow;
+          // Two phones sending the same name at the same moment: the one kept first stands, this one is withdrawn.
+          if (await nameTaken(input.quizId, input.test, result.participantKey, row.id)) {
+            await dropKoboRow(row.id);
+            throw apiError(409, takenMessage(result.participantName, input.test));
+          }
           return reply(quiz, input.test, row.id, koboAttempt(row), account.name, { already: false, kobo: await forward(row) });
         },
       }),

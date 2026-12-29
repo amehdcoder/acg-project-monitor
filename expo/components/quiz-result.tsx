@@ -51,6 +51,8 @@ export function QuizResultView({
   result,
   fresh,
   sending,
+  sendProblem,
+  justSent,
   onSendToKobo,
   onDone,
 }: {
@@ -58,6 +60,10 @@ export function QuizResultView({
   /** True for a score earned a moment ago, false for one opened again later. */
   fresh: boolean;
   sending?: boolean;
+  /** Why the last try to send the attempt to KoboToolbox again did not get an answer. */
+  sendProblem?: string | null;
+  /** True when the attempt reached KoboToolbox on a try made from this screen. */
+  justSent?: boolean;
   onSendToKobo?: (() => void) | undefined;
   onDone: () => void;
 }) {
@@ -146,12 +152,22 @@ export function QuizResultView({
         {result.kobo === "waiting" ? (
           <View className="gap-item rounded-card bg-card p-inset">
             <Text className="text-[15px] leading-[22px]">Your score is saved. It has not reached KoboToolbox yet.</Text>
+            {result.koboNote ? <Text className="text-[15px] leading-[22px] text-muted-foreground">{result.koboNote}</Text> : null}
+            {sendProblem ? (
+              <Text accessibilityLiveRegion="polite" className="text-[15px] leading-[22px] text-destructive">
+                {sendProblem}
+              </Text>
+            ) : null}
             {onSendToKobo ? (
               <Button variant="tinted" disabled={sending === true} onPress={onSendToKobo}>
                 {sending ? "Sending to KoboToolbox…" : "Send to KoboToolbox again"}
               </Button>
             ) : null}
           </View>
+        ) : result.kobo === "sent" && justSent ? (
+          <Text accessibilityLiveRegion="polite" className="text-[15px] leading-[22px] text-emerald-700 dark:text-emerald-300">
+            Your attempt is now in KoboToolbox too.
+          </Text>
         ) : null}
       </Animated.View>
 

@@ -74,6 +74,8 @@ export const QuizResult = z.object({
   post: QuizAttempt.nullable(),
   /** For a Kobo quiz: whether the attempt has reached the Kobo form too. */
   kobo: z.enum(["sent", "waiting"]).nullable(),
+  /** Why the copy for KoboToolbox is still waiting, in plain words; null when it is sent or the reason is not known. */
+  koboNote: z.string().nullable().default(null),
 });
 export type QuizResult = z.infer<typeof QuizResult>;
 
@@ -84,6 +86,8 @@ export const QuizDetail = QuizSummary.extend({
   participants: z.array(z.string()),
   /** The name on the list that matches the account, when there is one. */
   participant: z.string().nullable(),
+  /** The names on the list that have already taken the test open now: each person takes it once. */
+  taken: z.array(z.string()).default([]),
   result: QuizResult.nullable(),
 });
 export type QuizDetail = z.infer<typeof QuizDetail>;
@@ -129,11 +133,22 @@ export function resultMessage(quiz: QuizMessages, test: QuizTest, attempt: Pick<
   });
 }
 
-/** Which test an account takes now, and whether it can: members follow what the administrator opened, once each. */
+/** What a person is told when their name has already taken a test. */
+export const takenMessage = (name: string, test: QuizTest): string =>
+  `${name.trim() || "This person"} has already taken the ${testLabel(test)} of this quiz. Each person takes it once.`;
+
+/**
+ * Which test an account takes now, and whether it can. Members follow what the administrator opened; an
+ * administrator may also take a closed quiz. Everyone takes each test once.
+ */
 export function quizStanding(input: { admin: boolean; open: QuizTest | null; pre: QuizAttempt | null; post: QuizAttempt | null; note: string | null }): { test: QuizTest; state: QuizState } {
   const test = input.open ?? "pre_test";
   if (input.note) return { test, state: "unavailable" };
-  if (input.admin) return { test, state: "open" };
+  if (input.admin) {
+    // With nothing opened, an administrator goes on to the post-test once the pre-test is taken.
+    const own = input.open ?? (input.pre ? "post_test" : "pre_test");
+    return { test: own, state: (own === "pre_test" ? input.pre : input.post) ? "done" : "open" };
+  }
   if (!input.open) return { test: input.post ? "post_test" : "pre_test", state: "closed" };
   return { test, state: (test === "pre_test" ? input.pre : input.post) ? "done" : "open" };
 }
@@ -250,29 +265,48 @@ export function koboPayload(config: Pick<KoboQuizConfig, "question_config" | "id
   return payload;
 }
 
-/** The payload as the nested record Kobo's submission address takes; fields Kobo makes itself are left out. */
-export function koboSubmissionBody(formUid: string, payload: Record<string, string>): { id: string; submission: Record<string, unknown> } {
-  const submission: Record<string, unknown> = {};
+const XML_NAME = /^[A-Za-z_][\w.-]*$/;
+/** Text as XML allows it: characters XML forbids are dropped, and the three that mean something are escaped. */
+const xmlText = (value: string): string =>
+  [...value]
+    .filter((char) => {
+      const code = char.codePointAt(0) ?? 0;
+      return code === 9 || code === 10 || code === 13 || (code >= 32 && code <= 0xd7ff) || (code >= 0xe000 && code <= 0xfffd) || code >= 0x10000;
+    })
+    .join("")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+
+/**
+ * The payload as the XML record Kobo's submission address takes (the one KoboCollect itself sends): answers nested
+ * under their groups, the instance id under meta. Fields Kobo makes itself and unanswered questions are left out.
+ */
+export function koboSubmissionXml(formUid: string, payload: Record<string, string>): string | null {
+  if (!XML_NAME.test(formUid)) return null;
+  type Node = { [name: string]: Node | string };
+  const tree: Node = {};
   for (const [key, value] of Object.entries(payload)) {
     if (key.startsWith("_") || value === "") continue;
     const parts = key.split("/").filter(Boolean);
-    let at = submission;
+    if (!parts.length || parts.some((part) => !XML_NAME.test(part))) continue;
+    let at = tree;
     for (const part of parts.slice(0, -1)) {
       const next = at[part];
-      if (!next || typeof next !== "object") at[part] = {};
-      at = at[part] as Record<string, unknown>;
+      if (!next || typeof next === "string") at[part] = {};
+      at = at[part] as Node;
     }
-    const leaf = parts[parts.length - 1];
-    if (leaf) at[leaf] = value;
+    at[parts[parts.length - 1] as string] = value;
   }
-  return { id: formUid, submission };
+  const write = (node: Node): string =>
+    Object.entries(node)
+      .map(([name, value]) => `<${name}>${typeof value === "string" ? xmlText(value) : write(value)}</${name}>`)
+      .join("");
+  return `<?xml version="1.0" encoding="UTF-8"?><${formUid} id="${formUid}">${write(tree)}</${formUid}>`;
 }
 
-/**
- * Where a Kobo server takes submissions. Only a public https host is used, so a stored address can never point the
- * server at an internal one.
- */
-export function koboSubmissionUrl(server: string): string | null {
+/** A stored Kobo address as a public https host, or null: a stored address can never point the server at an internal one. */
+function koboHost(server: string): string | null {
   let url: URL;
   try {
     url = new URL(server);
@@ -281,11 +315,32 @@ export function koboSubmissionUrl(server: string): string | null {
   }
   const host = url.hostname.toLowerCase();
   if (url.protocol !== "https:" || !host.includes(".") || host.includes(":") || /^[\d.]+$/.test(host) || /(^|\.)(localhost|local|internal|lan)$/.test(host)) return null;
-  const collect =
-    host === "eu.kobotoolbox.org" ? "kc-eu.kobotoolbox.org" : host === "kobo.humanitarianresponse.info" ? "kc.humanitarianresponse.info" : host.startsWith("kf.") ? `kc.${host.slice(3)}` : host;
-  return `https://${collect}/api/v1/submissions`;
+  return host;
 }
 
-/** The id an app attempt is kept under: one per account and test for members, one per attempt for administrators. */
-export const koboAttemptKey = (input: { admin: boolean; userId: string; test: QuizTest; attemptId: string }): string =>
-  input.admin ? `app:${input.attemptId}` : `app:${input.userId}:${input.test}`;
+/** Where a Kobo server takes submissions: its collection host's OpenRosa address (the JSON one was withdrawn by Kobo). */
+export function koboSubmissionUrl(server: string): string | null {
+  const host = koboHost(server);
+  if (!host) return null;
+  const collect =
+    host === "eu.kobotoolbox.org" ? "kc-eu.kobotoolbox.org" : host === "kobo.humanitarianresponse.info" ? "kc.humanitarianresponse.info" : host.startsWith("kf.") ? `kc.${host.slice(3)}` : host;
+  return `https://${collect}/submission`;
+}
+
+/** Where a Kobo server describes a form, read to learn why it is not taking submissions. */
+export function koboAssetUrl(server: string, formUid: string): string | null {
+  const host = koboHost(server);
+  return host && XML_NAME.test(formUid) ? `https://${host}/api/v2/assets/${formUid}/?format=json` : null;
+}
+
+/** Why Kobo did not take a submission, in the person's words; null when the answer does not say. */
+export function koboRefusal(status: number, archived: boolean | null): string | null {
+  if (status === 402) return "The KoboToolbox account that owns this form has reached its submission limit, so KoboToolbox is not taking new entries for now.";
+  if (status === 401 || status === 403) return "KoboToolbox refused the access saved for this quiz. An administrator needs to save it again on the web.";
+  if (archived) return "The KoboToolbox form for this quiz is archived, so KoboToolbox is not taking new entries for it.";
+  if (status === 404) return "KoboToolbox could not find the form linked to this quiz.";
+  return null;
+}
+
+/** The id an app attempt is kept under: one per account and test, administrators included. */
+export const koboAttemptKey = (input: { userId: string; test: QuizTest }): string => `app:${input.userId}:${input.test}`;

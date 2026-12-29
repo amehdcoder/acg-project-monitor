@@ -3,16 +3,19 @@ import { describe, expect, it } from "vitest";
 import { scoreSubmission, type QuizKoboIdentityFields, type QuizKoboQuestion } from "@/lib/quizKobo/scoring";
 
 import {
+  koboAssetUrl,
   koboAttemptKey,
+  koboRefusal,
   koboParticipants,
   koboPayload,
   koboProblem,
   koboQuestions,
   koboQuestionsFor,
   koboSections,
-  koboSubmissionBody,
   koboSubmissionUrl,
+  koboSubmissionXml,
   quizStanding,
+  takenMessage,
   resultMessage,
   toQuizQuestion,
 } from "./mobile-quiz";
@@ -60,7 +63,12 @@ describe("which test an account takes", () => {
   });
   it("a quiz with no test open is closed for members and open for administrators", () => {
     expect(quizStanding({ admin: false, open: null, pre: null, post: null, note: null }).state).toBe("closed");
-    expect(quizStanding({ admin: true, open: null, pre: taken, post: null, note: null })).toEqual({ test: "pre_test", state: "open" });
+    // An administrator may take a closed quiz, but each test once like everyone else.
+    expect(quizStanding({ admin: true, open: null, pre: null, post: null, note: null })).toEqual({ test: "pre_test", state: "open" });
+    expect(quizStanding({ admin: true, open: null, pre: taken, post: null, note: null })).toEqual({ test: "post_test", state: "open" });
+    expect(quizStanding({ admin: true, open: null, pre: taken, post: taken, note: null })).toEqual({ test: "post_test", state: "done" });
+    expect(quizStanding({ admin: true, open: "pre_test", pre: taken, post: null, note: null })).toEqual({ test: "pre_test", state: "done" });
+    expect(takenMessage("Amina Bello", "pre_test")).toBe("Amina Bello has already taken the Pre-test of this quiz. Each person takes it once.");
   });
   it("a quiz that cannot be scored here is unavailable to everyone", () => {
     expect(quizStanding({ admin: true, open: "pre_test", pre: null, post: null, note: "kept in Kobo" }).state).toBe("unavailable");
@@ -129,32 +137,42 @@ describe("a KoboToolbox-linked quiz in the app", () => {
     expect(scoreSubmission(payload, config.question_config, identity)).toMatchObject({ score: 10, maxScore: 20 });
   });
 
-  it("gives Kobo the answers under their groups and none of its own fields", () => {
-    const body = koboSubmissionBody("aFormUid", koboPayload(config, { ...attempt, answers: { oncho_q1: "B" } }));
-    expect(body).toEqual({
-      id: "aFormUid",
-      submission: {
-        Name_of_Independent_Monitor: "amina_bello",
-        assessment_type: "post",
-        intervention: "ONCHO",
-        group_oncho: { oncho_q1: "B" },
-        start: attempt.startedAt,
-        end: attempt.now,
-        meta: { instanceID: `uuid:${attempt.attemptId}` },
-      },
-    });
+  it("gives Kobo the record KoboCollect would send: answers under their groups, none of Kobo's own fields", () => {
+    const xml = koboSubmissionXml("aFormUid", koboPayload(config, { ...attempt, answers: { oncho_q1: "B" } }));
+    expect(xml).toBe(
+      `<?xml version="1.0" encoding="UTF-8"?><aFormUid id="aFormUid">` +
+        `<Name_of_Independent_Monitor>amina_bello</Name_of_Independent_Monitor><assessment_type>post</assessment_type><intervention>ONCHO</intervention>` +
+        `<group_oncho><oncho_q1>B</oncho_q1></group_oncho><start>${attempt.startedAt}</start><end>${attempt.now}</end>` +
+        `<meta><instanceID>uuid:${attempt.attemptId}</instanceID></meta></aFormUid>`,
+    );
   });
 
-  it("sends only to a public https Kobo address", () => {
-    expect(koboSubmissionUrl("https://kf.kobotoolbox.org")).toBe("https://kc.kobotoolbox.org/api/v1/submissions");
-    expect(koboSubmissionUrl("https://eu.kobotoolbox.org/")).toBe("https://kc-eu.kobotoolbox.org/api/v1/submissions");
-    for (const bad of ["http://kf.kobotoolbox.org", "https://localhost", "https://10.0.0.4", "https://kobo.internal", "not a url"]) expect(koboSubmissionUrl(bad)).toBeNull();
+  it("never lets an answer or a field name break the record", () => {
+    const xml = koboSubmissionXml("aFormUid", { Name: "Sani & <Sons>\u0001", "bad name/x": "1", "1st": "2", _uuid: "u", empty: "" });
+    expect(xml).toBe(`<?xml version="1.0" encoding="UTF-8"?><aFormUid id="aFormUid"><Name>Sani &amp; &lt;Sons&gt;</Name></aFormUid>`);
+    expect(koboSubmissionXml("not a form id", { Name: "x" })).toBeNull();
   });
 
-  it("keeps one attempt per member and test, and each attempt of an administrator", () => {
-    const base = { userId: "u1", test: "pre_test" as const, attemptId: "a1" };
-    expect(koboAttemptKey({ ...base, admin: false })).toBe("app:u1:pre_test");
-    expect(koboAttemptKey({ ...base, admin: false, attemptId: "a2" })).toBe("app:u1:pre_test");
-    expect(koboAttemptKey({ ...base, admin: true })).toBe("app:a1");
+  it("sends only to a public https Kobo address, at the address Kobo still takes submissions on", () => {
+    expect(koboSubmissionUrl("https://kf.kobotoolbox.org")).toBe("https://kc.kobotoolbox.org/submission");
+    expect(koboSubmissionUrl("https://eu.kobotoolbox.org/")).toBe("https://kc-eu.kobotoolbox.org/submission");
+    expect(koboAssetUrl("https://kf.kobotoolbox.org/", "aFormUid")).toBe("https://kf.kobotoolbox.org/api/v2/assets/aFormUid/?format=json");
+    for (const bad of ["http://kf.kobotoolbox.org", "https://localhost", "https://10.0.0.4", "https://kobo.internal", "not a url"]) {
+      expect(koboSubmissionUrl(bad)).toBeNull();
+      expect(koboAssetUrl(bad, "aFormUid")).toBeNull();
+    }
+  });
+
+  it("says why Kobo did not take an attempt when Kobo's answer tells", () => {
+    expect(koboRefusal(402, null)).toMatch(/submission limit/);
+    expect(koboRefusal(403, null)).toMatch(/access/);
+    expect(koboRefusal(400, true)).toMatch(/archived/);
+    expect(koboRefusal(404, false)).toMatch(/could not find/);
+    expect(koboRefusal(500, false)).toBeNull();
+  });
+
+  it("keeps one attempt per account and test, administrators included", () => {
+    expect(koboAttemptKey({ userId: "u1", test: "pre_test" })).toBe("app:u1:pre_test");
+    expect(koboAttemptKey({ userId: "u1", test: "post_test" })).toBe("app:u1:post_test");
   });
 });

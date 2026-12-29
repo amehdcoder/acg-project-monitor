@@ -2303,6 +2303,13 @@
               }
             ]
           },
+          "taken": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "result": {
             "anyOf": [
               {
@@ -2438,6 +2445,17 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "koboNote": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -2453,7 +2471,8 @@
                   "already",
                   "pre",
                   "post",
-                  "kobo"
+                  "kobo",
+                  "koboNote"
                 ],
                 "additionalProperties": false
               },
@@ -2482,6 +2501,7 @@
           "sections",
           "participants",
           "participant",
+          "taken",
           "result"
         ],
         "additionalProperties": false
@@ -6886,6 +6906,17 @@
                 "type": "null"
               }
             ]
+          },
+          "koboNote": {
+            "default": null,
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -6901,7 +6932,8 @@
           "already",
           "pre",
           "post",
-          "kobo"
+          "kobo",
+          "koboNote"
         ],
         "additionalProperties": false
       }
@@ -7174,8 +7206,8 @@
     "src/lib/api-schemas/mobile-photos.ts": "sha256:4094789f8d6bed1b22586c04c3ddcad03e6ce8b4733082a53b4725e917d21768",
     "src/lib/api-schemas/mobile-pictures.server.ts": "sha256:578565d3dc799e0b5663017ccb75d1559d0c394da3a531e4e2b260596ba6496b",
     "src/lib/api-schemas/mobile-pictures.ts": "sha256:d368f20dfd8f235ce4fbd16cb8c2837772bbb2fb99d53b344866ceda9fbefb48",
-    "src/lib/api-schemas/mobile-quiz.server.ts": "sha256:6c9def7f21e9710011d96b07d44b0b283f92a6ce4063b3ba79c156552639b451",
-    "src/lib/api-schemas/mobile-quiz.ts": "sha256:a380b4775f84989ef9529b3efd25972ee8e18dd4656999b1a520f89b291a4f24",
+    "src/lib/api-schemas/mobile-quiz.server.ts": "sha256:59f2ce8e0101dbae83a3affa207f84b8da9af0177bce78c95a9671b5b05c5d26",
+    "src/lib/api-schemas/mobile-quiz.ts": "sha256:82147d32e02a289365d7e28e0a1b4bc7a68c061ed9f427f26f1e20dc6f76f554",
     "src/lib/api-schemas/mobile-records.server.ts": "sha256:36faa207934f67d13e6e30e95cceb8a17d845bacac1510e6175409068294a24c",
     "src/lib/api-schemas/mobile-records.ts": "sha256:db8489bf0b90e3681355ba925d1f9cf29fb89bcb4132b0820d5ce9c1188ab063",
     "src/lib/api-schemas/mobile-special.server.ts": "sha256:aac2da96972c90302ad0853173dd6a41b58e6f981d1244bc3e3a1dcfc3bfb863",
@@ -7225,8 +7257,8 @@
     "src/routes/api/public/mobile/photos/attach.ts": "sha256:411363f1fe47528cc8893a188bf8cd9fda927715107adb5020f4aa74aabb5ed7",
     "src/routes/api/public/mobile/photos/index.ts": "sha256:2d4e312c8f83098b1d0a09e8abe8eaaced6179cdb04b9da240e4f89120313ddb",
     "src/routes/api/public/mobile/places.ts": "sha256:9426ecb1b5310a68b90ff473e96cee2520d4d5a7fb0dc354e2e8322474dc0e14",
-    "src/routes/api/public/mobile/quizzes/$id.ts": "sha256:99db33317f552da22e00cfb74092ebfd1a4648fdcf038a260ae20dd9a3c50b35",
-    "src/routes/api/public/mobile/quizzes/index.ts": "sha256:85b48ed7fe642eefbae0a2fab0d301fbb27774729263744f6b710b1f35261a49",
+    "src/routes/api/public/mobile/quizzes/$id.ts": "sha256:c833ded2a4aa53bd615acf58f8f14e89d9d4bb1130ccb2b56f9b98041a2f02b8",
+    "src/routes/api/public/mobile/quizzes/index.ts": "sha256:9da047abf85ae6cfefbc30a5dda080ccad7afaf014c258c4c9c6799f2bc3cb69",
     "src/routes/api/public/mobile/record-setup.ts": "sha256:3fbdda6c8c947694e3b1b9cf3f4dd612571531fb181b1a61445e17913fd846cb",
     "src/routes/api/public/mobile/records/$id.ts": "sha256:8873cc46005a4fdeef6a117c14277b9373353b4547cd00818fdafbb6b505e62a",
     "src/routes/api/public/mobile/records/index.ts": "sha256:c8292ff02bdbc6c8552ae5c00247876fe8bf7ba5a824a02c6a00287816d5478f",

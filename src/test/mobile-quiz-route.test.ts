@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn(), active: vi.fn(), load: vi.fn(), forward: vi.fn(), insert: vi.fn() }));
+const mocks = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn(), active: vi.fn(), load: vi.fn(), forward: vi.fn(), insert: vi.fn(), taken: vi.fn(), drop: vi.fn(), held: vi.fn(), rpc: vi.fn() }));
 vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: { from: () => ({ insert: (row: unknown) => ({ select: () => ({ single: () => mocks.insert(row) }) }) }) },
 }));
@@ -15,6 +15,8 @@ vi.mock("@/lib/api-schemas/mobile-access.server", () => ({ requireActiveAccount:
 vi.mock("@/lib/api-schemas/mobile-quiz.server", () => ({
   loadQuizzes: mocks.load,
   forwardKoboRow: mocks.forward,
+  nameTaken: mocks.taken,
+  dropKoboRow: mocks.drop,
   koboAttempt: (row: { score: number; max_score: number; percentage: number; submitted_at: string }) => ({ score: row.score, total: row.max_score, percentage: row.percentage, completedAt: row.submitted_at }),
 }));
 import "@/routes/api/public/mobile/quizzes/index";
@@ -49,7 +51,12 @@ const call = (over: Partial<typeof input> = {}) => submit()({ input: { ...input,
 describe("taking a KoboToolbox-linked quiz in the app", () => {
   beforeEach(() => {
     mocks.active.mockResolvedValue({ name: "Amina Bello", email: "amina@example.org" });
-    mocks.forward.mockResolvedValue("sent");
+    mocks.forward.mockReset();
+    mocks.forward.mockResolvedValue({ kobo: "sent", note: null });
+    mocks.taken.mockReset();
+    mocks.taken.mockResolvedValue(false);
+    mocks.drop.mockReset();
+    mocks.drop.mockResolvedValue(undefined);
     mocks.insert.mockReset();
     mocks.insert.mockImplementation((row: Record<string, unknown>) => Promise.resolve({ data: { id: "row-1", ...row }, error: null }));
   });
@@ -66,8 +73,8 @@ describe("taking a KoboToolbox-linked quiz in the app", () => {
 
   it("says so when the copy for Kobo has not got through, without losing the score", async () => {
     mocks.load.mockResolvedValue([quiz()]);
-    mocks.forward.mockResolvedValue("waiting");
-    expect(await call()).toMatchObject({ percentage: 50, kobo: "waiting" });
+    mocks.forward.mockResolvedValue({ kobo: "waiting", note: "The KoboToolbox form for this quiz is archived." });
+    expect(await call()).toMatchObject({ percentage: 50, kobo: "waiting", koboNote: "The KoboToolbox form for this quiz is archived." });
   });
 
   it("refuses a member while the quiz is closed or another test is open", async () => {
@@ -83,6 +90,39 @@ describe("taking a KoboToolbox-linked quiz in the app", () => {
     mocks.load.mockResolvedValue([quiz({ koboRows: [held] })]);
     expect(await call()).toMatchObject({ percentage: 100, already: true });
     expect(mocks.insert).not.toHaveBeenCalled();
+  });
+
+  it("holds an administrator to one attempt per test too, and tries the Kobo copy of the first one again", async () => {
+    const first = { id: "row-0", kobo_submission_id: "app:an-older-attempt", assessment_type: "pre", score: 20, max_score: 20, percentage: 100, submitted_at: "2026-12-20T08:00:00.000Z", raw: { _app_attempt: "an-older-attempt", _kobo_sent: false } };
+    const second = { ...first, id: "row-1", kobo_submission_id: "app:a-later-attempt", percentage: 50, submitted_at: "2026-12-21T08:00:00.000Z", raw: { _app_attempt: "a-later-attempt", _kobo_sent: false } };
+    mocks.load.mockResolvedValue([quiz({ admin: true, koboRows: [first, second] })]);
+    expect(await call()).toMatchObject({ percentage: 100, already: true, kobo: "sent" });
+    expect(mocks.forward.mock.calls.at(-1)?.[1]).toMatchObject({ id: "row-0" });
+    expect(mocks.insert).not.toHaveBeenCalled();
+  });
+
+  it("refuses a name that already holds a result for the test, from any account or from Kobo itself", async () => {
+    mocks.load.mockResolvedValue([quiz()]);
+    mocks.taken.mockResolvedValue(true);
+    await expect(call()).rejects.toMatchObject({ status: 409, message: "Amina Bello has already taken the Pre-test of this quiz. Each person takes it once." });
+    expect(mocks.taken).toHaveBeenCalledWith(quizId, "pre_test", "amina bello");
+    expect(mocks.insert).not.toHaveBeenCalled();
+  });
+
+  it("withdraws its own result when another phone kept the same name a moment earlier", async () => {
+    mocks.load.mockResolvedValue([quiz()]);
+    mocks.taken.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    await expect(call()).rejects.toMatchObject({ status: 409 });
+    expect(mocks.drop).toHaveBeenCalledWith("row-1");
+    expect(mocks.forward).not.toHaveBeenCalled();
+  });
+
+  it("uses the account's own name when the quiz has no list of names, once per test", async () => {
+    const kobo = { ...quiz().kobo, identity_fields: { nameField: "Name", assessmentField: "assessment_type", interventionField: "intervention" } };
+    mocks.load.mockResolvedValue([quiz({ kobo })]);
+    expect(await call({ participant: null as never })).toMatchObject({ already: false });
+    expect(mocks.taken).toHaveBeenCalledWith(quizId, "pre_test", "amina bello");
+    expect((mocks.insert.mock.calls[0]?.[0] as Record<string, unknown>)["participant_name"]).toBe("Amina Bello");
   });
 
   it("treats the same attempt sent again as the one already scored", async () => {
@@ -104,5 +144,42 @@ describe("taking a KoboToolbox-linked quiz in the app", () => {
     await expect(call()).rejects.toMatchObject({ status: 404 });
     mocks.load.mockResolvedValue([quiz({ summary: { note: "The answers to this quiz are kept in KoboToolbox." } })]);
     await expect(call()).rejects.toMatchObject({ status: 409 });
+  });
+});
+
+describe("taking a quiz written in Amehnities", () => {
+  const native = (over: Record<string, unknown> = {}) => quiz({ kobo: null, ...over });
+  const attempt = (over: Record<string, unknown> = {}) => ({ id: "attempt-0", score: 8, total_points: 10, percentage: 80, completed_at: "2026-12-20T08:00:00.000Z", started_at: "2026-12-20T07:50:00.000Z", ...over });
+  const supabase = () => {
+    const chain: Record<string, unknown> = {};
+    for (const step of ["select", "eq", "order"]) chain[step] = () => chain;
+    chain["limit"] = () => mocks.held();
+    return { from: () => chain, rpc: mocks.rpc };
+  };
+  const take = () => submit()({ input, supabase: supabase(), userId, request: new Request("https://app.test") });
+
+  beforeEach(() => {
+    mocks.active.mockResolvedValue({ name: "Amina Bello", email: "amina@example.org" });
+    mocks.held.mockReset();
+    mocks.rpc.mockReset();
+    vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new Error("offline"))));
+  });
+
+  it("shows an account that already took the test the result held, administrators included, and scores nothing new", async () => {
+    for (const admin of [false, true]) {
+      mocks.load.mockResolvedValue([native({ admin })]);
+      mocks.held.mockResolvedValue({ data: [attempt()], error: null });
+      expect(await take()).toMatchObject({ attemptId: "attempt-0", percentage: 80, already: true, kobo: null });
+    }
+    expect(fetch).not.toHaveBeenCalled();
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("scores a first attempt once", async () => {
+    mocks.load.mockResolvedValue([native()]);
+    mocks.held.mockResolvedValue({ data: [], error: null });
+    mocks.rpc.mockResolvedValue({ data: [{ attempt_id: "attempt-1", score: 5, total_points: 10, percentage: 50 }], error: null });
+    expect(await take()).toMatchObject({ attemptId: "attempt-1", percentage: 50, already: false, passed: false });
+    expect(mocks.rpc).toHaveBeenCalledTimes(1);
   });
 });

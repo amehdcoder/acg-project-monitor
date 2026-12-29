@@ -79,8 +79,9 @@ export default function QuizScreen() {
   const [problem, setProblem] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const scroll = useRef<ScrollViewInstance>(null);
-  // The attempt last sent, so its copy for KoboToolbox can be asked for again from the result.
-  const lastSent = useRef<QuizProgress | null>(null);
+  // What the last try to send a waiting attempt to KoboToolbox again came to, when it differs from what is shown.
+  const [delivery, setDelivery] = useState<{ kobo: "sent" | "waiting"; koboNote: string | null } | null>(null);
+  const [resendProblem, setResendProblem] = useState<string | null>(null);
 
   const test = asTest(data?.test);
   const key = id ? progressKey(id, test) : null;
@@ -141,9 +142,8 @@ export default function QuizScreen() {
   };
 
   const send = useCallback(
-    async (attempt: QuizProgress, again = false) => {
+    async (attempt: QuizProgress) => {
       if (!id || !data) return;
-      lastSent.current = attempt;
       setSending(true);
       setProblem(null);
       const asked = questionsFor(data.questions, attempt.section);
@@ -162,7 +162,9 @@ export default function QuizScreen() {
         setResume(null);
         setProgress(null);
         setResult(scored);
-        setFresh(!again && !scored.already);
+        setDelivery(null);
+        setResendProblem(null);
+        setFresh(!scored.already);
         setPhase("result");
         void refreshSaved();
         void quiz.refresh();
@@ -184,6 +186,36 @@ export default function QuizScreen() {
     },
     [id, data, key, quiz.refresh],
   );
+
+  // The score is already kept: only its copy for KoboToolbox is tried again, by opening the result on the server.
+  const resend = useCallback(async () => {
+    if (!id) return;
+    setSending(true);
+    setResendProblem(null);
+    const call = () => withTimeout(getQuiz({ id }), 45_000);
+    try {
+      let latest: Quiz;
+      try {
+        latest = await call();
+      } catch (first) {
+        if (!(first instanceof ApiError && first.status === 401 && (await renewSignIn()))) throw first;
+        latest = await call();
+      }
+      const kobo = latest.result?.kobo;
+      if (kobo === "sent" || kobo === "waiting") setDelivery({ kobo, koboNote: latest.result?.koboNote ?? null });
+      else setResendProblem("KoboToolbox did not answer about this attempt. Try again in a moment.");
+    } catch (error) {
+      const status = error instanceof ApiError ? error.status : null;
+      if (status === 401) {
+        setResendProblem("Confirm your account to send this attempt to KoboToolbox.");
+        router.push("/reconnect");
+      } else {
+        setResendProblem(status === null ? "No connection. Your score is saved; send it to KoboToolbox when you are online." : "The server could not send it just now. Your score is saved. Try again.");
+      }
+    } finally {
+      setSending(false);
+    }
+  }, [id]);
 
   // A timed quiz counts down while it is being answered and is sent when the time is up, as on the web.
   const timedOut = useRef(false);
@@ -223,7 +255,8 @@ export default function QuizScreen() {
   const content = { paddingHorizontal: 20, paddingTop: 16, gap: 32, width: "100%", maxWidth: 560, alignSelf: "center" } as const;
 
   // The score: one just earned, or the one held from before when this test is already taken or the quiz is closed.
-  const held = phase === "result" ? result : phase === "intro" && data.state !== "open" ? data.result : null;
+  const kept = phase === "result" ? result : phase === "intro" && data.state !== "open" ? data.result : null;
+  const held = kept && delivery ? { ...kept, ...delivery } : kept;
   if (held) {
     return (
       <View className="flex-1 bg-background">
@@ -234,7 +267,9 @@ export default function QuizScreen() {
             result={held}
             fresh={phase === "result" && fresh}
             sending={sending}
-            onSendToKobo={phase === "result" && result?.kobo === "waiting" && lastSent.current ? () => lastSent.current && void send(lastSent.current, true) : undefined}
+            sendProblem={resendProblem}
+            justSent={delivery?.kobo === "sent" && kept?.kobo === "waiting"}
+            onSendToKobo={held.kobo === "waiting" ? () => void resend() : undefined}
             onDone={leave}
           />
         </ScrollView>
@@ -259,7 +294,9 @@ export default function QuizScreen() {
     }
     const needName = data.participants.length > 0;
     const needSection = data.sections.length > 0;
-    const ready = (!needName || participant !== "") && (!needSection || section !== "");
+    // Each person takes each test once: a name that already holds a result cannot start it again.
+    const nameTaken = needName && participant !== "" && (data.taken ?? []).includes(participant);
+    const ready = (!needName || participant !== "") && (!needSection || section !== "") && !nameTaken;
     const asked = questionsFor(data.questions, section || null).length;
     const continuing = matchingProgress(resume, test, section) !== null;
     return (
@@ -282,6 +319,11 @@ export default function QuizScreen() {
               {needName ? (
                 <FieldCard label="Your name" hint="Pick your name as it appears on the training list." required>
                   <ChoiceField label="Your name" multiple={false} options={data.participants.map((name) => ({ value: name, label: name, parentValue: null }))} value={participant} onChange={(value) => setParticipant(String(value ?? ""))} />
+                  {nameTaken ? (
+                    <Text accessibilityLiveRegion="polite" className="text-[15px] leading-[22px] text-destructive">
+                      {participant} has already taken the {testName(test)} of this quiz. Each person takes it once. Pick your own name to continue.
+                    </Text>
+                  ) : null}
                 </FieldCard>
               ) : null}
               {needSection ? (
@@ -296,7 +338,7 @@ export default function QuizScreen() {
             <Fact icon="list.bullet" android="format_list_bulleted" text={asked === 1 ? "1 question, answered one at a time" : `${asked} questions, answered one at a time`} />
             {data.timeLimitMinutes ? <Fact icon="clock" android="schedule" text={`${data.timeLimitMinutes} minutes. The clock keeps running once you start, and the quiz is sent when the time is up.`} /> : null}
             <Fact icon="rosette" android="military_tech" text={`Pass mark ${Math.round(data.passingScore)}%`} />
-            <Fact icon="checkmark.seal" android="verified" text="Your score is shown as soon as you send your answers. Each test is taken once." />
+            <Fact icon="checkmark.seal" android="verified" text="Your score is shown as soon as you send your answers. Each person takes each test once." />
           </View>
           {continuing ? <Text className="text-[15px] text-muted-foreground">You started this quiz earlier. Your answers so far are kept on this phone.</Text> : null}
         </ScrollView>
