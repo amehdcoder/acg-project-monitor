@@ -50,7 +50,7 @@ export const answerKey = (question: FormQuestion, keyBy: KeyBy): string =>
   keyBy === "name" ? (question.name ?? question.id) : question.id;
 
 /** Question types the phone cannot capture yet. They are shown as unavailable and never block sending. */
-const UNSUPPORTED = new Set(["image", "audio", "video", "barcode", "file"]);
+const UNSUPPORTED = new Set(["audio", "video", "barcode", "file"]);
 export const isSupported = (question: FormQuestion): boolean => !UNSUPPORTED.has(question.type);
 
 /** Form text written with simple markup (bold, line breaks) as the plain words the phone shows. */

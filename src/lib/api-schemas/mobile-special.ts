@@ -8,7 +8,25 @@ import { z } from "zod/v4";
 import { ALL_CLASSES, JSS_CLASSES, MISSING_LOCATION_LABEL, normalizeMissingLabel, NOT_FOUND_REASONS, OPERATIONAL_STATUS, PRIMARY_CLASSES, SSS_CLASSES, BLOOMBERG_FORM_DESC, BLOOMBERG_FORM_NAME, type ClassDef } from "@/lib/bloomberg/definition";
 import { AVAIL_OPTIONS, BMZ_FORM_DESC, BMZ_FORM_NAME, CADRE_OPTIONS, CHALLENGE_ITEMS, computeCompliance, PRIMARY_ACTIVITIES, readinessBand, REFRESHER_OPTIONS, SEX_OPTIONS } from "@/lib/bmz/definition";
 import {
+  ACSM_CATEGORIES,
+  ACSM_FORM_DESC,
+  ACSM_FORM_NAME,
+  ACSM_INDICATORS,
+  ALL_INDICATORS as ACSM_ALL,
+  categoryOfIndicator,
+  computeAchievement,
+  DATA_SOURCES as ACSM_SOURCES,
+  DISAGG_DIMENSIONS,
+  findIndicator as findAcsmIndicator,
+  INDICATOR_LEVELS as ACSM_LEVELS,
+  REPORTING_LEVELS,
+  statusFromAchievement,
+  type AcsmCategory,
+} from "@/lib/acsm/definition";
+import {
   AGE_BANDS,
+  combineArms,
+  MONTHS,
   EYE_REPORT_NAME,
   LENS_TYPES,
   normCsom,
@@ -21,6 +39,22 @@ import {
   type EyeAttachment,
 } from "@/lib/eyeReport/definition";
 import { normalizeFormTheme } from "@/lib/formTheme";
+import { buildWgRecord, WG_DOMAINS, WG_LEVELS, wgComplete, type WgAnswers, type WgLevel } from "@/lib/programmeModule/washingtonGroup";
+import {
+  ALL_INDICATORS as SBC_ALL,
+  COMMUNICATION_CHANNELS,
+  DATA_SOURCES as SBC_SOURCES,
+  ENGAGEMENT_TYPES,
+  findIndicator as findSbcIndicator,
+  INDICATOR_LEVELS as SBC_LEVELS,
+  REACH_TYPES,
+  SBC_CATEGORIES,
+  SBC_FORM_DESC,
+  SBC_FORM_NAME,
+  SBC_INDICATORS,
+  STAKEHOLDER_TYPES,
+  type SbcCategory,
+} from "@/lib/sbc/definition";
 import { ACCEPTANCE_LEVELS, getCategoryForm, IRF_CATEGORY_FORMS, MINISTRY_DEPARTMENTS, OTHER_OPTION, type IrfCategoryField, type IrfCategoryForm } from "@/lib/irf/categoryForms";
 import { getReportingMonthOptions } from "@/lib/irf/reportingMonths";
 import {
@@ -73,7 +107,7 @@ export function parseSpecialId(id: string): { code: string; projectId: string } 
 }
 
 export const irfCode = (category: string): string => `irf_${category}`;
-export const SPECIAL_CODES = ["bloomberg", "bmz", "eye_daily", "seeclear", "sarmaan", ...IRF_CATEGORY_FORMS.map((form) => irfCode(form.id))];
+export const SPECIAL_CODES = ["bloomberg", "bmz", "eye_daily", "eye_wg", "seeclear", "sarmaan", "acsm", "sbc", ...IRF_CATEGORY_FORMS.map((form) => irfCode(form.id))];
 const irfForm = (code: string): IrfCategoryForm | null => (code.startsWith("irf_") ? (getCategoryForm(code.slice(4)) ?? null) : null);
 
 export const SpecialFormSummary = z.object({
@@ -477,36 +511,77 @@ const byAgeAndSex = (prefix: string, label: string) => AGE_BANDS.flatMap((band) 
 const bySex = (prefix: string, label: string) => SEXES.map(([sex, word]) => count(`${prefix}_${sex}`, `${label} — ${word}`, { max: 5000 }));
 const bands = (prefix: string, label: string) => VA_BANDS.map(([band, word]) => count(`${prefix}_${band}`, `${label} — ${word}`, { max: 5000, relevant: is("csom", "yes") }));
 
-function eyeDailyGroups(facilities: FacilityRow[]): MobileGroupShape[] {
+/** Which facility and day an eye report or screening is for. A project with no facility list has the name typed. */
+function eyeWho(facilities: FacilityRow[]): MobileQuestionShape[] {
   const typed = facilities.length === 0;
   const place = typed || facilities.some((facility) => !facility.state || !facility.lga);
-  const blank = q("eye_blank_note", "note", "Leave a box empty where the figure is zero.");
+  return [
+    typed
+      ? q("facility_name", "text", "Reporting facility", { required: true })
+      : choice(
+          "facility",
+          "Reporting facility",
+          facilities.map((facility) => [facility.id, facility.lga ? `${facility.name} (${facility.lga})` : facility.name] as const),
+          { required: true },
+        ),
+    ...(place ? [q("state", "select_one", "State", { required: typed, hint: typed ? null : "Only needed when the facility has no State on record." }), q("lga", "select_one", "LGA", { required: typed, hint: typed ? null : "Only needed when the facility has no LGA on record." })] : []),
+    q("report_date", "date", "Report date", { required: true, defaultToday: true }),
+  ];
+}
+
+/** Answers of the outreach arm carry this in front of the facility arm's own names. */
+const OUTREACH = "out_";
+const HELD_OUTREACH = is("outreach", "yes");
+
+/**
+ * The figures one arm of the day records. The facility arm keeps the names it always had; the outreach arm repeats
+ * them, shown only when outreach was held. Persons with disability are asked once, for the whole day, as on the web.
+ */
+function eyeArmGroups(prefix: "" | typeof OUTREACH): MobileGroupShape[] {
+  const outreach = prefix === OUTREACH;
+  const shown = outreach ? HELD_OUTREACH : null;
+  const title = (label: string) => (outreach ? `Outreach — ${label}` : label);
+  const blank = q(`${prefix}eye_blank_note`, "note", outreach ? "Outreach figures only. Leave a box empty where the figure is zero." : "Leave a box empty where the figure is zero.");
+  return [
+    group(`${prefix}consult`, title("Persons consulted"), [blank, ...byAgeAndSex(`${prefix}consult`, "Persons consulted"), ...(outreach ? [] : byAgeAndSex("pwd", "Persons with disability"))], shown),
+    ...SCREEN_ITEMS.map((item) =>
+      group(
+        `${prefix}screen_${item.key}`,
+        title(`Screening — ${item.label}`),
+        [
+          ...byAgeAndSex(`${prefix}screen_${item.key}`, item.label),
+          ...(item.key === "other" ? [q(`${prefix}screen_other_text`, "text", "Specify the other eye conditions screened", { hint: "Needed when any are recorded." })] : []),
+        ],
+        shown,
+      ),
+    ),
+    ...SURGERY_ITEMS.map((item) => group(`${prefix}surgery_${item.key}`, title(`Surgery — ${item.label}`), byAgeAndSex(`${prefix}surgery_${item.key}`, item.label), shown)),
+    ...LENS_TYPES.map((item) => group(`${prefix}lenses_${item.key}`, title(`Lenses prescribed — ${item.label}`), byAgeAndSex(`${prefix}lenses_${item.key}`, "Lenses prescribed"), shown)),
+    ...LENS_TYPES.map((item) => group(`${prefix}glasses_${item.key}`, title(`Glasses dispensed — ${item.label}`), byAgeAndSex(`${prefix}glasses_${item.key}`, "Glasses dispensed"), shown)),
+    group(`${prefix}refer_in`, title("Referrals received"), REFER_IN.flatMap((item) => bySex(`${prefix}referin_${item.key}`, item.label)), shown),
+    group(`${prefix}refer_out`, title("Referrals sent out"), REFER_OUT.flatMap((item) => bySex(`${prefix}referout_${item.key}`, item.label)), shown),
+  ];
+}
+
+function eyeDailyGroups(facilities: FacilityRow[]): MobileGroupShape[] {
   return [
     group("who", "Reporting facility", [
-      typed
-        ? q("facility_name", "text", "Reporting facility", { required: true })
-        : choice(
-            "facility",
-            "Reporting facility",
-            facilities.map((facility) => [facility.id, facility.lga ? `${facility.name} (${facility.lga})` : facility.name] as const),
-            { required: true },
-          ),
-      ...(place ? [q("state", "select_one", "State", { required: typed, hint: typed ? null : "Only needed when the facility has no State on record." }), q("lga", "select_one", "LGA", { required: typed, hint: typed ? null : "Only needed when the facility has no LGA on record." })] : []),
-      q("report_date", "date", "Report date", { required: true, defaultToday: true }),
+      ...eyeWho(facilities),
       q("gps", "geopoint", "Reporting GPS location", { required: true, hint: "Capture it at the facility." }),
+      choice(
+        "correction",
+        "Is this a new report or a correction?",
+        [
+          ["new", "New report for this day"],
+          ["correct", "Correction of a report already sent"],
+        ],
+        { hint: "A correction replaces the figures already sent for this facility and day. Enter the full, corrected figures. Leave empty for a new report." },
+      ),
+      choice("outreach", "Was community outreach also held today?", YES_NO, { hint: "Choose Yes to record outreach figures separately. The report totals combine facility and outreach." }),
+      q("outreach_community", "text", "Community where the outreach was held", { required: true, relevant: HELD_OUTREACH, hint: "For example: Kofar Fada community" }),
     ]),
-    group("consult", "Persons consulted", [blank, ...byAgeAndSex("consult", "Persons consulted"), ...byAgeAndSex("pwd", "Persons with disability")]),
-    ...SCREEN_ITEMS.map((item) =>
-      group(`screen_${item.key}`, `Screening — ${item.label}`, [
-        ...byAgeAndSex(`screen_${item.key}`, item.label),
-        ...(item.key === "other" ? [q("screen_other_text", "text", "Specify the other eye conditions screened", { hint: "Needed when any are recorded." })] : []),
-      ]),
-    ),
-    ...SURGERY_ITEMS.map((item) => group(`surgery_${item.key}`, `Surgery — ${item.label}`, byAgeAndSex(`surgery_${item.key}`, item.label))),
-    ...LENS_TYPES.map((item) => group(`lenses_${item.key}`, `Lenses prescribed — ${item.label}`, byAgeAndSex(`lenses_${item.key}`, "Lenses prescribed"))),
-    ...LENS_TYPES.map((item) => group(`glasses_${item.key}`, `Glasses dispensed — ${item.label}`, byAgeAndSex(`glasses_${item.key}`, "Glasses dispensed"))),
-    group("refer_in", "Referrals received", REFER_IN.flatMap((item) => bySex(`referin_${item.key}`, item.label))),
-    group("refer_out", "Referrals sent out", REFER_OUT.flatMap((item) => bySex(`referout_${item.key}`, item.label))),
+    ...eyeArmGroups(""),
+    ...eyeArmGroups(OUTREACH),
     group("csom", "Cataract Surgery Outcome Monitoring (CSOM)", [
       choice("csom", "Record cataract surgery outcomes with this report?", YES_NO, { required: true }),
       count("csom_surgeries", "Surgeries in this CSOM episode", { required: true, max: 5000, relevant: is("csom", "yes") }),
@@ -529,6 +604,125 @@ function eyeDailyGroups(facilities: FacilityRow[]): MobileGroupShape[] {
       q("notes", "textarea", "Notes (optional)"),
       q("confirm_unusual", "acknowledge", "I have checked any figures that look unusual against the register"),
     ]),
+  ];
+}
+
+// ---------- Patient Disability Screening (WG-SS) ----------
+
+export const EYE_WG_NAME = "Patient Disability Screening (WG-SS)";
+
+/** One patient's Washington Group Short Set screening for a facility day, as the web's screening wizard asks it. */
+function eyeWgGroups(facilities: FacilityRow[]): MobileGroupShape[] {
+  return [
+    group("who", "Facility and day", eyeWho(facilities)),
+    group("patient", "Patient", [
+      q("patient_label", "text", "Patient name or initials", { required: true, hint: "For example: Amina B. or Patient 3" }),
+      choice("sex", "Sex", SEXES, { required: true }),
+      choice("age_band", "Age band", AGE_BANDS.map((band) => [band.key, band.label] as const), { required: true }),
+    ]),
+    group(
+      "wg",
+      "Washington Group questions",
+      [
+        q("wg_note", "note", "Six short questions identify functional difficulties so eye care is planned inclusively. Ask each one as it is written."),
+        ...WG_DOMAINS.map((domain) => choice(`wg_${domain.key}`, domain.question, WG_LEVELS.map((level) => [level.value, level.label] as const), { required: true, hint: domain.label })),
+      ],
+    ),
+  ];
+}
+
+// ---------- ACSM and SBC Indicator Reporting ----------
+
+/** The last twelve months, newest first: a report is for one of them. */
+function reportingPeriods(): Pair[] {
+  const now = new Date();
+  return Array.from({ length: 12 }, (_, back) => {
+    const month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - back, 1));
+    const label = `${MONTHS[month.getUTCMonth()]} ${month.getUTCFullYear()}`;
+    return [label, label] as const;
+  });
+}
+
+const reportingGroup = (sources: readonly string[]): MobileGroupShape =>
+  group("reporting", "Reporting details", [
+    choice("reporting_period", "Reporting period", reportingPeriods(), { required: true }),
+    choice("reporting_level", "Reporting level", pairs(REPORTING_LEVELS), { required: true }),
+    q("date_reported", "date", "Date reported", { required: true, defaultToday: true }),
+    q("state", "select_one", "State", { required: true }),
+    q("lga", "select_one", "LGA"),
+    q("ward", "select_one", "Ward"),
+    q("community", "text", "Community"),
+    q("officer", "text", "Responsible officer", { required: true }),
+    choice("data_source", "Data source", same(sources), { required: true }),
+  ]);
+
+const resultsGroup = (): MobileGroupShape =>
+  group("results", "Target and achievement", [
+    q("target", "number", "Target", { required: true, min: 0, hint: "In the indicator's own unit. Must be above zero." }),
+    q("actual", "number", "Achieved", { required: true, min: 0 }),
+  ]);
+
+const narrativeGroup = (): MobileGroupShape =>
+  group("narrative", "Narrative", [
+    q("narrative", "textarea", "Progress narrative"),
+    q("story", "textarea", "Contribution story"),
+    q("challenges", "textarea", "Key challenges"),
+    q("actions", "textarea", "Actions and next steps"),
+    q("gps", "geopoint", "Location (optional)"),
+  ]);
+
+const indicatorGroup = (categories: readonly { value: string; label: string }[], indicators: Record<string, readonly { value: string; label: string }[]>, levels: readonly { value: string; label: string }[], extra: MobileQuestionShape[]): MobileGroupShape =>
+  group("indicator", "Indicator", [
+    choice("category", "Thematic area", pairs(categories), { required: true }),
+    q("indicator", "select_one", "Indicator", {
+      required: true,
+      cascadeParentId: "category",
+      options: categories.flatMap((category) => (indicators[category.value] ?? []).map((item) => ({ value: item.value, label: item.label, parentValue: category.value }))),
+    }),
+    choice("indicator_level", "Indicator level", pairs(levels), { hint: "Leave empty to use the indicator's usual level." }),
+    ...extra,
+  ]);
+
+/** The answer that holds one bucket of one disaggregation. */
+const bucketId = (dimension: string, bucket: string): string => `dis_${dimension}_${bucket}`;
+
+function acsmGroups(): MobileGroupShape[] {
+  // A breakdown is asked only for the indicators that carry it, as on the web.
+  const carries = (dimension: string) => ACSM_ALL.filter((item) => item.disaggregations.includes(dimension)).map((item) => is("indicator", item.value)).join(" or ");
+  const dimensions = Object.values(DISAGG_DIMENSIONS).filter((dimension) => carries(dimension.key));
+  return [
+    indicatorGroup(ACSM_CATEGORIES, ACSM_INDICATORS, ACSM_LEVELS, [q("target_group", "text", "Target group")]),
+    reportingGroup(ACSM_SOURCES),
+    resultsGroup(),
+    group(
+      "breakdown",
+      "Disaggregation",
+      dimensions.flatMap((dimension) => dimension.buckets.map((bucket) => count(bucketId(dimension.key, bucket.key), `${dimension.label} — ${bucket.label}`, { relevant: carries(dimension.key), hint: dimension.hint ?? null }))),
+      dimensions.map((dimension) => carries(dimension.key)).join(" or "),
+    ),
+    narrativeGroup(),
+  ];
+}
+
+function sbcGroups(): MobileGroupShape[] {
+  return [
+    indicatorGroup(SBC_CATEGORIES, SBC_INDICATORS, SBC_LEVELS, []),
+    reportingGroup(SBC_SOURCES),
+    resultsGroup(),
+    group("engagement", "Engagement", [
+      choice("stakeholder", "Stakeholder type", same(STAKEHOLDER_TYPES), { required: true }),
+      choice("engagement", "Type of engagement", same(ENGAGEMENT_TYPES), { required: true }),
+      choice("channel", "Communication channel", same(COMMUNICATION_CHANNELS), { required: true }),
+      choice("reach_type", "Reach type", pairs(REACH_TYPES), { required: true }),
+    ]),
+    group("breakdown", "Disaggregation", [
+      count("female", "Reached — Female"),
+      count("male", "Reached — Male"),
+      count("age_under18", "Age — Under 18"),
+      count("age_18_35", "Age — 18 to 35"),
+      count("age_35_plus", "Age — 35 and above"),
+    ]),
+    narrativeGroup(),
   ];
 }
 
@@ -593,10 +787,22 @@ interface Meta {
   bucket: "bloomberg-evidence" | "irf-evidence" | "beneficiary-media" | "seeclear-evidence" | null;
 }
 
+/** When these definitions last changed: phones holding an older copy are offered the form as updated. */
+const FORMS_VERSION = "2026-12-30T00:00:00.000Z";
+
 export function specialMeta(code: string): Meta | null {
   if (code === "bloomberg") return { name: BLOOMBERG_FORM_NAME, description: BLOOMBERG_FORM_DESC, version: "2026-12-29T00:00:00.000Z", colors: ["#0c2340", "#1f6feb"], requireLocation: false, bucket: "bloomberg-evidence" };
   if (code === "bmz") return { name: BMZ_FORM_NAME, description: BMZ_FORM_DESC, version: "2026-12-29T00:00:00.000Z", colors: ["#0b3d2e", "#0f6b52"], requireLocation: false, bucket: null };
-  if (code === "eye_daily") return { name: EYE_REPORT_NAME, description: "State Ministry of Health primary eye care: one report per facility per day, with cataract surgery outcomes.", version: "2026-12-29T00:00:00.000Z", colors: ["#0c4a6e", "#0284c7"], requireLocation: false, bucket: "beneficiary-media" };
+  if (code === "eye_daily") return { name: EYE_REPORT_NAME, description: "State Ministry of Health primary eye care: one report per facility per day, with cataract surgery outcomes.", version: FORMS_VERSION, colors: ["#0c4a6e", "#0284c7"], requireLocation: false, bucket: "beneficiary-media" };
+  if (code === "eye_wg") return { name: EYE_WG_NAME, description: "Washington Group Short Set: six questions per patient, one entry per patient screened.", version: FORMS_VERSION, colors: ["#3b1d6e", "#7c3aed"], requireLocation: false, bucket: null };
+  if (code === "acsm" || code === "sbc") {
+    // The reporting periods move on every month, so the form is offered again as updated then.
+    const month = `${new Date().toISOString().slice(0, 7)}-01T00:00:00.000Z`;
+    const version = month > FORMS_VERSION ? month : FORMS_VERSION;
+    return code === "acsm"
+      ? { name: ACSM_FORM_NAME, description: ACSM_FORM_DESC, version, colors: ["#062330", "#0e7490"], requireLocation: false, bucket: null }
+      : { name: SBC_FORM_NAME, description: SBC_FORM_DESC, version, colors: ["#3b0a45", "#a21caf"], requireLocation: false, bucket: null };
+  }
   if (code === "seeclear") return { name: SEECLEAR_FORM_NAME, description: SEECLEAR_FORM_DESC, version: "2026-12-29T00:00:00.000Z", colors: ["#0b3b6f", "#0d9488"], requireLocation: false, bucket: "seeclear-evidence" };
   if (code === "sarmaan") return { name: SARMAAN_ACSM_FORM_NAME, description: SARMAAN_ACSM_DESC, version: "2026-12-29T00:00:00.000Z", colors: ["#12325b", "#2f6fe6"], requireLocation: true, bucket: null };
   const form = irfForm(code);
@@ -611,6 +817,9 @@ export function specialGroups(code: string, choices: SpecialChoices = NO_CHOICES
   if (code === "bloomberg") return bloombergGroups(choices.schools);
   if (code === "bmz") return bmzGroups(choices.lgas);
   if (code === "eye_daily") return eyeDailyGroups(choices.facilities);
+  if (code === "eye_wg") return eyeWgGroups(choices.facilities);
+  if (code === "acsm") return acsmGroups();
+  if (code === "sbc") return sbcGroups();
   if (code === "seeclear") return seeclearGroups();
   if (code === "sarmaan") return sarmaanGroups();
   const form = irfForm(code);
@@ -881,18 +1090,22 @@ export function toEyeDailyRow(answers: Answers, facility: FacilityRow | null, co
   const lga = facility?.lga || textOf(answers, "lga", 120) || "";
   const mf = (prefix: string) => ({ m: countOf(answers, `${prefix}_m`) ?? 0, f: countOf(answers, `${prefix}_f`) ?? 0 });
   const ages = (prefix: string) => Object.fromEntries(AGE_BANDS.map((band) => [band.key, mf(`${prefix}_${band.key}`)]));
-  const summary = normSummary({
-    consult: ages("consult"),
-    pwdAge: ages("pwd"),
-    ages: {
-      ...Object.fromEntries(SCREEN_ITEMS.map((item) => [`screen.${item.key}`, ages(`screen_${item.key}`)])),
-      ...Object.fromEntries(SURGERY_ITEMS.map((item) => [`surgery.${item.key}`, ages(`surgery_${item.key}`)])),
-      ...Object.fromEntries(LENS_TYPES.flatMap((item) => [[`lenses.${item.key}`, ages(`lenses_${item.key}`)], [`glasses.${item.key}`, ages(`glasses_${item.key}`)]])),
-    },
-    screenOther: textOf(answers, "screen_other_text", 300) ?? "",
-    referIn: Object.fromEntries(REFER_IN.map((item) => [item.key, mf(`referin_${item.key}`)])),
-    referOut: Object.fromEntries(REFER_OUT.map((item) => [item.key, mf(`referout_${item.key}`)])),
-  });
+  const arm = (prefix: "" | typeof OUTREACH) =>
+    normSummary({
+      consult: ages(`${prefix}consult`),
+      pwdAge: ages("pwd"),
+      ages: {
+        ...Object.fromEntries(SCREEN_ITEMS.map((item) => [`screen.${item.key}`, ages(`${prefix}screen_${item.key}`)])),
+        ...Object.fromEntries(SURGERY_ITEMS.map((item) => [`surgery.${item.key}`, ages(`${prefix}surgery_${item.key}`)])),
+        ...Object.fromEntries(LENS_TYPES.flatMap((item) => [[`lenses.${item.key}`, ages(`${prefix}lenses_${item.key}`)], [`glasses.${item.key}`, ages(`${prefix}glasses_${item.key}`)]])),
+      },
+      screenOther: textOf(answers, `${prefix}screen_other_text`, 300) ?? "",
+      referIn: Object.fromEntries(REFER_IN.map((item) => [item.key, mf(`${prefix}referin_${item.key}`)])),
+      referOut: Object.fromEntries(REFER_OUT.map((item) => [item.key, mf(`${prefix}referout_${item.key}`)])),
+    });
+  const routine = arm("");
+  // With outreach held the same day, the report keeps both arms and totals them, as the web does.
+  const summary = answers["outreach"] === "yes" ? combineArms(routine, arm(OUTREACH), { ...routine, outreachCommunity: textOf(answers, "outreach_community", 200) ?? "" }) : routine;
   const band = (prefix: string) => Object.fromEntries(VA_BANDS.map(([key]) => [key, countOf(answers, `${prefix}_${key}`) ?? 0]));
   const csom =
     answers["csom"] === "yes"
@@ -937,6 +1150,149 @@ export function toEyeDailyRow(answers: Answers, facility: FacilityRow | null, co
     created_by: context.userId,
     attachments,
     gps: { lat: gps.lat, lng: gps.lng, accuracy: gps.accuracy ?? 9999, captured_at: context.completedAt },
+  };
+}
+
+/** Whether these answers correct a report already sent for the facility and day, rather than start a new one. */
+export const isEyeCorrection = (answers: Answers): boolean => answers["correction"] === "correct";
+
+// ---------- Patient screening row ----------
+
+/** One patient's WG-SS screening, classified by the web's own rule (a lot of difficulty or cannot do = disability). */
+export function toEyeWgRow(answers: Answers, facility: FacilityRow | null, context: BuildContext) {
+  const name = (facility?.name ?? textOf(answers, "facility_name", 200) ?? "").trim();
+  if (!name) throw new SpecialProblem("Select the reporting facility.");
+  const date = dayOf(answers, "report_date");
+  if (!date) throw new SpecialProblem("Enter the report date.");
+  if (date > lagosToday()) throw new SpecialProblem("The report date cannot be in the future.");
+  const label = textOf(answers, "patient_label", 80);
+  if (!label) throw new SpecialProblem("Enter the patient's name or initials.");
+  const sex = answers["sex"];
+  if (sex !== "m" && sex !== "f") throw new SpecialProblem("Choose the patient's sex.");
+  const band = AGE_BANDS.find((item) => item.key === answers["age_band"]);
+  if (!band) throw new SpecialProblem("Choose the patient's age band.");
+  const levels = new Set<string>(WG_LEVELS.map((level) => level.value));
+  const wg: WgAnswers = {};
+  for (const domain of WG_DOMAINS) {
+    const level = answers[`wg_${domain.key}`];
+    if (typeof level === "string" && levels.has(level)) wg[domain.key] = level as WgLevel;
+  }
+  if (!wgComplete(wg)) throw new SpecialProblem("Answer all six Washington Group questions.");
+  const record = { ...buildWgRecord(wg), completed_at: context.completedAt };
+  return {
+    id: context.entryId,
+    project_id: context.projectId,
+    report_id: null,
+    facility_id: facility?.id ?? null,
+    facility_name: name,
+    state: facility?.state || textOf(answers, "state", 120) || null,
+    lga: facility?.lga || textOf(answers, "lga", 120) || null,
+    report_date: date,
+    patient_label: label,
+    sex,
+    age_band: band.key,
+    wg_ss: record,
+    has_disability: record.hasDisability,
+    disability_domains: record.disabilityDomains,
+    created_by: context.userId,
+  };
+}
+
+// ---------- ACSM and SBC rows ----------
+
+const amountOf = (answers: Answers, key: string): number | null => {
+  const value = answers[key];
+  if (empty(value)) return null;
+  const n = typeof value === "number" ? value : Number(String(value).replace(",", "."));
+  if (!Number.isFinite(n) || n < 0 || n > 1_000_000_000_000) throw new SpecialProblem(`"${key}" must be a number of 0 or more.`);
+  return n;
+};
+
+/** What an ACSM and an SBC report share: where, when, which indicator, and how far the target was met. */
+function indicatorReport(answers: Answers, context: BuildContext, indicator: { value: string; level: string; unit: string }, category: string, levels: readonly { value: string }[]) {
+  const state = textOf(answers, "state", 120);
+  if (!state) throw new SpecialProblem("Select the State.");
+  const period = textOf(answers, "reporting_period", 60);
+  if (!period) throw new SpecialProblem("Choose the reporting period.");
+  const officer = textOf(answers, "officer", 200);
+  if (!officer) throw new SpecialProblem("Enter the responsible officer.");
+  const target = amountOf(answers, "target") ?? 0;
+  if (!(target > 0)) throw new SpecialProblem("Enter a target above zero.");
+  const actual = amountOf(answers, "actual");
+  if (actual === null) throw new SpecialProblem("Enter what was achieved.");
+  const level = textOf(answers, "indicator_level", 40);
+  const achievement = computeAchievement(target, actual);
+  const gps = pointOf(answers, "gps");
+  return {
+    id: context.entryId,
+    project_id: context.projectId,
+    created_by: context.userId,
+    reporting_period: period,
+    reporting_level: textOf(answers, "reporting_level", 40) ?? "state",
+    state,
+    lga: textOf(answers, "lga", 120) ?? "",
+    ward: textOf(answers, "ward", 120) ?? "",
+    community: textOf(answers, "community", 200) ?? "",
+    category,
+    indicator: indicator.value,
+    indicator_level: level && levels.some((item) => item.value === level) ? level : indicator.level,
+    unit_of_measure: indicator.unit,
+    target_value: target,
+    actual_achieved: actual,
+    achievement_pct: achievement,
+    status: statusFromAchievement(achievement),
+    responsible_officer: officer,
+    data_source: textOf(answers, "data_source", 120) ?? "",
+    date_reported: dayOf(answers, "date_reported"),
+    narrative_progress: textOf(answers, "narrative", 5000) ?? "",
+    contribution_story: textOf(answers, "story", 5000) ?? "",
+    key_challenges: textOf(answers, "challenges", 5000) ?? "",
+    actions_next_steps: textOf(answers, "actions", 5000) ?? "",
+    evidence: [] as unknown[],
+    gps_lat: gps?.lat ?? null,
+    gps_lng: gps?.lng ?? null,
+    submission_status: "finalized",
+  };
+}
+
+export function toAcsmRow(answers: Answers, context: BuildContext) {
+  const indicator = findAcsmIndicator(textOf(answers, "indicator", 80) ?? "");
+  const category = indicator ? categoryOfIndicator(indicator.value) : undefined;
+  if (!indicator || !category) throw new SpecialProblem("Choose the indicator.");
+  // Each breakdown the indicator carries, kept as the web keeps it: the typed figure, or empty.
+  const dimensions: Record<string, Record<string, string>> = {};
+  for (const key of indicator.disaggregations) {
+    const dimension = DISAGG_DIMENSIONS[key];
+    if (!dimension) continue;
+    dimensions[key] = Object.fromEntries(dimension.buckets.map((bucket) => [bucket.key, String(countOf(answers, bucketId(key, bucket.key)) ?? "")]));
+  }
+  const figure = (dimension: string, bucket: string) => Number(dimensions[dimension]?.[bucket]) || 0;
+  return {
+    ...indicatorReport(answers, context, indicator, category, ACSM_LEVELS),
+    female_count: figure("gender", "female"),
+    male_count: figure("gender", "male"),
+    age_under18: figure("age_group", "under18"),
+    age_18_35: figure("age_group", "a18_35"),
+    age_35_plus: figure("age_group", "a35plus"),
+    disaggregation: { targetGroup: textOf(answers, "target_group", 300) ?? "", dimensions },
+  };
+}
+
+export function toSbcRow(answers: Answers, context: BuildContext) {
+  const indicator = findSbcIndicator(textOf(answers, "indicator", 80) ?? "");
+  const category = indicator ? (Object.keys(SBC_INDICATORS) as SbcCategory[]).find((key) => SBC_INDICATORS[key].some((item) => item.value === indicator.value)) : undefined;
+  if (!indicator || !category) throw new SpecialProblem("Choose the indicator.");
+  return {
+    ...indicatorReport(answers, context, indicator, category, SBC_LEVELS),
+    stakeholder_type: textOf(answers, "stakeholder", 120) ?? "",
+    engagement_type: textOf(answers, "engagement", 120) ?? "",
+    communication_channel: textOf(answers, "channel", 120) ?? "",
+    reach_type: textOf(answers, "reach_type", 40) ?? "direct",
+    female_count: countOf(answers, "female") ?? 0,
+    male_count: countOf(answers, "male") ?? 0,
+    age_under18: countOf(answers, "age_under18") ?? 0,
+    age_18_35: countOf(answers, "age_18_35") ?? 0,
+    age_35_plus: countOf(answers, "age_35_plus") ?? 0,
   };
 }
 

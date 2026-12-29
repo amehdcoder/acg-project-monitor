@@ -89,7 +89,13 @@ export async function offeredSpecialForms(supabase: Client, userId: string): Pro
   for (const project of projects) {
     const bloomberg = storedIn(project.id, "bloomberg");
     if (allowed("bloomberg_form") && (bloomberg || ((owner.data === true || explicit.has("bloomberg_form")) && /bloomberg/i.test(project.name)))) offer("bloomberg", project, bloomberg);
-    if (eye.has(project.id)) offer("eye_daily", project, null);
+    if (eye.has(project.id)) {
+      offer("eye_daily", project, null);
+      offer("eye_wg", project, null);
+    }
+    // ACSM and SBC reporting are open in every project unless switched off or the account is limited to named forms.
+    if (allowed("acsm_form")) offer("acsm", project, null);
+    if (allowed("sbc_form")) offer("sbc", project, null);
     if (seeclearProjects.has(project.id)) offer("seeclear", project, null);
     if (allowed("bmz_form") && (bmzProjects.has(project.id) || (explicit.has("bmz_form") && /bmz/i.test(project.name)))) offer("bmz", project, null);
     // The checklist is a form of its project: who may see that form is decided where forms are.
@@ -147,7 +153,7 @@ export async function eyeFacilities(supabase: Client, projectId: string): Promis
 
 /** What fills a form's choices when it is downloaded. */
 export async function specialChoices(supabase: Client, userId: string, code: string, projectId: string): Promise<SpecialChoices> {
-  if (code === "eye_daily") return { ...NO_CHOICES, facilities: await eyeFacilities(supabase, projectId) };
+  if (code === "eye_daily" || code === "eye_wg") return { ...NO_CHOICES, facilities: await eyeFacilities(supabase, projectId) };
   if (code === "bloomberg") return { ...NO_CHOICES, schools: await bloombergSchools(supabase, userId) };
   if (code === "bmz") return { ...NO_CHOICES, lgas: Object.keys(NIGERIA_ADMIN_DATA["Jigawa"] ?? {}).sort() };
   return NO_CHOICES;

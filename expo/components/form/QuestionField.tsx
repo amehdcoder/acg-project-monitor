@@ -174,7 +174,9 @@ function Answer({ question, options, value, onChange, problem, placeWaiting }: P
     case "geopoint":
       return <LocationInput value={value} onChange={onChange} />;
     case "photo":
-      // A picture this app adds to its own record forms; it is kept on the phone and sent with the record.
+    case "image":
+      // A picture: one this app adds to its own record forms, or a web form's own picture question. It is kept
+      // on the phone and sent with the entry.
       return <PhotoField label={question.label} value={isLocalPhoto(value) ? value : null} onChange={onChange} />;
     case "signature":
       return <SignatureField label={question.label} value={typeof value === "string" && value ? value : null} onChange={onChange} />;

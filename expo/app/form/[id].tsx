@@ -99,7 +99,8 @@ export default function FormScreen() {
       }
       payload = kind === "special" ? { formId: form.id, entryId, answers: cleaned, location, completedAt: new Date().toISOString() } : { formId: form.id, submissionId: entryId, answers: cleaned, location, completedAt: new Date().toISOString() };
     }
-    const photos = kind === "special" ? localPhotosIn(cleaned).map((item) => item.photo) : [];
+    // Pictures are kept as files with the entry and removed once it is sent or deleted.
+    const photos = localPhotosIn(cleaned).map((item) => item.photo);
     const kept = await finalizeForm({ id: entryId, kind, title: form.name, detail: form.projectName, formId: form.id, projectId: form.projectId }, { answers, step: 0, payload, review: reviewOf(form.groups, answers, "id") }, photos);
     if (!kept) return "This phone could not keep the form. Free some space and try again.";
     success();

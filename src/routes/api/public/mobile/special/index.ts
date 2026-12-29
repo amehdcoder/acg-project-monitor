@@ -17,7 +17,11 @@ import {
   toBmzRow,
   toEyeDailyRow,
   toIrfRow,
+  isEyeCorrection,
+  toAcsmRow,
+  toEyeWgRow,
   toSarmaanData,
+  toSbcRow,
   toSeeclearRow,
   type BuildContext,
 } from "@/lib/api-schemas/mobile-special";
@@ -83,7 +87,7 @@ export const Route = createFileRoute("/api/public/mobile/special/")({
           if (!form) throw apiError(403, "Your account is no longer set up to send this form");
           const entryId = input.entryId.toLowerCase();
           const context: BuildContext = { userId, entryId, projectId: form.project.id, completedAt: input.completedAt };
-          const facilities = form.code === "eye_daily" ? await eyeFacilities(supabase, form.project.id) : [];
+          const facilities = form.code === "eye_daily" || form.code === "eye_wg" ? await eyeFacilities(supabase, form.project.id) : [];
           const problem = specialProblem(form.code, input.answers, context, { ...NO_CHOICES, facilities });
           if (problem) throw apiError(400, problem);
           const sent = { id: entryId, alreadySent: false };
@@ -116,13 +120,78 @@ export const Route = createFileRoute("/api/public/mobile/special/")({
               const facility = chosen ? (facilities.find((item) => item.id === chosen) ?? null) : null;
               if (chosen && !facility) throw apiError(400, "That facility is no longer on this project's list. Download the form again and choose the facility.");
               const row = toEyeDailyRow(input.answers, facility, context);
+              if (isEyeCorrection(input.answers)) {
+                // A correction replaces the figures of the report already held for this facility and day. The source
+                // documents sent earlier are kept and the new ones added, so no evidence is lost.
+                const held = await supabase
+                  .from("eye_daily_reports")
+                  .select("id, attachments")
+                  .eq("project_id", row.project_id)
+                  .ilike("facility_name", row.facility_name.replace(/[\\%_]/g, "\\$&"))
+                  .eq("report_date", row.report_date)
+                  .maybeSingle();
+                if (held.error) throw held.error;
+                if (held.data && held.data.id !== entryId) {
+                  const earlier = (Array.isArray(held.data.attachments) ? held.data.attachments : []).filter(
+                    (item) => !!item && typeof item === "object" && !Array.isArray(item) && !row.attachments.some((added) => added.ref === (item as { ref?: unknown }).ref),
+                  );
+                  const changed = await supabase
+                    .from("eye_daily_reports")
+                    .update({
+                      facility_id: row.facility_id,
+                      state: row.state,
+                      lga: row.lga,
+                      summary: asJson(row.summary),
+                      csom: row.csom ? asJson(row.csom) : null,
+                      notes: row.notes,
+                      prepared_by: row.prepared_by,
+                      confirmed_by: row.confirmed_by,
+                      attachments: asJson([...earlier, ...row.attachments]),
+                      gps: asJson(row.gps),
+                    })
+                    .eq("id", held.data.id)
+                    .select("id");
+                  if (changed.error) throw changed.error;
+                  if (!changed.data.length) throw apiError(403, "Only the person who sent that report, or an administrator, can correct it.");
+                  return { id: held.data.id, alreadySent: false };
+                }
+              }
               const { error } = await supabase.from("eye_daily_reports").insert({ ...row, summary: asJson(row.summary), csom: row.csom ? asJson(row.csom) : null, attachments: asJson(row.attachments), gps: asJson(row.gps) });
               if (!error) return sent;
               if (error.code !== "23505") throw error;
               const existing = await supabase.from("eye_daily_reports").select("id").eq("id", entryId).eq("created_by", userId).maybeSingle();
               if (existing.data) return again;
               // One report per facility per day: a second one is an edit, which the web app makes.
-              throw apiError(409, `A report for ${row.facility_name} on ${row.report_date} already exists. Edit that report in the web app instead.`);
+              throw apiError(409, `A report for ${row.facility_name} on ${row.report_date} already exists. To change it, fill the form in again and choose "Correction of a report already sent".`);
+            }
+            if (form.code === "eye_wg") {
+              const chosen = typeof input.answers["facility"] === "string" ? input.answers["facility"] : "";
+              const facility = chosen ? (facilities.find((item) => item.id === chosen) ?? null) : null;
+              if (chosen && !facility) throw apiError(400, "That facility is no longer on this project's list. Download the form again and choose the facility.");
+              const row = toEyeWgRow(input.answers, facility, context);
+              const { error } = await supabase.from("eye_daily_patients").insert({ ...row, wg_ss: asJson(row.wg_ss) });
+              if (!error) return sent;
+              if (error.code !== "23505") throw error;
+              const existing = await supabase.from("eye_daily_patients").select("id").eq("id", entryId).eq("created_by", userId).maybeSingle();
+              if (!existing.data) throw taken;
+              return again;
+            }
+            if (form.code === "acsm" || form.code === "sbc") {
+              // A report with no position of its own takes where the phone was when it was finalized, as on the web.
+              const at = { lat: input.location?.lat ?? null, lng: input.location?.lng ?? null };
+              let failure: { code: string } | null;
+              if (form.code === "acsm") {
+                const row = toAcsmRow(input.answers, context);
+                failure = (await supabase.from("acsm_reports").insert({ ...row, gps_lat: row.gps_lat ?? at.lat, gps_lng: row.gps_lng ?? at.lng, evidence: asJson(row.evidence), disaggregation: asJson(row.disaggregation) })).error;
+              } else {
+                const row = toSbcRow(input.answers, context);
+                failure = (await supabase.from("sbc_reports").insert({ ...row, gps_lat: row.gps_lat ?? at.lat, gps_lng: row.gps_lng ?? at.lng, evidence: asJson(row.evidence) })).error;
+              }
+              if (!failure) return sent;
+              if (failure.code !== "23505") throw failure;
+              const existing = await supabase.from(form.code === "acsm" ? "acsm_reports" : "sbc_reports").select("id").eq("id", entryId).eq("created_by", userId).maybeSingle();
+              if (!existing.data) throw taken;
+              return again;
             }
             if (form.code === "seeclear") {
               const row = toSeeclearRow(input.answers, context);

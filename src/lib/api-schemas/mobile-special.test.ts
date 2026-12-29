@@ -9,11 +9,15 @@ import {
   specialPhotoPath,
   SpecialProblem,
   specialProblem,
+  isEyeCorrection,
+  toAcsmRow,
   toBloombergRow,
   toBmzRow,
   toEyeDailyRow,
+  toEyeWgRow,
   toIrfRow,
   toSarmaanData,
+  toSbcRow,
   toSeeclearRow,
   type SchoolRow,
 } from "./mobile-special";
@@ -55,7 +59,7 @@ describe("special form ids", () => {
 
 describe("every special form", () => {
   it("is made of questions the phone can draw", () => {
-    for (const code of ["bloomberg", "bmz", "eye_daily", "seeclear", "sarmaan", "irf_advocacy_supervision", "irf_town_announcers", "irf_compound_meeting", "irf_community_dialogue"]) {
+    for (const code of ["bloomberg", "bmz", "eye_daily", "eye_wg", "acsm", "sbc", "seeclear", "sarmaan", "irf_advocacy_supervision", "irf_town_announcers", "irf_compound_meeting", "irf_community_dialogue"]) {
       const groups = specialGroups(code, { schools: [school], lgas: ["Dutse"], facilities: [facility] });
       expect(groups.length).toBeGreaterThan(0);
       for (const group of groups) expect(() => MobileGroup.parse(group)).not.toThrow();
@@ -339,5 +343,91 @@ describe("See Clear facility checklist", () => {
     const noPicture = answers();
     delete noPicture["evidence_clinic"];
     expect(specialProblem("seeclear", noPicture, OWNER)).toBe("Complete: Eye Clinic Room.");
+  });
+});
+
+describe("Eye Health daily report: outreach and corrections", () => {
+  const base = {
+    facility: facility.id,
+    report_date: "2026-12-28",
+    gps: { lat: 11.7, lng: 9.3, accuracy: 8 },
+    consult_a40_f: 4,
+    screen_cataract_a40_f: 3,
+    csom: "no",
+    doc_1: specialPhotoPath("eye_daily", OWNER, PHOTO),
+    doc_1_label: "Outpatient register p.4",
+    prepared_by: "Records officer",
+    confirmed_by: "Dr Musa",
+  };
+
+  it("keeps facility and outreach apart and totals them, as the web does", () => {
+    const row = toEyeDailyRow({ ...base, outreach: "yes", outreach_community: "Kofar Fada", out_consult_a40_f: 5, out_consult_a15_39_m: 2, out_screen_cataract_a40_f: 4 }, facility, context);
+    expect(row.summary.consult.a40).toEqual({ m: 0, f: 9 });
+    expect(row.summary.screen.cataract).toEqual({ m: 0, f: 7 });
+    expect(row.summary.split?.facility.consult.a40).toEqual({ m: 0, f: 4 });
+    expect(row.summary.split?.outreach.consult.a15_39).toEqual({ m: 2, f: 0 });
+    expect(row.summary.outreachCommunity).toBe("Kofar Fada");
+  });
+
+  it("ignores outreach figures when no outreach was held, and needs the community when it was", () => {
+    const row = toEyeDailyRow({ ...base, outreach: "no", out_consult_a40_f: 5 }, facility, context);
+    expect(row.summary.split).toBeUndefined();
+    expect(row.summary.consult.a40).toEqual({ m: 0, f: 4 });
+    const choices = { schools: [], lgas: [], facilities: [facility] };
+    expect(specialProblem("eye_daily", { ...base, outreach: "yes" }, OWNER, choices)).toBe("Complete: Community where the outreach was held.");
+  });
+
+  it("tells a correction from a new report", () => {
+    expect(isEyeCorrection({ correction: "correct" })).toBe(true);
+    expect(isEyeCorrection({ correction: "new" })).toBe(false);
+    expect(isEyeCorrection({})).toBe(false);
+  });
+});
+
+describe("Patient Disability Screening (WG-SS)", () => {
+  const base = { facility: facility.id, report_date: "2026-12-28", patient_label: "Amina B.", sex: "f", age_band: "a40", wg_seeing: "a_lot", wg_hearing: "none", wg_walking: "some", wg_cognition: "none", wg_selfcare: "none", wg_communication: "none" };
+  const keyed = (answers: Record<string, unknown>) => {
+    // The six questions are named after the Washington Group domains, whatever those are called.
+    const groups = specialGroups("eye_wg", { schools: [], lgas: [], facilities: [facility] });
+    const ids = groups.flatMap((group) => group.questions).filter((question) => question.id.startsWith("wg_") && question.type === "select_one").map((question) => question.id);
+    return { ...answers, ...Object.fromEntries(ids.map((id, index) => [id, index === 0 ? "a_lot" : "none"])) };
+  };
+
+  it("classifies a lot of difficulty as a disability, by the web's rule", () => {
+    const row = toEyeWgRow(keyed(base), facility, context);
+    expect(row).toMatchObject({ id: ENTRY, project_id: PROJECT, report_id: null, facility_name: "Dutse General Hospital", patient_label: "Amina B.", sex: "f", age_band: "a40", has_disability: true, created_by: USER });
+    expect(row.disability_domains).toHaveLength(1);
+    expect(row.wg_ss.completed_at).toBe(context.completedAt);
+  });
+
+  it("needs all six answers, a sex and an age band", () => {
+    expect(() => toEyeWgRow({ ...base, wg_seeing: "" }, facility, context)).toThrow(/all six/);
+    expect(() => toEyeWgRow(keyed({ ...base, sex: "" }), facility, context)).toThrow(/sex/);
+    expect(() => toEyeWgRow(keyed({ ...base, age_band: "old" }), facility, context)).toThrow(/age band/);
+    expect(() => toEyeWgRow(keyed({ ...base, report_date: "2999-01-01" }), facility, context)).toThrow(/future/);
+  });
+});
+
+describe("ACSM and SBC indicator reports", () => {
+  const base = { category: "results_of_advocacy", indicator: "people_reached", reporting_period: "December 2026", reporting_level: "lga", date_reported: "2026-12-28", state: "Kano", lga: "Dala", officer: "Halima Sani", data_source: "Activity Report", target: 200, actual: 150 };
+
+  it("works out achievement and status as the web does, and keeps the breakdown the indicator carries", () => {
+    const row = toAcsmRow({ ...base, dis_gender_female: 90, dis_gender_male: 60, dis_media_type_radio: 7 }, context);
+    expect(row).toMatchObject({ id: ENTRY, project_id: PROJECT, created_by: USER, indicator: "people_reached", indicator_level: "output", unit_of_measure: "number_of_people", target_value: 200, actual_achieved: 150, achievement_pct: 75, status: "at_risk", female_count: 90, male_count: 60, submission_status: "finalized" });
+    expect(row.disaggregation.dimensions["gender"]).toEqual({ female: "90", male: "60", other: "" });
+    // People Reached carries no media breakdown, so one typed for another indicator is left out.
+    expect(row.disaggregation.dimensions["media_type"]).toBeUndefined();
+  });
+
+  it("needs an indicator, a State and a target above zero", () => {
+    expect(() => toAcsmRow({ ...base, indicator: "nope" }, context)).toThrow(/indicator/);
+    expect(() => toAcsmRow({ ...base, state: "" }, context)).toThrow(/State/);
+    expect(() => toAcsmRow({ ...base, target: 0 }, context)).toThrow(/above zero/);
+    expect(specialProblem("acsm", { ...base, officer: "" }, OWNER)).toBe("Complete: Responsible officer.");
+  });
+
+  it("saves an SBC report with its engagement details", () => {
+    const row = toSbcRow({ ...base, category: "exposure", indicator: "recall_messages", stakeholder: "Community Members", engagement: "Household Visit", channel: "Radio", reach_type: "indirect", female: 40, male: 30, target: 100, actual: 85 }, context);
+    expect(row).toMatchObject({ category: "exposure", indicator: "recall_messages", achievement_pct: 85, status: "on_track", stakeholder_type: "Community Members", communication_channel: "Radio", reach_type: "indirect", female_count: 40, male_count: 30 });
   });
 });
