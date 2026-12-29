@@ -1,3 +1,4 @@
+import { forgetPictures, inlinePictures } from "@/lib/api-schemas/mobile-pictures.server";
 import { requireActiveAccount } from "@/lib/api-schemas/mobile-access.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
@@ -44,6 +45,9 @@ export const Route = createFileRoute("/api/public/mobile/services")({
           if (input.serviceDate > new Date(Date.now() + 86_400_000).toISOString().slice(0, 10)) {
             throw apiError(400, "The service date cannot be in the future");
           }
+          // A service question that asks for a picture holds the image itself, as on the web.
+          const pictures = await inlinePictures(supabase, userId, input.answers ?? {});
+          if (pictures.ids.length) input.answers = pictures.answers;
           const serviceName = input.serviceName || component.services[0] || component.label;
           // GAD-7 and PHQ-9 are scored here, from the answers, exactly as the web app stores them.
           const screener = input.answers?.["form_code"] === screenerForService(serviceName) ? screenerForService(serviceName) : null;
@@ -77,6 +81,7 @@ export const Route = createFileRoute("/api/public/mobile/services")({
           });
           // The same service arriving twice (a retry after a lost reply) is a success, not a duplicate.
           if (error && error.code !== "23505") throw error;
+          await forgetPictures(supabase, userId, pictures.ids);
           return {
             id: input.id,
             componentKey: component.key,

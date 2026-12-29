@@ -10727,6 +10727,31 @@ export type Database = {
           },
         ]
       }
+      mobile_form_pictures: {
+        Row: {
+          created_at: string
+          entry_id: string
+          id: string
+          image: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          entry_id: string
+          id: string
+          image: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          entry_id?: string
+          id?: string
+          image?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           category: string

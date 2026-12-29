@@ -479,3 +479,5 @@
 - [ ] Records on the phone do not yet cover households, referrals entry, MDA rounds, lesion staging, clinician confirmation of potential cases, CDD registration, safeguarding or hand cards.
 - [x] Phone Records tab: Make a referral (Record section) and Scan card or enter case number (People section, All records header).
 - [ ] Card scanning with a real camera on iPhone and Android is not yet confirmed (Quick view has no camera); iOS needs its app shell rebuilt for the camera.
+- [x] Phone: ACSM and SBC Indicator Reporting, Patient Disability Screening (WG-SS, one entry per patient), the Eye Health daily report's outreach split and corrections of a day already sent; picture questions in ordinary forms, registrations and services; every choice list is a compact drop-down.
+- [ ] Not confirmed with a signed-in account or on a phone: sending the new forms, correcting a day, and a form picture reaching the web. A correction is filled in afresh (earlier figures are not shown on the phone).

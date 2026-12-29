@@ -1,3 +1,4 @@
+import { forgetPictures, inlinePictures } from "@/lib/api-schemas/mobile-pictures.server";
 import { requireActiveAccount } from "@/lib/api-schemas/mobile-access.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
@@ -93,6 +94,9 @@ export const Route = createFileRoute("/api/public/mobile/records/")({
 
           const [setup, facts] = await Promise.all([loadRecordsSetup(supabase, input.projectId), loadRecordsAccess(supabase, userId, input.projectId)]);
           if (!facts.access.register) throw apiError(403, "Your account is not set up to register people on this project");
+          // A registration question that asks for a picture holds the image itself, as on the web.
+          const pictures = await inlinePictures(supabase, userId, input.answers);
+          input.answers = pictures.answers;
           const fullName = answerText(input.answers, "full_name");
           if (!fullName) throw apiError(400, "The beneficiary's full name is required");
           const places = registrationFacilities(facts);
@@ -135,6 +139,7 @@ export const Route = createFileRoute("/api/public/mobile/records/")({
               created_by: userId,
             });
           if (error) throw error;
+          await forgetPictures(supabase, userId, pictures.ids);
           const { data, error: readError } = await supabase.from("beneficiaries").select(COLUMNS).eq("id", input.id).single();
           if (readError) throw readError;
           return toSummary(data);

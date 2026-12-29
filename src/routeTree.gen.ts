@@ -52,6 +52,7 @@ import { Route as ApiPublicMobileServicesRouteImport } from './routes/api/public
 import { Route as ApiPublicMobileSubmissionsRouteImport } from './routes/api/public/mobile/submissions'
 import { Route as ApiPublicMobileFormsIndexRouteImport } from './routes/api/public/mobile/forms/index'
 import { Route as ApiPublicMobileFormsIdRouteImport } from './routes/api/public/mobile/forms/$id'
+import { Route as ApiPublicMobileFormsPhotosRouteImport } from './routes/api/public/mobile/forms/photos'
 import { Route as ApiPublicMobileLivelihoodIdRouteImport } from './routes/api/public/mobile/livelihood/$id'
 import { Route as ApiPublicMobileLivelihoodAssessmentsRouteImport } from './routes/api/public/mobile/livelihood/assessments'
 import { Route as ApiPublicMobileLivelihoodStepsRouteImport } from './routes/api/public/mobile/livelihood/steps'
@@ -297,6 +298,12 @@ const ApiPublicMobileFormsIdRoute = ApiPublicMobileFormsIdRouteImport.update({
   path: '/api/public/mobile/forms/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicMobileFormsPhotosRoute =
+  ApiPublicMobileFormsPhotosRouteImport.update({
+    id: '/api/public/mobile/forms/photos',
+    path: '/api/public/mobile/forms/photos',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicMobileLivelihoodIdRoute =
   ApiPublicMobileLivelihoodIdRouteImport.update({
     id: '/api/public/mobile/livelihood/$id',
@@ -437,6 +444,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/services': typeof ApiPublicMobileServicesRoute
   '/api/public/mobile/submissions': typeof ApiPublicMobileSubmissionsRoute
   '/api/public/mobile/forms/$id': typeof ApiPublicMobileFormsIdRoute
+  '/api/public/mobile/forms/photos': typeof ApiPublicMobileFormsPhotosRoute
   '/api/public/mobile/livelihood/$id': typeof ApiPublicMobileLivelihoodIdRoute
   '/api/public/mobile/livelihood/assessments': typeof ApiPublicMobileLivelihoodAssessmentsRoute
   '/api/public/mobile/livelihood/steps': typeof ApiPublicMobileLivelihoodStepsRoute
@@ -498,6 +506,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/services': typeof ApiPublicMobileServicesRoute
   '/api/public/mobile/submissions': typeof ApiPublicMobileSubmissionsRoute
   '/api/public/mobile/forms/$id': typeof ApiPublicMobileFormsIdRoute
+  '/api/public/mobile/forms/photos': typeof ApiPublicMobileFormsPhotosRoute
   '/api/public/mobile/livelihood/$id': typeof ApiPublicMobileLivelihoodIdRoute
   '/api/public/mobile/livelihood/assessments': typeof ApiPublicMobileLivelihoodAssessmentsRoute
   '/api/public/mobile/livelihood/steps': typeof ApiPublicMobileLivelihoodStepsRoute
@@ -560,6 +569,7 @@ export interface FileRoutesById {
   '/api/public/mobile/services': typeof ApiPublicMobileServicesRoute
   '/api/public/mobile/submissions': typeof ApiPublicMobileSubmissionsRoute
   '/api/public/mobile/forms/$id': typeof ApiPublicMobileFormsIdRoute
+  '/api/public/mobile/forms/photos': typeof ApiPublicMobileFormsPhotosRoute
   '/api/public/mobile/livelihood/$id': typeof ApiPublicMobileLivelihoodIdRoute
   '/api/public/mobile/livelihood/assessments': typeof ApiPublicMobileLivelihoodAssessmentsRoute
   '/api/public/mobile/livelihood/steps': typeof ApiPublicMobileLivelihoodStepsRoute
@@ -623,6 +633,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/services'
     | '/api/public/mobile/submissions'
     | '/api/public/mobile/forms/$id'
+    | '/api/public/mobile/forms/photos'
     | '/api/public/mobile/livelihood/$id'
     | '/api/public/mobile/livelihood/assessments'
     | '/api/public/mobile/livelihood/steps'
@@ -684,6 +695,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/services'
     | '/api/public/mobile/submissions'
     | '/api/public/mobile/forms/$id'
+    | '/api/public/mobile/forms/photos'
     | '/api/public/mobile/livelihood/$id'
     | '/api/public/mobile/livelihood/assessments'
     | '/api/public/mobile/livelihood/steps'
@@ -745,6 +757,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/services'
     | '/api/public/mobile/submissions'
     | '/api/public/mobile/forms/$id'
+    | '/api/public/mobile/forms/photos'
     | '/api/public/mobile/livelihood/$id'
     | '/api/public/mobile/livelihood/assessments'
     | '/api/public/mobile/livelihood/steps'
@@ -807,6 +820,7 @@ export interface RootRouteChildren {
   ApiPublicMobileServicesRoute: typeof ApiPublicMobileServicesRoute
   ApiPublicMobileSubmissionsRoute: typeof ApiPublicMobileSubmissionsRoute
   ApiPublicMobileFormsIdRoute: typeof ApiPublicMobileFormsIdRoute
+  ApiPublicMobileFormsPhotosRoute: typeof ApiPublicMobileFormsPhotosRoute
   ApiPublicMobileLivelihoodIdRoute: typeof ApiPublicMobileLivelihoodIdRoute
   ApiPublicMobileLivelihoodAssessmentsRoute: typeof ApiPublicMobileLivelihoodAssessmentsRoute
   ApiPublicMobileLivelihoodStepsRoute: typeof ApiPublicMobileLivelihoodStepsRoute
@@ -1129,6 +1143,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobileFormsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/mobile/forms/photos': {
+      id: '/api/public/mobile/forms/photos'
+      path: '/api/public/mobile/forms/photos'
+      fullPath: '/api/public/mobile/forms/photos'
+      preLoaderRoute: typeof ApiPublicMobileFormsPhotosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/mobile/livelihood/$id': {
       id: '/api/public/mobile/livelihood/$id'
       path: '/api/public/mobile/livelihood/$id'
@@ -1287,6 +1308,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMobileServicesRoute: ApiPublicMobileServicesRoute,
   ApiPublicMobileSubmissionsRoute: ApiPublicMobileSubmissionsRoute,
   ApiPublicMobileFormsIdRoute: ApiPublicMobileFormsIdRoute,
+  ApiPublicMobileFormsPhotosRoute: ApiPublicMobileFormsPhotosRoute,
   ApiPublicMobileLivelihoodIdRoute: ApiPublicMobileLivelihoodIdRoute,
   ApiPublicMobileLivelihoodAssessmentsRoute:
     ApiPublicMobileLivelihoodAssessmentsRoute,

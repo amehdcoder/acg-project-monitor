@@ -1038,6 +1038,19 @@ export function submitSpecialEntry(input: SubmitSpecialEntryInput): Promise<Subm
   return api.post<SubmitSpecialEntryOutput>(`/api/public/mobile/special`, input);
 }
 
+export interface UploadFormPictureInput {
+  entryId: string;
+  photoId: string;
+  image: string;
+}
+export interface UploadFormPictureOutput {
+  ref: string;
+}
+/** Keep one picture for a form, registration or service entry before the entry itself is sent; sending the same picture again is safe */
+export function uploadFormPicture(input: UploadFormPictureInput): Promise<UploadFormPictureOutput> {
+  return api.post<UploadFormPictureOutput>(`/api/public/mobile/forms/photos`, input);
+}
+
 export interface UploadRecordPhotoInput {
   projectId: string;
   recordId: string;

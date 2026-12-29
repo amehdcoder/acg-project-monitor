@@ -16,6 +16,7 @@ import {
   submitForm,
   submitMicroplanEntry,
   submitSpecialEntry,
+  uploadFormPicture,
   uploadRecordPhoto,
   uploadSpecialPhoto,
   type RecordFollowUpInput,
@@ -197,29 +198,23 @@ async function sendPhotos(entry: Entry): Promise<string | null> {
 }
 
 /**
- * Answers with each picture as the image itself, the way the web app keeps the pictures of a form: null when a
- * picture is no longer on this phone.
+ * A payload whose answers name their pictures, and the pictures to remove once the entry is sent. A picture a
+ * question asks for is sent ahead of its entry (the server puts it in place, as the web app keeps it); sending it
+ * again after a lost reply is safe, a picture keeps its own id. Null when a picture is no longer on this phone.
  */
-async function withInlinePhotos(answers: Record<string, unknown>): Promise<Record<string, unknown> | null> {
-  const found = localPhotosIn(answers);
-  if (!found.length) return answers;
-  const out = { ...answers };
+async function withPictures(entryId: string, payload: Record<string, unknown>): Promise<{ ready: Record<string, unknown>; photos: LocalPhoto[] } | null> {
+  const answers = payload["answers"];
+  if (!answers || typeof answers !== "object" || Array.isArray(answers)) return { ready: payload, photos: [] };
+  const found = localPhotosIn(answers as Record<string, unknown>);
+  if (!found.length) return { ready: payload, photos: [] };
+  const stored: Record<string, string> = {};
   for (const { key, photo } of found) {
     const image = await readPhoto(photo);
     if (!image) return null;
-    out[key] = `data:image/jpeg;base64,${image}`;
+    const kept = await deliver(() => uploadFormPicture({ entryId, photoId: photo.id, image }), PHOTO_WAIT);
+    stored[key] = kept.ref;
   }
-  return out;
-}
-
-/** A payload whose answers carry their pictures, how long to wait for it, and the pictures to remove once sent. */
-async function withPictures(payload: Record<string, unknown>): Promise<{ ready: Record<string, unknown>; wait: number | undefined; photos: LocalPhoto[] } | null> {
-  const answers = payload["answers"];
-  if (!answers || typeof answers !== "object" || Array.isArray(answers)) return { ready: payload, wait: undefined, photos: [] };
-  const photos = localPhotosIn(answers as Record<string, unknown>).map((item) => item.photo);
-  if (!photos.length) return { ready: payload, wait: undefined, photos };
-  const inline = await withInlinePhotos(answers as Record<string, unknown>);
-  return inline ? { ready: { ...payload, answers: inline }, wait: PHOTO_WAIT, photos } : null;
+  return { ready: { ...payload, answers: withStoredPhotos(answers as Record<string, unknown>, stored) }, photos: found.map((item) => item.photo) };
 }
 
 async function sendOne(entry: Entry): Promise<SendResult> {
@@ -230,9 +225,9 @@ async function sendOne(entry: Entry): Promise<SendResult> {
       const payload = body?.payload;
       if (!payload) return { ok: false, refused: "The answers for this entry are no longer on this phone" };
       if (entry.kind === "form") {
-        const pictured = await withPictures(payload);
+        const pictured = await withPictures(entry.id, payload);
         if (!pictured) return { ok: false, refused: PHOTO_GONE };
-        await deliver(() => submitForm(pictured.ready as unknown as SubmitFormInput), pictured.wait);
+        await deliver(() => submitForm(pictured.ready as unknown as SubmitFormInput));
       }
       else if (entry.kind === "special") {
         // A special form names its pictures in what it saves, so each one is stored first. Storing it again after a
@@ -249,17 +244,17 @@ async function sendOne(entry: Entry): Promise<SendResult> {
         const ready = { ...payload, answers: withStoredPhotos(answers, stored) };
         await deliver(() => submitSpecialEntry(ready as unknown as SubmitSpecialEntryInput));
       } else {
-        const pictured = await withPictures(payload);
+        const pictured = await withPictures(entry.id, payload);
         if (!pictured) return { ok: false, refused: PHOTO_GONE };
-        await deliver(() => submitMicroplanEntry(pictured.ready as unknown as SubmitMicroplanEntryInput), pictured.wait);
+        await deliver(() => submitMicroplanEntry(pictured.ready as unknown as SubmitMicroplanEntryInput));
       }
     } else if (!entry.payload) {
       return { ok: false, refused: "The details for this entry are no longer on this phone" };
     } else if (entry.kind === "beneficiary") {
       // A registration question that asks for a picture is sent with the answers; the patient photograph follows.
-      const pictured = await withPictures(entry.payload);
+      const pictured = await withPictures(entry.id, entry.payload);
       if (!pictured) return { ok: false, refused: PHOTO_GONE };
-      await deliver(() => registerBeneficiary(pictured.ready as unknown as RegisterBeneficiaryInput), pictured.wait);
+      await deliver(() => registerBeneficiary(pictured.ready as unknown as RegisterBeneficiaryInput));
       forgetPhotos(pictured.photos);
       note = await sendPhotos(entry);
     } else if (entry.kind === "followup") {
@@ -282,9 +277,9 @@ async function sendOne(entry: Entry): Promise<SendResult> {
       await deliver(() => recordPotentialCase(payload as unknown as RecordPotentialCaseInput));
       note = await sendPhotos(entry);
     } else {
-      const pictured = await withPictures(entry.payload);
+      const pictured = await withPictures(entry.id, entry.payload);
       if (!pictured) return { ok: false, refused: PHOTO_GONE };
-      await deliver(() => recordService(pictured.ready as unknown as RecordServiceInput), pictured.wait);
+      await deliver(() => recordService(pictured.ready as unknown as RecordServiceInput));
       forgetPhotos(pictured.photos);
     }
     return { ok: true, note };

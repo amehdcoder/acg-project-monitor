@@ -1,3 +1,4 @@
+import { forgetPictures, inlinePictures } from "@/lib/api-schemas/mobile-pictures.server";
 import { requireActiveAccount } from "@/lib/api-schemas/mobile-access.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
@@ -79,8 +80,10 @@ export const Route = createFileRoute("/api/public/mobile/submissions")({
             profile.data?.email ||
             "Unnamed respondent";
           const location = input.location ? { lat: input.location.lat, lng: input.location.lng } : null;
+          // A picture question holds the image itself, as on the web: the phone sent each one ahead of the form.
+          const pictures = await inlinePictures(supabase, userId, input.answers);
           const data = {
-            ...input.answers,
+            ...pictures.answers,
             form_metadata: {
               form_name: form.name,
               respondent_name: respondent,
@@ -118,10 +121,12 @@ export const Route = createFileRoute("/api/public/mobile/submissions")({
               .eq("user_id", userId)
               .maybeSingle();
             if (!existing.data) throw apiError(409, "This submission was already sent from another account");
+            await forgetPictures(supabase, userId, pictures.ids);
             return { id: existing.data.id, alreadySent: true };
           }
           // Best effort, as on the web: a failed timestamp never fails the submission.
           await supabase.from("forms").update({ last_used_at: now }).eq("id", form.id);
+          await forgetPictures(supabase, userId, pictures.ids);
           return { id: input.submissionId, alreadySent: false };
         },
       }),
