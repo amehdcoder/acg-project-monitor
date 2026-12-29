@@ -10,6 +10,7 @@ import { useToast } from "@/components/ui/Toast";
 import { getRecordsSetup } from "@/lib/api.gen";
 import { answersToSend, type FormGroup } from "@/lib/forms/logic";
 import { isLocalPhoto } from "@/lib/photos-core";
+import { withEssentials } from "@/lib/records-core";
 import type { Responses } from "@/lib/forms/skipLogic";
 import { success } from "@/lib/haptics";
 import { saveAndSendNow } from "@/lib/entries";
@@ -47,7 +48,7 @@ export default function RegisterScreen() {
   const places = setup.data?.registration ?? null;
   const onlyFacility = places?.facilityRequired && places.facilities.length === 1 ? (places.facilities[0]?.id ?? null) : null;
   const groups: FormGroup[] = useMemo(() => {
-    const sections: FormGroup[] = (setup.data?.sections ?? []).map((section) => ({ id: section.id, label: section.label, relevant: null, questions: section.questions }));
+    const sections: FormGroup[] = (setup.data?.sections ?? []).map((section) => ({ id: section.id, label: section.label, relevant: null, questions: withEssentials(section.questions) }));
     const first = sections[0];
     if (!first) return sections;
     // As on the web form, the patient photograph comes first; it is never required.

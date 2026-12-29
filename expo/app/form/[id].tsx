@@ -194,6 +194,7 @@ export default function FormScreen() {
         <ListSkeleton rows={5} />
       ) : form === null || !store ? (
         <EmptyState
+          systemImage="square.and.arrow.down"
           title="This form is not on this phone"
           description="Download it while you have a connection, then it opens here any time."
           action={{ label: "Download form", onPress: () => router.replace("/forms/download") }}

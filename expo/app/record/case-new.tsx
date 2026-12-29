@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ChoiceField } from "@/components/form/ChoiceField";
 import { LocationRow } from "@/components/location-row";
 import { PhotoField } from "@/components/photo-field";
+import { FieldCard } from "@/components/field-card";
 import { DateField } from "@/components/native";
 import { ListSkeleton, LoadProblem } from "@/components/states";
 import { Button } from "@/components/ui/Button";
@@ -29,18 +30,6 @@ const number = (text: string): number | null => {
   const value = Number(text.trim().replace(",", "."));
   return text.trim() && Number.isFinite(value) && value >= 0 ? value : null;
 };
-
-function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <View className="gap-item rounded-control border border-border bg-card p-inset">
-      <View className="gap-inline">
-        <Text className="text-[17px] font-medium">{label}</Text>
-        {hint ? <Text className="text-[15px] text-muted-foreground">{hint}</Text> : null}
-      </View>
-      {children}
-    </View>
-  );
-}
 
 /** Documents one potential case found during case search, under the facility and the CDD who found it. */
 export default function CaseNewScreen() {
@@ -93,7 +82,7 @@ export default function CaseNewScreen() {
   const cdds = search.data.cdds.filter((cdd) => cdd.facilityId === facility);
 
   const save = async () => {
-    const found = caseProblem({ facilityId: facility, fullName, condition, age, searchDate: toDay(date) }, today());
+    const found = caseProblem({ facilityId: facility, fullName, sex, condition, age, community, searchDate: toDay(date) }, today());
     if (found) {
       setProblem(found);
       return;
@@ -137,7 +126,7 @@ export default function CaseNewScreen() {
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 44 + 24 + insets.bottom + 48, gap: 32, width: "100%", maxWidth: 640, alignSelf: "center" }}
         >
-          <Field label="Health facility">
+          <FieldCard label="Health facility" required>
             <ChoiceField
               label="Health facility"
               multiple={false}
@@ -149,23 +138,23 @@ export default function CaseNewScreen() {
                 setProblem(null);
               }}
             />
-          </Field>
+          </FieldCard>
           {cdds.length > 0 ? (
-            <Field label="Found by (CDD)">
+            <FieldCard label="Found by (CDD)">
               <ChoiceField label="Found by (CDD)" multiple={false} options={cdds.map((cdd) => ({ label: cdd.name, value: cdd.id, parentValue: null }))} value={cddId} onChange={(value) => setCddId(String(value ?? ""))} />
-            </Field>
+            </FieldCard>
           ) : null}
           <DateField label="Date found" value={date} onChange={setDate} />
-          <Field label="Full name">
+          <FieldCard label="Full name" required>
             <Input value={fullName} onChangeText={(text) => { setFullName(text); setProblem(null); }} placeholder="The person's full name" autoCapitalize="words" accessibilityLabel="Full name" />
-          </Field>
-          <Field label="Sex">
-            <ChoiceField label="Sex" multiple={false} options={choices(["Female", "Male"])} value={sex} onChange={(value) => setSex(String(value ?? ""))} />
-          </Field>
-          <Field label="Age in years">
-            <Input value={age} onChangeText={setAge} keyboardType="number-pad" placeholder="Age" accessibilityLabel="Age in years" />
-          </Field>
-          <Field label="Condition found">
+          </FieldCard>
+          <FieldCard label="Sex" required>
+            <ChoiceField label="Sex" multiple={false} options={choices(["Female", "Male"])} value={sex} onChange={(value) => { setSex(String(value ?? "")); setProblem(null); }} />
+          </FieldCard>
+          <FieldCard label="Age in years" required>
+            <Input value={age} onChangeText={(text) => { setAge(text); setProblem(null); }} keyboardType="number-pad" placeholder="Age" accessibilityLabel="Age in years" />
+          </FieldCard>
+          <FieldCard label="Condition found" required>
             <ChoiceField
               label="Condition found"
               multiple={false}
@@ -176,36 +165,36 @@ export default function CaseNewScreen() {
                 setProblem(null);
               }}
             />
-          </Field>
-          <Field label="Affected part">
+          </FieldCard>
+          <FieldCard label="Affected part">
             <ChoiceField label="Affected part" multiple={false} options={choices(search.data.affectedSides)} value={side} onChange={(value) => setSide(String(value ?? ""))} />
-          </Field>
-          <Field label="How many years with the condition">
+          </FieldCard>
+          <FieldCard label="How many years with the condition">
             <Input value={years} onChangeText={setYears} keyboardType="decimal-pad" placeholder="Years" accessibilityLabel="How many years with the condition" />
-          </Field>
-          <Field label="Acute attacks in the last year">
+          </FieldCard>
+          <FieldCard label="Acute attacks in the last year">
             <Input value={attacks} onChangeText={setAttacks} keyboardType="number-pad" placeholder="Number of attacks" accessibilityLabel="Acute attacks in the last year" />
-          </Field>
-          <Field label="Picture of the affected area" hint="Whole affected limb or swelling, plain background, ruler beside it if possible.">
+          </FieldCard>
+          <FieldCard label="Picture of the affected area" hint="Whole affected limb or swelling, plain background, ruler beside it if possible.">
             <PhotoField label="Picture of the affected area" value={photo} onChange={setPhoto} />
-          </Field>
+          </FieldCard>
           {photo || secondPhoto ? (
-            <Field label="Second picture (optional)" hint="Other side, or a closer view of the skin changes.">
+            <FieldCard label="Second picture (optional)" hint="Other side, or a closer view of the skin changes.">
               <PhotoField label="Second picture" value={secondPhoto} onChange={setSecondPhoto} />
-            </Field>
+            </FieldCard>
           ) : null}
-          <Field label="Phone number">
+          <FieldCard label="Phone number">
             <Input value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="Phone number" accessibilityLabel="Phone number" />
-          </Field>
-          <Field label="Community">
-            <Input value={community} onChangeText={setCommunity} placeholder="Community or village" autoCapitalize="words" accessibilityLabel="Community" />
-          </Field>
-          <Field label="Address or landmark">
+          </FieldCard>
+          <FieldCard label="Community" required>
+            <Input value={community} onChangeText={(text) => { setCommunity(text); setProblem(null); }} placeholder="Community or village" autoCapitalize="words" accessibilityLabel="Community" />
+          </FieldCard>
+          <FieldCard label="Address or landmark">
             <Input value={address} onChangeText={setAddress} multiline placeholder="How to find the person again" accessibilityLabel="Address or landmark" />
-          </Field>
-          <Field label="Notes">
+          </FieldCard>
+          <FieldCard label="Notes">
             <Input value={notes} onChangeText={setNotes} multiline placeholder="Anything the clinician should know" accessibilityLabel="Notes" />
-          </Field>
+          </FieldCard>
           <LocationRow value={position} onChange={setPosition} />
         </ScrollView>
         <View className="absolute bottom-0 left-0 right-0 gap-stack border-t-hairline border-border bg-background px-margin pt-item" style={{ paddingBottom: insets.bottom + 12 }}>

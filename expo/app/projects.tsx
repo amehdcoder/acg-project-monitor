@@ -52,7 +52,7 @@ export default function ProjectsScreen() {
       ListHeaderComponent={
         ordered.length > 1 ? <Text className="pb-stack text-[15px] text-muted-foreground">Forms and Records show one project at a time. Choose the project to work in; work kept on this phone for the others stays where it is.</Text> : undefined
       }
-      ListEmptyComponent={<EmptyState title="No projects yet" description="Projects appear here when an administrator adds you to one." />}
+      ListEmptyComponent={<EmptyState systemImage="folder" title="No projects yet" description="Projects appear here when an administrator adds you to one." />}
       renderItem={({ item }) => {
         const open = item.id === current?.id;
         return (

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ChoiceField } from "@/components/form/ChoiceField";
 import { QuestionField } from "@/components/form/QuestionField";
+import { FieldCard } from "@/components/field-card";
 import { DateField } from "@/components/native";
 import { ScreenerForm } from "@/components/screener-form";
 import { ListSkeleton, LoadProblem } from "@/components/states";
@@ -14,11 +15,13 @@ import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { getRecordsSetup } from "@/lib/api.gen";
+import { today } from "@/lib/dates";
 import { answerKey, answersToSend, problemsIn, referenceMap, visibleQuestions, type FormGroup } from "@/lib/forms/logic";
 import type { Responses } from "@/lib/forms/skipLogic";
 import { success } from "@/lib/haptics";
 import { saveAndSendNow } from "@/lib/entries";
 import { screenerForService, SCREENERS, type ScreenerCode } from "@/lib/screeners";
+import { serviceProblem } from "@/lib/records-core";
 import { useSaved } from "@/lib/saved";
 
 const two = (n: number) => String(n).padStart(2, "0");
@@ -71,8 +74,9 @@ export default function ServiceScreen() {
       setProblem("Choose the programme area first.");
       return;
     }
-    if (date.getTime() > Date.now() + 60_000) {
-      setProblem("The service date cannot be in the future.");
+    const found = serviceProblem({ serviceDate: toDay(date), result }, today());
+    if (found) {
+      setProblem(found);
       return;
     }
     if (Object.keys(problems).length) {
@@ -145,8 +149,7 @@ export default function ServiceScreen() {
           contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 44 + 24 + insets.bottom + 48, gap: 32, width: "100%", maxWidth: 640, alignSelf: "center" }}
         >
           {name ? <Text className="text-[15px] text-muted-foreground">For {name}</Text> : null}
-          <View className="gap-item rounded-control border border-border bg-card p-inset">
-            <Text className="text-[17px] font-medium">Programme area</Text>
+          <FieldCard label="Programme area" required>
             <ChoiceField
               label="Programme area"
               multiple={false}
@@ -160,10 +163,9 @@ export default function ServiceScreen() {
                 setProblem(null);
               }}
             />
-          </View>
+          </FieldCard>
           {component && component.services.length > 0 ? (
-            <View className="gap-item rounded-control border border-border bg-card p-inset">
-              <Text className="text-[17px] font-medium">Service</Text>
+            <FieldCard label="Service" required>
               <ChoiceField
                 label="Service"
                 multiple={false}
@@ -174,7 +176,7 @@ export default function ServiceScreen() {
                   setProblem(null);
                 }}
               />
-            </View>
+            </FieldCard>
           ) : null}
           {offered ? (
             <View className="gap-stack rounded-card bg-card p-inset">
@@ -187,8 +189,7 @@ export default function ServiceScreen() {
             <>
             <DateField label="Date of service" value={date} onChange={setDate} />
             {statuses.length > 0 ? (
-              <View className="gap-item rounded-control border border-border bg-card p-inset">
-                <Text className="text-[17px] font-medium">Status</Text>
+              <FieldCard label="Status" required>
                 <ChoiceField
                   label="Status"
                   multiple={false}
@@ -196,12 +197,11 @@ export default function ServiceScreen() {
                   value={chosenStatus}
                   onChange={(value) => setStatus(String(value || chosenStatus))}
                 />
-              </View>
+              </FieldCard>
             ) : null}
-            <View className="gap-item rounded-control border border-border bg-card p-inset">
-              <Text className="text-[17px] font-medium">Result or outcome</Text>
-              <Input value={result} onChangeText={setResult} multiline placeholder="What was found or done" accessibilityLabel="Result or outcome" />
-            </View>
+            <FieldCard label="Result or outcome" required>
+              <Input value={result} onChangeText={(text) => { setResult(text); setProblem(null); }} multiline placeholder="What was found or done" accessibilityLabel="Result or outcome" />
+            </FieldCard>
             {extra.map((question) => {
               const key = answerKey(question, "name");
               return (

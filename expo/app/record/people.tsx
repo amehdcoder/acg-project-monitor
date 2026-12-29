@@ -170,7 +170,7 @@ export default function PeopleScreen() {
     return (
       <>
         <Stack.Screen options={{ title: TITLE[mode] }} />
-        {home.loading ? <ListSkeleton /> : <EmptyState title="No beneficiary records" description="Records appear here for projects where Longitudinal Beneficiary Records is set up and you are a member." />}
+        {home.loading ? <ListSkeleton /> : <EmptyState systemImage="person.2" title="No beneficiary records" description="Records appear here for projects where Longitudinal Beneficiary Records is set up and you are a member." />}
       </>
     );
   }
@@ -231,6 +231,7 @@ export default function PeopleScreen() {
               <Text className="px-margin py-group text-center text-[15px] text-muted-foreground">No one matches “{search.trim()}”.</Text>
             ) : (
               <EmptyState
+                systemImage="person.2"
                 title="No one registered yet"
                 description="People you register on this project appear here."
                 {...(access.register ? { action: { label: "Register a person", onPress: () => router.push({ pathname: "/record/new", params: { projectId: project.id } }) } } : {})}

@@ -72,7 +72,7 @@ export default function CaseSearchScreen() {
             {search.failed ? <LoadProblem what="Case search" onRetry={() => void search.refresh()} /> : null}
           </View>
         }
-        ListEmptyComponent={search.data ? <EmptyState title="No cases documented yet" description="Potential cases you document appear here." /> : undefined}
+        ListEmptyComponent={search.data ? <EmptyState systemImage="magnifyingglass" title="No cases documented yet" description="Potential cases you document appear here." /> : undefined}
         renderItem={({ item, index }) => (
           <View className={index < rows.length - 1 ? "mx-margin min-h-[64px] flex-row items-center gap-item border-b-hairline border-border py-item" : "mx-margin min-h-[64px] flex-row items-center gap-item py-item"}>
             <View className="flex-1 gap-inline">

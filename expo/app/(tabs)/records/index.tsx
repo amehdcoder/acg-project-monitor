@@ -111,12 +111,13 @@ export default function RecordsScreen() {
           <ListSkeleton />
         ) : current && elsewhere ? (
           <EmptyState
+            systemImage="person.2"
             title="No beneficiary records in this project"
             description={`Longitudinal Beneficiary Records is not set up for ${current.name}. Switch to a project that has it.`}
             action={{ label: "Switch project", onPress: () => router.push("/projects") }}
           />
         ) : (
-          <EmptyState title="No beneficiary records" description="Records appear here for projects where Longitudinal Beneficiary Records is set up and you are a member." />
+          <EmptyState systemImage="person.2" title="No beneficiary records" description="Records appear here for projects where Longitudinal Beneficiary Records is set up and you are a member." />
         )}
       </>
     );

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ChoiceField } from "@/components/form/ChoiceField";
 import { LocationRow } from "@/components/location-row";
+import { FieldCard } from "@/components/field-card";
 import { DateField } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -16,7 +17,7 @@ import { saveAndSendNow } from "@/lib/entries";
 import { success } from "@/lib/haptics";
 import { useHome } from "@/lib/home";
 import type { Position } from "@/lib/location";
-import { followUpProblem, VISIT_OUTCOMES, VISITOR_ROLES } from "@/lib/records-core";
+import { followUpProblem, needsAction, VISIT_OUTCOMES, VISITOR_ROLES } from "@/lib/records-core";
 
 const two = (n: number) => String(n).padStart(2, "0");
 const toDay = (date: Date) => `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
@@ -47,7 +48,7 @@ export default function FollowUpScreen() {
 
   const save = async () => {
     const nextAppointment = rebook ? toDay(next) : null;
-    const found = followUpProblem({ visitedOn: toDay(date), outcome, visitorRole: role, nextAppointment }, today());
+    const found = followUpProblem({ visitedOn: toDay(date), outcome, visitorRole: role, visitorName: visitor, actionTaken: action, nextAppointment }, today());
     if (found || !chosen) {
       setProblem(found ?? "Choose what happened on the visit.");
       return;
@@ -84,8 +85,7 @@ export default function FollowUpScreen() {
         >
           {name ? <Text className="text-[15px] text-muted-foreground">For {name}</Text> : null}
           <DateField label="Date of visit" value={date} onChange={setDate} />
-          <View className="gap-item rounded-control border border-border bg-card p-inset">
-            <Text className="text-[17px] font-medium">Who made the visit</Text>
+          <FieldCard label="Who made the visit" required>
             <ChoiceField
               label="Who made the visit"
               multiple={false}
@@ -96,10 +96,9 @@ export default function FollowUpScreen() {
                 setProblem(null);
               }}
             />
-            <Input value={visitor} onChangeText={setVisitor} placeholder="Name of the person who visited" autoCapitalize="words" accessibilityLabel="Name of the person who visited" />
-          </View>
-          <View className="gap-item rounded-control border border-border bg-card p-inset">
-            <Text className="text-[17px] font-medium">What happened</Text>
+            <Input value={visitor} onChangeText={(text) => { setVisitor(text); setProblem(null); }} placeholder="Name of the person who visited" autoCapitalize="words" accessibilityLabel="Name of the person who visited" />
+          </FieldCard>
+          <FieldCard label="What happened" required>
             <ChoiceField
               label="What happened"
               multiple={false}
@@ -113,9 +112,8 @@ export default function FollowUpScreen() {
                 setProblem(null);
               }}
             />
-          </View>
-          <View className="gap-item rounded-control border border-border bg-card p-inset">
-            <Text className="text-[17px] font-medium">Next appointment</Text>
+          </FieldCard>
+          <FieldCard label="Next appointment">
             <ChoiceField
               label="Next appointment"
               multiple={false}
@@ -127,15 +125,13 @@ export default function FollowUpScreen() {
               onChange={(value) => setRebook(value === "yes")}
             />
             {rebook ? <DateField label="Next appointment date" value={next} onChange={setNext} /> : null}
-          </View>
-          <View className="gap-item rounded-control border border-border bg-card p-inset">
-            <Text className="text-[17px] font-medium">Action taken</Text>
-            <Input value={action} onChangeText={setAction} multiline placeholder="What was done or agreed" accessibilityLabel="Action taken" />
-          </View>
-          <View className="gap-item rounded-control border border-border bg-card p-inset">
-            <Text className="text-[17px] font-medium">Notes</Text>
+          </FieldCard>
+          <FieldCard label="Action taken" required={needsAction(outcome)}>
+            <Input value={action} onChangeText={(text) => { setAction(text); setProblem(null); }} multiline placeholder="What was done or agreed" accessibilityLabel="Action taken" />
+          </FieldCard>
+          <FieldCard label="Notes">
             <Input value={notes} onChangeText={setNotes} multiline placeholder="Anything else worth keeping" accessibilityLabel="Notes" />
-          </View>
+          </FieldCard>
           <LocationRow value={position} onChange={setPosition} />
         </ScrollView>
         <View className="absolute bottom-0 left-0 right-0 gap-stack border-t-hairline border-border bg-background px-margin pt-item" style={{ paddingBottom: insets.bottom + 12 }}>

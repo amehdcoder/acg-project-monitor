@@ -58,10 +58,11 @@ export function suggestedFinding(seen: { score: number; answered: number }, pred
 
 /** Reasons a home verification cannot be saved yet; null when it can. */
 export function verificationProblem(
-  input: { visitDate: string; verifierRole: string; finding: string; recommendation: string; answered: number; minObservations: number },
+  input: { visitDate: string; verifierRole: string; verifierName: string; finding: string; recommendation: string; answered: number; minObservations: number },
   today: string,
 ): string | null {
   if (!input.verifierRole) return "Choose who made the visit.";
+  if (!input.verifierName.trim()) return "Enter the name of the person who visited.";
   if (input.visitDate > today) return "The visit date cannot be in the future.";
   if (!input.finding) return "Choose what the visit found.";
   if (HOME_FINDINGS.includes(input.finding) && input.answered < input.minObservations) return `Record at least ${input.minObservations} things you saw before saving.`;

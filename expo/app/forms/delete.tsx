@@ -98,8 +98,9 @@ export default function DeleteScreen() {
         }
         ListEmptyComponent={
           <EmptyState
-            title={tab === "saved" ? "No saved forms" : "No blank forms"}
-            description={tab === "saved" ? "Drafts, entries ready to send and sent entries on this phone are listed here." : "Forms you download are listed here."}
+            systemImage="trash"
+            title={tab === "saved" ? "No saved forms to delete" : "No blank forms to delete"}
+            description={tab === "saved" ? "Drafts, entries ready to send and sent entries kept on this phone are listed here." : "Forms you download to this phone are listed here."}
           />
         }
         renderItem={({ item, index }) => (

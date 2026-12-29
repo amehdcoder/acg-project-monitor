@@ -160,7 +160,7 @@ export default function DownloadScreen() {
             <Text className="px-margin pb-stack pt-inset text-[15px] text-muted-foreground">Tick the forms to keep on this phone. Ticking one that is already here fetches its latest version.</Text>
           ) : undefined
         }
-        ListEmptyComponent={<EmptyState title="No forms yet" description={current ? `${current.name} has no forms to download yet. Forms appear here when an administrator adds them to this project.` : "Forms appear here when an administrator adds you to a project that has them."} action={{ label: "Check again", onPress: load }} />}
+        ListEmptyComponent={<EmptyState systemImage="square.and.arrow.down" title="No forms to download yet" description={current ? `${current.name} has no forms to download yet. Forms appear here when an administrator adds them to this project.` : "Forms appear here when an administrator adds you to a project that has them."} action={{ label: "Check again", onPress: load }} />}
         renderItem={({ item, index }) => {
           const state = STATE[downloadState(item, blanks)];
           return (

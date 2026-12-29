@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ChoiceField } from "@/components/form/ChoiceField";
 import { LocationRow } from "@/components/location-row";
+import { FieldCard } from "@/components/field-card";
 import { DateField } from "@/components/native";
 import { ListSkeleton, LoadProblem } from "@/components/states";
 import { Button } from "@/components/ui/Button";
@@ -55,7 +56,7 @@ export default function LivelihoodVerificationScreen() {
   const save = async () => {
     if (!livelihood) return;
     const found = verificationProblem(
-      { visitDate: toDay(date), verifierRole: role, finding: shownFinding, recommendation, answered: seen.answered, minObservations: livelihood.minObservations },
+      { visitDate: toDay(date), verifierRole: role, verifierName: verifier, finding: shownFinding, recommendation, answered: seen.answered, minObservations: livelihood.minObservations },
       today(),
     );
     if (found) {
@@ -110,8 +111,7 @@ export default function LivelihoodVerificationScreen() {
         >
           {name ? <Text className="text-[15px] text-muted-foreground">For {name}</Text> : null}
           <DateField label="Date of visit" value={date} onChange={setDate} />
-          <View className="gap-item rounded-control border border-border bg-card p-inset">
-            <Text className="text-[17px] font-medium">Who made the visit</Text>
+          <FieldCard label="Who made the visit" required>
             <ChoiceField
               label="Who made the visit"
               multiple={false}
@@ -122,8 +122,8 @@ export default function LivelihoodVerificationScreen() {
                 setProblem(null);
               }}
             />
-            <Input value={verifier} onChangeText={setVerifier} placeholder="Name of the person who visited" autoCapitalize="words" accessibilityLabel="Name of the person who visited" />
-          </View>
+            <Input value={verifier} onChangeText={(text) => { setVerifier(text); setProblem(null); }} placeholder="Name of the person who visited" autoCapitalize="words" accessibilityLabel="Name of the person who visited" />
+          </FieldCard>
 
           <View className="gap-item">
             <View className="gap-inline">
@@ -167,8 +167,7 @@ export default function LivelihoodVerificationScreen() {
             </View>
           </View>
 
-          <View className="gap-item rounded-control border border-border bg-card p-inset">
-            <Text className="text-[17px] font-medium">What the visit found</Text>
+          <FieldCard label="What the visit found" required>
             {!finding && seen.answered && predicted !== null ? <Text className="text-[13px] text-muted-foreground">Suggested from what you saw. Change it if you judge otherwise.</Text> : null}
             <ChoiceField
               label="What the visit found"
@@ -181,15 +180,13 @@ export default function LivelihoodVerificationScreen() {
               }}
             />
             {HOME_FINDINGS.includes(shownFinding) ? null : <Text className="text-[13px] text-muted-foreground">The home was not seen, so nothing above is scored.</Text>}
-          </View>
-          <View className="gap-item rounded-control border border-border bg-card p-inset">
-            <Text className="text-[17px] font-medium">Recommendation</Text>
+          </FieldCard>
+          <FieldCard label="Recommendation" required>
             <ChoiceField label="Recommendation" multiple={false} options={choices(livelihood.recommendations)} value={recommendation} onChange={(value) => setRecommendation(String(value ?? ""))} />
-          </View>
-          <View className="gap-item rounded-control border border-border bg-card p-inset">
-            <Text className="text-[17px] font-medium">Notes</Text>
+          </FieldCard>
+          <FieldCard label="Notes">
             <Input value={notes} onChangeText={setNotes} multiline placeholder="Anything else worth keeping" accessibilityLabel="Notes" />
-          </View>
+          </FieldCard>
           <LocationRow value={position} onChange={setPosition} />
         </ScrollView>
         <View className="absolute bottom-0 left-0 right-0 gap-stack border-t-hairline border-border bg-background px-margin pt-item" style={{ paddingBottom: insets.bottom + 12 }}>

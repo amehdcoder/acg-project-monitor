@@ -22,7 +22,7 @@ export default function DraftsScreen() {
       data={drafts}
       keyExtractor={(entry) => entry.id}
       contentContainerStyle={{ paddingTop: 8, paddingBottom: insets.bottom + 32, flexGrow: 1, width: "100%", maxWidth: 640, alignSelf: "center" }}
-      ListEmptyComponent={<EmptyState title="No drafts" description="A form you start and leave unfinished is kept here, with or without a connection." action={{ label: "Start new form", onPress: () => router.replace("/forms/start") }} />}
+      ListEmptyComponent={<EmptyState systemImage="pencil" title="No drafts yet" description="A form you start and leave unfinished is kept here, with or without a connection." action={{ label: "Start new form", onPress: () => router.replace("/forms/start") }} />}
       renderItem={({ item, index }) => (
         <Pressable
           accessibilityRole="button"

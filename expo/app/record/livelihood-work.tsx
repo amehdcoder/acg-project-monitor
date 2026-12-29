@@ -81,7 +81,7 @@ export default function LivelihoodWorkScreen() {
             {first.failed ? <LoadProblem what={copy.title} onRetry={() => void refresh()} /> : null}
           </View>
         }
-        ListEmptyComponent={first.data ? <EmptyState title={copy.empty} description={copy.emptyDetail} /> : undefined}
+        ListEmptyComponent={first.data ? <EmptyState systemImage="checkmark.circle" title={copy.empty} description={copy.emptyDetail} /> : undefined}
         ListFooterComponent={loadingMore ? <ActivityIndicator style={{ paddingVertical: 16 }} /> : undefined}
         renderItem={({ item, index }) => (
           <Pressable

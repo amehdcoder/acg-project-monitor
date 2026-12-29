@@ -37,7 +37,8 @@ export default function StartScreen() {
       contentContainerStyle={{ paddingTop: 8, paddingBottom: insets.bottom + 32, flexGrow: 1, width: "100%", maxWidth: 640, alignSelf: "center" }}
       ListEmptyComponent={
         <EmptyState
-          title="No forms on this phone"
+          systemImage="doc.text"
+          title="No forms on this phone yet"
           description="Download the forms you need while you have a connection. They then open here any time."
           action={{ label: "Download form", onPress: () => router.replace("/forms/download") }}
         />

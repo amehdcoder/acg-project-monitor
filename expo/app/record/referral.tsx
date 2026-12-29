@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ChoiceField } from "@/components/form/ChoiceField";
+import { FieldCard } from "@/components/field-card";
 import { DateField } from "@/components/native";
 import { ListSkeleton, LoadProblem } from "@/components/states";
 import { Button } from "@/components/ui/Button";
@@ -20,15 +21,6 @@ import { useSaved } from "@/lib/saved";
 
 const two = (n: number) => String(n).padStart(2, "0");
 const toDay = (date: Date) => `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <View className="gap-item rounded-control border border-border bg-card p-inset">
-      <Text className="text-[17px] font-medium">{label}</Text>
-      {children}
-    </View>
-  );
-}
 
 /** Refers one person to another registered facility of the project. */
 export default function ReferralScreen() {
@@ -79,7 +71,7 @@ export default function ReferralScreen() {
   const chosenReason = reason ?? referral.reasons[0] ?? "";
 
   const save = async () => {
-    const found = referralProblem({ toFacilityId: facilityId, urgency, referralDate: toDay(date), area: component, areaRequired: referral.areaRequired }, today());
+    const found = referralProblem({ toFacilityId: facilityId, urgency, referralDate: toDay(date), area: component, areaRequired: referral.areaRequired, clinicalSummary: summary }, today());
     const facility = facilities.find((item) => item.id === facilityId);
     if (found || !facility) {
       setProblem(found ?? "Choose the facility the person is referred to.");
@@ -113,7 +105,7 @@ export default function ReferralScreen() {
           contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 44 + 24 + insets.bottom + 48, gap: 32, width: "100%", maxWidth: 640, alignSelf: "center" }}
         >
           {name ? <Text className="text-[15px] text-muted-foreground">For {name}</Text> : null}
-          <Field label="Referred to">
+          <FieldCard label="Referred to" required>
             {facilities.length ? (
               <ChoiceField
                 label="Referred to"
@@ -129,8 +121,8 @@ export default function ReferralScreen() {
               <Text className="text-[15px] text-muted-foreground">No other facility is registered on this project yet. An administrator can add facilities in Amehnities on the web.</Text>
             )}
             <Text className="text-[13px] text-muted-foreground">Focal persons at the receiving facility will see this person's complete record and history.</Text>
-          </Field>
-          <Field label="Urgency">
+          </FieldCard>
+          <FieldCard label="Urgency" required>
             <ChoiceField
               label="Urgency"
               multiple={false}
@@ -141,9 +133,9 @@ export default function ReferralScreen() {
                 setProblem(null);
               }}
             />
-          </Field>
+          </FieldCard>
           {referral.reasons.length ? (
-            <Field label="Reason">
+            <FieldCard label="Reason" required>
               <ChoiceField
                 label="Reason"
                 multiple={false}
@@ -151,13 +143,13 @@ export default function ReferralScreen() {
                 value={chosenReason}
                 onChange={(value) => setReason(String(value ?? ""))}
               />
-            </Field>
+            </FieldCard>
           ) : null}
-          <Field label="Clinical summary">
-            <Input value={summary} onChangeText={setSummary} multiline placeholder="Presenting problem, medication, what the receiving facility should do" accessibilityLabel="Clinical summary" />
-          </Field>
+          <FieldCard label="Clinical summary" required>
+            <Input value={summary} onChangeText={(text) => { setSummary(text); setProblem(null); }} multiline placeholder="Presenting problem, medication, what the receiving facility should do" accessibilityLabel="Clinical summary" />
+          </FieldCard>
           {referral.areas.length || referral.areaRequired ? (
-            <Field label={referral.areaRequired ? "Programme area" : "Programme area (optional)"}>
+            <FieldCard label="Programme area" required={referral.areaRequired}>
               {referral.areas.length ? (
                 <ChoiceField
                   label="Programme area"
@@ -172,12 +164,12 @@ export default function ReferralScreen() {
               ) : (
                 <Text className="text-[15px] text-muted-foreground">This project has no programme area your facility account can refer under. An administrator can change that in Amehnities on the web.</Text>
               )}
-            </Field>
+            </FieldCard>
           ) : null}
           <DateField label="Date of referral" value={date} onChange={setDate} />
-          <Field label="Notes">
+          <FieldCard label="Notes">
             <Input value={notes} onChangeText={setNotes} multiline placeholder="Anything else worth keeping" accessibilityLabel="Notes" />
-          </Field>
+          </FieldCard>
         </ScrollView>
         <View className="absolute bottom-0 left-0 right-0 gap-stack border-t-hairline border-border bg-background px-margin pt-item" style={{ paddingBottom: insets.bottom + 12 }}>
           {problem ? (

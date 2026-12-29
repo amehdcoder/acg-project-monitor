@@ -61,7 +61,7 @@ export default function ReadyScreen() {
         ListHeaderComponent={
           ready.length ? <Text className="px-margin pb-stack pt-inset text-[15px] text-muted-foreground">These are kept on this phone. Tick the ones to send when you have a connection.</Text> : undefined
         }
-        ListEmptyComponent={<EmptyState title="Nothing to send" description="Finalized forms wait here until you send them." />}
+        ListEmptyComponent={<EmptyState systemImage="paperplane" title="Nothing is waiting to be sent" description="Forms you finalize wait here until you send them. Drafts stay in Drafts until they are finalized." />}
         renderItem={({ item, index }) => (
           <CheckRow
             title={item.title}

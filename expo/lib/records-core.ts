@@ -66,31 +66,48 @@ export function dueLine(date: string | null, today: string): string | null {
 }
 
 /** Reasons a follow-up cannot be saved yet, in the order the form asks; null when it can. */
-export function followUpProblem(input: { visitedOn: string; outcome: string; visitorRole: string; nextAppointment: string | null }, today: string): string | null {
+export function followUpProblem(
+  input: { visitedOn: string; outcome: string; visitorRole: string; visitorName: string; actionTaken: string; nextAppointment: string | null },
+  today: string,
+): string | null {
   if (!input.visitorRole) return "Choose who made the visit.";
+  if (!input.visitorName.trim()) return "Enter the name of the person who visited.";
   if (!input.outcome) return "Choose what happened on the visit.";
+  // A visit where the person was seen and cared for must say what was done.
+  if (needsAction(input.outcome) && !input.actionTaken.trim()) return "Enter the action taken on this visit.";
   if ((daysUntil(input.visitedOn, today) ?? 0) > 0) return "The visit date cannot be in the future.";
   if (input.nextAppointment && input.nextAppointment < input.visitedOn) return "The next appointment cannot be before the visit.";
   return null;
 }
 
+/** Whether a follow-up with this outcome must say what was done: the visits where the person was seen. */
+export const needsAction = (outcome: string): boolean => outcome.startsWith("seen_");
+
 /** Reasons a potential case cannot be saved yet; null when it can. */
-export function caseProblem(input: { facilityId: string; fullName: string; condition: string; age: string; searchDate: string }, today: string): string | null {
+export function caseProblem(
+  input: { facilityId: string; fullName: string; sex: string; condition: string; age: string; community: string; searchDate: string },
+  today: string,
+): string | null {
   if (!input.facilityId) return "Choose the health facility.";
   if (!input.fullName.trim()) return "Enter the person's full name.";
+  if (!input.sex) return "Choose the person's sex.";
+  if (!input.age.trim()) return "Enter the person's age in years.";
+  const age = Number(input.age);
+  if (!Number.isInteger(age) || age < 0 || age > 130) return "Enter the age in whole years.";
   if (!input.condition) return "Choose the condition found.";
-  if (input.age.trim()) {
-    const age = Number(input.age);
-    if (!Number.isInteger(age) || age < 0 || age > 130) return "Enter the age in whole years.";
-  }
+  if (!input.community.trim()) return "Enter the community or village, so the person can be found again.";
   if ((daysUntil(input.searchDate, today) ?? 0) > 0) return "The date found cannot be in the future.";
   return null;
 }
 
 /** Reasons a referral cannot be saved yet; null when it can. */
-export function referralProblem(input: { toFacilityId: string; urgency: string; referralDate: string; area: string; areaRequired: boolean }, today: string): string | null {
+export function referralProblem(
+  input: { toFacilityId: string; urgency: string; referralDate: string; area: string; areaRequired: boolean; clinicalSummary: string },
+  today: string,
+): string | null {
   if (!input.toFacilityId) return "Choose the facility the person is referred to.";
   if (!input.urgency) return "Choose how urgent the referral is.";
+  if (!input.clinicalSummary.trim()) return "Enter a clinical summary for the receiving facility.";
   if (input.areaRequired && !input.area) return "Choose the programme area this referral is for.";
   if ((daysUntil(input.referralDate, today) ?? 0) > 0) return "The referral date cannot be in the future.";
   return null;
@@ -111,4 +128,22 @@ export function caseIdFromScan(text: string): string {
     }
   }
   return trimmed;
+}
+
+/** Reasons a service cannot be saved yet; null when it can. */
+export function serviceProblem(input: { serviceDate: string; result: string }, today: string): string | null {
+  if (input.serviceDate > today) return "The service date cannot be in the future.";
+  if (!input.result.trim()) return "Enter the result or outcome of the service.";
+  return null;
+}
+
+/**
+ * Registration questions the phone always asks for, whatever the project's set-up says: without them a person
+ * cannot be told apart, found again or lawfully recorded.
+ */
+export const ESSENTIAL_REGISTRATION: readonly string[] = ["full_name", "gender", "sex", "consent_obtained", "state", "lga", "ward", "village"];
+
+/** The registration questions with the essential ones made mandatory; the others keep the project's own setting. */
+export function withEssentials<Q extends { name: string | null; required: boolean }>(questions: readonly Q[]): Q[] {
+  return questions.map((question) => (question.name && ESSENTIAL_REGISTRATION.includes(question.name) && !question.required ? { ...question, required: true } : question));
 }

@@ -93,7 +93,7 @@ export default function WorkScreen() {
             {first.failed ? <LoadProblem what={title} onRetry={() => void refresh()} /> : null}
           </View>
         }
-        ListEmptyComponent={first.data ? <EmptyState title={WORK_LISTS[list].empty} description={WORK_LISTS[list].emptyDetail} /> : undefined}
+        ListEmptyComponent={first.data ? <EmptyState systemImage="checkmark.circle" title={WORK_LISTS[list].empty} description={WORK_LISTS[list].emptyDetail} /> : undefined}
         ListFooterComponent={loadingMore ? <ActivityIndicator style={{ paddingVertical: 16 }} /> : undefined}
         renderItem={({ item, index }) => (
           <Pressable

@@ -47,7 +47,7 @@ export default function ViewEntryScreen() {
   if (!entry) {
     return (
       <View className="flex-1 bg-background">
-        <EmptyState title="This entry is no longer on this phone" description="Only the most recent sent entries are kept here. The server still has it." />
+        <EmptyState systemImage="doc.text" title="This entry is no longer on this phone" description="Only the most recent sent entries are kept here. The server still has it." />
       </View>
     );
   }

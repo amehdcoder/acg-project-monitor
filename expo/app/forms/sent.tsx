@@ -45,7 +45,8 @@ export default function SentScreen() {
       }}
       ListEmptyComponent={
         <EmptyState
-          title="Nothing sent yet"
+          systemImage="checkmark.circle"
+          title="Nothing has been sent yet"
           description="Entries you send from Ready to send are listed here."
         />
       }

@@ -24,12 +24,13 @@ describe("home verification", () => {
   });
 
   it("needs five observations when the home was seen, and none when the person was not found", () => {
-    const base = { visitDate: "2026-12-20", verifierRole: "cdd", recommendation: "enrol", minObservations: 5 };
+    const base = { visitDate: "2026-12-20", verifierRole: "cdd", verifierName: "Musa Ali", recommendation: "enrol", minObservations: 5 };
     expect(verificationProblem({ ...base, finding: "confirmed", answered: 4 }, "2026-12-27")).toBe("Record at least 5 things you saw before saving.");
     expect(verificationProblem({ ...base, finding: "confirmed", answered: 5 }, "2026-12-27")).toBeNull();
     expect(verificationProblem({ ...base, finding: "not_found", answered: 0 }, "2026-12-27")).toBeNull();
     expect(verificationProblem({ ...base, finding: "confirmed", answered: 5, visitDate: "2026-12-28" }, "2026-12-27")).toBe("The visit date cannot be in the future.");
     expect(verificationProblem({ ...base, finding: "confirmed", answered: 5, verifierRole: "" }, "2026-12-27")).toBe("Choose who made the visit.");
+    expect(verificationProblem({ ...base, finding: "confirmed", answered: 5, verifierName: " " }, "2026-12-27")).toBe("Enter the name of the person who visited.");
   });
 });
 
