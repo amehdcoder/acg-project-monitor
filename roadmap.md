@@ -13,7 +13,8 @@
 - [x] Add the native app limited to Forms and Longitudinal Beneficiary Records for projects with records set up.
 - [x] Records tab: Livelihood pathway, vulnerability assessment, home verification, stages and follow-up lists; GAD-7 / PHQ-9 open as their own form. Livelihood saves not yet exercised with a livelihood-permitted account on live data.
 - [x] Special forms on the phone: Bloomberg, BMZ checklist, Eye Health daily report, See Clear checklist, SARMAAN checklist and the four SAIRF forms download, fill offline and send (rules tested; not yet sent from a signed-in account, which this backend does not allow from the sandbox).
-- [ ] Special forms still web-only: ACSM Indicator Reporting, SBC Indicator Reporting, WG-SS patient screening, and the outreach split / editing an existing day of the Eye Health daily report — not built yet.
+- [x] Added ACSM Indicator Reporting, SBC Indicator Reporting, WG-SS patient screening, Eye Health daily outreach figures and correction of an existing day; rules tested. Corrections are entered afresh, without loading earlier figures. Signed-in sending and physical-phone checks remain unverified.
+- [x] Review fix: registration keeps question pictures when the patient photograph upload is interrupted; a regression exercises the real send queue, retries the same registration ID and completes picture attachment. All 113 mobile tests pass; mobile typechecks/lint and app check are clean.
 - [ ] Rebuild offline use for the web app, the Android collector build and self-hosting, which expected the old static build — waits on the user's decision.
 
 ## Precise Out-of-State GPS audit judgements

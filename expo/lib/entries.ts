@@ -255,8 +255,9 @@ async function sendOne(entry: Entry): Promise<SendResult> {
       const pictured = await withPictures(entry.id, entry.payload);
       if (!pictured) return { ok: false, refused: PHOTO_GONE };
       await deliver(() => registerBeneficiary(pictured.ready as unknown as RegisterBeneficiaryInput));
-      forgetPhotos(pictured.photos);
       note = await sendPhotos(entry);
+      // Keep the question pictures too if the patient photograph needs another attempt.
+      forgetPhotos(pictured.photos);
     } else if (entry.kind === "followup") {
       const payload = entry.payload;
       await deliver(() => recordFollowUp(payload as unknown as RecordFollowUpInput));
