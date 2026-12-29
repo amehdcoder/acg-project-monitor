@@ -61,12 +61,15 @@ export const Route = createFileRoute("/api/public/mobile/quizzes/$id")({
           const shown = state === "done" ? test : state === "closed" ? (quiz.post ? "post_test" : quiz.pre ? "pre_test" : null) : null;
           const attempt = shown === "pre_test" ? quiz.pre : shown === "post_test" ? quiz.post : null;
           const name = account.name === "Signed in" ? "" : account.name.includes("@") ? (account.name.split("@")[0] ?? "") : account.name;
-          // An attempt whose copy for KoboToolbox did not get through is tried again whenever its result is opened.
-          let kobo: KoboDelivery | null = null;
-          if (quiz.kobo && shown) {
-            const row = quiz.koboRows.find((item) => item.assessment_type === (shown === "pre_test" ? "pre" : "post"));
-            kobo = row ? await forwardKoboRow(quiz.kobo, row) : null;
+          // Retry each first attempt even when the next test is now open. Already-sent rows do no network work.
+          const delivery: { pre_test: KoboDelivery | null; post_test: KoboDelivery | null } = { pre_test: null, post_test: null };
+          if (quiz.kobo) {
+            for (const test of ["pre_test", "post_test"] as const) {
+              const row = quiz.koboRows.find((item) => item.assessment_type === (test === "pre_test" ? "pre" : "post"));
+              delivery[test] = row ? await forwardKoboRow(quiz.kobo, row) : null;
+            }
           }
+          const kobo = shown ? delivery[shown] : null;
           return {
             ...quiz.summary,
             questions,
@@ -74,6 +77,7 @@ export const Route = createFileRoute("/api/public/mobile/quizzes/$id")({
             participants,
             participant,
             taken,
+            delivery,
             result:
               shown && attempt
                 ? {

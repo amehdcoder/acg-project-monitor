@@ -88,6 +88,11 @@ export const QuizDetail = QuizSummary.extend({
   participant: z.string().nullable(),
   /** The names on the list that have already taken the test open now: each person takes it once. */
   taken: z.array(z.string()).default([]),
+  /** Delivery of the account's first attempt for each test, independently of which test is open. */
+  delivery: z.object({
+    pre_test: z.object({ kobo: z.enum(["sent", "waiting"]), note: z.string().nullable() }).nullable(),
+    post_test: z.object({ kobo: z.enum(["sent", "waiting"]), note: z.string().nullable() }).nullable(),
+  }).default({ pre_test: null, post_test: null }),
   result: QuizResult.nullable(),
 });
 export type QuizDetail = z.infer<typeof QuizDetail>;

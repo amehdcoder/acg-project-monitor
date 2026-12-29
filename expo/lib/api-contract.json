@@ -2310,6 +2310,88 @@
               "type": "string"
             }
           },
+          "delivery": {
+            "default": {
+              "pre_test": null,
+              "post_test": null
+            },
+            "type": "object",
+            "properties": {
+              "pre_test": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kobo": {
+                        "type": "string",
+                        "enum": [
+                          "sent",
+                          "waiting"
+                        ]
+                      },
+                      "note": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "kobo",
+                      "note"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "post_test": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kobo": {
+                        "type": "string",
+                        "enum": [
+                          "sent",
+                          "waiting"
+                        ]
+                      },
+                      "note": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "kobo",
+                      "note"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "pre_test",
+              "post_test"
+            ],
+            "additionalProperties": false
+          },
           "result": {
             "anyOf": [
               {
@@ -2502,6 +2584,7 @@
           "participants",
           "participant",
           "taken",
+          "delivery",
           "result"
         ],
         "additionalProperties": false
@@ -7207,7 +7290,7 @@
     "src/lib/api-schemas/mobile-pictures.server.ts": "sha256:578565d3dc799e0b5663017ccb75d1559d0c394da3a531e4e2b260596ba6496b",
     "src/lib/api-schemas/mobile-pictures.ts": "sha256:d368f20dfd8f235ce4fbd16cb8c2837772bbb2fb99d53b344866ceda9fbefb48",
     "src/lib/api-schemas/mobile-quiz.server.ts": "sha256:59f2ce8e0101dbae83a3affa207f84b8da9af0177bce78c95a9671b5b05c5d26",
-    "src/lib/api-schemas/mobile-quiz.ts": "sha256:82147d32e02a289365d7e28e0a1b4bc7a68c061ed9f427f26f1e20dc6f76f554",
+    "src/lib/api-schemas/mobile-quiz.ts": "sha256:549ab209afe94bfe88333af2d790ce13746e2001e3268a2a5b4354e52c241f3f",
     "src/lib/api-schemas/mobile-records.server.ts": "sha256:36faa207934f67d13e6e30e95cceb8a17d845bacac1510e6175409068294a24c",
     "src/lib/api-schemas/mobile-records.ts": "sha256:db8489bf0b90e3681355ba925d1f9cf29fb89bcb4132b0820d5ce9c1188ab063",
     "src/lib/api-schemas/mobile-special.server.ts": "sha256:aac2da96972c90302ad0853173dd6a41b58e6f981d1244bc3e3a1dcfc3bfb863",
@@ -7257,7 +7340,7 @@
     "src/routes/api/public/mobile/photos/attach.ts": "sha256:411363f1fe47528cc8893a188bf8cd9fda927715107adb5020f4aa74aabb5ed7",
     "src/routes/api/public/mobile/photos/index.ts": "sha256:2d4e312c8f83098b1d0a09e8abe8eaaced6179cdb04b9da240e4f89120313ddb",
     "src/routes/api/public/mobile/places.ts": "sha256:9426ecb1b5310a68b90ff473e96cee2520d4d5a7fb0dc354e2e8322474dc0e14",
-    "src/routes/api/public/mobile/quizzes/$id.ts": "sha256:c833ded2a4aa53bd615acf58f8f14e89d9d4bb1130ccb2b56f9b98041a2f02b8",
+    "src/routes/api/public/mobile/quizzes/$id.ts": "sha256:010f0c419b6ca8405a8ff75670a00b6479e554b68490193f8bf5f635699a4206",
     "src/routes/api/public/mobile/quizzes/index.ts": "sha256:9da047abf85ae6cfefbc30a5dda080ccad7afaf014c258c4c9c6799f2bc3cb69",
     "src/routes/api/public/mobile/record-setup.ts": "sha256:3fbdda6c8c947694e3b1b9cf3f4dd612571531fb181b1a61445e17913fd846cb",
     "src/routes/api/public/mobile/records/$id.ts": "sha256:8873cc46005a4fdeef6a117c14277b9373353b4547cd00818fdafbb6b505e62a",

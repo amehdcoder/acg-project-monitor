@@ -201,8 +201,11 @@ export default function QuizScreen() {
         if (!(first instanceof ApiError && first.status === 401 && (await renewSignIn()))) throw first;
         latest = await call();
       }
-      const kobo = latest.result?.kobo;
-      if (kobo === "sent" || kobo === "waiting") setDelivery({ kobo, koboNote: latest.result?.koboNote ?? null });
+      const test = result?.test ?? data?.result?.test;
+      const delivered = test === "pre_test" || test === "post_test" ? latest.delivery?.[test] : null;
+      const matching = latest.result?.test === test ? latest.result : null;
+      const kobo = delivered?.kobo ?? matching?.kobo;
+      if (kobo === "sent" || kobo === "waiting") setDelivery({ kobo, koboNote: delivered?.note ?? matching?.koboNote ?? null });
       else setResendProblem("KoboToolbox did not answer about this attempt. Try again in a moment.");
     } catch (error) {
       const status = error instanceof ApiError ? error.status : null;
@@ -215,7 +218,7 @@ export default function QuizScreen() {
     } finally {
       setSending(false);
     }
-  }, [id]);
+  }, [id, result?.test, data?.result?.test]);
 
   // A timed quiz counts down while it is being answered and is sent when the time is up, as on the web.
   const timedOut = useRef(false);

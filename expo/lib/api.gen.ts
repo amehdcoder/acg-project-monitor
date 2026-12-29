@@ -456,6 +456,16 @@ export interface GetQuizOutput {
   participants: string[];
   participant: string | null;
   taken: string[];
+  delivery: {
+    pre_test: {
+      kobo: "sent" | "waiting" | "__unknown__";
+      note: string | null;
+    } | null;
+    post_test: {
+      kobo: "sent" | "waiting" | "__unknown__";
+      note: string | null;
+    } | null;
+  };
   result: {
     attemptId: string;
     test: "pre_test" | "post_test" | "__unknown__";
@@ -486,7 +496,7 @@ export interface GetQuizOutput {
 /** One quiz with its questions and choices, never the correct answers, and the caller's own result when there is one */
 export function getQuiz(input: GetQuizInput): Promise<GetQuizOutput> {
   const { id, ...rest } = input;
-  return api.get<GetQuizOutput>(`/api/public/mobile/quizzes/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"kind":{"enum":["app","kobo"]},"test":{"enum":["pre_test","post_test"]},"state":{"enum":["open","done","closed","unavailable"]},"questions":{"items":{"props":{"kind":{"enum":["one","many","number"]}}}},"result":{"anyOf":{"object":{"props":{"test":{"enum":["pre_test","post_test"]},"kobo":{"anyOf":{"string":{"enum":["sent","waiting"]}}}}}}}}}) as GetQuizOutput);
+  return api.get<GetQuizOutput>(`/api/public/mobile/quizzes/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"kind":{"enum":["app","kobo"]},"test":{"enum":["pre_test","post_test"]},"state":{"enum":["open","done","closed","unavailable"]},"questions":{"items":{"props":{"kind":{"enum":["one","many","number"]}}}},"delivery":{"props":{"pre_test":{"anyOf":{"object":{"props":{"kobo":{"enum":["sent","waiting"]}}}}},"post_test":{"anyOf":{"object":{"props":{"kobo":{"enum":["sent","waiting"]}}}}}}},"result":{"anyOf":{"object":{"props":{"test":{"enum":["pre_test","post_test"]},"kobo":{"anyOf":{"string":{"enum":["sent","waiting"]}}}}}}}}}) as GetQuizOutput);
 }
 
 export interface GetRecordsSetupInput {
