@@ -12,7 +12,11 @@ interface ButtonProps extends PressableProps {
 
 // The name is always shown whole: it is centred and wraps onto a second line in a narrow button, and a button
 // beside others may shrink to share the row instead of running off the screen.
-const baseStyles = "min-h-[44px] shrink items-center justify-center rounded-control px-3 py-3";
+const baseStyles = "min-h-[44px] items-center justify-center rounded-control px-[14px] py-3";
+
+// A one-word name ("Clear", "Close", "Done") has nowhere to wrap, so its button never gives up width to the row:
+// squeezed, the phone drops the last letter instead of wrapping. A longer name may shrink and wrap.
+const fits = (name: string) => (/\s/.test(name.trim()) ? "shrink" : "shrink-0");
 
 // Tinted pressed state stops at 18% in dark mode: the label falls under 4.5:1 on a card beyond that.
 const variantStyles = {
@@ -29,8 +33,19 @@ const textVariantStyles = {
 
 export function Button({ variant = "default", children, className, ...props }: ButtonProps) {
   return (
-    <Pressable accessibilityRole="button" className={cn(baseStyles, variantStyles[variant], className)} {...props}>
-      <Text className={cn("text-center", textVariantStyles[variant])}>{children}</Text>
+    <Pressable accessibilityRole="button" className={cn(baseStyles, fits(children), variantStyles[variant], className)} {...props}>
+      {/* The name is measured with a little room to spare and never fitted letter by letter: some Android fonts
+          report a width a fraction too narrow, which cut the last letter off ("Clea", "Clos"). */}
+      <Text
+        className={cn("px-[3px] text-center", textVariantStyles[variant])}
+        textBreakStrategy="simple"
+        android_hyphenationFrequency="none"
+        lineBreakStrategyIOS="standard"
+        allowFontScaling
+        maxFontSizeMultiplier={1.6}
+      >
+        {children}
+      </Text>
     </Pressable>
   );
 }

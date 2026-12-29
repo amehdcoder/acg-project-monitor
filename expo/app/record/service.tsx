@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ChoiceField } from "@/components/form/ChoiceField";
 import { QuestionField } from "@/components/form/QuestionField";
+import { DocumentsForm } from "@/components/documents-form";
 import { FieldCard } from "@/components/field-card";
 import { DateField } from "@/components/native";
 import { ScreenerForm } from "@/components/screener-form";
@@ -124,6 +125,55 @@ export default function ServiceScreen() {
     );
   }
 
+  // Documents are records, not care given: files and a signed consent, with no status, result or outcome.
+  const documents = component?.documents ? (setup.data.documents ?? null) : null;
+  if (component?.documents && documents) {
+    const chosen = documents.services.includes(serviceName) ? serviceName : (documents.services[0] ?? "");
+    return (
+      <>
+        <Stack.Screen options={{ title: component.label }} />
+        <View className="flex-1 bg-background">
+          {givenComponent ? null : (
+            <View className="px-margin pt-item" style={{ width: "100%", maxWidth: 640, alignSelf: "center" }}>
+              <FieldCard label="Programme area" required>
+                <ChoiceField
+                  label="Programme area"
+                  multiple={false}
+                  options={components.map((c) => ({ label: c.label, value: c.key, parentValue: null }))}
+                  value={componentKey}
+                  onChange={(value) => {
+                    if (!value) return;
+                    setComponentKey(String(value));
+                    setServiceName("");
+                    setAnswers({});
+                    setProblem(null);
+                  }}
+                />
+              </FieldCard>
+            </View>
+          )}
+          <DocumentsForm
+            setup={documents}
+            person={name || null}
+            serviceName={chosen}
+            onServiceName={setServiceName}
+            onSubmit={async (submission) => {
+              const sent = await saveAndSendNow(
+                { id: entryId.current, kind: "document", title: submission.serviceName, detail: name || null, formId: null, projectId: projectId ?? null },
+                { id: entryId.current, beneficiaryId, componentKey: component.key, ...submission },
+              );
+              if (sent === null) return NOT_KEPT;
+              success();
+              toast.show({ message: sent ? "Document saved" : "Document kept on this phone. Send from Ready to send." });
+              router.back();
+              return null;
+            }}
+          />
+        </View>
+      </>
+    );
+  }
+
   if (screening && component) {
     const chosenService = serviceName || component.services[0] || component.label;
     return (
@@ -183,7 +233,12 @@ export default function ServiceScreen() {
               />
             </FieldCard>
           ) : null}
-          {offered ? (
+          {component?.documents ? (
+            <View className="gap-stack rounded-card bg-card p-inset">
+              <Text className="text-[17px] font-semibold">The Documents form is not on this phone yet</Text>
+              <Text className="text-[15px] text-muted-foreground">Connect to the internet and open Records once, then come back here to attach documents.</Text>
+            </View>
+          ) : offered ? (
             <View className="gap-stack rounded-card bg-card p-inset">
               <Text className="text-[17px] font-semibold">{SCREENERS[offered].name} has its own form</Text>
               <Text className="text-[15px] text-muted-foreground">
@@ -229,7 +284,7 @@ export default function ServiceScreen() {
               {problem}
             </Text>
           ) : null}
-          {offered ? (
+          {component?.documents ? null : offered ? (
             <Button
               onPress={() => {
                 setServiceName(shownService);

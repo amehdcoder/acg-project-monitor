@@ -685,6 +685,119 @@
       }
     },
     {
+      "name": "getCddSetup",
+      "method": "GET",
+      "path": "/api/public/mobile/cdds",
+      "file": "src/routes/api/public/mobile/cdds.ts",
+      "summary": "What the CDD registration form offers in one project: the facilities a CDD may be registered under and the form's choices",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "projectId"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "facilities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "state": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "lga": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "ward": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "state",
+                "lga",
+                "ward"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "sexes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "trainingStatuses": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "value",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "facilities",
+          "sexes",
+          "trainingStatuses"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "getForm",
       "method": "GET",
       "path": "/api/public/mobile/forms/$id",
@@ -2714,6 +2827,9 @@
                     ],
                     "additionalProperties": false
                   }
+                },
+                "documents": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -2995,6 +3111,9 @@
                 "type": "boolean"
               },
               "caseSearch": {
+                "type": "boolean"
+              },
+              "registerCdd": {
                 "type": "boolean"
               },
               "refer": {
@@ -3385,6 +3504,114 @@
               "recommendations",
               "verifierRoles",
               "minObservations"
+            ],
+            "additionalProperties": false
+          },
+          "documents": {
+            "type": "object",
+            "properties": {
+              "componentKey": {
+                "type": "string"
+              },
+              "services": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "accept": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "attestations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "text"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "statement": {
+                "type": "string"
+              },
+              "givers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "modes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "witness": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label",
+                    "witness"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "maxFiles": {
+                "type": "number"
+              },
+              "maxFileBytes": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "componentKey",
+              "services",
+              "accept",
+              "attestations",
+              "statement",
+              "givers",
+              "modes",
+              "maxFiles",
+              "maxFileBytes"
             ],
             "additionalProperties": false
           }
@@ -4727,6 +4954,260 @@
       }
     },
     {
+      "name": "recordDocument",
+      "method": "POST",
+      "path": "/api/public/mobile/documents",
+      "file": "src/routes/api/public/mobile/documents/index.ts",
+      "summary": "Save a person's documents with the signed informed-consent acknowledgement, once their files are stored; sending the same id again is safe",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "beneficiaryId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "componentKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "serviceName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "serviceDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "attachments": {
+            "minItems": 1,
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 10,
+                  "maxLength": 300
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "mime": {
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 120
+                },
+                "size": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 52428800
+                },
+                "capturedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                }
+              },
+              "required": [
+                "path",
+                "name",
+                "mime",
+                "size",
+                "capturedAt"
+              ]
+            }
+          },
+          "consent": {
+            "type": "object",
+            "properties": {
+              "givenBy": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "givenByName": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "relationship": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "language": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "mode": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "witnessName": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "confirmed": {
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 40
+                }
+              },
+              "officerName": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "officerDesignation": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "signature": {
+                "type": "string",
+                "minLength": 20,
+                "maxLength": 400000
+              },
+              "signedAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+              }
+            },
+            "required": [
+              "givenBy",
+              "mode",
+              "confirmed",
+              "officerName",
+              "signature",
+              "signedAt"
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "beneficiaryId",
+          "componentKey",
+          "serviceName",
+          "serviceDate",
+          "attachments",
+          "consent"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "componentKey": {
+            "type": "string"
+          },
+          "componentLabel": {
+            "type": "string"
+          },
+          "serviceName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "serviceDate": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "componentKey",
+          "componentLabel",
+          "serviceName",
+          "serviceDate",
+          "status",
+          "result"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "recordFollowUp",
       "method": "POST",
       "path": "/api/public/mobile/follow-ups",
@@ -5717,6 +6198,190 @@
       }
     },
     {
+      "name": "registerCdd",
+      "method": "POST",
+      "path": "/api/public/mobile/cdds",
+      "file": "src/routes/api/public/mobile/cdds.ts",
+      "summary": "Register a community-directed distributor under a health facility; sending the same id again is safe",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "facilityId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "fullName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "cddCode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sex": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "supervisorName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lga": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ward": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "community": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "trainingStatus": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "trainedOn": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "projectId",
+          "facilityId",
+          "fullName",
+          "trainingStatus",
+          "isActive"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "facilityName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "fullName",
+          "facilityName"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "setGraduationStep",
       "method": "POST",
       "path": "/api/public/mobile/livelihood/steps",
@@ -5779,6 +6444,76 @@
         "required": [
           "beneficiaryId",
           "status"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "startDocumentUpload",
+      "method": "POST",
+      "path": "/api/public/mobile/documents/uploads",
+      "file": "src/routes/api/public/mobile/documents/uploads.ts",
+      "summary": "Where to send one file for a person's Documents record; asking again for the same file is safe",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "beneficiaryId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "fileId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "mime": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 120
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 52428800
+          }
+        },
+        "required": [
+          "beneficiaryId",
+          "fileId",
+          "name",
+          "mime",
+          "size"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "uploadUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "path",
+          "uploadUrl"
         ],
         "additionalProperties": false
       }
@@ -6430,6 +7165,7 @@
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
     "src/lib/api-schemas/mobile-access.server.ts": "sha256:07db39b0963c4f77d14150464fcf2f04efd6a4856a8fea5d975e5e20b281107d",
+    "src/lib/api-schemas/mobile-documents.ts": "sha256:e46b1c8217460a78a8ba175cbd4326d4b1d94e49e8ca98f2876801699af6b818",
     "src/lib/api-schemas/mobile-livelihood.server.ts": "sha256:8997b10532ccdfb1dc73901c755ccb4bd86c34de13547126de74763cc9bb1b82",
     "src/lib/api-schemas/mobile-livelihood.ts": "sha256:ea69a4ac03db3e59688dcd67c94dbe295b70b5445f259915494d9312e64756b4",
     "src/lib/api-schemas/mobile-mental.ts": "sha256:6f233e622ef7857b7326b2836bd9488b132876ef701c2ec4e5e4ac6f439ed9f3",
@@ -6441,10 +7177,10 @@
     "src/lib/api-schemas/mobile-quiz.server.ts": "sha256:6c9def7f21e9710011d96b07d44b0b283f92a6ce4063b3ba79c156552639b451",
     "src/lib/api-schemas/mobile-quiz.ts": "sha256:a380b4775f84989ef9529b3efd25972ee8e18dd4656999b1a520f89b291a4f24",
     "src/lib/api-schemas/mobile-records.server.ts": "sha256:36faa207934f67d13e6e30e95cceb8a17d845bacac1510e6175409068294a24c",
-    "src/lib/api-schemas/mobile-records.ts": "sha256:0bffe4ada76b0ac26c995d779cf372d8cdc4a3f98dadc9f8d4d26f8cad6dcc5a",
+    "src/lib/api-schemas/mobile-records.ts": "sha256:db8489bf0b90e3681355ba925d1f9cf29fb89bcb4132b0820d5ce9c1188ab063",
     "src/lib/api-schemas/mobile-special.server.ts": "sha256:aac2da96972c90302ad0853173dd6a41b58e6f981d1244bc3e3a1dcfc3bfb863",
     "src/lib/api-schemas/mobile-special.ts": "sha256:052ad0dacca1adbd20a5a297f67f3b1df51b7d7deb4494b1d9d8dbac25be614a",
-    "src/lib/api-schemas/mobile.ts": "sha256:d1d938baf55876f30c25e025023327b8475d59c4f51c2721558502cd6bd441f7",
+    "src/lib/api-schemas/mobile.ts": "sha256:99893b9c90ec475f52ba9738c5911cc153abfc642927f38c348a845ac5e13f81",
     "src/lib/bloomberg/definition.ts": "sha256:c117b28c6f78c8335b83963a16f6fc5ef0dd34a1cfa63246c6e6481226610739",
     "src/lib/bmz/definition.ts": "sha256:8b8782d144c730b7605a53983eabc1f4f024c2b6161a3bb5f89bd9fdb422ba3d",
     "src/lib/eyeReport/definition.ts": "sha256:8b0f84515b1fe9f123f49a705d37a60868091bb84a660a217b1d57a3d0385cad",
@@ -6452,7 +7188,9 @@
     "src/lib/irf/categoryForms.ts": "sha256:86fd1e8ed9f0098d146c7d4e201718c2007e05d92909ce2a11fe0324129f6ed8",
     "src/lib/irf/reportingMonths.ts": "sha256:f5e0f681e0bafb5a4d182a11a6f128b27f4312eb53f55058969b1912abb89b18",
     "src/lib/nigeriaAdminData.ts": "sha256:06e0f81a156f53046157c862b7d6c3ca0f8a88977cae3f7264e5673be6410895",
+    "src/lib/programmeModule/cddDefinition.ts": "sha256:828f99565a8516ead1c588a8083c6b287798abd6da525498c4f01ba718a765fb",
     "src/lib/programmeModule/componentOutcomes.ts": "sha256:77e6c50aa000d68c1de9649e407048ad7efd434ab18ea875369b8fd9e5ad880c",
+    "src/lib/programmeModule/documentsDefinition.ts": "sha256:9dcd70ab0eb96a0220b2149caff7d7c9d3ebdc5fa292bbbcb919c6ac4881b276",
     "src/lib/programmeModule/graduation.ts": "sha256:7dc905b4485a31f6a8d0ec97fd6743c5b7be56eaf10f8ae81f156e7d59a58c01",
     "src/lib/programmeModule/livelihoodDisability.ts": "sha256:c84e9af4770322949182b7345848b69480eb5c8dc1b2522b081aaad6626680e1",
     "src/lib/programmeModule/livelihoodObservation.ts": "sha256:bc76661f82121476af2335ee8761403ef59a222dfcdaba8d020f262718620476",
@@ -6469,6 +7207,9 @@
     "src/lib/standardAssessments/lfat.generated.ts": "sha256:f3eece4cc09b458102d101c935ef6a22dc3e3192d3d792d511ef3e0b2c58d116",
     "src/lib/supabase-auth-api.server.ts": "sha256:c86f204e028cd834405e3e73045f139f12f423650c89774eb2a4857ccac9904e",
     "src/routes/api/public/mobile/case-search.ts": "sha256:4d831abad529f6734f9193e7d07b7ec8a3121f657e720eff9a129d8083d652b1",
+    "src/routes/api/public/mobile/cdds.ts": "sha256:6217d5c1200fb2ba52c27a7e10ff27dbe50494562ca2bd52f844bd6decb7d18a",
+    "src/routes/api/public/mobile/documents/index.ts": "sha256:1fe061e56866ffeb1cd26ebdc3dfe9131894aaa602f7b9bc42e2a37f5e46b76e",
+    "src/routes/api/public/mobile/documents/uploads.ts": "sha256:1b4175d84196238ff5e3121c9ff59b6aa0fc2a22e78fa9cf7bcb0642e3f5aa9f",
     "src/routes/api/public/mobile/follow-ups.ts": "sha256:23e5cc14dfeb6f0e547c3b52b9f9d31174581f208d64892ad19bb97760439bc4",
     "src/routes/api/public/mobile/forms/$id.ts": "sha256:b52881c2e4d3307b259cb63ed4da51b824b8f37370130b0efa686cf3ddc90671",
     "src/routes/api/public/mobile/forms/index.ts": "sha256:fbad20aeccca8a16860f8cd127d7a6ed9e9270d63c5685115a43bf12064693e2",
@@ -6486,7 +7227,7 @@
     "src/routes/api/public/mobile/places.ts": "sha256:9426ecb1b5310a68b90ff473e96cee2520d4d5a7fb0dc354e2e8322474dc0e14",
     "src/routes/api/public/mobile/quizzes/$id.ts": "sha256:99db33317f552da22e00cfb74092ebfd1a4648fdcf038a260ae20dd9a3c50b35",
     "src/routes/api/public/mobile/quizzes/index.ts": "sha256:85b48ed7fe642eefbae0a2fab0d301fbb27774729263744f6b710b1f35261a49",
-    "src/routes/api/public/mobile/record-setup.ts": "sha256:dc0f0c6585a65020653361ea94a352100925ede61a1f43ffd3be22f3c7ddf4c9",
+    "src/routes/api/public/mobile/record-setup.ts": "sha256:3fbdda6c8c947694e3b1b9cf3f4dd612571531fb181b1a61445e17913fd846cb",
     "src/routes/api/public/mobile/records/$id.ts": "sha256:8873cc46005a4fdeef6a117c14277b9373353b4547cd00818fdafbb6b505e62a",
     "src/routes/api/public/mobile/records/index.ts": "sha256:c8292ff02bdbc6c8552ae5c00247876fe8bf7ba5a824a02c6a00287816d5478f",
     "src/routes/api/public/mobile/records/lookup.ts": "sha256:331f68469a2eb6b9fd93559fa0e02fe2ea5ebfff81ca339f87d18a27ed0b520f",

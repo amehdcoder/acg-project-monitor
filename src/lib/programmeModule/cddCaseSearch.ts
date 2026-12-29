@@ -43,14 +43,7 @@ export const AFFECTED_SIDES = [
   "Scrotum", "Breast", "Other",
 ];
 
-export const TRAINING_STATUSES = [
-  { value: "trained", label: "Trained on MMDP case search" },
-  { value: "refresher_due", label: "Refresher training due" },
-  { value: "in_training", label: "In training" },
-  { value: "not_trained", label: "Not yet trained" },
-];
-
-export const SEX_OPTIONS = ["Female", "Male"];
+export { SEX_OPTIONS, TRAINING_STATUSES } from "./cddDefinition";
 
 export interface CddRow {
   id: string;

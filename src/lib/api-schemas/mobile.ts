@@ -238,6 +238,8 @@ export const MobileComponent = z.object({
   color: z.string().nullable(),
   services: z.array(z.string()),
   questions: z.array(MobileQuestion),
+  /** True for the Documents area, which is recorded with files and a signed consent instead of a result. Absent from older servers. */
+  documents: z.boolean().optional(),
 });
 
 export const MobileSection = z.object({

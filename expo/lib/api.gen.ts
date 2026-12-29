@@ -166,6 +166,28 @@ export function getCaseSearch(input: GetCaseSearchInput): Promise<GetCaseSearchO
   return api.get<GetCaseSearchOutput>(`/api/public/mobile/case-search` + "?input=" + encodeURIComponent(JSON.stringify(input)));
 }
 
+export interface GetCddSetupInput {
+  projectId: string;
+}
+export interface GetCddSetupOutput {
+  facilities: {
+    id: string;
+    name: string;
+    state: string | null;
+    lga: string | null;
+    ward: string | null;
+  }[];
+  sexes: string[];
+  trainingStatuses: {
+    value: string;
+    label: string;
+  }[];
+}
+/** What the CDD registration form offers in one project: the facilities a CDD may be registered under and the form's choices */
+export function getCddSetup(input: GetCddSetupInput): Promise<GetCddSetupOutput> {
+  return api.get<GetCddSetupOutput>(`/api/public/mobile/cdds` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
 export interface GetFormInput {
   id: string;
 }
@@ -515,6 +537,7 @@ export interface GetRecordsSetupOutput {
       message: string | null;
       constraintMessage: string | null;
     }[];
+    documents?: boolean;
   }[];
   sections: {
     id: string;
@@ -555,6 +578,7 @@ export interface GetRecordsSetupOutput {
     workLists: boolean;
     documentFollowUp: boolean;
     caseSearch: boolean;
+    registerCdd?: boolean;
     refer?: boolean;
     assessLivelihood?: boolean;
     verifyLivelihood?: boolean;
@@ -631,6 +655,29 @@ export interface GetRecordsSetupOutput {
       label: string;
     }[];
     minObservations: number;
+  };
+  documents?: {
+    componentKey: string;
+    services: string[];
+    accept: {
+      [k: string]: string[] | undefined;
+    };
+    attestations: {
+      id: string;
+      text: string;
+    }[];
+    statement: string;
+    givers: {
+      value: string;
+      label: string;
+    }[];
+    modes: {
+      value: string;
+      label: string;
+      witness: boolean;
+    }[];
+    maxFiles: number;
+    maxFileBytes: number;
   };
 }
 /** How Beneficiary Records is set up for one project: registration sections, programme areas and statuses */
@@ -891,6 +938,55 @@ export function listSpecialForms(): Promise<ListSpecialFormsOutput> {
   return api.get<ListSpecialFormsOutput>(`/api/public/mobile/special`);
 }
 
+export interface RecordDocumentInput {
+  id: string;
+  beneficiaryId: string;
+  componentKey: string;
+  serviceName: string;
+  serviceDate: string;
+  /**
+   * @minItems 1
+   * @maxItems 12
+   */
+  attachments: {
+    path: string;
+    name: string;
+    mime: string;
+    size: number;
+    capturedAt: string;
+  }[];
+  consent: {
+    givenBy: string;
+    givenByName?: string | null;
+    relationship?: string | null;
+    language?: string | null;
+    mode: string;
+    witnessName?: string | null;
+    /**
+     * @maxItems 20
+     */
+    confirmed: string[];
+    officerName: string;
+    officerDesignation?: string | null;
+    signature: string;
+    signedAt: string;
+  };
+  notes?: string | null;
+}
+export interface RecordDocumentOutput {
+  id: string;
+  componentKey: string;
+  componentLabel: string;
+  serviceName: string | null;
+  serviceDate: string;
+  status: string;
+  result: string | null;
+}
+/** Save a person's documents with the signed informed-consent acknowledgement, once their files are stored; sending the same id again is safe */
+export function recordDocument(input: RecordDocumentInput): Promise<RecordDocumentOutput> {
+  return api.post<RecordDocumentOutput>(`/api/public/mobile/documents`, input);
+}
+
 export interface RecordFollowUpInput {
   id: string;
   beneficiaryId: string;
@@ -1072,6 +1168,34 @@ export function registerBeneficiary(input: RegisterBeneficiaryInput): Promise<Re
   return api.post<RegisterBeneficiaryOutput>(`/api/public/mobile/records`, input);
 }
 
+export interface RegisterCddInput {
+  id: string;
+  projectId: string;
+  facilityId: string;
+  fullName: string;
+  cddCode?: string | null;
+  sex?: string | null;
+  phone?: string | null;
+  supervisorName?: string | null;
+  state?: string | null;
+  lga?: string | null;
+  ward?: string | null;
+  community?: string | null;
+  trainingStatus: string;
+  trainedOn?: string | null;
+  notes?: string | null;
+  isActive: boolean;
+}
+export interface RegisterCddOutput {
+  id: string;
+  fullName: string;
+  facilityName: string;
+}
+/** Register a community-directed distributor under a health facility; sending the same id again is safe */
+export function registerCdd(input: RegisterCddInput): Promise<RegisterCddOutput> {
+  return api.post<RegisterCddOutput>(`/api/public/mobile/cdds`, input);
+}
+
 export interface SetGraduationStepInput {
   id: string;
   beneficiaryId: string;
@@ -1085,6 +1209,22 @@ export interface SetGraduationStepOutput {
 /** Move a person along the Graduation pathway: mapped, verified, or not selected with the reason; sending it again is safe */
 export function setGraduationStep(input: SetGraduationStepInput): Promise<SetGraduationStepOutput> {
   return api.post<SetGraduationStepOutput>(`/api/public/mobile/livelihood/steps`, input);
+}
+
+export interface StartDocumentUploadInput {
+  beneficiaryId: string;
+  fileId: string;
+  name: string;
+  mime: string;
+  size: number;
+}
+export interface StartDocumentUploadOutput {
+  path: string;
+  uploadUrl: string | null;
+}
+/** Where to send one file for a person's Documents record; asking again for the same file is safe */
+export function startDocumentUpload(input: StartDocumentUploadInput): Promise<StartDocumentUploadOutput> {
+  return api.post<StartDocumentUploadOutput>(`/api/public/mobile/documents/uploads`, input);
 }
 
 export interface SubmitFormInput {

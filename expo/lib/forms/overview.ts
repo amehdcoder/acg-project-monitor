@@ -98,7 +98,8 @@ export function reviewOf(groups: FormGroup[], answers: Responses, keyBy: KeyBy):
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ISO = /^\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-]\d{2}:?\d{2})?)?$/;
 // Internal references mean nothing to the person reading the entry.
-const HIDDEN = /(^id$|Id$|Ids$|_id$|_ids$|^completedAt$)/;
+// A signature is a picture, and the ticked statements are named by code: neither reads as an answer.
+const HIDDEN = /(^id$|Id$|Ids$|_id$|_ids$|^completedAt$|^signature$|^confirmed$|^signedAt$)/;
 
 function wording(key: string): string {
   const words = key

@@ -15,7 +15,7 @@ import { reviewOf, type Review } from "@/lib/forms/overview";
 import { symbolProps } from "@/lib/symbols";
 import { useThemeColors } from "@/lib/theme";
 
-const KIND: Record<EntryKind, string> = { form: "Form", microplan: "Microplan entry", special: "Form", beneficiary: "Registration", service: "Service", followup: "Follow-up", referral: "Referral", casesearch: "Case search", assessment: "Livelihood assessment", verification: "Home verification", step: "Pathway step" };
+const KIND: Record<EntryKind, string> = { form: "Form", microplan: "Microplan entry", special: "Form", beneficiary: "Registration", service: "Service", document: "Document", cdd: "CDD registration", followup: "Follow-up", referral: "Referral", casesearch: "Case search", assessment: "Livelihood assessment", verification: "Home verification", step: "Pathway step" };
 
 /** One finished entry opened to read, as KoboCollect shows a sent form: every answer, nothing to change. */
 export default function ViewEntryScreen() {

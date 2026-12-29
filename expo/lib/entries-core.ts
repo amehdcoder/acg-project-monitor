@@ -4,7 +4,7 @@
 
 import type { LocalPhoto } from "./photos-core";
 
-export type EntryKind = "form" | "microplan" | "special" | "beneficiary" | "service" | "followup" | "casesearch" | "referral" | "assessment" | "verification" | "step";
+export type EntryKind = "form" | "microplan" | "special" | "beneficiary" | "service" | "document" | "cdd" | "followup" | "casesearch" | "referral" | "assessment" | "verification" | "step";
 export type EntryStatus = "draft" | "ready" | "sent";
 
 export interface Entry {

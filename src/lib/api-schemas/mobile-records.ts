@@ -55,6 +55,8 @@ export const RecordsAccess = z.object({
   documentFollowUp: z.boolean(),
   /** Document a potential case found during CDD case search. */
   caseSearch: z.boolean(),
+  /** Register a community-directed distributor under a facility. Absent from older servers. */
+  registerCdd: z.boolean().optional(),
   /** Refer a person to another registered facility. Absent from older servers. */
   refer: z.boolean().optional(),
   /** Livelihood: fill in the vulnerability assessment, record a home verification, decide who is not selected. Absent from older servers. */
@@ -98,6 +100,8 @@ export function resolveAccess({ admin, permissions, facilityCount, facilityStaff
     assessLivelihood: !facilityStaff && can("assess_livelihood"),
     verifyLivelihood: !facilityStaff && can("verify_livelihood"),
     manageLivelihood: !facilityStaff && can("manage_livelihood"),
+    // The web offers "Register CDD" to whoever manages CDDs and may record at a facility.
+    registerCdd: facilityCount > 0 && !hidden.has("casesearch") && can("manage_cdds"),
     caseSearch: facilityCount > 0 && !hidden.has("casesearch") && (can("manage_cdds") || can("confirm_cases") || can("view_records")),
   };
 }

@@ -43,6 +43,7 @@ import { Route as ApiPublicVersionRouteImport } from './routes/api/public/versio
 import { Route as SharedDashboardTokenRouteImport } from './routes/shared/dashboard/$token'
 import { Route as WitnessSurveyIdHhIdRouteImport } from './routes/witness/$surveyId/$hhId'
 import { Route as ApiPublicMobileCaseSearchRouteImport } from './routes/api/public/mobile/case-search'
+import { Route as ApiPublicMobileCddsRouteImport } from './routes/api/public/mobile/cdds'
 import { Route as ApiPublicMobileFollowUpsRouteImport } from './routes/api/public/mobile/follow-ups'
 import { Route as ApiPublicMobileHomeRouteImport } from './routes/api/public/mobile/home'
 import { Route as ApiPublicMobilePlacesRouteImport } from './routes/api/public/mobile/places'
@@ -50,6 +51,8 @@ import { Route as ApiPublicMobileRecordSetupRouteImport } from './routes/api/pub
 import { Route as ApiPublicMobileReferralsRouteImport } from './routes/api/public/mobile/referrals'
 import { Route as ApiPublicMobileServicesRouteImport } from './routes/api/public/mobile/services'
 import { Route as ApiPublicMobileSubmissionsRouteImport } from './routes/api/public/mobile/submissions'
+import { Route as ApiPublicMobileDocumentsIndexRouteImport } from './routes/api/public/mobile/documents/index'
+import { Route as ApiPublicMobileDocumentsUploadsRouteImport } from './routes/api/public/mobile/documents/uploads'
 import { Route as ApiPublicMobileFormsIndexRouteImport } from './routes/api/public/mobile/forms/index'
 import { Route as ApiPublicMobileFormsIdRouteImport } from './routes/api/public/mobile/forms/$id'
 import { Route as ApiPublicMobileFormsPhotosRouteImport } from './routes/api/public/mobile/forms/photos'
@@ -250,6 +253,11 @@ const ApiPublicMobileCaseSearchRoute =
     path: '/api/public/mobile/case-search',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicMobileCddsRoute = ApiPublicMobileCddsRouteImport.update({
+  id: '/api/public/mobile/cdds',
+  path: '/api/public/mobile/cdds',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicMobileFollowUpsRoute =
   ApiPublicMobileFollowUpsRouteImport.update({
     id: '/api/public/mobile/follow-ups',
@@ -287,6 +295,18 @@ const ApiPublicMobileSubmissionsRoute =
   ApiPublicMobileSubmissionsRouteImport.update({
     id: '/api/public/mobile/submissions',
     path: '/api/public/mobile/submissions',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicMobileDocumentsIndexRoute =
+  ApiPublicMobileDocumentsIndexRouteImport.update({
+    id: '/api/public/mobile/documents/',
+    path: '/api/public/mobile/documents/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicMobileDocumentsUploadsRoute =
+  ApiPublicMobileDocumentsUploadsRouteImport.update({
+    id: '/api/public/mobile/documents/uploads',
+    path: '/api/public/mobile/documents/uploads',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicMobileFormsIndexRoute =
@@ -450,6 +470,7 @@ export interface FileRoutesByFullPath {
   '/witness/$surveyId/$hhId': typeof WitnessSurveyIdHhIdRoute
   '/__test/mda-lens/': typeof Char91__testChar93MdaLensIndexRoute
   '/api/public/mobile/case-search': typeof ApiPublicMobileCaseSearchRoute
+  '/api/public/mobile/cdds': typeof ApiPublicMobileCddsRoute
   '/api/public/mobile/follow-ups': typeof ApiPublicMobileFollowUpsRoute
   '/api/public/mobile/home': typeof ApiPublicMobileHomeRoute
   '/api/public/mobile/places': typeof ApiPublicMobilePlacesRoute
@@ -457,6 +478,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/referrals': typeof ApiPublicMobileReferralsRoute
   '/api/public/mobile/services': typeof ApiPublicMobileServicesRoute
   '/api/public/mobile/submissions': typeof ApiPublicMobileSubmissionsRoute
+  '/api/public/mobile/documents/uploads': typeof ApiPublicMobileDocumentsUploadsRoute
   '/api/public/mobile/forms/$id': typeof ApiPublicMobileFormsIdRoute
   '/api/public/mobile/forms/photos': typeof ApiPublicMobileFormsPhotosRoute
   '/api/public/mobile/livelihood/$id': typeof ApiPublicMobileLivelihoodIdRoute
@@ -472,6 +494,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/records/work': typeof ApiPublicMobileRecordsWorkRoute
   '/api/public/mobile/special/$id': typeof ApiPublicMobileSpecialIdRoute
   '/api/public/mobile/special/photos': typeof ApiPublicMobileSpecialPhotosRoute
+  '/api/public/mobile/documents/': typeof ApiPublicMobileDocumentsIndexRoute
   '/api/public/mobile/forms/': typeof ApiPublicMobileFormsIndexRoute
   '/api/public/mobile/microplan/': typeof ApiPublicMobileMicroplanIndexRoute
   '/api/public/mobile/photos/': typeof ApiPublicMobilePhotosIndexRoute
@@ -514,6 +537,7 @@ export interface FileRoutesByTo {
   '/witness/$surveyId/$hhId': typeof WitnessSurveyIdHhIdRoute
   '/__test/mda-lens': typeof Char91__testChar93MdaLensIndexRoute
   '/api/public/mobile/case-search': typeof ApiPublicMobileCaseSearchRoute
+  '/api/public/mobile/cdds': typeof ApiPublicMobileCddsRoute
   '/api/public/mobile/follow-ups': typeof ApiPublicMobileFollowUpsRoute
   '/api/public/mobile/home': typeof ApiPublicMobileHomeRoute
   '/api/public/mobile/places': typeof ApiPublicMobilePlacesRoute
@@ -521,6 +545,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/referrals': typeof ApiPublicMobileReferralsRoute
   '/api/public/mobile/services': typeof ApiPublicMobileServicesRoute
   '/api/public/mobile/submissions': typeof ApiPublicMobileSubmissionsRoute
+  '/api/public/mobile/documents/uploads': typeof ApiPublicMobileDocumentsUploadsRoute
   '/api/public/mobile/forms/$id': typeof ApiPublicMobileFormsIdRoute
   '/api/public/mobile/forms/photos': typeof ApiPublicMobileFormsPhotosRoute
   '/api/public/mobile/livelihood/$id': typeof ApiPublicMobileLivelihoodIdRoute
@@ -536,6 +561,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/records/work': typeof ApiPublicMobileRecordsWorkRoute
   '/api/public/mobile/special/$id': typeof ApiPublicMobileSpecialIdRoute
   '/api/public/mobile/special/photos': typeof ApiPublicMobileSpecialPhotosRoute
+  '/api/public/mobile/documents': typeof ApiPublicMobileDocumentsIndexRoute
   '/api/public/mobile/forms': typeof ApiPublicMobileFormsIndexRoute
   '/api/public/mobile/microplan': typeof ApiPublicMobileMicroplanIndexRoute
   '/api/public/mobile/photos': typeof ApiPublicMobilePhotosIndexRoute
@@ -579,6 +605,7 @@ export interface FileRoutesById {
   '/witness/$surveyId/$hhId': typeof WitnessSurveyIdHhIdRoute
   '/__test/mda-lens/': typeof Char91__testChar93MdaLensIndexRoute
   '/api/public/mobile/case-search': typeof ApiPublicMobileCaseSearchRoute
+  '/api/public/mobile/cdds': typeof ApiPublicMobileCddsRoute
   '/api/public/mobile/follow-ups': typeof ApiPublicMobileFollowUpsRoute
   '/api/public/mobile/home': typeof ApiPublicMobileHomeRoute
   '/api/public/mobile/places': typeof ApiPublicMobilePlacesRoute
@@ -586,6 +613,7 @@ export interface FileRoutesById {
   '/api/public/mobile/referrals': typeof ApiPublicMobileReferralsRoute
   '/api/public/mobile/services': typeof ApiPublicMobileServicesRoute
   '/api/public/mobile/submissions': typeof ApiPublicMobileSubmissionsRoute
+  '/api/public/mobile/documents/uploads': typeof ApiPublicMobileDocumentsUploadsRoute
   '/api/public/mobile/forms/$id': typeof ApiPublicMobileFormsIdRoute
   '/api/public/mobile/forms/photos': typeof ApiPublicMobileFormsPhotosRoute
   '/api/public/mobile/livelihood/$id': typeof ApiPublicMobileLivelihoodIdRoute
@@ -601,6 +629,7 @@ export interface FileRoutesById {
   '/api/public/mobile/records/work': typeof ApiPublicMobileRecordsWorkRoute
   '/api/public/mobile/special/$id': typeof ApiPublicMobileSpecialIdRoute
   '/api/public/mobile/special/photos': typeof ApiPublicMobileSpecialPhotosRoute
+  '/api/public/mobile/documents/': typeof ApiPublicMobileDocumentsIndexRoute
   '/api/public/mobile/forms/': typeof ApiPublicMobileFormsIndexRoute
   '/api/public/mobile/microplan/': typeof ApiPublicMobileMicroplanIndexRoute
   '/api/public/mobile/photos/': typeof ApiPublicMobilePhotosIndexRoute
@@ -645,6 +674,7 @@ export interface FileRouteTypes {
     | '/witness/$surveyId/$hhId'
     | '/__test/mda-lens/'
     | '/api/public/mobile/case-search'
+    | '/api/public/mobile/cdds'
     | '/api/public/mobile/follow-ups'
     | '/api/public/mobile/home'
     | '/api/public/mobile/places'
@@ -652,6 +682,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/referrals'
     | '/api/public/mobile/services'
     | '/api/public/mobile/submissions'
+    | '/api/public/mobile/documents/uploads'
     | '/api/public/mobile/forms/$id'
     | '/api/public/mobile/forms/photos'
     | '/api/public/mobile/livelihood/$id'
@@ -667,6 +698,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/records/work'
     | '/api/public/mobile/special/$id'
     | '/api/public/mobile/special/photos'
+    | '/api/public/mobile/documents/'
     | '/api/public/mobile/forms/'
     | '/api/public/mobile/microplan/'
     | '/api/public/mobile/photos/'
@@ -709,6 +741,7 @@ export interface FileRouteTypes {
     | '/witness/$surveyId/$hhId'
     | '/__test/mda-lens'
     | '/api/public/mobile/case-search'
+    | '/api/public/mobile/cdds'
     | '/api/public/mobile/follow-ups'
     | '/api/public/mobile/home'
     | '/api/public/mobile/places'
@@ -716,6 +749,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/referrals'
     | '/api/public/mobile/services'
     | '/api/public/mobile/submissions'
+    | '/api/public/mobile/documents/uploads'
     | '/api/public/mobile/forms/$id'
     | '/api/public/mobile/forms/photos'
     | '/api/public/mobile/livelihood/$id'
@@ -731,6 +765,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/records/work'
     | '/api/public/mobile/special/$id'
     | '/api/public/mobile/special/photos'
+    | '/api/public/mobile/documents'
     | '/api/public/mobile/forms'
     | '/api/public/mobile/microplan'
     | '/api/public/mobile/photos'
@@ -773,6 +808,7 @@ export interface FileRouteTypes {
     | '/witness/$surveyId/$hhId'
     | '/__test/mda-lens/'
     | '/api/public/mobile/case-search'
+    | '/api/public/mobile/cdds'
     | '/api/public/mobile/follow-ups'
     | '/api/public/mobile/home'
     | '/api/public/mobile/places'
@@ -780,6 +816,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/referrals'
     | '/api/public/mobile/services'
     | '/api/public/mobile/submissions'
+    | '/api/public/mobile/documents/uploads'
     | '/api/public/mobile/forms/$id'
     | '/api/public/mobile/forms/photos'
     | '/api/public/mobile/livelihood/$id'
@@ -795,6 +832,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/records/work'
     | '/api/public/mobile/special/$id'
     | '/api/public/mobile/special/photos'
+    | '/api/public/mobile/documents/'
     | '/api/public/mobile/forms/'
     | '/api/public/mobile/microplan/'
     | '/api/public/mobile/photos/'
@@ -838,6 +876,7 @@ export interface RootRouteChildren {
   WitnessSurveyIdHhIdRoute: typeof WitnessSurveyIdHhIdRoute
   Char91__testChar93MdaLensIndexRoute: typeof Char91__testChar93MdaLensIndexRoute
   ApiPublicMobileCaseSearchRoute: typeof ApiPublicMobileCaseSearchRoute
+  ApiPublicMobileCddsRoute: typeof ApiPublicMobileCddsRoute
   ApiPublicMobileFollowUpsRoute: typeof ApiPublicMobileFollowUpsRoute
   ApiPublicMobileHomeRoute: typeof ApiPublicMobileHomeRoute
   ApiPublicMobilePlacesRoute: typeof ApiPublicMobilePlacesRoute
@@ -845,6 +884,7 @@ export interface RootRouteChildren {
   ApiPublicMobileReferralsRoute: typeof ApiPublicMobileReferralsRoute
   ApiPublicMobileServicesRoute: typeof ApiPublicMobileServicesRoute
   ApiPublicMobileSubmissionsRoute: typeof ApiPublicMobileSubmissionsRoute
+  ApiPublicMobileDocumentsUploadsRoute: typeof ApiPublicMobileDocumentsUploadsRoute
   ApiPublicMobileFormsIdRoute: typeof ApiPublicMobileFormsIdRoute
   ApiPublicMobileFormsPhotosRoute: typeof ApiPublicMobileFormsPhotosRoute
   ApiPublicMobileLivelihoodIdRoute: typeof ApiPublicMobileLivelihoodIdRoute
@@ -860,6 +900,7 @@ export interface RootRouteChildren {
   ApiPublicMobileRecordsWorkRoute: typeof ApiPublicMobileRecordsWorkRoute
   ApiPublicMobileSpecialIdRoute: typeof ApiPublicMobileSpecialIdRoute
   ApiPublicMobileSpecialPhotosRoute: typeof ApiPublicMobileSpecialPhotosRoute
+  ApiPublicMobileDocumentsIndexRoute: typeof ApiPublicMobileDocumentsIndexRoute
   ApiPublicMobileFormsIndexRoute: typeof ApiPublicMobileFormsIndexRoute
   ApiPublicMobileMicroplanIndexRoute: typeof ApiPublicMobileMicroplanIndexRoute
   ApiPublicMobilePhotosIndexRoute: typeof ApiPublicMobilePhotosIndexRoute
@@ -1108,6 +1149,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobileCaseSearchRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/mobile/cdds': {
+      id: '/api/public/mobile/cdds'
+      path: '/api/public/mobile/cdds'
+      fullPath: '/api/public/mobile/cdds'
+      preLoaderRoute: typeof ApiPublicMobileCddsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/mobile/follow-ups': {
       id: '/api/public/mobile/follow-ups'
       path: '/api/public/mobile/follow-ups'
@@ -1155,6 +1203,20 @@ declare module '@tanstack/react-router' {
       path: '/api/public/mobile/submissions'
       fullPath: '/api/public/mobile/submissions'
       preLoaderRoute: typeof ApiPublicMobileSubmissionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/documents/': {
+      id: '/api/public/mobile/documents/'
+      path: '/api/public/mobile/documents'
+      fullPath: '/api/public/mobile/documents/'
+      preLoaderRoute: typeof ApiPublicMobileDocumentsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/documents/uploads': {
+      id: '/api/public/mobile/documents/uploads'
+      path: '/api/public/mobile/documents/uploads'
+      fullPath: '/api/public/mobile/documents/uploads'
+      preLoaderRoute: typeof ApiPublicMobileDocumentsUploadsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/mobile/forms/': {
@@ -1342,6 +1404,7 @@ const rootRouteChildren: RootRouteChildren = {
   WitnessSurveyIdHhIdRoute: WitnessSurveyIdHhIdRoute,
   Char91__testChar93MdaLensIndexRoute: Char91__testChar93MdaLensIndexRoute,
   ApiPublicMobileCaseSearchRoute: ApiPublicMobileCaseSearchRoute,
+  ApiPublicMobileCddsRoute: ApiPublicMobileCddsRoute,
   ApiPublicMobileFollowUpsRoute: ApiPublicMobileFollowUpsRoute,
   ApiPublicMobileHomeRoute: ApiPublicMobileHomeRoute,
   ApiPublicMobilePlacesRoute: ApiPublicMobilePlacesRoute,
@@ -1349,6 +1412,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMobileReferralsRoute: ApiPublicMobileReferralsRoute,
   ApiPublicMobileServicesRoute: ApiPublicMobileServicesRoute,
   ApiPublicMobileSubmissionsRoute: ApiPublicMobileSubmissionsRoute,
+  ApiPublicMobileDocumentsUploadsRoute: ApiPublicMobileDocumentsUploadsRoute,
   ApiPublicMobileFormsIdRoute: ApiPublicMobileFormsIdRoute,
   ApiPublicMobileFormsPhotosRoute: ApiPublicMobileFormsPhotosRoute,
   ApiPublicMobileLivelihoodIdRoute: ApiPublicMobileLivelihoodIdRoute,
@@ -1367,6 +1431,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMobileRecordsWorkRoute: ApiPublicMobileRecordsWorkRoute,
   ApiPublicMobileSpecialIdRoute: ApiPublicMobileSpecialIdRoute,
   ApiPublicMobileSpecialPhotosRoute: ApiPublicMobileSpecialPhotosRoute,
+  ApiPublicMobileDocumentsIndexRoute: ApiPublicMobileDocumentsIndexRoute,
   ApiPublicMobileFormsIndexRoute: ApiPublicMobileFormsIndexRoute,
   ApiPublicMobileMicroplanIndexRoute: ApiPublicMobileMicroplanIndexRoute,
   ApiPublicMobilePhotosIndexRoute: ApiPublicMobilePhotosIndexRoute,

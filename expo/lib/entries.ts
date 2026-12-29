@@ -5,6 +5,7 @@ import { useSyncExternalStore } from "react";
 import {
   ApiError,
   attachRecordPhotos,
+  recordDocument,
   recordFollowUp,
   recordLivelihoodAssessment,
   recordLivelihoodVerification,
@@ -12,7 +13,9 @@ import {
   recordReferral,
   recordService,
   registerBeneficiary,
+  registerCdd,
   setGraduationStep,
+  startDocumentUpload,
   submitForm,
   submitMicroplanEntry,
   submitSpecialEntry,
@@ -26,6 +29,7 @@ import {
   type RecordReferralInput,
   type RecordServiceInput,
   type RegisterBeneficiaryInput,
+  type RegisterCddInput,
   type SetGraduationStepInput,
   type SubmitFormInput,
   type SubmitMicroplanEntryInput,
@@ -35,6 +39,8 @@ import { failureFor, finalize, remove, settle, upsertDraft, type Entry, type New
 import { readBlankForm } from "./blank-forms";
 import { reviewFromPayload, reviewOf, type Review } from "./forms/overview";
 import type { Responses } from "./forms/skipLogic";
+import { fileKept, forgetFiles, uploadFile } from "./files";
+import { FILE_GONE, localFilesOf } from "./files-core";
 import { forgetPhotos, readPhoto } from "./photos";
 import { PHOTO_LEFT_OUT, photosToAttach, type LocalPhoto } from "./photos-core";
 import { renewSignIn, serverReason } from "./renew";
@@ -302,6 +308,34 @@ async function withPictures(entryId: string, payload: Record<string, unknown>): 
   return { ready: { ...payload, answers: withStoredPhotos(answers as Record<string, unknown>, stored) }, photos: found.map((item) => item.photo) };
 }
 
+/** A file is far heavier than a picture: a short video on weak signal is given ten minutes. */
+const FILE_WAIT = 600_000;
+
+/**
+ * Stores the files of a Documents record, then saves the record that names them. Each file keeps its own id, so
+ * asking again after a lost reply stores nothing twice. No signal throws, so the entry stays ready.
+ */
+async function sendDocument(entry: Entry, payload: Record<string, unknown>): Promise<SendResult> {
+  const files = localFilesOf(payload);
+  const beneficiaryId = String(payload["beneficiaryId"] ?? "");
+  if (!files.length || files.some((file) => !fileKept(file))) return { ok: false, refused: FILE_GONE };
+  const attachments: { path: string; name: string; mime: string; size: number; capturedAt: string }[] = [];
+  for (const file of files) {
+    const place = await deliver(() => startDocumentUpload({ beneficiaryId, fileId: file.id, name: file.name, mime: file.mime, size: file.size }));
+    if (place.uploadUrl) {
+      const url = place.uploadUrl;
+      const status = await withTimeout(uploadFile(file, url), FILE_WAIT);
+      // Already there: the reply to an earlier attempt was lost.
+      if (status === 413) return { ok: false, refused: `${file.name} is too large for the server to keep. Delete this entry and attach a smaller file.` };
+      if (status !== 409 && (status < 200 || status >= 300)) return { ok: false, refused: null, stuck: `The server could not keep ${file.name} just now. It is still on this phone; try again later.` };
+    }
+    attachments.push({ path: place.path, name: file.name, mime: file.mime, size: file.size, capturedAt: file.capturedAt });
+  }
+  const { files: _files, ...rest } = payload;
+  await deliver(() => recordDocument({ ...rest, attachments } as unknown as Parameters<typeof recordDocument>[0]));
+  return { ok: true, note: null };
+}
+
 async function sendOne(entry: Entry): Promise<SendResult> {
   try {
     let note: string | null = null;
@@ -349,6 +383,11 @@ async function sendOne(entry: Entry): Promise<SendResult> {
       note = await sendPhotos(entry);
       // Keep the question pictures too if the patient photograph needs another attempt.
       forgetPhotos(pictured.photos);
+    } else if (entry.kind === "document") {
+      return await sendDocument(entry, entry.payload);
+    } else if (entry.kind === "cdd") {
+      const payload = entry.payload;
+      await deliver(() => registerCdd(payload as unknown as RegisterCddInput));
     } else if (entry.kind === "followup") {
       const payload = entry.payload;
       await deliver(() => recordFollowUp(payload as unknown as RecordFollowUpInput));
@@ -405,6 +444,7 @@ export function sendEntries(ids: string[]): Promise<SendSummary> {
       if (result.ok) {
         summary.sent++;
         forgetPhotos(entry.photos);
+        forgetFiles(localFilesOf(entry.payload));
         // The answers are on the server; the phone keeps a copy to read from Sent, not to change.
         await keepForReading(entry);
       } else if (result.refused !== null) summary.refused++;
@@ -455,7 +495,10 @@ export async function deleteEntries(ids: string[]): Promise<boolean> {
   }
   const done = await change((now) => remove(now, ids), false);
   if (!done && entries.some((item) => gone.has(item.id))) return false;
-  for (const entry of chosen) forgetPhotos(entry.photos);
+  for (const entry of chosen) {
+    forgetPhotos(entry.photos);
+    forgetFiles(localFilesOf(entry.payload));
+  }
   forgetPhotos(drafts);
   return true;
 }

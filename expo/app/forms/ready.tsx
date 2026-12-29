@@ -14,7 +14,7 @@ import { useProjectEntries } from "@/lib/project";
 import { listOf, type EntryKind } from "@/lib/entries-core";
 import { success } from "@/lib/haptics";
 
-const KIND: Record<EntryKind, string> = { form: "Form", microplan: "Microplan entry", special: "Form", beneficiary: "Registration", service: "Service", followup: "Follow-up", referral: "Referral", casesearch: "Case search", assessment: "Livelihood assessment", verification: "Home verification", step: "Pathway step" };
+const KIND: Record<EntryKind, string> = { form: "Form", microplan: "Microplan entry", special: "Form", beneficiary: "Registration", service: "Service", document: "Document", cdd: "CDD registration", followup: "Follow-up", referral: "Referral", casesearch: "Case search", assessment: "Livelihood assessment", verification: "Home verification", step: "Pathway step" };
 
 /** Ready to send: finished entries kept on this phone until the person ticks them and sends them. */
 export default function ReadyScreen() {

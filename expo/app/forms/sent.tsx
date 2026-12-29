@@ -17,6 +17,8 @@ const KIND: Record<EntryKind, string> = {
   special: "Form",
   beneficiary: "Registration",
   service: "Service",
+  document: "Document",
+  cdd: "CDD registration",
   followup: "Follow-up",
   referral: "Referral",
   casesearch: "Case search",

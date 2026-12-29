@@ -27,54 +27,12 @@ import AttachmentsField, { type Attachment } from "./AttachmentsField";
 import SignaturePad from "./SignaturePad";
 import { recordAudit } from "./useProgrammeModule";
 
-/** The services the Documents component offers. */
-export const DOCUMENT_SERVICES = [
-  "Consent form",
-  "Beneficiary photos",
-  "Beneficiary videos",
-  "Beneficiary audio clips",
-];
+import {
+  CONSENT_GIVERS, CONSENT_MODES, CONSENT_STATEMENT, DOCUMENT_ACCEPT as ACCEPT, DOCUMENT_ATTESTATIONS as ATTESTATIONS,
+  DOCUMENT_SERVICES, isDocumentsComponent,
+} from "@/lib/programmeModule/documentsDefinition";
 
-/** Documents is recognised by key or by label, so renamed modules still work. */
-export const isDocumentsComponent = (component?: ProgrammeComponent | null) =>
-  Boolean(component) &&
-  (component!.key === "documents" || /document/i.test(component!.label || ""));
-
-const ACCEPT: Record<string, string> = {
-  "Beneficiary photos": "image/*",
-  "Beneficiary videos": "video/*",
-  "Beneficiary audio clips": "audio/*",
-  "Consent form":
-    "application/pdf,image/*,.doc,.docx,.odt",
-};
-
-/** The attestations a record officer must tick before they can sign. */
-const ATTESTATIONS = [
-  {
-    id: "purpose",
-    text: "I explained the purpose of the programme, of this record and of any photograph, video or audio recording, in a language the person understands.",
-  },
-  {
-    id: "voluntary",
-    text: "I made clear that participation is entirely voluntary, and that consent may be withdrawn at any time without any loss of care or benefit.",
-  },
-  {
-    id: "risks",
-    text: "I explained the foreseeable benefits, risks and how the information and media will be stored, used and shared.",
-  },
-  {
-    id: "questions",
-    text: "I gave the person an opportunity to ask questions and answered every question to their satisfaction.",
-  },
-  {
-    id: "capacity",
-    text: "I satisfied myself that the person (or their legally authorised representative) has the capacity to consent and did so free of coercion or undue influence.",
-  },
-  {
-    id: "copy",
-    text: "A copy of the consent information was offered to the person, and the signed consent has been attached to this record.",
-  },
-];
+export { DOCUMENT_SERVICES, isDocumentsComponent };
 
 interface Props {
   open: boolean;
@@ -141,8 +99,7 @@ const DocumentsServiceForm = ({
           attachments,
           notes: notes || undefined,
           informed_consent: {
-            statement:
-              "I attest that the consent recorded here was INFORMED consent, freely given after a full explanation in a language the person understands.",
+            statement: CONSENT_STATEMENT,
             given_by: consentBy,
             given_by_name: consentName || null,
             relationship: consentBy === "beneficiary" ? null : relationship || null,
@@ -237,9 +194,7 @@ const DocumentsServiceForm = ({
                 <Select value={consentBy} onValueChange={setConsentBy}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent className="z-[1200] bg-popover">
-                    <SelectItem value="beneficiary">The beneficiary</SelectItem>
-                    <SelectItem value="parent_guardian">Parent or guardian</SelectItem>
-                    <SelectItem value="representative">Legally authorised representative</SelectItem>
+                    {CONSENT_GIVERS.map((g) => <SelectItem key={g.value} value={g.value}>{g.label}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
@@ -262,9 +217,7 @@ const DocumentsServiceForm = ({
                 <Select value={mode} onValueChange={setMode}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent className="z-[1200] bg-popover">
-                    <SelectItem value="signature">Written signature</SelectItem>
-                    <SelectItem value="thumbprint">Thumbprint (witnessed)</SelectItem>
-                    <SelectItem value="verbal">Verbal, with an impartial witness</SelectItem>
+                    {CONSENT_MODES.map((m) => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
