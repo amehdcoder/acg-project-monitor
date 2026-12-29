@@ -15,7 +15,6 @@ import {
   specialProblem,
   toBloombergRow,
   toBmzRow,
-  eyeScreenings,
   toEyeDailyRow,
   toEyeScreeningRows,
   withScreenedDisability,
@@ -169,10 +168,11 @@ export const Route = createFileRoute("/api/public/mobile/special/")({
                   if (changed.error) throw changed.error;
                   if (!changed.data.length) throw apiError(403, "Only the person who sent that report, or an administrator, can correct it.");
                   const corrected = await withScreenings(held.data.id, { id: held.data.id, alreadySent: false });
-                  if (eyeScreenings(input.answers).length) {
-                    // The earlier screenings are kept, so persons with disability are counted from all of them.
-                    const all = await supabase.from("eye_daily_patients").select("sex, age_band, has_disability").eq("report_id", held.data.id);
-                    if (all.error) throw all.error;
+                  // Earlier screenings still decide the count even when this correction adds no patients.
+                  const all = await supabase.from("eye_daily_patients").select("sex, age_band, has_disability").eq("report_id", held.data.id);
+                  if (all.error) throw all.error;
+                  // Without any screenings, keep the manually entered disability figures.
+                  if (all.data.length) {
                     const counted = await supabase
                       .from("eye_daily_reports")
                       .update({ summary: asJson(withScreenedDisability(row.summary, all.data)) })

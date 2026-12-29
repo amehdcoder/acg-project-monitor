@@ -17,6 +17,7 @@
 - [x] Review fix: registration keeps question pictures when the patient photograph upload is interrupted; a regression exercises the real send queue, retries the same registration ID and completes picture attachment. All 113 mobile tests pass; mobile typechecks/lint and app check are clean.
 - [x] Phone storage reliability: entries kept one per item, failed reads never taken for empty, unsaved entries reported, Android storage limit raised (needs a new app build); tested with a failing and a full store, and in Quick view. Not exercised on a physical phone.
 - [x] WG-SS patient screening inside the Eye Health daily report (up to 10 patients per report); rules tested, form tried in Quick view; sending from a signed-in account not exercised.
+- [x] Review fix: Eye Health corrections recount earlier WG-SS screenings even without new patients; reports without screenings retain manual disability totals. Handler regressions cover recount and read/save failures.
 - [ ] Rebuild offline use for the web app, the Android collector build and self-hosting, which expected the old static build — waits on the user's decision.
 
 ## Precise Out-of-State GPS audit judgements
