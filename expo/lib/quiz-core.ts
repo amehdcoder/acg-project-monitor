@@ -23,6 +23,13 @@ export interface QuizProgress {
 
 export const progressKey = (quizId: string, test: QuizTest): string => `quiz:progress:${quizId}:${test}`;
 
+/** Only the currently open test can resume; earlier tests keep their own saved copy. */
+export function matchingProgress(saved: QuizProgress | null, test: QuizTest, section?: string): QuizProgress | null {
+  if (!saved || saved.test !== test) return null;
+  if (section !== undefined && (saved.section ?? "") !== section) return null;
+  return saved;
+}
+
 /** A test as the server names it; a name this version does not know is read as the pre-test. */
 export const asTest = (value: string | null | undefined): QuizTest => (value === "post_test" ? "post_test" : "pre_test");
 

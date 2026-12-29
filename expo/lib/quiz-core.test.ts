@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { answeredCount, answersToSend, clock, countUp, firstUnanswered, gain, questionsFor, secondsLeft, standing, toggleChoice } from "./quiz-core";
+import { answeredCount, answersToSend, clock, countUp, firstUnanswered, gain, matchingProgress, questionsFor, secondsLeft, standing, toggleChoice, type QuizProgress } from "./quiz-core";
 
 const questions = [
   { id: "everyone", section: null },
@@ -9,6 +9,22 @@ const questions = [
 ];
 
 describe("taking a quiz", () => {
+  const saved: QuizProgress = { attemptId: "original-attempt", startedAt: "2026-12-29T08:00:00.000Z", test: "pre_test", answers: { everyone: "A" }, at: 1, participant: "Joseph", section: "ONCHO" };
+
+  test("an unfinished pre-test never resumes as the newly opened post-test", () => {
+    expect(matchingProgress(saved, "post_test")).toBeNull();
+    expect(matchingProgress(saved, "post_test", "ONCHO")).toBeNull();
+    expect(matchingProgress(null, "post_test")).toBeNull();
+    expect(saved.test).toBe("pre_test");
+  });
+
+  test("the current test resumes with its original attempt, clock and answers", () => {
+    expect(matchingProgress(saved, "pre_test", "ONCHO")).toBe(saved);
+    const post: QuizProgress = { ...saved, test: "post_test" };
+    expect(matchingProgress(post, "post_test", "ONCHO")).toBe(post);
+    expect(matchingProgress(saved, "pre_test", "LF")).toBeNull();
+  });
+
   test("a person is asked their own part of the quiz and what is asked of everyone", () => {
     expect(questionsFor(questions, "ONCHO").map((q) => q.id)).toEqual(["everyone", "oncho_q1"]);
     expect(questionsFor(questions, null).map((q) => q.id)).toEqual(["everyone"]);

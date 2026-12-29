@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { ApiError, getQuiz, submitQuiz, type GetQuizOutput, type SubmitQuizOutput } from "@/lib/api.gen";
 import { tick } from "@/lib/haptics";
-import { asTest, answeredCount, answersToSend, clock, firstUnanswered, progressKey, questionsFor, secondsLeft, testName, toggleChoice, type QuizProgress } from "@/lib/quiz-core";
+import { asTest, answeredCount, answersToSend, clock, firstUnanswered, matchingProgress, progressKey, questionsFor, secondsLeft, testName, toggleChoice, type QuizProgress } from "@/lib/quiz-core";
 import { renewSignIn, serverReason } from "@/lib/renew";
 import { refreshSaved, useSaved } from "@/lib/saved";
 import { readJson, removeKey, writeJson } from "@/lib/storage";
@@ -87,18 +87,20 @@ export default function QuizScreen() {
 
   // An attempt started earlier and not sent is waiting where it was left.
   useEffect(() => {
-    if (!key) return;
+    setResume(null);
+    if (!data || !key) return;
     let live = true;
     void readJson<QuizProgress>(key).then((saved) => {
-      if (!live || !saved || saved.test !== test) return;
-      setResume(saved);
-      if (saved.participant) setParticipant(saved.participant);
-      if (saved.section) setSection(saved.section);
+      if (!live) return;
+      const matched = matchingProgress(saved, test);
+      setResume(matched);
+      if (matched?.participant) setParticipant(matched.participant);
+      if (matched?.section) setSection(matched.section);
     });
     return () => {
       live = false;
     };
-  }, [key, test]);
+  }, [data, key, test]);
 
   useEffect(() => {
     if (!data || participant) return;
@@ -127,9 +129,10 @@ export default function QuizScreen() {
 
   const start = () => {
     if (!data) return;
+    const matched = matchingProgress(resume, test, section);
     const next: QuizProgress =
-      resume && (resume.section ?? "") === section
-        ? { ...resume, participant: participant || null }
+      matched
+        ? { ...matched, participant: participant || null }
         : { attemptId: Crypto.randomUUID(), startedAt: new Date().toISOString(), test, answers: {}, at: 0, participant: participant || null, section: section || null };
     setProblem(null);
     setNow(Date.now());
@@ -258,7 +261,7 @@ export default function QuizScreen() {
     const needSection = data.sections.length > 0;
     const ready = (!needName || participant !== "") && (!needSection || section !== "");
     const asked = questionsFor(data.questions, section || null).length;
-    const continuing = resume !== null && (resume.section ?? "") === section;
+    const continuing = matchingProgress(resume, test, section) !== null;
     return (
       <View className="flex-1 bg-background">
         <Stack.Screen options={{ title: "Quiz" }} />
