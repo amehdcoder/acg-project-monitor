@@ -75,8 +75,10 @@ describe("what blocks sending", () => {
     expect(problemWith(q({ id: "c", pattern: "(a+)+$" }), "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab")).toBeNull();
     expect(problemWith(q({ id: "c", pattern: "[" }), "x")).toBeNull();
   });
-  test("a signature the phone cannot capture never blocks sending", () => {
-    expect(problemWith(q({ id: "s", type: "signature", required: true }), undefined)).toBeNull();
+  test("a required signature must be drawn, and a file the phone cannot capture never blocks sending", () => {
+    expect(problemWith(q({ id: "s", type: "signature", required: true }), undefined)).toBe("This field is required");
+    expect(problemWith(q({ id: "s", type: "signature", required: true }), "data:image/svg+xml;utf8,x")).toBeNull();
+    expect(problemWith(q({ id: "f", type: "file", required: true }), undefined)).toBeNull();
   });
   test("a hidden required question is not asked for", () => {
     const group: FormGroup = { id: "g", label: "G", relevant: null, questions: [

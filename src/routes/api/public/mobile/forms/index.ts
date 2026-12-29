@@ -4,6 +4,7 @@ import { z } from "zod/v4";
 import { apiGet, apiHandlers } from "@/lib/api-route";
 import { memberProjects, requireActiveAccount } from "@/lib/api-schemas/mobile-access.server";
 import { countQuestions, isDashboardForm, isFillable, MobileFormSummary, toIso, toMobileGroups } from "@/lib/api-schemas/mobile";
+import { storedSpecialCode } from "@/lib/api-schemas/mobile-special.server";
 
 export const Route = createFileRoute("/api/public/mobile/forms/")({
   server: {
@@ -34,7 +35,9 @@ export const Route = createFileRoute("/api/public/mobile/forms/")({
           return {
             forms: forms.data
               // A form whose project the caller cannot see is not listed: Forms shows member projects only.
-              .filter((form) => projectName.has(form.project_id) && !isDashboardForm(form.settings))
+              // The Bloomberg, SARMAAN checklist and SAIRF rows are offered as special forms (listSpecialForms), with their
+              // own questions, so they are not listed here a second time as forms that cannot be opened.
+              .filter((form) => projectName.has(form.project_id) && !isDashboardForm(form.settings) && !storedSpecialCode(form))
               .map((form) => {
                 const questionCount = countQuestions(toMobileGroups(form.questions));
                 const settings = form.settings as Record<string, unknown> | null;

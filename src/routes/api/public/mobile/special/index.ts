@@ -1,0 +1,169 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { z } from "zod/v4";
+
+import { apiError, apiGet, apiHandlers, apiPost } from "@/lib/api-route";
+import type { Json } from "@/integrations/supabase/types";
+import { requireActiveAccount } from "@/lib/api-schemas/mobile-access.server";
+import {
+  bloombergSchoolKey,
+  countSpecialQuestions,
+  parseSpecialId,
+  SpecialFormSummary,
+  specialMeta,
+  SpecialProblem,
+  specialProblem,
+  toBloombergRow,
+  toBmzRow,
+  toIrfRow,
+  toSarmaanData,
+  type BuildContext,
+} from "@/lib/api-schemas/mobile-special";
+import { bloombergSchool, offeredSpecialForms } from "@/lib/api-schemas/mobile-special.server";
+
+const Location = z.object({
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+  accuracy: z.number().nonnegative().nullable().optional(),
+});
+
+const asJson = (value: unknown) => value as NonNullable<Json>;
+
+export const Route = createFileRoute("/api/public/mobile/special/")({
+  server: {
+    handlers: apiHandlers(
+      apiGet({
+        name: "listSpecialForms",
+        summary: "The purpose-built forms (Bloomberg, BMZ Eye Health, SARMAAN) the caller may fill in, per project",
+        output: z.object({ forms: z.array(SpecialFormSummary) }),
+        handler: async ({ supabase, userId }) => {
+          await requireActiveAccount(supabase, userId);
+          const offered = await offeredSpecialForms(supabase, userId);
+          return {
+            forms: offered.flatMap((form) => {
+              const meta = specialMeta(form.code);
+              if (!meta) return [];
+              return [
+                {
+                  id: form.id,
+                  code: form.code,
+                  projectId: form.project.id,
+                  projectName: form.project.name,
+                  name: meta.name,
+                  description: meta.description,
+                  questionCount: countSpecialQuestions(form.code),
+                  updatedAt: form.updatedAt,
+                },
+              ];
+            }),
+          };
+        },
+      }),
+      apiPost({
+        name: "submitSpecialEntry",
+        summary: "Send one filled-in special form; sending the same entryId again is safe",
+        input: z.object({
+          /** The id the form was downloaded under. */
+          formId: z.string().min(1).max(160),
+          /** Made on the phone when the entry is finalized, so a retry never creates a second one. */
+          entryId: z.uuid(),
+          answers: z.record(z.string(), z.unknown()),
+          location: Location.nullable().optional(),
+          completedAt: z.iso.datetime({ offset: true }),
+        }),
+        output: z.object({ id: z.uuid(), alreadySent: z.boolean() }),
+        handler: async ({ input, supabase, userId }) => {
+          await requireActiveAccount(supabase, userId);
+          const parsed = parseSpecialId(input.formId);
+          if (!parsed) throw apiError(404, "Form not found");
+          // The same rule that lists the form decides whether this account may send it.
+          const form = (await offeredSpecialForms(supabase, userId)).find((item) => item.id === input.formId.trim().toLowerCase());
+          if (!form) throw apiError(403, "Your account is no longer set up to send this form");
+          const entryId = input.entryId.toLowerCase();
+          const problem = specialProblem(form.code, input.answers, userId, entryId);
+          if (problem) throw apiError(400, problem);
+          const context: BuildContext = { userId, entryId, projectId: form.project.id, completedAt: input.completedAt };
+          const sent = { id: entryId, alreadySent: false };
+          const again = { id: entryId, alreadySent: true };
+          const taken = apiError(409, "This entry was already sent from another account");
+
+          try {
+            if (form.code === "bloomberg") {
+              const school = await bloombergSchool(supabase, bloombergSchoolKey(input.answers));
+              if (!school) throw apiError(400, "That school is no longer on your list. Download the form again and choose the school.");
+              const row = toBloombergRow(input.answers, school, context);
+              const { error } = await supabase.from("bloomberg_validations").insert({ ...row, verification: asJson(row.verification), enrolment: asJson(row.enrolment), specified_locations: asJson(row.specified_locations), evidence: asJson(row.evidence) });
+              if (!error) return sent;
+              if (error.code !== "23505") throw error;
+              const existing = await supabase.from("bloomberg_validations").select("id").eq("id", entryId).eq("validator_id", userId).maybeSingle();
+              if (!existing.data) throw taken;
+              return again;
+            }
+            if (form.code === "bmz") {
+              const row = toBmzRow(input.answers, context);
+              const { error } = await supabase.from("bmz_monitoring").insert({ ...row, primary_activities: asJson(row.primary_activities), challenges: asJson(row.challenges), suggestions: asJson(row.suggestions) });
+              if (!error) return sent;
+              if (error.code !== "23505") throw error;
+              const existing = await supabase.from("bmz_monitoring").select("id").eq("id", entryId).eq("monitor_id", userId).maybeSingle();
+              if (!existing.data) throw taken;
+              return again;
+            }
+            if (form.code === "sarmaan") {
+              if (!form.storedFormId) throw apiError(404, "Form not found");
+              const built = toSarmaanData(input.answers);
+              const location = built.location ?? (input.location ? { lat: input.location.lat, lng: input.location.lng } : null);
+              if (!location) throw apiError(400, "This form needs your location before it can be sent");
+              const profile = await supabase.from("profiles").select("first_name, last_name, email").eq("user_id", userId).maybeSingle();
+              const respondent = [profile.data?.first_name, profile.data?.last_name].filter(Boolean).join(" ").trim() || profile.data?.email || "Unnamed respondent";
+              const now = new Date().toISOString();
+              const { error } = await supabase.from("form_submissions").insert({
+                id: entryId,
+                form_id: form.storedFormId,
+                user_id: userId,
+                data: asJson({
+                  ...built.data,
+                  form_metadata: {
+                    form_name: specialMeta(form.code)?.name ?? "Form",
+                    respondent_name: respondent,
+                    captured_by: userId,
+                    project_id: form.project.id,
+                    local_saved_at: input.completedAt,
+                    source: "mobile_app",
+                    auto_gps: location,
+                    auto_gps_used: !built.location,
+                    gps_accuracy_m: input.location?.accuracy ?? null,
+                  },
+                }),
+                location,
+                status: "sent",
+                submission_type: "regular",
+                submission_uuid: entryId,
+                submitted_at: input.completedAt,
+                client_submitted_at: input.completedAt,
+                synced_at: now,
+              });
+              if (!error) {
+                // Best effort, as on the web: a failed timestamp never fails the submission.
+                await supabase.from("forms").update({ last_used_at: now }).eq("id", form.storedFormId);
+                return sent;
+              }
+              if (error.code !== "23505") throw error;
+              const existing = await supabase.from("form_submissions").select("id").eq("submission_uuid", entryId).eq("user_id", userId).maybeSingle();
+              if (!existing.data) throw taken;
+              return { id: existing.data.id, alreadySent: true };
+            }
+            const row = toIrfRow(form.code, input.answers, context);
+            const { error } = await supabase.from("irf_reports").insert({ ...row, evidence: asJson(row.evidence), answers: asJson(row.answers) });
+            if (!error) return sent;
+            if (error.code !== "23505") throw error;
+            const existing = await supabase.from("irf_reports").select("id").eq("id", entryId).eq("created_by", userId).maybeSingle();
+            if (!existing.data) throw taken;
+            return again;
+          } catch (error) {
+            if (error instanceof SpecialProblem) throw apiError(400, error.message);
+            throw error;
+          }
+        },
+      }),
+    ),
+  },
+});

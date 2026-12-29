@@ -9,6 +9,7 @@ import { Text } from "@/components/ui/Text";
 import { isSupported, type FormOption, type FormQuestion, plainText } from "@/lib/forms/logic";
 import { noteColors } from "@/lib/forms/look";
 import { PhotoField } from "@/components/photo-field";
+import { SignatureField } from "@/components/signature-field";
 import { isLocalPhoto } from "@/lib/photos-core";
 import { capturePosition, describePosition, type Position } from "@/lib/location";
 import { symbolProps } from "@/lib/symbols";
@@ -175,6 +176,8 @@ function Answer({ question, options, value, onChange, problem, placeWaiting }: P
     case "photo":
       // A picture this app adds to its own record forms; it is kept on the phone and sent with the record.
       return <PhotoField label={question.label} value={isLocalPhoto(value) ? value : null} onChange={onChange} />;
+    case "signature":
+      return <SignatureField label={question.label} value={typeof value === "string" && value ? value : null} onChange={onChange} />;
     default: {
       const phone = /phone|mobile|telephone/i.test(question.name ?? "");
       return (

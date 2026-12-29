@@ -14,6 +14,7 @@ import { useThemeColors } from "@/lib/theme";
 const KIND: Record<EntryKind, string> = {
   form: "Form",
   microplan: "Microplan entry",
+  special: "Form",
   beneficiary: "Registration",
   service: "Service",
   followup: "Follow-up",

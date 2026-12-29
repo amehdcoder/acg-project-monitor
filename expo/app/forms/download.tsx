@@ -9,7 +9,7 @@ import { ListSkeleton, StatusTag } from "@/components/states";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
-import { ApiError, listForms, listMicroplanForms } from "@/lib/api.gen";
+import { ApiError, listForms, listMicroplanForms, listSpecialForms } from "@/lib/api.gen";
 import { downloadState, type DownloadState } from "@/lib/blank-core";
 import { downloadForms, useBlankForms } from "@/lib/blank-forms";
 import { useProject } from "@/lib/project";
@@ -18,7 +18,7 @@ import { microplanBlankId } from "@/lib/microplan-core";
 import { renewSignIn } from "@/lib/renew";
 import { withTimeout } from "@/lib/timeout";
 
-/** One line of the list: a project form, or the Geo Microplanning entry form of a project. */
+/** One line of the list: a project form, the Geo Microplanning entry form of a project, or one of its special forms. */
 interface Form {
   id: string;
   name: string;
@@ -38,17 +38,22 @@ const FAILURE: Record<Failure, { title: string; description: string; action: str
 };
 
 async function fetchList(): Promise<Form[]> {
-  const [forms, microplans] = await Promise.all([
+  // A list that cannot be read adds nothing, and the project forms still list; a sign-in problem is still raised.
+  const optional = (error: unknown) => {
+    if (error instanceof ApiError && (error.status === 401 || error.status === 403)) throw error;
+    return { forms: [] };
+  };
+  const [forms, microplans, specials] = await Promise.all([
     withTimeout(listForms()),
     // The project forms still list when the microplanning list cannot be read.
-    withTimeout(listMicroplanForms()).catch((error: unknown) => {
-      if (error instanceof ApiError && (error.status === 401 || error.status === 403)) throw error;
-      return { forms: [] };
-    }),
+    withTimeout(listMicroplanForms()).catch(optional),
+    // The purpose-built forms: Bloomberg, BMZ Eye Health and the SARMAAN forms, where the account is given them.
+    withTimeout(listSpecialForms()).catch(optional),
   ]);
   return [
     ...forms.forms.map((form) => ({ id: form.id, name: form.name, projectId: form.projectId, projectName: form.projectName, fillable: form.fillable, updatedAt: form.updatedAt })),
     ...microplans.forms.map((form) => ({ id: microplanBlankId(form.projectId), name: form.name, projectId: form.projectId, projectName: form.projectName, fillable: true, updatedAt: form.updatedAt })),
+    ...specials.forms.map((form) => ({ id: form.id, name: form.name, projectId: form.projectId, projectName: form.projectName, fillable: true, updatedAt: form.updatedAt })),
   ].sort((a, b) => a.projectName.localeCompare(b.projectName) || a.name.localeCompare(b.name));
 }
 

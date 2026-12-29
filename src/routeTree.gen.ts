@@ -65,6 +65,9 @@ import { Route as ApiPublicMobileRecordsIndexRouteImport } from './routes/api/pu
 import { Route as ApiPublicMobileRecordsIdRouteImport } from './routes/api/public/mobile/records/$id'
 import { Route as ApiPublicMobileRecordsLookupRouteImport } from './routes/api/public/mobile/records/lookup'
 import { Route as ApiPublicMobileRecordsWorkRouteImport } from './routes/api/public/mobile/records/work'
+import { Route as ApiPublicMobileSpecialIndexRouteImport } from './routes/api/public/mobile/special/index'
+import { Route as ApiPublicMobileSpecialIdRouteImport } from './routes/api/public/mobile/special/$id'
+import { Route as ApiPublicMobileSpecialPhotosRouteImport } from './routes/api/public/mobile/special/photos'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -372,6 +375,24 @@ const ApiPublicMobileRecordsWorkRoute =
     path: '/api/public/mobile/records/work',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicMobileSpecialIndexRoute =
+  ApiPublicMobileSpecialIndexRouteImport.update({
+    id: '/api/public/mobile/special/',
+    path: '/api/public/mobile/special/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicMobileSpecialIdRoute =
+  ApiPublicMobileSpecialIdRouteImport.update({
+    id: '/api/public/mobile/special/$id',
+    path: '/api/public/mobile/special/$id',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicMobileSpecialPhotosRoute =
+  ApiPublicMobileSpecialPhotosRouteImport.update({
+    id: '/api/public/mobile/special/photos',
+    path: '/api/public/mobile/special/photos',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -426,10 +447,13 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/records/$id': typeof ApiPublicMobileRecordsIdRoute
   '/api/public/mobile/records/lookup': typeof ApiPublicMobileRecordsLookupRoute
   '/api/public/mobile/records/work': typeof ApiPublicMobileRecordsWorkRoute
+  '/api/public/mobile/special/$id': typeof ApiPublicMobileSpecialIdRoute
+  '/api/public/mobile/special/photos': typeof ApiPublicMobileSpecialPhotosRoute
   '/api/public/mobile/forms/': typeof ApiPublicMobileFormsIndexRoute
   '/api/public/mobile/microplan/': typeof ApiPublicMobileMicroplanIndexRoute
   '/api/public/mobile/photos/': typeof ApiPublicMobilePhotosIndexRoute
   '/api/public/mobile/records/': typeof ApiPublicMobileRecordsIndexRoute
+  '/api/public/mobile/special/': typeof ApiPublicMobileSpecialIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -484,10 +508,13 @@ export interface FileRoutesByTo {
   '/api/public/mobile/records/$id': typeof ApiPublicMobileRecordsIdRoute
   '/api/public/mobile/records/lookup': typeof ApiPublicMobileRecordsLookupRoute
   '/api/public/mobile/records/work': typeof ApiPublicMobileRecordsWorkRoute
+  '/api/public/mobile/special/$id': typeof ApiPublicMobileSpecialIdRoute
+  '/api/public/mobile/special/photos': typeof ApiPublicMobileSpecialPhotosRoute
   '/api/public/mobile/forms': typeof ApiPublicMobileFormsIndexRoute
   '/api/public/mobile/microplan': typeof ApiPublicMobileMicroplanIndexRoute
   '/api/public/mobile/photos': typeof ApiPublicMobilePhotosIndexRoute
   '/api/public/mobile/records': typeof ApiPublicMobileRecordsIndexRoute
+  '/api/public/mobile/special': typeof ApiPublicMobileSpecialIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -543,10 +570,13 @@ export interface FileRoutesById {
   '/api/public/mobile/records/$id': typeof ApiPublicMobileRecordsIdRoute
   '/api/public/mobile/records/lookup': typeof ApiPublicMobileRecordsLookupRoute
   '/api/public/mobile/records/work': typeof ApiPublicMobileRecordsWorkRoute
+  '/api/public/mobile/special/$id': typeof ApiPublicMobileSpecialIdRoute
+  '/api/public/mobile/special/photos': typeof ApiPublicMobileSpecialPhotosRoute
   '/api/public/mobile/forms/': typeof ApiPublicMobileFormsIndexRoute
   '/api/public/mobile/microplan/': typeof ApiPublicMobileMicroplanIndexRoute
   '/api/public/mobile/photos/': typeof ApiPublicMobilePhotosIndexRoute
   '/api/public/mobile/records/': typeof ApiPublicMobileRecordsIndexRoute
+  '/api/public/mobile/special/': typeof ApiPublicMobileSpecialIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -603,10 +633,13 @@ export interface FileRouteTypes {
     | '/api/public/mobile/records/$id'
     | '/api/public/mobile/records/lookup'
     | '/api/public/mobile/records/work'
+    | '/api/public/mobile/special/$id'
+    | '/api/public/mobile/special/photos'
     | '/api/public/mobile/forms/'
     | '/api/public/mobile/microplan/'
     | '/api/public/mobile/photos/'
     | '/api/public/mobile/records/'
+    | '/api/public/mobile/special/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -661,10 +694,13 @@ export interface FileRouteTypes {
     | '/api/public/mobile/records/$id'
     | '/api/public/mobile/records/lookup'
     | '/api/public/mobile/records/work'
+    | '/api/public/mobile/special/$id'
+    | '/api/public/mobile/special/photos'
     | '/api/public/mobile/forms'
     | '/api/public/mobile/microplan'
     | '/api/public/mobile/photos'
     | '/api/public/mobile/records'
+    | '/api/public/mobile/special'
   id:
     | '__root__'
     | '/'
@@ -719,10 +755,13 @@ export interface FileRouteTypes {
     | '/api/public/mobile/records/$id'
     | '/api/public/mobile/records/lookup'
     | '/api/public/mobile/records/work'
+    | '/api/public/mobile/special/$id'
+    | '/api/public/mobile/special/photos'
     | '/api/public/mobile/forms/'
     | '/api/public/mobile/microplan/'
     | '/api/public/mobile/photos/'
     | '/api/public/mobile/records/'
+    | '/api/public/mobile/special/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -778,10 +817,13 @@ export interface RootRouteChildren {
   ApiPublicMobileRecordsIdRoute: typeof ApiPublicMobileRecordsIdRoute
   ApiPublicMobileRecordsLookupRoute: typeof ApiPublicMobileRecordsLookupRoute
   ApiPublicMobileRecordsWorkRoute: typeof ApiPublicMobileRecordsWorkRoute
+  ApiPublicMobileSpecialIdRoute: typeof ApiPublicMobileSpecialIdRoute
+  ApiPublicMobileSpecialPhotosRoute: typeof ApiPublicMobileSpecialPhotosRoute
   ApiPublicMobileFormsIndexRoute: typeof ApiPublicMobileFormsIndexRoute
   ApiPublicMobileMicroplanIndexRoute: typeof ApiPublicMobileMicroplanIndexRoute
   ApiPublicMobilePhotosIndexRoute: typeof ApiPublicMobilePhotosIndexRoute
   ApiPublicMobileRecordsIndexRoute: typeof ApiPublicMobileRecordsIndexRoute
+  ApiPublicMobileSpecialIndexRoute: typeof ApiPublicMobileSpecialIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1178,6 +1220,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobileRecordsWorkRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/mobile/special/': {
+      id: '/api/public/mobile/special/'
+      path: '/api/public/mobile/special'
+      fullPath: '/api/public/mobile/special/'
+      preLoaderRoute: typeof ApiPublicMobileSpecialIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/special/$id': {
+      id: '/api/public/mobile/special/$id'
+      path: '/api/public/mobile/special/$id'
+      fullPath: '/api/public/mobile/special/$id'
+      preLoaderRoute: typeof ApiPublicMobileSpecialIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/special/photos': {
+      id: '/api/public/mobile/special/photos'
+      path: '/api/public/mobile/special/photos'
+      fullPath: '/api/public/mobile/special/photos'
+      preLoaderRoute: typeof ApiPublicMobileSpecialPhotosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -1237,10 +1300,13 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMobileRecordsIdRoute: ApiPublicMobileRecordsIdRoute,
   ApiPublicMobileRecordsLookupRoute: ApiPublicMobileRecordsLookupRoute,
   ApiPublicMobileRecordsWorkRoute: ApiPublicMobileRecordsWorkRoute,
+  ApiPublicMobileSpecialIdRoute: ApiPublicMobileSpecialIdRoute,
+  ApiPublicMobileSpecialPhotosRoute: ApiPublicMobileSpecialPhotosRoute,
   ApiPublicMobileFormsIndexRoute: ApiPublicMobileFormsIndexRoute,
   ApiPublicMobileMicroplanIndexRoute: ApiPublicMobileMicroplanIndexRoute,
   ApiPublicMobilePhotosIndexRoute: ApiPublicMobilePhotosIndexRoute,
   ApiPublicMobileRecordsIndexRoute: ApiPublicMobileRecordsIndexRoute,
+  ApiPublicMobileSpecialIndexRoute: ApiPublicMobileSpecialIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

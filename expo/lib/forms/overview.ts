@@ -43,6 +43,7 @@ function one(question: FormQuestion | null, value: unknown): string {
     if (typeof value["id"] === "string" || typeof value["uri"] === "string") return "Picture attached";
     return "Recorded";
   }
+  if (question?.type === "signature") return "Signed";
   const text = String(value);
   const choice = question?.options.find((option) => option.value === text);
   if (choice) return plainText(choice.label) || text;

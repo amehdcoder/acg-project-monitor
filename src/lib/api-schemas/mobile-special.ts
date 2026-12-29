@@ -1,0 +1,773 @@
+// The purpose-built ("special") forms as the mobile app fills them in: Bloomberg School Enrolment Validation, the
+// Jigawa (BMZ) Eye Health Monitoring Checklist, the SARMAAN ACSM & MDA Supervision Checklist and the four SARMAAN
+// ACSM indicator (SAIRF) activity forms. Each mirrors its web filler (src/components/Bloomberg, BMZ, Sarmaan, IRF)
+// and saves the very same row: keep the two in step.
+// Installed phone builds depend on these shapes: change them additively (see the expo-backend-api skill).
+import { z } from "zod/v4";
+
+import { ALL_CLASSES, JSS_CLASSES, MISSING_LOCATION_LABEL, normalizeMissingLabel, NOT_FOUND_REASONS, OPERATIONAL_STATUS, PRIMARY_CLASSES, SSS_CLASSES, BLOOMBERG_FORM_DESC, BLOOMBERG_FORM_NAME, type ClassDef } from "@/lib/bloomberg/definition";
+import { AVAIL_OPTIONS, BMZ_FORM_DESC, BMZ_FORM_NAME, CADRE_OPTIONS, CHALLENGE_ITEMS, computeCompliance, PRIMARY_ACTIVITIES, readinessBand, REFRESHER_OPTIONS, SEX_OPTIONS } from "@/lib/bmz/definition";
+import { normalizeFormTheme } from "@/lib/formTheme";
+import { ACCEPTANCE_LEVELS, getCategoryForm, IRF_CATEGORY_FORMS, MINISTRY_DEPARTMENTS, OTHER_OPTION, type IrfCategoryField, type IrfCategoryForm } from "@/lib/irf/categoryForms";
+import { getReportingMonthOptions } from "@/lib/irf/reportingMonths";
+import {
+  ACSM_FIELD,
+  ANNOUNCEMENT_CONTENT_ITEMS,
+  AWARENESS_COLUMNS,
+  AWARENESS_SAMPLE_SIZE,
+  DOCUMENTATION_ITEMS,
+  DRUG_ITEMS,
+  ELIGIBILITY_ITEMS,
+  ID_TYPES,
+  IEC_ITEMS,
+  MEDICINE_PREVENTS_OPTIONS,
+  MOBILIZATION_ITEMS,
+  SARMAAN_ACSM_DESC,
+  SARMAAN_ACSM_FORM_NAME,
+} from "@/lib/sarmaan/acsmChecklist";
+import { buildNameToIdMap, evaluateRelevant } from "@/lib/skipLogic";
+
+import { MobileFormTheme, MobileGroup, type MobileGroupShape, type MobileQuestionShape } from "./mobile";
+
+const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+const SPECIAL_ID = new RegExp(`^special-([a-z0-9_]+)-(${UUID})$`);
+
+/** A special form is kept once per project, under this id. */
+export const specialId = (code: string, projectId: string): string => `special-${code}-${projectId.toLowerCase()}`;
+export function parseSpecialId(id: string): { code: string; projectId: string } | null {
+  const match = SPECIAL_ID.exec(id.trim().toLowerCase());
+  return match?.[1] && match[2] ? { code: match[1], projectId: match[2] } : null;
+}
+
+export const irfCode = (category: string): string => `irf_${category}`;
+export const SPECIAL_CODES = ["bloomberg", "bmz", "sarmaan", ...IRF_CATEGORY_FORMS.map((form) => irfCode(form.id))];
+const irfForm = (code: string): IrfCategoryForm | null => (code.startsWith("irf_") ? (getCategoryForm(code.slice(4)) ?? null) : null);
+
+export const SpecialFormSummary = z.object({
+  /** `special-<code>-<project>`: what the phone keeps the form under and sends entries with. */
+  id: z.string(),
+  code: z.string(),
+  projectId: z.uuid(),
+  projectName: z.string(),
+  name: z.string(),
+  description: z.string().nullable(),
+  questionCount: z.number(),
+  updatedAt: z.iso.datetime({ offset: true }),
+});
+
+export const SpecialForm = SpecialFormSummary.extend({
+  requireLocation: z.boolean(),
+  theme: MobileFormTheme.nullable(),
+  groups: z.array(MobileGroup),
+});
+
+export interface SchoolRow {
+  school_key: string;
+  school_name: string;
+  school_code: string | null;
+  school_type: string | null;
+  school_level: string | null;
+  ownership: string | null;
+  state: string | null;
+  lga: string | null;
+  ward: string | null;
+  location: string | null;
+  state_label: string | null;
+  lga_label: string | null;
+  ward_label: string | null;
+  location_label: string | null;
+}
+
+/** What a form's choices are filled from when it is downloaded. */
+export interface SpecialChoices {
+  /** Bloomberg: the schools this account may validate. */
+  schools: SchoolRow[];
+  /** BMZ: the LGAs of Jigawa. */
+  lgas: string[];
+}
+export const NO_CHOICES: SpecialChoices = { schools: [], lgas: [] };
+
+// ---------- question helpers ----------
+
+type Extra = Partial<MobileQuestionShape>;
+type Pair = readonly [value: string, label: string];
+const q = (id: string, type: string, label: string, extra: Extra = {}): MobileQuestionShape => ({
+  id,
+  name: id,
+  type,
+  label,
+  hint: null,
+  required: false,
+  relevant: null,
+  options: [],
+  cascadeParentId: null,
+  min: null,
+  max: null,
+  step: null,
+  unit: null,
+  wholeNumber: false,
+  calculation: null,
+  defaultToday: false,
+  ...extra,
+});
+const MAX_COUNT = 100_000_000;
+const count = (id: string, label: string, extra: Extra = {}) => q(id, "number", label, { min: 0, max: MAX_COUNT, wholeNumber: true, ...extra });
+const choice = (id: string, label: string, options: readonly Pair[], extra: Extra = {}) =>
+  q(id, "select_one", label, { options: options.map(([value, text]) => ({ value, label: text, parentValue: null })), ...extra });
+const many = (id: string, label: string, options: readonly Pair[], extra: Extra = {}) => ({ ...choice(id, label, options, extra), type: "select_multiple" });
+const same = (labels: readonly string[]): Pair[] => labels.map((label) => [label, label] as const);
+const pairs = (items: readonly { value: string; label: string }[]): Pair[] => items.map((item) => [item.value, item.label] as const);
+const YES_NO: Pair[] = [
+  ["yes", "Yes"],
+  ["no", "No"],
+];
+const group = (id: string, label: string, questions: MobileQuestionShape[], relevant: string | null = null): MobileGroupShape => ({ id, label, relevant, repeat: false, questions });
+const is = (id: string, value: string) => `\${${id}} = '${value}'`;
+const picked = (id: string, value: string) => `selected(\${${id}}, '${value}')`;
+
+// ---------- Bloomberg ----------
+
+/** Carried at the end of a choice whose name the LEA dataset left out, so the "specify" question shows for it. */
+const MISSING = "~missing";
+const marked = (value: string, missing: boolean) => (missing ? `${value} ${MISSING}` : value);
+const unmarked = (value: unknown): string => String(value ?? "").replace(new RegExp(`\\s+${MISSING}$`), "").trim();
+const isMissing = (label: string | null | undefined) => normalizeMissingLabel(label) === MISSING_LOCATION_LABEL;
+
+const EVIDENCE: { slot: string; label: string; required: boolean }[] = [
+  { slot: "signboard", label: "School Signboard / Building", required: true },
+  { slot: "classroom", label: "Classroom / Students", required: true },
+  { slot: "register", label: "Attendance Register", required: true },
+  { slot: "additional", label: "Additional Evidence", required: false },
+];
+const SPECIFY: { key: string; from: string; label: string }[] = [
+  { key: "state", from: "school_state", label: "State" },
+  { key: "lga", from: "school_lga", label: "LGA" },
+  { key: "ward", from: "school_ward", label: "Ward" },
+  { key: "location", from: "school_location", label: "Community / Location" },
+  { key: "school", from: "school", label: "School Name" },
+];
+
+interface Option {
+  label: string;
+  value: string;
+  parentValue: string | null;
+}
+
+/** State → LGA → Ward → Community → School, each narrowed by the one above it, from the schools the account may see. */
+export function schoolOptions(schools: SchoolRow[]): { state: Option[]; lga: Option[]; ward: Option[]; location: Option[]; school: Option[] } {
+  const out = { state: [] as Option[], lga: [] as Option[], ward: [] as Option[], location: [] as Option[], school: [] as Option[] };
+  const seen = new Map<string, string>();
+  const level = (list: Option[], prefix: string, path: string, label: string | null, raw: string | null, parent: string | null): string => {
+    const known = seen.get(`${prefix}:${path}`);
+    if (known) return known;
+    const shown = normalizeMissingLabel(label) || raw || MISSING_LOCATION_LABEL;
+    const value = marked(`${prefix}${list.length + 1}`, shown === MISSING_LOCATION_LABEL);
+    seen.set(`${prefix}:${path}`, value);
+    list.push({ label: shown, value, parentValue: parent });
+    return value;
+  };
+  for (const school of schools) {
+    const statePath = school.state ?? "";
+    const lgaPath = `${statePath}|${school.lga ?? ""}`;
+    const wardPath = `${lgaPath}|${school.ward ?? ""}`;
+    const locationPath = `${wardPath}|${school.location ?? ""}`;
+    const state = level(out.state, "s", statePath, school.state_label, school.state, null);
+    const lga = level(out.lga, "g", lgaPath, school.lga_label, school.lga, state);
+    const ward = level(out.ward, "w", wardPath, school.ward_label, school.ward, lga);
+    const location = level(out.location, "c", locationPath, school.location_label, school.location, ward);
+    const name = normalizeMissingLabel(school.school_name) || school.school_key;
+    out.school.push({ label: school.school_code ? `${name} (${school.school_code})` : name, value: marked(school.school_key, isMissing(school.school_name)), parentValue: location });
+  }
+  const byLabel = (a: Option, b: Option) => a.label.localeCompare(b.label);
+  out.state.sort(byLabel);
+  out.lga.sort(byLabel);
+  out.ward.sort(byLabel);
+  out.location.sort(byLabel);
+  out.school.sort(byLabel);
+  return out;
+}
+
+function bloombergGroups(schools: SchoolRow[]): MobileGroupShape[] {
+  const options = schoolOptions(schools);
+  const specify = (key: string) => {
+    const item = SPECIFY.find((entry) => entry.key === key);
+    return item ? [q(`specify_${key}`, "text", `Specify ${item.label}`, { required: true, relevant: picked(item.from, MISSING), hint: "The LGA dataset left this out. Type the correct name." })] : [];
+  };
+  const enrolment = (id: string, label: string, classes: ClassDef[]) =>
+    group(
+      id,
+      label,
+      [
+        q(`${id}_note`, "note", "Enter the actual number of pupils/students by class and sex. Do not estimate — use the school register or verified head count."),
+        ...classes.flatMap((item) => [count(`${item.key}_male`, `${item.label} — Male`, { required: true }), count(`${item.key}_female`, `${item.label} — Female`, { required: true })]),
+      ],
+    );
+  return [
+    group("school", "School Information", [
+      q("school_state", "select_one", "State", { required: true, options: options.state }),
+      ...specify("state"),
+      q("school_lga", "select_one", "LGA", { required: true, options: options.lga, cascadeParentId: "school_state" }),
+      ...specify("lga"),
+      q("school_ward", "select_one", "Ward", { required: true, options: options.ward, cascadeParentId: "school_lga" }),
+      ...specify("ward"),
+      q("school_location", "select_one", "Community / Location", { required: true, options: options.location, cascadeParentId: "school_ward" }),
+      ...specify("location"),
+      q("school", "select_one", "School Name", { required: true, options: options.school, cascadeParentId: "school_location" }),
+      ...specify("school"),
+      q("gps", "geopoint", "GPS Location", { required: true, hint: "Capture it at the school." }),
+    ]),
+    group("verification", "School Verification", [
+      choice("school_exists", "Does the school exist at this location?", YES_NO, { required: true }),
+      choice("not_found_reason", "Reason school was not found", pairs(NOT_FOUND_REASONS), { required: true, relevant: is("school_exists", "no") }),
+      choice("operational_status", "Operational Status", pairs(OPERATIONAL_STATUS), { required: true, relevant: is("school_exists", "yes") }),
+      q("head_teacher", "text", "Head Teacher / Contact Person", { required: true, relevant: is("school_exists", "yes") }),
+      q("head_phone", "text", "Phone Number", { required: true, relevant: is("school_exists", "yes") }),
+      q("date_of_visit", "date", "Date of Visit", { required: true, relevant: is("school_exists", "yes"), defaultToday: true }),
+      choice("register_available", "Register Available", YES_NO, { relevant: is("school_exists", "yes") }),
+    ]),
+    enrolment("primary", "Primary Section (P1 – P6)", PRIMARY_CLASSES),
+    enrolment("jss", "Junior Secondary (JSS1 – JSS3)", JSS_CLASSES),
+    enrolment("sss", "Senior Secondary (SS1 – SS3)", SSS_CLASSES),
+    group("evidence", "Required Photo Evidence", [
+      ...EVIDENCE.map((item) => q(`evidence_${item.slot}`, "photo", item.label, { required: item.required })),
+      q("remarks", "textarea", "Validator Remarks", { required: true }),
+      q("confirmed", "acknowledge", "I confirm these figures were taken from the school register or a verified head count.", { required: true }),
+    ]),
+  ];
+}
+
+// ---------- BMZ ----------
+
+function bmzGroups(lgas: string[]): MobileGroupShape[] {
+  const avail = pairs(AVAIL_OPTIONS);
+  return [
+    group("identification", "A · Identification", [
+      choice("cadre", "Cadre", pairs(CADRE_OPTIONS), { required: true }),
+      choice("sex", "Sex", pairs(SEX_OPTIONS), { required: true }),
+      q("community_ward", "text", "Community / Ward", { required: true }),
+      choice("bmz_lga", "LGA", same(lgas), { required: true }),
+      q("date_of_visit", "date", "Date of visit", { required: true, defaultToday: true }),
+      q("state_supervisor", "text", "State Supervisor", { required: true }),
+      q("gps", "geopoint", "GPS Location"),
+    ]),
+    group("service", "B · Training & Service Delivery", [
+      choice("trained_eye_care", "5. Trained on primary eye care?", YES_NO, { required: true }),
+      q("last_training_date", "date", "Date of last training", { required: true, relevant: is("trained_eye_care", "yes") }),
+      choice("refresher_status", "6. Refresher / on-job training received this quarter?", pairs(REFRESHER_OPTIONS), { required: true }),
+      many(
+        "activities",
+        "7. Primary activity this quarter (tick all that apply)",
+        PRIMARY_ACTIVITIES.map((item) => [item.key, item.label] as const),
+        { required: true },
+      ),
+      q("activity_other", "text", "Other activity (specify)", { required: true, relevant: picked("activities", "other") }),
+      q("linked_facility", "text", "8. Linked health facility", { required: true }),
+      choice("screening_kits", "9. Screening kits available & in use?", avail, { required: true }),
+      choice("eye_poster", "Eye poster available in the facility?", avail, { required: true }),
+      choice("register_updated", "10. Register / referral form up to date?", YES_NO, { required: true }),
+      q("register_reason", "text", "If No, reason", { required: true, relevant: is("register_updated", "no") }),
+      choice("referrals_evidence", "11. Evidence of referrals sent to facility?", YES_NO, { required: true }),
+      choice("referrals_made", "Were any referrals made?", [["yes", "Yes"], ["no", "No referrals made"]], { required: true }),
+      count("num_referrals", "Number of referrals", { required: true, relevant: is("referrals_made", "yes") }),
+      count("total_screened", "Total number screened"),
+    ]),
+    group("output", "D · Output, E · Challenges & Support", [
+      count("gatherings", "12. Number of community gatherings where eye health was disseminated this quarter", { required: true }),
+      many(
+        "challenges",
+        "13. Challenges faced (tick all + explain)",
+        CHALLENGE_ITEMS.map((item) => [item.key, item.label] as const),
+        { required: true },
+      ),
+      ...CHALLENGE_ITEMS.map((item) => q(`challenge_${item.key}`, "text", `${item.label} — please explain`, { required: true, relevant: picked("challenges", item.key) })),
+      q("suggestion_a", "text", "14. Suggestions to improve support — a"),
+      q("suggestion_b", "text", "Suggestion b"),
+      q("suggestion_c", "text", "Suggestion c"),
+    ]),
+    group("signoff", "F · Supervisor Comment & Sign-off", [
+      q("comments", "textarea", "15. Comments / Feedback"),
+      q("action_points", "textarea", "16. Action points for next monitoring"),
+      q("respondent_name", "text", "Name of respondent", { required: true }),
+      q("respondent_sig_date", "date", "Respondent signature date", { required: true, defaultToday: true }),
+      q("supervisor_name", "text", "Name of supervisor", { required: true }),
+      q("supervisor_sig_date", "date", "Supervisor signature date", { required: true, defaultToday: true }),
+    ]),
+  ];
+}
+
+// ---------- SARMAAN ACSM & MDA Supervision Checklist ----------
+
+const YNP = same(["Yes", "No", "Partly", "N/A"]);
+const YN = same(["Yes", "No"]);
+const YNA = same(["Yes", "No", "N/A"]);
+
+function sarmaanGroups(): MobileGroupShape[] {
+  const awareness = Array.from({ length: AWARENESS_SAMPLE_SIZE }).flatMap((_, index) =>
+    AWARENESS_COLUMNS.map((column) => choice(`aw_${index + 1}_${column.name}`, `Caregiver ${index + 1} — ${column.label}`, column.kind === "select" ? same(column.options ?? []) : YN)),
+  );
+  return [
+    group("acsm_location_teams", "A. Location & Teams", [
+      // State, LGA and Ward carry no list of their own: the phone fills them from the national registry.
+      q(ACSM_FIELD.state, "select_one", "State", { required: true }),
+      q(ACSM_FIELD.lga, "select_one", "LGA", { required: true }),
+      q(ACSM_FIELD.ward, "select_one", "Ward"),
+      q(ACSM_FIELD.community, "text", "Community"),
+      q(ACSM_FIELD.wardApexFacility, "text", "Ward Apex Facility"),
+      q(ACSM_FIELD.gps, "geopoint", "Supervision Location (GPS)", { hint: "Pins this visit on the supervision map." }),
+      q(ACSM_FIELD.supervisionDate, "date", "Date", { required: true, defaultToday: true }),
+      q(ACSM_FIELD.teamSupervised, "text", "Team(s) Supervised"),
+      count(ACSM_FIELD.teamsPlanned, "Teams Planned", { required: true, min: 1 }),
+      count(ACSM_FIELD.teamsWentOut, "Teams That Went Out", { required: true }),
+      q(ACSM_FIELD.teamReason, "text", "Reason any team did not go out", { hint: "Needed when fewer teams went out than were planned." }),
+    ]),
+    group(
+      "acsm_iec",
+      "B. IEC Materials & Visibility",
+      IEC_ITEMS.map((item) => choice(item.name, item.label, YNP, { required: true })),
+    ),
+    group("acsm_mobilization", "C. Town Announcers & Mobilization", [
+      ...MOBILIZATION_ITEMS.map((item) => choice(item.name, item.label, YN)),
+      many(ACSM_FIELD.idType, "Type of identification", same(ID_TYPES)),
+      ...ANNOUNCEMENT_CONTENT_ITEMS.map((item) => choice(item.name, item.label, YN)),
+      many(ACSM_FIELD.medicinePrevents, "What caregivers think the medicine prevents", same(MEDICINE_PREVENTS_OPTIONS)),
+    ]),
+    group("acsm_awareness", "D. Community Awareness Validation", [q("acsm_awareness_note", "note", "Ask a sample of 5 caregivers. The awareness rates are worked out when the checklist is sent."), ...awareness]),
+    group(
+      "acsm_drug",
+      "E. Drug Management & Administration",
+      DRUG_ITEMS.map((item) => choice(item.name, item.label, YNA, { required: true })),
+    ),
+    group("acsm_safety", "F. Eligibility & Safety", [
+      ...ELIGIBILITY_ITEMS.map((item) => choice(item.name, item.label, YNA, { required: true })),
+      count(ACSM_FIELD.aesObserved, "Adverse events observed"),
+      count(ACSM_FIELD.aesReferred, "Adverse events referred to facility"),
+    ]),
+    group(
+      "acsm_documentation",
+      "G. Documentation & House Marking",
+      DOCUMENTATION_ITEMS.map((item) => choice(item.name, item.label, YNP, { required: true })),
+    ),
+    group("acsm_summary", "H. Summary & Corrective Actions", [
+      q(ACSM_FIELD.issues, "textarea", "Issues identified"),
+      q(ACSM_FIELD.corrective, "textarea", "Corrective actions agreed"),
+      q(ACSM_FIELD.responsible, "text", "Responsible person"),
+      q(ACSM_FIELD.deadline, "date", "Action deadline", { allowFuture: true }),
+      q(ACSM_FIELD.supervisorName, "text", "Supervisor name"),
+      q(ACSM_FIELD.supervisorSignature, "signature", "Supervisor signature", { required: true }),
+      q(ACSM_FIELD.attestation, "acknowledge", "I confirm these observations are accurate and were made during this supervisory visit.", { required: true }),
+    ]),
+  ];
+}
+
+// ---------- SARMAAN ACSM indicator (SAIRF) category forms ----------
+
+/** Pictures an activity form may carry; each needs its signed consent form and an informed-consent confirmation. */
+export const IRF_PHOTO_SLOTS = [1, 2, 3] as const;
+
+function irfField(field: IrfCategoryField): MobileQuestionShape[] {
+  const base: Extra = { required: field.required === true, hint: field.what ?? null };
+  if (field.type === "number") return [count(field.key, field.label, base)];
+  if (field.type === "date") return [q(field.key, "date", field.label, { ...base, defaultToday: true })];
+  if (field.type === "acceptance") return [choice(field.key, field.label, same(ACCEPTANCE_LEVELS), base)];
+  if (field.type === "boolean") return [choice(field.key, field.label, YES_NO, base)];
+  if (field.type === "select") {
+    const options = same([...(field.options ?? []), ...(field.allowOther ? [OTHER_OPTION] : [])]);
+    const other = field.allowOther ? [q(`${field.key}__other`, "text", `${field.label} — specify`, { required: true, relevant: is(field.key, OTHER_OPTION) })] : [];
+    return [choice(field.key, field.label, options, base), ...other];
+  }
+  return [q(field.key, field.type === "longtext" ? "textarea" : "text", field.label, base)];
+}
+
+function irfGroups(form: IrfCategoryForm): MobileGroupShape[] {
+  const months = getReportingMonthOptions().map((month) => [month.value, month.label] as const);
+  return [
+    group("reporting", "Reporting details", [
+      choice(
+        "reporting_level",
+        "Reporting level",
+        [
+          ["lga", "LGA level"],
+          ["state", "State level"],
+        ],
+        { required: true },
+      ),
+      choice("reporting_month", "Reporting month", months, { required: true }),
+      q("state", "select_one", "State", { required: true }),
+      q("lga", "select_one", "LGA", { required: true, relevant: is("reporting_level", "lga") }),
+      q("ward", "select_one", "Ward", { relevant: is("reporting_level", "lga") }),
+      q("focal_person_phone", "text", "Focal person phone"),
+      ...(form.perMinistry
+        ? [
+            choice("ministry", "Reporting category / ministry", same([...MINISTRY_DEPARTMENTS, OTHER_OPTION]), { required: true, hint: "Each visit is one ministry or department. Add another visit for the next one." }),
+            q("ministry_other", "text", "Ministry / department name", { required: true, relevant: is("ministry", OTHER_OPTION) }),
+          ]
+        : []),
+      q("gps", "geopoint", "GPS Location", { required: true }),
+    ]),
+    ...form.groups.map((item, index) => group(`activity_${index + 1}`, item.activity, item.fields.flatMap(irfField))),
+    group("evidence", "Evidence & notes", [
+      q("narrative", "textarea", "Narrative / additional notes", { required: true }),
+      ...IRF_PHOTO_SLOTS.flatMap((slot) => [
+        q(`photo_${slot}`, "photo", slot === 1 ? "Activity picture" : `Activity picture ${slot}`, slot === 1 ? {} : { relevant: `\${photo_${slot - 1}}` }),
+        q(`caption_${slot}`, "text", `Caption for picture ${slot}`, { relevant: `\${photo_${slot}}` }),
+        q(`consent_${slot}`, "photo", `Signed consent form for picture ${slot}`, { required: true, relevant: `\${photo_${slot}}`, hint: "Take a picture of the signed consent form." }),
+        q(`informed_${slot}`, "acknowledge", `INFORMED CONSENT was given for picture ${slot}`, { required: true, relevant: `\${photo_${slot}}` }),
+      ]),
+    ]),
+  ];
+}
+
+// ---------- registry ----------
+
+interface Meta {
+  name: string;
+  description: string;
+  /** Raised whenever the questions change, so phones holding the form are offered the update. */
+  version: string;
+  /** Brand colours of the web filler: header band, then accent. */
+  colors: [header: string, primary: string];
+  requireLocation: boolean;
+  /** The private store its pictures are kept in, as on the web. */
+  bucket: "bloomberg-evidence" | "irf-evidence" | null;
+}
+
+export function specialMeta(code: string): Meta | null {
+  if (code === "bloomberg") return { name: BLOOMBERG_FORM_NAME, description: BLOOMBERG_FORM_DESC, version: "2026-12-29T00:00:00.000Z", colors: ["#0c2340", "#1f6feb"], requireLocation: false, bucket: "bloomberg-evidence" };
+  if (code === "bmz") return { name: BMZ_FORM_NAME, description: BMZ_FORM_DESC, version: "2026-12-29T00:00:00.000Z", colors: ["#0b3d2e", "#0f6b52"], requireLocation: false, bucket: null };
+  if (code === "sarmaan") return { name: SARMAAN_ACSM_FORM_NAME, description: SARMAAN_ACSM_DESC, version: "2026-12-29T00:00:00.000Z", colors: ["#12325b", "#2f6fe6"], requireLocation: true, bucket: null };
+  const form = irfForm(code);
+  if (!form) return null;
+  // The reporting months move on every month, so the form is offered again as updated then.
+  const month = `${new Date().toISOString().slice(0, 7)}-01T00:00:00.000Z`;
+  const version = "2026-12-29T00:00:00.000Z";
+  return { name: form.name, description: form.description, version: month > version ? month : version, colors: ["#12325b", form.color], requireLocation: false, bucket: "irf-evidence" };
+}
+
+export function specialGroups(code: string, choices: SpecialChoices = NO_CHOICES): MobileGroupShape[] {
+  if (code === "bloomberg") return bloombergGroups(choices.schools);
+  if (code === "bmz") return bmzGroups(choices.lgas);
+  if (code === "sarmaan") return sarmaanGroups();
+  const form = irfForm(code);
+  return form ? irfGroups(form) : [];
+}
+
+export function countSpecialQuestions(code: string): number {
+  return specialGroups(code).reduce((sum, item) => sum + item.questions.filter((question) => question.type !== "note").length, 0);
+}
+
+export function specialTheme(code: string): z.input<typeof MobileFormTheme> | null {
+  const meta = specialMeta(code);
+  if (!meta) return null;
+  const defaults = normalizeFormTheme(null);
+  const [headerBg, primary] = meta.colors;
+  return {
+    density: "comfortable",
+    radius: 14,
+    light: { ...defaults.light, primary, accent: primary, headerBg, headerText: "#ffffff" },
+    dark: { ...defaults.dark, primary, accent: primary, headerBg, headerText: "#ffffff" },
+  };
+}
+
+// ---------- reading the answers ----------
+
+/** Something in the answers that stops the entry being saved; shown to the collector as it is. */
+export class SpecialProblem extends Error {}
+
+type Answers = Record<string, unknown>;
+const empty = (value: unknown): boolean => value === undefined || value === null || (typeof value === "string" && value.trim() === "") || (Array.isArray(value) && value.length === 0);
+const textOf = (answers: Answers, key: string, max = 2000): string | null => {
+  const value = answers[key];
+  if (typeof value !== "string" && typeof value !== "number") return null;
+  const trimmed = String(value).trim();
+  if (trimmed.length > max) throw new SpecialProblem(`"${key}" is too long.`);
+  return trimmed || null;
+};
+const countOf = (answers: Answers, key: string): number | null => {
+  const value = answers[key];
+  if (empty(value)) return null;
+  const n = typeof value === "number" ? value : Number(String(value).replace(",", "."));
+  if (!Number.isInteger(n) || n < 0 || n > MAX_COUNT) throw new SpecialProblem(`"${key}" must be a whole number of 0 or more.`);
+  return n;
+};
+const dayOf = (answers: Answers, key: string): string | null => {
+  const value = textOf(answers, key, 40);
+  if (!value) return null;
+  if (!/^\d{4}-\d{2}-\d{2}/.test(value) || Number.isNaN(new Date(value.slice(0, 10)).getTime())) throw new SpecialProblem(`"${key}" is not a date.`);
+  return value.slice(0, 10);
+};
+const listOf = (answers: Answers, key: string): string[] => {
+  const value = answers[key];
+  if (Array.isArray(value)) return value.map((item) => String(item)).filter(Boolean);
+  return typeof value === "string" && value.trim() ? [value.trim()] : [];
+};
+const yes = (answers: Answers, key: string): boolean | null => (answers[key] === "yes" ? true : answers[key] === "no" ? false : null);
+interface Point {
+  lat: number;
+  lng: number;
+  accuracy: number | null;
+}
+const pointOf = (answers: Answers, key: string): Point | null => {
+  const value = answers[key];
+  if (!value || typeof value !== "object") return null;
+  const { lat, lng, accuracy } = value as { lat?: unknown; lng?: unknown; accuracy?: unknown };
+  if (typeof lat !== "number" || typeof lng !== "number" || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  return { lat, lng, accuracy: typeof accuracy === "number" && accuracy >= 0 ? accuracy : null };
+};
+
+/** Where a form's pictures are kept: under the caller's own folder, as the storage rules require. */
+export function specialPhotoPrefix(code: string, userId: string, entryId: string): string {
+  const category = code.startsWith("irf_") ? code.slice(4) : null;
+  return (category ? `${userId}/${category}/${entryId}-` : `${userId}/${entryId}/`).toLowerCase();
+}
+export const specialPhotoPath = (code: string, userId: string, entryId: string, photoId: string): string => `${specialPhotoPrefix(code, userId, entryId)}${photoId.toLowerCase()}.jpg`;
+const PHOTO_NAME = new RegExp(`^${UUID}\\.jpg$`);
+const ownPhoto = (path: unknown, code: string, userId: string, entryId: string): path is string => {
+  if (typeof path !== "string") return false;
+  const prefix = specialPhotoPrefix(code, userId, entryId);
+  return path.startsWith(prefix) && PHOTO_NAME.test(path.slice(prefix.length));
+};
+
+const SIGNATURE = /^data:image\/(?:png|jpeg|svg\+xml)[;,]/;
+const MAX_SIGNATURE = 200_000;
+
+/**
+ * What stops these answers being saved, by the form's own rules: a required question that shows and has no answer,
+ * a picture that is not this entry's, a signature that is not one. Null when the entry is complete.
+ */
+export function specialProblem(code: string, answers: Answers, userId: string, entryId: string): string | null {
+  const groups = specialGroups(code);
+  const map = buildNameToIdMap(groups.flatMap((item) => item.questions.map((question) => ({ id: question.id, name: question.name ?? undefined }))));
+  for (const item of groups) {
+    if (!evaluateRelevant(item.relevant ?? undefined, answers, map)) continue;
+    for (const question of item.questions) {
+      if (question.type === "note" || !evaluateRelevant(question.relevant ?? undefined, answers, map)) continue;
+      const value = answers[question.id];
+      const missing = empty(value) || (question.type === "acknowledge" && value !== true);
+      if (missing) {
+        if (question.required) return `Complete: ${question.label}.`;
+        continue;
+      }
+      if (question.type === "photo" && !ownPhoto(value, code, userId, entryId)) return `The picture for "${question.label}" was not received. Send the entry again.`;
+      if (question.type === "signature" && (typeof value !== "string" || !SIGNATURE.test(value) || value.length > MAX_SIGNATURE)) return `Sign again: ${question.label}.`;
+    }
+  }
+  return null;
+}
+
+export interface BuildContext {
+  userId: string;
+  entryId: string;
+  projectId: string;
+  completedAt: string;
+}
+
+// ---------- Bloomberg row ----------
+
+export const bloombergSchoolKey = (answers: Answers): string => unmarked(answers["school"]);
+
+export function toBloombergRow(answers: Answers, school: SchoolRow, context: BuildContext) {
+  const gps = pointOf(answers, "gps");
+  if (!gps) throw new SpecialProblem("Capture the GPS location at the school.");
+  const exists = answers["school_exists"] === "yes" ? "yes" : "no";
+  const enrolment: Record<string, { male: number; female: number }> = {};
+  let male = 0;
+  let female = 0;
+  for (const item of ALL_CLASSES) {
+    const m = countOf(answers, `${item.key}_male`);
+    const f = countOf(answers, `${item.key}_female`);
+    if (m === null || f === null) throw new SpecialProblem("Enter male and female counts for every class.");
+    enrolment[item.key] = { male: m, female: f };
+    male += m;
+    female += f;
+  }
+  const specified: Record<string, string> = {};
+  for (const item of SPECIFY) {
+    const value = textOf(answers, `specify_${item.key}`, 200);
+    if (value) specified[item.key] = value;
+  }
+  const evidence: Record<string, string> = {};
+  for (const item of EVIDENCE) {
+    const path = answers[`evidence_${item.slot}`];
+    if (typeof path === "string" && path) evidence[item.slot] = path;
+  }
+  return {
+    id: context.entryId,
+    validator_id: context.userId,
+    school_key: school.school_key,
+    state: school.state,
+    lga: school.lga,
+    ward: school.ward,
+    location: school.location,
+    school_name: school.school_name,
+    school_code: school.school_code,
+    school_type: school.school_type,
+    school_level: school.school_level,
+    ownership: school.ownership,
+    gps_lat: gps.lat,
+    gps_lng: gps.lng,
+    gps_accuracy: gps.accuracy,
+    verification: {
+      school_exists: exists,
+      not_found_reason: exists === "no" ? (textOf(answers, "not_found_reason", 60) ?? "") : "",
+      operational_status: exists === "yes" ? (textOf(answers, "operational_status", 60) ?? "operational") : "operational",
+      head_teacher: textOf(answers, "head_teacher", 200) ?? "",
+      head_phone: textOf(answers, "head_phone", 40) ?? "",
+      date_of_visit: dayOf(answers, "date_of_visit") ?? context.completedAt.slice(0, 10),
+      register_available: answers["register_available"] !== "no",
+    },
+    enrolment,
+    specified_locations: specified,
+    total_male: male,
+    total_female: female,
+    grand_total: male + female,
+    evidence,
+    remarks: textOf(answers, "remarks", 5000),
+    status: "sent",
+    submitted_at: context.completedAt,
+    submission_uuid: context.entryId,
+    client_submitted_at: context.completedAt,
+  };
+}
+
+// ---------- BMZ row ----------
+
+export function toBmzRow(answers: Answers, context: BuildContext) {
+  const trained = yes(answers, "trained_eye_care");
+  const registerUpdated = yes(answers, "register_updated");
+  const referralsEvidence = yes(answers, "referrals_evidence");
+  const activities = listOf(answers, "activities");
+  const refresher = textOf(answers, "refresher_status", 40) ?? "";
+  const kits = textOf(answers, "screening_kits", 40) ?? "";
+  const poster = textOf(answers, "eye_poster", 40) ?? "";
+  const noReferrals = answers["referrals_made"] === "no";
+  const compliance = computeCompliance({ trainedEyeCare: trained, refresherStatus: refresher, activitiesCount: activities.length, screeningKits: kits, eyePoster: poster, registerUpdated, referralsEvidence });
+  const gps = pointOf(answers, "gps");
+  return {
+    id: context.entryId,
+    monitor_id: context.userId,
+    date_of_visit: dayOf(answers, "date_of_visit"),
+    state: "Jigawa",
+    lga: textOf(answers, "bmz_lga", 120),
+    community_ward: textOf(answers, "community_ward", 200),
+    state_supervisor: textOf(answers, "state_supervisor", 200),
+    cadre: textOf(answers, "cadre", 40),
+    sex: textOf(answers, "sex", 20),
+    trained_eye_care: trained,
+    last_training_date: trained ? dayOf(answers, "last_training_date") : null,
+    refresher_status: refresher,
+    primary_activities: activities,
+    primary_activity_other: activities.includes("other") ? textOf(answers, "activity_other", 500) : null,
+    linked_facility: textOf(answers, "linked_facility", 200),
+    screening_kits: kits || null,
+    eye_poster: poster || null,
+    register_updated: registerUpdated,
+    register_reason: registerUpdated ? null : textOf(answers, "register_reason", 500),
+    referrals_evidence: referralsEvidence,
+    num_referrals: noReferrals ? 0 : countOf(answers, "num_referrals"),
+    no_referrals: noReferrals,
+    total_screened: countOf(answers, "total_screened"),
+    gatherings_count: countOf(answers, "gatherings"),
+    challenges: listOf(answers, "challenges").map((type) => ({ type, explain: textOf(answers, `challenge_${type}`, 1000) ?? "" })),
+    suggestions: ["suggestion_a", "suggestion_b", "suggestion_c"].map((key) => textOf(answers, key, 1000)).filter((value): value is string => !!value),
+    supervisor_comments: textOf(answers, "comments", 5000) ?? "",
+    action_points: textOf(answers, "action_points", 5000) ?? "",
+    respondent_name: textOf(answers, "respondent_name", 200),
+    respondent_sig_date: dayOf(answers, "respondent_sig_date"),
+    supervisor_name: textOf(answers, "supervisor_name", 200),
+    supervisor_sig_date: dayOf(answers, "supervisor_sig_date"),
+    gps_lat: gps?.lat ?? null,
+    gps_lng: gps?.lng ?? null,
+    gps_accuracy: gps?.accuracy ?? null,
+    compliance_score: compliance,
+    readiness_band: readinessBand(compliance).label,
+    status: "sent",
+    submission_uuid: context.entryId,
+    client_submitted_at: context.completedAt,
+  };
+}
+
+// ---------- SARMAAN checklist answers ----------
+
+/** The checklist as the web saves it: the answers by name, plus the rates it works out. */
+export function toSarmaanData(answers: Answers): { data: Record<string, unknown>; location: { lat: number; lng: number } | null } {
+  const planned = countOf(answers, ACSM_FIELD.teamsPlanned) ?? 0;
+  const went = countOf(answers, ACSM_FIELD.teamsWentOut) ?? 0;
+  const notOut = Math.max(0, planned - went);
+  if (notOut > 0 && !textOf(answers, ACSM_FIELD.teamReason)) throw new SpecialProblem("Enter the reason at least one team did not go out.");
+  const rows = Array.from({ length: AWARENESS_SAMPLE_SIZE }).map((_, index) => index + 1);
+  const rate = (column: string) => {
+    const answered = rows.filter((row) => !empty(answers[`aw_${row}_${column}`]));
+    if (!answered.length) return 0;
+    return Math.round((answered.filter((row) => answers[`aw_${row}_${column}`] === "Yes").length / answered.length) * 100);
+  };
+  const gps = pointOf(answers, ACSM_FIELD.gps);
+  return {
+    data: {
+      ...answers,
+      [ACSM_FIELD.teamsNotOut]: notOut,
+      [ACSM_FIELD.deploymentRate]: planned > 0 ? Math.round((went / planned) * 100) : 0,
+      [ACSM_FIELD.awarenessRate]: rate("heard"),
+      [ACSM_FIELD.ageKnowledge]: rate("knows_age"),
+      [ACSM_FIELD.freeMedicineKnowledge]: rate("knows_free"),
+    },
+    location: gps ? { lat: gps.lat, lng: gps.lng } : null,
+  };
+}
+
+// ---------- SAIRF row ----------
+
+export function toIrfRow(code: string, answers: Answers, context: BuildContext) {
+  const form = irfForm(code);
+  if (!form) throw new SpecialProblem("This form is no longer offered.");
+  const gps = pointOf(answers, "gps");
+  if (!gps) throw new SpecialProblem("Capture the GPS location.");
+  const month = textOf(answers, "reporting_month", 7) ?? "";
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new SpecialProblem("Choose the reporting month.");
+  const level = answers["reporting_level"] === "state" ? "state" : "lga";
+  const direct: Record<string, unknown> = {};
+  const free: Record<string, unknown> = {};
+  for (const field of form.groups.flatMap((item) => item.fields)) {
+    let value: unknown = field.type === "number" ? countOf(answers, field.key) : field.type === "date" ? dayOf(answers, field.key) : field.type === "boolean" ? yes(answers, field.key) : textOf(answers, field.key, 5000);
+    if (field.type === "select" && value === OTHER_OPTION) value = textOf(answers, `${field.key}__other`, 500) ?? OTHER_OPTION;
+    if (field.column) direct[field.column] = value;
+    else free[field.key] = value;
+  }
+  const evidence = IRF_PHOTO_SLOTS.flatMap((slot) => {
+    const path = answers[`photo_${slot}`];
+    if (typeof path !== "string" || !path) return [];
+    if (answers[`informed_${slot}`] !== true || typeof answers[`consent_${slot}`] !== "string") throw new SpecialProblem("Every activity picture needs its signed consent form and the informed-consent confirmation.");
+    return [
+      {
+        path,
+        caption: textOf(answers, `caption_${slot}`, 500),
+        consent: true,
+        informed_consent: true,
+        consent_form_path: answers[`consent_${slot}`] as string,
+        consent_form_name: null,
+        consented_at: context.completedAt,
+      },
+    ];
+  });
+  const ministry = form.perMinistry ? (answers["ministry"] === OTHER_OPTION ? textOf(answers, "ministry_other", 300) : textOf(answers, "ministry", 300)) : null;
+  return {
+    id: context.entryId,
+    project_id: context.projectId,
+    created_by: context.userId,
+    form_category: form.id,
+    reporting_level: level,
+    ministry_department: ministry,
+    reporting_period: getReportingMonthOptions().find((option) => option.value === month)?.label ?? month,
+    reporting_month: `${month}-01`,
+    state: textOf(answers, "state", 120),
+    lga: level === "lga" ? textOf(answers, "lga", 120) : null,
+    ward: level === "lga" ? textOf(answers, "ward", 120) : null,
+    focal_person_phone: textOf(answers, "focal_person_phone", 40),
+    narrative: textOf(answers, "narrative", 10000),
+    gps_lat: gps.lat,
+    gps_lng: gps.lng,
+    submission_status: "submitted",
+    evidence,
+    answers: free,
+    ...direct,
+  };
+}

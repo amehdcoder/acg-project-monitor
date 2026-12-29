@@ -561,6 +561,84 @@ export function getRecordsSetup(input: GetRecordsSetupInput): Promise<GetRecords
   return api.get<GetRecordsSetupOutput>(`/api/public/mobile/record-setup` + "?input=" + encodeURIComponent(JSON.stringify(input)));
 }
 
+export interface GetSpecialFormInput {
+  id: string;
+}
+export interface GetSpecialFormOutput {
+  id: string;
+  code: string;
+  projectId: string;
+  projectName: string;
+  name: string;
+  description: string | null;
+  questionCount: number;
+  updatedAt: string;
+  requireLocation: boolean;
+  theme: {
+    density: "compact" | "comfortable" | "spacious" | "__unknown__";
+    radius: number;
+    light: {
+      background: string;
+      foreground: string;
+      card: string;
+      primary: string;
+      accent: string;
+      headerBg: string;
+      headerText: string;
+      border: string;
+    };
+    dark: {
+      background: string;
+      foreground: string;
+      card: string;
+      primary: string;
+      accent: string;
+      headerBg: string;
+      headerText: string;
+      border: string;
+    };
+  } | null;
+  groups: {
+    id: string;
+    label: string;
+    relevant: string | null;
+    repeat: boolean;
+    questions: {
+      id: string;
+      name: string | null;
+      type: string;
+      label: string;
+      hint: string | null;
+      required: boolean;
+      relevant: string | null;
+      options: {
+        label: string;
+        value: string;
+        parentValue: string | null;
+      }[];
+      cascadeParentId: string | null;
+      min: number | null;
+      max: number | null;
+      step: number | null;
+      unit: string | null;
+      wholeNumber: boolean;
+      calculation: string | null;
+      defaultToday: boolean;
+      allowFuture: boolean;
+      minDate: string | null;
+      maxDate: string | null;
+      pattern: string | null;
+      message: string | null;
+      constraintMessage: string | null;
+    }[];
+  }[];
+}
+/** One purpose-built form with its questions and the choices this account may pick from */
+export function getSpecialForm(input: GetSpecialFormInput): Promise<GetSpecialFormOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetSpecialFormOutput>(`/api/public/mobile/special/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"theme":{"anyOf":{"object":{"props":{"density":{"enum":["compact","comfortable","spacious"]}}}}}}}) as GetSpecialFormOutput);
+}
+
 export interface ListBeneficiariesInput {
   projectId: string;
   search?: string;
@@ -684,6 +762,23 @@ export interface ListRecordsWorkOutput {
 /** People to act on in one project: follow-ups due, lost to follow-up, or no services yet, with the size of each list */
 export function listRecordsWork(input: ListRecordsWorkInput): Promise<ListRecordsWorkOutput> {
   return api.get<ListRecordsWorkOutput>(`/api/public/mobile/records/work` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
+export interface ListSpecialFormsOutput {
+  forms: {
+    id: string;
+    code: string;
+    projectId: string;
+    projectName: string;
+    name: string;
+    description: string | null;
+    questionCount: number;
+    updatedAt: string;
+  }[];
+}
+/** The purpose-built forms (Bloomberg, BMZ Eye Health, SARMAAN) the caller may fill in, per project */
+export function listSpecialForms(): Promise<ListSpecialFormsOutput> {
+  return api.get<ListSpecialFormsOutput>(`/api/public/mobile/special`);
 }
 
 export interface RecordFollowUpInput {
@@ -921,6 +1016,28 @@ export function submitMicroplanEntry(input: SubmitMicroplanEntryInput): Promise<
   return api.post<SubmitMicroplanEntryOutput>(`/api/public/mobile/microplan`, input);
 }
 
+export interface SubmitSpecialEntryInput {
+  formId: string;
+  entryId: string;
+  answers: {
+    [k: string]: unknown | undefined;
+  };
+  location?: {
+    lat: number;
+    lng: number;
+    accuracy?: number | null;
+  } | null;
+  completedAt: string;
+}
+export interface SubmitSpecialEntryOutput {
+  id: string;
+  alreadySent: boolean;
+}
+/** Send one filled-in special form; sending the same entryId again is safe */
+export function submitSpecialEntry(input: SubmitSpecialEntryInput): Promise<SubmitSpecialEntryOutput> {
+  return api.post<SubmitSpecialEntryOutput>(`/api/public/mobile/special`, input);
+}
+
 export interface UploadRecordPhotoInput {
   projectId: string;
   recordId: string;
@@ -933,4 +1050,18 @@ export interface UploadRecordPhotoOutput {
 /** Keep one picture for a registration or a potential case once the record itself has been sent; sending the same picture again is safe */
 export function uploadRecordPhoto(input: UploadRecordPhotoInput): Promise<UploadRecordPhotoOutput> {
   return api.post<UploadRecordPhotoOutput>(`/api/public/mobile/photos`, input);
+}
+
+export interface UploadSpecialPhotoInput {
+  formId: string;
+  entryId: string;
+  photoId: string;
+  image: string;
+}
+export interface UploadSpecialPhotoOutput {
+  path: string;
+}
+/** Keep one picture for a special form entry before the entry itself is sent; sending the same picture again is safe */
+export function uploadSpecialPhoto(input: UploadSpecialPhotoInput): Promise<UploadSpecialPhotoOutput> {
+  return api.post<UploadSpecialPhotoOutput>(`/api/public/mobile/special/photos`, input);
 }

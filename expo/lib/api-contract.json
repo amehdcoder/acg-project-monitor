@@ -2937,6 +2937,461 @@
       }
     },
     {
+      "name": "getSpecialForm",
+      "method": "GET",
+      "path": "/api/public/mobile/special/$id",
+      "file": "src/routes/api/public/mobile/special/$id.ts",
+      "summary": "One purpose-built form with its questions and the choices this account may pick from",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "questionCount": {
+            "type": "number"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+          },
+          "requireLocation": {
+            "type": "boolean"
+          },
+          "theme": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "density": {
+                    "type": "string",
+                    "enum": [
+                      "compact",
+                      "comfortable",
+                      "spacious"
+                    ]
+                  },
+                  "radius": {
+                    "type": "number"
+                  },
+                  "light": {
+                    "type": "object",
+                    "properties": {
+                      "background": {
+                        "type": "string"
+                      },
+                      "foreground": {
+                        "type": "string"
+                      },
+                      "card": {
+                        "type": "string"
+                      },
+                      "primary": {
+                        "type": "string"
+                      },
+                      "accent": {
+                        "type": "string"
+                      },
+                      "headerBg": {
+                        "type": "string"
+                      },
+                      "headerText": {
+                        "type": "string"
+                      },
+                      "border": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "background",
+                      "foreground",
+                      "card",
+                      "primary",
+                      "accent",
+                      "headerBg",
+                      "headerText",
+                      "border"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "dark": {
+                    "type": "object",
+                    "properties": {
+                      "background": {
+                        "type": "string"
+                      },
+                      "foreground": {
+                        "type": "string"
+                      },
+                      "card": {
+                        "type": "string"
+                      },
+                      "primary": {
+                        "type": "string"
+                      },
+                      "accent": {
+                        "type": "string"
+                      },
+                      "headerBg": {
+                        "type": "string"
+                      },
+                      "headerText": {
+                        "type": "string"
+                      },
+                      "border": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "background",
+                      "foreground",
+                      "card",
+                      "primary",
+                      "accent",
+                      "headerBg",
+                      "headerText",
+                      "border"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "density",
+                  "radius",
+                  "light",
+                  "dark"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "relevant": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "repeat": {
+                  "type": "boolean"
+                },
+                "questions": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "type": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "hint": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "required": {
+                        "type": "boolean"
+                      },
+                      "relevant": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "options": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "label": {
+                              "type": "string"
+                            },
+                            "value": {
+                              "type": "string"
+                            },
+                            "parentValue": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "label",
+                            "value",
+                            "parentValue"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "cascadeParentId": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "min": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "max": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "step": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "unit": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "wholeNumber": {
+                        "type": "boolean"
+                      },
+                      "calculation": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "defaultToday": {
+                        "type": "boolean"
+                      },
+                      "allowFuture": {
+                        "default": false,
+                        "type": "boolean"
+                      },
+                      "minDate": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "maxDate": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "pattern": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "message": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "constraintMessage": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "type",
+                      "label",
+                      "hint",
+                      "required",
+                      "relevant",
+                      "options",
+                      "cascadeParentId",
+                      "min",
+                      "max",
+                      "step",
+                      "unit",
+                      "wholeNumber",
+                      "calculation",
+                      "defaultToday",
+                      "allowFuture",
+                      "minDate",
+                      "maxDate",
+                      "pattern",
+                      "message",
+                      "constraintMessage"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "label",
+                "relevant",
+                "repeat",
+                "questions"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "projectId",
+          "projectName",
+          "name",
+          "description",
+          "questionCount",
+          "updatedAt",
+          "requireLocation",
+          "theme",
+          "groups"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "listBeneficiaries",
       "method": "GET",
       "path": "/api/public/mobile/records",
@@ -3527,6 +3982,79 @@
           "nextOffset",
           "counts",
           "lostAfterDays"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "listSpecialForms",
+      "method": "GET",
+      "path": "/api/public/mobile/special",
+      "file": "src/routes/api/public/mobile/special/index.ts",
+      "summary": "The purpose-built forms (Bloomberg, BMZ Eye Health, SARMAAN) the caller may fill in, per project",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "forms": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "projectId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "projectName": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "questionCount": {
+                  "type": "number"
+                },
+                "updatedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                }
+              },
+              "required": [
+                "id",
+                "code",
+                "projectId",
+                "projectName",
+                "name",
+                "description",
+                "questionCount",
+                "updatedAt"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "forms"
         ],
         "additionalProperties": false
       }
@@ -4748,6 +5276,104 @@
       }
     },
     {
+      "name": "submitSpecialEntry",
+      "method": "POST",
+      "path": "/api/public/mobile/special",
+      "file": "src/routes/api/public/mobile/special/index.ts",
+      "summary": "Send one filled-in special form; sending the same entryId again is safe",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "formId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "entryId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "answers": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "lat": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  "lng": {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  },
+                  "accuracy": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "lat",
+                  "lng"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+          }
+        },
+        "required": [
+          "formId",
+          "entryId",
+          "answers",
+          "completedAt"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "alreadySent": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "alreadySent"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "uploadRecordPhoto",
       "method": "POST",
       "path": "/api/public/mobile/photos",
@@ -4799,6 +5425,59 @@
         ],
         "additionalProperties": false
       }
+    },
+    {
+      "name": "uploadSpecialPhoto",
+      "method": "POST",
+      "path": "/api/public/mobile/special/photos",
+      "file": "src/routes/api/public/mobile/special/photos.ts",
+      "summary": "Keep one picture for a special form entry before the entry itself is sent; sending the same picture again is safe",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "formId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "entryId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "photoId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "image": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 960000
+          }
+        },
+        "required": [
+          "formId",
+          "entryId",
+          "photoId",
+          "image"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
     }
   ],
   "sources": {
@@ -4815,8 +5494,14 @@
     "src/lib/api-schemas/mobile-photos.ts": "sha256:4094789f8d6bed1b22586c04c3ddcad03e6ce8b4733082a53b4725e917d21768",
     "src/lib/api-schemas/mobile-records.server.ts": "sha256:36faa207934f67d13e6e30e95cceb8a17d845bacac1510e6175409068294a24c",
     "src/lib/api-schemas/mobile-records.ts": "sha256:0bffe4ada76b0ac26c995d779cf372d8cdc4a3f98dadc9f8d4d26f8cad6dcc5a",
+    "src/lib/api-schemas/mobile-special.server.ts": "sha256:d5f00d7d3b5c51608b643771ab4513fe3bd8f37e7211222a5319e29ecc8b75ad",
+    "src/lib/api-schemas/mobile-special.ts": "sha256:a4eb58f203f6ebd4f23400c39ca1b818ee7accd127e2c9d471e9f2a281bcb2b5",
     "src/lib/api-schemas/mobile.ts": "sha256:d1d938baf55876f30c25e025023327b8475d59c4f51c2721558502cd6bd441f7",
+    "src/lib/bloomberg/definition.ts": "sha256:c117b28c6f78c8335b83963a16f6fc5ef0dd34a1cfa63246c6e6481226610739",
+    "src/lib/bmz/definition.ts": "sha256:8b8782d144c730b7605a53983eabc1f4f024c2b6161a3bb5f89bd9fdb422ba3d",
     "src/lib/formTheme.ts": "sha256:2c2e06bf40b33a977c1230e5da2e34d691df798ffe135b10b812d1d9ed64d826",
+    "src/lib/irf/categoryForms.ts": "sha256:86fd1e8ed9f0098d146c7d4e201718c2007e05d92909ce2a11fe0324129f6ed8",
+    "src/lib/irf/reportingMonths.ts": "sha256:f5e0f681e0bafb5a4d182a11a6f128b27f4312eb53f55058969b1912abb89b18",
     "src/lib/nigeriaAdminData.ts": "sha256:06e0f81a156f53046157c862b7d6c3ca0f8a88977cae3f7264e5673be6410895",
     "src/lib/programmeModule/componentOutcomes.ts": "sha256:77e6c50aa000d68c1de9649e407048ad7efd434ab18ea875369b8fd9e5ad880c",
     "src/lib/programmeModule/graduation.ts": "sha256:7dc905b4485a31f6a8d0ec97fd6743c5b7be56eaf10f8ae81f156e7d59a58c01",
@@ -4824,6 +5509,8 @@
     "src/lib/programmeModule/livelihoodObservation.ts": "sha256:bc76661f82121476af2335ee8761403ef59a222dfcdaba8d020f262718620476",
     "src/lib/programmeModule/livelihoodScoring.ts": "sha256:6c60225a37afcdb9dd6d37b858dd7b9e329b863534a34033641e6e53ed3c66ab",
     "src/lib/programmeModule/washingtonGroup.ts": "sha256:c6f52d6cc7a9b795842176933cce20cacb7fa1caaeed5988c93e160d5234c87a",
+    "src/lib/sarmaan/acsmChecklist.ts": "sha256:67c425084343a1a652cca284e5a6b82f203a9ad6c47ccd83423d8cc6db9d3327",
+    "src/lib/skipLogic.ts": "sha256:ae7cc8b691acf0c50b37d17db80558b55615da722fcd0b94574032c878f3d988",
     "src/lib/standardAssessments/definitions.ts": "sha256:b937971aec5291edba9c52a385579be968de0b74f61b799ba54c9fdccb21a4b5",
     "src/lib/standardAssessments/hfat.generated.ts": "sha256:daa751b8292979d1f10e11235f27d33370d8cf4161c8d401aad5946eea1e65e5",
     "src/lib/standardAssessments/lfat.generated.ts": "sha256:f3eece4cc09b458102d101c935ef6a22dc3e3192d3d792d511ef3e0b2c58d116",
@@ -4831,7 +5518,7 @@
     "src/routes/api/public/mobile/case-search.ts": "sha256:4d831abad529f6734f9193e7d07b7ec8a3121f657e720eff9a129d8083d652b1",
     "src/routes/api/public/mobile/follow-ups.ts": "sha256:23e5cc14dfeb6f0e547c3b52b9f9d31174581f208d64892ad19bb97760439bc4",
     "src/routes/api/public/mobile/forms/$id.ts": "sha256:b52881c2e4d3307b259cb63ed4da51b824b8f37370130b0efa686cf3ddc90671",
-    "src/routes/api/public/mobile/forms/index.ts": "sha256:1afcbe681263de9150e5682baac1fde62f5b9ba6d7a685ae6ff3b1129dc1188e",
+    "src/routes/api/public/mobile/forms/index.ts": "sha256:fbad20aeccca8a16860f8cd127d7a6ed9e9270d63c5685115a43bf12064693e2",
     "src/routes/api/public/mobile/home.ts": "sha256:3000514757f3b0e7a88d7c2b3ebad742958ae5b595604a5e27086846b54d0b76",
     "src/routes/api/public/mobile/livelihood/$id.ts": "sha256:8773835dea73b686ef8da87df83fb1268a050ec881877fe27319c14a14acf7f4",
     "src/routes/api/public/mobile/livelihood/assessments.ts": "sha256:130be8514c539b5ebee38f9de44c10106f656d58dedd59a90757c039663258fc",
@@ -4850,6 +5537,9 @@
     "src/routes/api/public/mobile/records/work.ts": "sha256:ddfc02df52268615accfa7e04e9176f8fbb2a9e7ec253d2e05c9a8090aad4676",
     "src/routes/api/public/mobile/referrals.ts": "sha256:77807d68fd45a00f482f5da8c556b1a38a76e4b8261ae59c46df53fac64f9505",
     "src/routes/api/public/mobile/services.ts": "sha256:4bd743a9c327fec7f79fd4b73606084ebf5686da1645936817e01729e09f24f4",
+    "src/routes/api/public/mobile/special/$id.ts": "sha256:e1c6eec17ab3d72db907a9128153015ccd29009dd51b9c6a0099998caf7b29e6",
+    "src/routes/api/public/mobile/special/index.ts": "sha256:42304a7d5a55a5a3ead59c73f19c42bb424962f95334aac212a4145f29bea95c",
+    "src/routes/api/public/mobile/special/photos.ts": "sha256:125769a5470c9e45dea30b25d84d9bb770ca5c4be67d241953e84017dc12a794",
     "src/routes/api/public/mobile/submissions.ts": "sha256:a69eaa571c430ad64e1c36e48fc27332d4faef8fcaeed310a8a37963a3318f9a",
     "src/routes/api/public/version.ts": "sha256:a0e9680baf0700f6716d068920d21c470034b70aa4461ab38f1d02f25bf5c49b",
     "supabase/functions/_shared/microplanBanking.ts": "sha256:207952bc5cec43a6a70f2069935983dc2d03b8a0bca59c8a664df0e88d6101c1"

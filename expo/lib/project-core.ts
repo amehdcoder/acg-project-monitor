@@ -22,7 +22,7 @@ export function pickProject<P extends { id: string; name: string }>(projects: P[
 export function inProject(item: { projectId?: string | null | undefined; kind?: string; detail?: string | null }, project: { id: string; name: string } | null): boolean {
   if (!project) return true;
   if (item.projectId) return item.projectId === project.id;
-  if ((item.kind === "form" || item.kind === "microplan") && item.detail) return item.detail === project.name;
+  if ((item.kind === "form" || item.kind === "microplan" || item.kind === "special") && item.detail) return item.detail === project.name;
   return true;
 }
 

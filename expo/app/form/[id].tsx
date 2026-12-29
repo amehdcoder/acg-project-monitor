@@ -22,6 +22,7 @@ import type { Responses } from "@/lib/forms/skipLogic";
 import { success } from "@/lib/haptics";
 import { capturePosition, type Position } from "@/lib/location";
 import { isMicroplanId, microplanProblem } from "@/lib/microplan-core";
+import { isSpecialId, localPhotosIn } from "@/lib/special-core";
 import { symbolProps } from "@/lib/symbols";
 import { useThemeColors } from "@/lib/theme";
 
@@ -47,7 +48,8 @@ export default function FormScreen() {
   // The Geo Microplanning entry form is filled in like any other, and sent to the project's microplan.
   // A form with its own theme on the web carries it here: header band, colours, corners and spacing.
   const header = useLookFor(form?.theme).colors;
-  const kind = isMicroplanId(id) ? ("microplan" as const) : ("form" as const);
+  // The special forms (Bloomberg, BMZ Eye Health, SARMAAN) are filled in the same way and saved where the web saves them.
+  const kind = isMicroplanId(id) ? ("microplan" as const) : isSpecialId(id) ? ("special" as const) : ("form" as const);
 
   useEffect(() => {
     let live = true;
@@ -95,9 +97,10 @@ export default function FormScreen() {
         if ("problem" in result) return `This form records where it was filled in. ${result.problem}`;
         location = result.position;
       }
-      payload = { formId: form.id, submissionId: entryId, answers: cleaned, location, completedAt: new Date().toISOString() };
+      payload = kind === "special" ? { formId: form.id, entryId, answers: cleaned, location, completedAt: new Date().toISOString() } : { formId: form.id, submissionId: entryId, answers: cleaned, location, completedAt: new Date().toISOString() };
     }
-    const kept = await finalizeForm({ id: entryId, kind, title: form.name, detail: form.projectName, formId: form.id, projectId: form.projectId }, { answers, step: 0, payload, review: reviewOf(form.groups, answers, "id") });
+    const photos = kind === "special" ? localPhotosIn(cleaned).map((item) => item.photo) : [];
+    const kept = await finalizeForm({ id: entryId, kind, title: form.name, detail: form.projectName, formId: form.id, projectId: form.projectId }, { answers, step: 0, payload, review: reviewOf(form.groups, answers, "id") }, photos);
     if (!kept) return "This phone could not keep the form. Free some space and try again.";
     success();
     setFinalized(true);

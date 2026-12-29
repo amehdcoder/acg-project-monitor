@@ -15,7 +15,9 @@ import {
   setGraduationStep,
   submitForm,
   submitMicroplanEntry,
+  submitSpecialEntry,
   uploadRecordPhoto,
+  uploadSpecialPhoto,
   type RecordFollowUpInput,
   type RecordLivelihoodAssessmentInput,
   type RecordLivelihoodVerificationInput,
@@ -26,6 +28,7 @@ import {
   type SetGraduationStepInput,
   type SubmitFormInput,
   type SubmitMicroplanEntryInput,
+  type SubmitSpecialEntryInput,
 } from "./api.gen";
 import { failureFor, finalize, remove, settle, upsertDraft, type Entry, type NewEntry, type SendResult } from "./entries-core";
 import { readBlankForm } from "./blank-forms";
@@ -35,6 +38,7 @@ import { forgetPhotos, readPhoto } from "./photos";
 import { PHOTO_LEFT_OUT, photosToAttach, type LocalPhoto } from "./photos-core";
 import { renewSignIn, serverReason } from "./renew";
 import { refreshSaved } from "./saved";
+import { localPhotosIn, PHOTO_GONE, withStoredPhotos } from "./special-core";
 import { readJson, removeKeys, writeJson } from "./storage";
 import { withTimeout } from "./timeout";
 
@@ -110,11 +114,12 @@ export async function saveDraft(entry: NewEntry, body: { answers: Responses; ste
 }
 
 /** Marks a filled-in form complete and keeps exactly what will be sent. Resolves false when it could not be stored. */
-export async function finalizeForm(entry: NewEntry, body: EntryBody): Promise<boolean> {
+export async function finalizeForm(entry: NewEntry, body: EntryBody, photos: LocalPhoto[] = []): Promise<boolean> {
   await loadEntries();
   const stored = await writeJson(bodyKey(entry.id), body);
   if (!stored) return false;
-  return publish(finalize(entries, entry, new Date().toISOString()));
+  // The pictures are named on the entry too, so they are removed from the phone once it is sent or deleted.
+  return publish(finalize(entries, entry, new Date().toISOString(), null, photos));
 }
 
 /**
@@ -124,7 +129,7 @@ export async function finalizeForm(entry: NewEntry, body: EntryBody): Promise<bo
 async function keepForReading(entry: Entry): Promise<void> {
   let review: Review = [];
   try {
-    if (entry.kind === "form" || entry.kind === "microplan") {
+    if (entry.kind === "form" || entry.kind === "microplan" || entry.kind === "special") {
       const body = await readEntryBody(entry.id);
       if (body?.review) review = body.review;
       else if (body && entry.formId) {
@@ -194,12 +199,26 @@ async function sendPhotos(entry: Entry): Promise<string | null> {
 async function sendOne(entry: Entry): Promise<SendResult> {
   try {
     let note: string | null = null;
-    if (entry.kind === "form" || entry.kind === "microplan") {
+    if (entry.kind === "form" || entry.kind === "microplan" || entry.kind === "special") {
       const body = await readEntryBody(entry.id);
       const payload = body?.payload;
       if (!payload) return { ok: false, refused: "The answers for this entry are no longer on this phone" };
       if (entry.kind === "form") await deliver(() => submitForm(payload as unknown as SubmitFormInput));
-      else await deliver(() => submitMicroplanEntry(payload as unknown as SubmitMicroplanEntryInput));
+      else if (entry.kind === "special") {
+        // A special form names its pictures in what it saves, so each one is stored first. Storing it again after a
+        // lost reply is safe: a picture keeps its own id.
+        const formId = String(payload["formId"] ?? "");
+        const answers = (payload["answers"] ?? {}) as Record<string, unknown>;
+        const stored: Record<string, string> = {};
+        for (const { key, photo } of localPhotosIn(answers)) {
+          const image = await readPhoto(photo);
+          if (!image) return { ok: false, refused: PHOTO_GONE };
+          const kept = await deliver(() => uploadSpecialPhoto({ formId, entryId: entry.id, photoId: photo.id, image }), PHOTO_WAIT);
+          stored[key] = kept.path;
+        }
+        const ready = { ...payload, answers: withStoredPhotos(answers, stored) };
+        await deliver(() => submitSpecialEntry(ready as unknown as SubmitSpecialEntryInput));
+      } else await deliver(() => submitMicroplanEntry(payload as unknown as SubmitMicroplanEntryInput));
     } else if (!entry.payload) {
       return { ok: false, refused: "The details for this entry are no longer on this phone" };
     } else if (entry.kind === "beneficiary") {

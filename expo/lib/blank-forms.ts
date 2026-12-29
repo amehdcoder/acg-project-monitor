@@ -2,9 +2,10 @@
 // opens without signal. Downloading and updating happen only when the person chooses them.
 import { useSyncExternalStore } from "react";
 
-import { getForm, getMicroplanForm, type GetFormOutput, type GetMicroplanFormOutput } from "./api.gen";
+import { getForm, getMicroplanForm, getSpecialForm, type GetFormOutput, type GetMicroplanFormOutput } from "./api.gen";
 import { withBlank, type BlankForm } from "./blank-core";
 import { isMicroplanId, microplanBlankId, withPlaces } from "./microplan-core";
+import { isSpecialId } from "./special-core";
 import { readJson, removeKeys, writeJson } from "./storage";
 import { withTimeout } from "./timeout";
 
@@ -57,6 +58,26 @@ export async function readBlankForm(id: string): Promise<GetFormOutput | null> {
 async function fetchBlank(id: string): Promise<Omit<BlankForm, "downloadedAt"> | null> {
   if (isMicroplanId(id)) {
     const form = await withTimeout(getMicroplanForm({ projectId: id.slice(microplanBlankId("").length) }), 30_000);
+    if (!(await writeJson(formKey(id), form))) return null;
+    return { id, name: form.name, projectId: form.projectId, projectName: form.projectName, questionCount: form.questionCount, updatedAt: form.updatedAt };
+  }
+  if (isSpecialId(id)) {
+    // A special form (Bloomberg, BMZ Eye Health, SARMAAN) is kept in the shape every form is filled in from, with
+    // the choices this account may pick from: its schools, its LGAs.
+    const special = await withTimeout(getSpecialForm({ id }), 60_000);
+    const form: GetFormOutput = {
+      id: special.id,
+      name: special.name,
+      description: special.description,
+      projectId: special.projectId,
+      projectName: special.projectName,
+      questionCount: special.questionCount,
+      fillable: true,
+      requireLocation: special.requireLocation,
+      theme: special.theme,
+      updatedAt: special.updatedAt,
+      groups: special.groups,
+    };
     if (!(await writeJson(formKey(id), form))) return null;
     return { id, name: form.name, projectId: form.projectId, projectName: form.projectName, questionCount: form.questionCount, updatedAt: form.updatedAt };
   }
