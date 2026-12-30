@@ -42,7 +42,8 @@ export function projectInitials(name: string): string {
 export function knownProjects(member: Project[], blanks: { projectId: string; projectName: string }[]): Project[] {
   const out = new Map<string, Project>(member.map((project) => [project.id, project]));
   for (const blank of blanks) {
-    if (!out.has(blank.projectId)) out.set(blank.projectId, { id: blank.projectId, name: blank.projectName, recordsEnabled: false, recordsTitle: null });
+    // A KoboToolbox form belongs to no project; it shows under every one.
+    if (blank.projectId && !out.has(blank.projectId)) out.set(blank.projectId, { id: blank.projectId, name: blank.projectName, recordsEnabled: false, recordsTitle: null });
   }
   return [...out.values()].sort((a, b) => a.name.localeCompare(b.name));
 }

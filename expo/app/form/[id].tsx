@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BackButton } from "@/components/back-button";
 import { useLookFor } from "@/components/form/look";
+import { KoboFill } from "@/components/kobo/KoboFill";
 import { StepForm, type DraftStore, type StepFormTools } from "@/components/form/StepForm";
 import { SubmittedScreen } from "@/components/form/submitted";
 import { EmptyState, HeaderActions } from "@/components/native";
@@ -22,6 +23,7 @@ import { reviewOf } from "@/lib/forms/overview";
 import { withRepeats } from "@/lib/forms/repeats";
 import type { Responses } from "@/lib/forms/skipLogic";
 import { success } from "@/lib/haptics";
+import { isKoboId } from "@/lib/kobo/engine";
 import { capturePosition, type Position } from "@/lib/location";
 import { isMicroplanId, microplanProblem } from "@/lib/microplan-core";
 import { isSpecialId, localPhotosIn } from "@/lib/special-core";
@@ -35,6 +37,11 @@ function isPosition(value: unknown): value is Position {
 /** Fills in one form from the copy on this phone. Leaving keeps a draft; finishing puts it in Ready to send. */
 export default function FormScreen() {
   const { id, entry } = useLocalSearchParams<{ id: string; entry?: string }>();
+  // A connected KoboToolbox form is filled in the way KoboCollect does it, from the form's own rows and rules.
+  return isKoboId(id) ? <KoboFill key={id} id={id} entry={entry} /> : <ProjectForm id={id} entry={entry} />;
+}
+
+function ProjectForm({ id, entry }: { id: string; entry?: string | undefined }) {
   const c = useThemeColors();
   const insets = useSafeAreaInsets();
   const toast = useToast();

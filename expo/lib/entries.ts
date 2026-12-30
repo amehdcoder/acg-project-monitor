@@ -17,6 +17,7 @@ import {
   setGraduationStep,
   startDocumentUpload,
   submitForm,
+  submitKoboEntry,
   submitMicroplanEntry,
   submitSpecialEntry,
   sendDeviceEntry,
@@ -34,6 +35,7 @@ import {
   type RegisterCddInput,
   type SetGraduationStepInput,
   type SubmitFormInput,
+  type SubmitKoboEntryInput,
   type SubmitMicroplanEntryInput,
   type SubmitSpecialEntryInput,
 } from "./api.gen";
@@ -226,7 +228,8 @@ export async function finalizeForm(entry: NewEntry, body: EntryBody, photos: Loc
 async function keepForReading(entry: Entry): Promise<void> {
   let review: Review = [];
   try {
-    if (entry.kind === "form" || entry.kind === "microplan" || entry.kind === "special") {
+    if (entry.kind === "kobo") review = (await readEntryBody(entry.id))?.review ?? [];
+    else if (entry.kind === "form" || entry.kind === "microplan" || entry.kind === "special") {
       const body = await readEntryBody(entry.id);
       if (body?.review) review = body.review;
       else if (body && entry.formId) {
@@ -383,8 +386,36 @@ async function sendFromDevice(entry: Entry): Promise<SendResult> {
   return { ok: true, note: null };
 }
 
+/**
+ * Sends one filled-in KoboToolbox form. Its pictures go first, each under its own id, and the record names them;
+ * the server puts both into the Kobo form. Sending again after a lost reply is safe: Kobo keeps one record per entry.
+ */
+async function sendKobo(entry: Entry): Promise<SendResult> {
+  let body: EntryBody | null;
+  try {
+    body = await readEntryBody(entry.id);
+  } catch {
+    return { ok: false, refused: null, stuck: "This phone could not read this entry just now. It is kept here; try again." };
+  }
+  const payload = body?.payload;
+  if (!payload) return { ok: false, refused: "The answers for this entry are no longer on this phone" };
+  for (const photo of entry.photos ?? []) {
+    const image = await readPhoto(photo);
+    if (!image) return { ok: false, refused: PHOTO_GONE };
+    await deliver(() => uploadFormPicture({ entryId: entry.id, photoId: photo.id, image }), PHOTO_WAIT);
+  }
+  // KoboToolbox is given the record and its pictures in one go, so it is allowed the time a weak signal needs.
+  await deliver(() => submitKoboEntry(payload as unknown as SubmitKoboEntryInput), 90_000);
+  forgetPhotos(entry.photos);
+  return { ok: true, note: null };
+}
+
 async function sendOne(entry: Entry): Promise<SendResult> {
   try {
+    if (entry.kind === "kobo") {
+      if (isDeviceAccount(storageAccount())) return { ok: false, refused: "This entry cannot be sent from a joined phone." };
+      return await sendKobo(entry);
+    }
     // A joined phone sends forms through the project's account-free intake; its Records entries go the same way
     // as a signed-in person's, with the access the server gives the phone for them.
     if (isDeviceAccount(storageAccount()) && (entry.kind === "form" || entry.kind === "microplan" || entry.kind === "special")) return await sendFromDevice(entry);

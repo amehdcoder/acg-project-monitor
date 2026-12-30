@@ -9,13 +9,14 @@ import { ListSkeleton, StatusTag } from "@/components/states";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
-import { ApiError, listForms, listMicroplanForms, listSpecialForms } from "@/lib/api.gen";
+import { ApiError, listForms, listKoboForms, listMicroplanForms, listSpecialForms } from "@/lib/api.gen";
 import { downloadState, type DownloadState } from "@/lib/blank-core";
 import { downloadForms, useBlankForms } from "@/lib/blank-forms";
 import { fetchWorkspace } from "@/lib/device";
 import { useSession } from "@/lib/session";
 import { useProject } from "@/lib/project";
 import { inProject } from "@/lib/project-core";
+import { KOBO_SECTION } from "@/lib/kobo/engine";
 import { microplanBlankId } from "@/lib/microplan-core";
 import { renewSignIn } from "@/lib/renew";
 import { withTimeout } from "@/lib/timeout";
@@ -28,6 +29,8 @@ interface Form {
   projectName: string;
   fillable: boolean;
   updatedAt: string;
+  /** Why it cannot be fetched, where the server says. */
+  reason?: string | null;
 }
 
 type Failure = "offline" | "server" | "lapsed" | "off" | "ended";
@@ -56,17 +59,22 @@ async function fetchList(): Promise<Form[]> {
     if (error instanceof ApiError && (error.status === 401 || error.status === 403)) throw error;
     return { forms: [] };
   };
-  const [forms, microplans, specials] = await Promise.all([
+  const [forms, microplans, specials, kobo] = await Promise.all([
     withTimeout(listForms()),
     // The project forms still list when the microplanning list cannot be read.
     withTimeout(listMicroplanForms()).catch(optional),
     // The purpose-built forms: Bloomberg, BMZ Eye Health and the SARMAAN forms, where the account is given them.
     withTimeout(listSpecialForms()).catch(optional),
+    // The KoboToolbox supervisory checklists connected on the web's Integrated Supervisory Checklist page.
+    // An account still waiting for approval simply has none.
+    withTimeout(listKoboForms(), 30_000).catch(() => ({ forms: [] })),
   ]);
   return [
     ...forms.forms.map((form) => ({ id: form.id, name: form.name, projectId: form.projectId, projectName: form.projectName, fillable: form.fillable, updatedAt: form.updatedAt })),
     ...microplans.forms.map((form) => ({ id: microplanBlankId(form.projectId), name: form.name, projectId: form.projectId, projectName: form.projectName, fillable: true, updatedAt: form.updatedAt })),
     ...specials.forms.map((form) => ({ id: form.id, name: form.name, projectId: form.projectId, projectName: form.projectName, fillable: true, updatedAt: form.updatedAt })),
+    // They belong to no project, so they list under whichever project is open.
+    ...kobo.forms.map((form) => ({ id: form.id, name: form.detail ? `${form.name} (${form.detail})` : form.name, projectId: "", projectName: KOBO_SECTION, fillable: form.fillable, updatedAt: form.updatedAt, reason: form.reason })),
   ].sort((a, b) => a.projectName.localeCompare(b.projectName) || a.name.localeCompare(b.name));
 }
 
@@ -189,7 +197,7 @@ export default function DownloadScreen() {
           return (
             <CheckRow
               title={item.name}
-              detail={item.fillable ? `${item.projectName}${state ? "" : " · On this phone"}` : `${item.projectName} · Not available in the mobile app yet`}
+              detail={item.fillable ? `${item.projectName}${state ? "" : " · On this phone"}` : `${item.projectName} · ${item.reason ?? "Not available in the mobile app yet"}`}
               checked={chosen.has(item.id)}
               disabled={!item.fillable || progress !== null}
               onToggle={() => toggle(item.id)}

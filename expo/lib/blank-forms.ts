@@ -2,10 +2,11 @@
 // opens without signal. Downloading and updating happen only when the person chooses them.
 import { useSyncExternalStore } from "react";
 
-import { getForm, getMicroplanForm, getSpecialForm, type GetFormOutput, type GetMicroplanFormOutput } from "./api.gen";
+import { getForm, getKoboForm, getMicroplanForm, getSpecialForm, type GetFormOutput, type GetKoboFormOutput, type GetMicroplanFormOutput } from "./api.gen";
 import { withBlank, type BlankForm } from "./blank-core";
 import { fetchWorkspace, type Workspace } from "./device";
 import { isDeviceAccount } from "./device-core";
+import { isKoboId, KOBO_SECTION } from "./kobo/engine";
 import { isMicroplanId, microplanBlankId, withPlaces } from "./microplan-core";
 import { isSpecialId } from "./special-core";
 import { listKeys, readJson, readStored, removeKeys, storageAccount, writeJson } from "./storage";
@@ -83,7 +84,17 @@ function fillable(saved: GetMicroplanFormOutput): GetFormOutput {
   };
 }
 
+/** A KoboToolbox form as it was downloaded: its own rows, rules and choice lists, kept whole. */
+export type KeptKoboForm = GetKoboFormOutput & { projectId: string; projectName: string };
+
+export async function readKoboForm(id: string): Promise<KeptKoboForm | null> {
+  const saved = await readJson<KeptKoboForm>(formKey(id));
+  return saved && Array.isArray(saved.rows) ? saved : null;
+}
+
 export async function readBlankForm(id: string): Promise<GetFormOutput | null> {
+  // A KoboToolbox form is not drawn from sections of questions; it is read with readKoboForm.
+  if (isKoboId(id)) return null;
   if (!isMicroplanId(id)) return readJson<GetFormOutput>(formKey(id));
   const saved = await readJson<GetMicroplanFormOutput>(formKey(id));
   return saved ? fillable(saved) : null;
@@ -133,6 +144,14 @@ async function fetchBlank(id: string): Promise<Omit<BlankForm, "downloadedAt"> |
     const form = await withTimeout(getMicroplanForm({ projectId: id.slice(microplanBlankId("").length) }), 30_000);
     if (!(await writeJson(formKey(id), form))) return null;
     return { id, name: form.name, projectId: form.projectId, projectName: form.projectName, questionCount: form.questionCount, updatedAt: form.updatedAt };
+  }
+  if (isKoboId(id)) {
+    // A connected KoboToolbox form comes with every choice list it uses, so it is given longer to arrive.
+    const form = await withTimeout(getKoboForm({ id }), 120_000);
+    if (!form.fillable) return null;
+    const kept: KeptKoboForm = { ...form, name: form.detail ? `${form.name} (${form.detail})` : form.name, projectId: "", projectName: KOBO_SECTION };
+    if (!(await writeJson(formKey(id), kept))) return null;
+    return { id, name: kept.name, projectId: "", projectName: KOBO_SECTION, questionCount: form.questionCount, updatedAt: form.updatedAt };
   }
   if (isSpecialId(id)) {
     // A special form (Bloomberg, BMZ Eye Health, SARMAAN) is kept in the shape every form is filled in from, with

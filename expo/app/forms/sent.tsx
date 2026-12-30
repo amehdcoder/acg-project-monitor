@@ -15,6 +15,7 @@ const KIND: Record<EntryKind, string> = {
   form: "Form",
   microplan: "Microplan entry",
   special: "Form",
+  kobo: "KoboToolbox form",
   beneficiary: "Registration",
   service: "Service",
   document: "Document",
