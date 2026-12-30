@@ -13058,6 +13058,7 @@ export type Database = {
           id: string
           is_published: boolean | null
           logframe_activity_code: string | null
+          logframe_measure: string | null
           open_test_type: string | null
           participant_display_fields: string[]
           pass_message: string | null
@@ -13084,6 +13085,7 @@ export type Database = {
           id?: string
           is_published?: boolean | null
           logframe_activity_code?: string | null
+          logframe_measure?: string | null
           open_test_type?: string | null
           participant_display_fields?: string[]
           pass_message?: string | null
@@ -13109,6 +13111,7 @@ export type Database = {
           id?: string
           is_published?: boolean | null
           logframe_activity_code?: string | null
+          logframe_measure?: string | null
           open_test_type?: string | null
           participant_display_fields?: string[]
           pass_message?: string | null
@@ -15718,6 +15721,24 @@ export type Database = {
           uid: string
         }[]
       }
+      _training_metrics: {
+        Args: { _end: string; _project_id: string; _start: string }
+        Returns: {
+          activity_code: string
+          improved: number
+          last_at: string
+          mean_gain: number
+          mean_post: number
+          mean_pre: number
+          measure: string
+          paired: number
+          participants: number
+          passed: number
+          post_count: number
+          pre_count: number
+          quiz_count: number
+        }[]
+      }
       accept_beneficiary_referral: {
         Args: { _referral_id: string }
         Returns: undefined
@@ -15891,6 +15912,10 @@ export type Database = {
         Returns: boolean
       }
       can_view_project_feedback: {
+        Args: { _project_id: string }
+        Returns: boolean
+      }
+      can_view_training_indicators: {
         Args: { _project_id: string }
         Returns: boolean
       }
@@ -16554,6 +16579,28 @@ export type Database = {
           improved: number
           mean_gain: number
           paired: number
+          quiz_count: number
+        }[]
+      }
+      programme_training_indicators: {
+        Args: { _project_id: string }
+        Returns: Json
+      }
+      programme_training_metrics: {
+        Args: { _end?: string; _project_id: string; _start?: string }
+        Returns: {
+          activity_code: string
+          improved: number
+          last_at: string
+          mean_gain: number
+          mean_post: number
+          mean_pre: number
+          measure: string
+          paired: number
+          participants: number
+          passed: number
+          post_count: number
+          pre_count: number
           quiz_count: number
         }[]
       }
