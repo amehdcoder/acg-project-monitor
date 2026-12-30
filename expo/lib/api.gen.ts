@@ -1165,6 +1165,56 @@ export function getForm(input: GetFormInput): Promise<GetFormOutput> {
   return api.get<GetFormOutput>(`/api/public/mobile/forms/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"groups":{"items":{"props":{"questions":{"items":{"props":{"widget":{"anyOf":{"object":{"props":{"kind":{"enum":["table","stats","meter","bars","banner","heading"]},"items":{"items":{"props":{"measure":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}},"measure":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}},"design":{"anyOf":{"object":{"props":{"style":{"enum":["card","badge","panel"]},"score":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}},"theme":{"anyOf":{"object":{"props":{"density":{"enum":["compact","comfortable","spacious"]}}}}},"design":{"anyOf":{"object":{"props":{"header":{"props":{"imageMode":{"enum":["backdrop","card"]}}},"stepper":{"props":{"kind":{"enum":["numbered","segments","chips"]}}},"arms":{"anyOf":{"object":{"props":{"sides":{"items":{"props":{"count":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}},"done":{"anyOf":{"object":{"props":{"items":{"items":{"props":{"measure":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}},"repeats":{"items":{"props":{"template":{"props":{"questions":{"items":{"props":{"widget":{"anyOf":{"object":{"props":{"kind":{"enum":["table","stats","meter","bars","banner","heading"]},"items":{"items":{"props":{"measure":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}},"measure":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}},"design":{"anyOf":{"object":{"props":{"style":{"enum":["card","badge","panel"]},"score":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}}}}}}}}}}) as GetFormOutput);
 }
 
+export interface GetKoboFormInput {
+  id: string;
+}
+export interface GetKoboFormOutput {
+  id: string;
+  name: string;
+  detail: string | null;
+  questionCount: number;
+  fillable: boolean;
+  reason: string | null;
+  updatedAt: string;
+  rows: {
+    kind: string;
+    type: string;
+    name: string | null;
+    label: string | null;
+    hint: string | null;
+    required: string | null;
+    requiredMessage: string | null;
+    relevant: string | null;
+    constraint: string | null;
+    constraintMessage: string | null;
+    calculation: string | null;
+    choiceFilter: string | null;
+    repeatCount: string | null;
+    appearance: string | null;
+    list: string | null;
+    initial: string | null;
+    readOnly: boolean;
+  }[];
+  lists: {
+    [k: string]:
+      | {
+          name: string;
+          label: string;
+          filter: {
+            [k: string]: string | undefined;
+          } | null;
+        }[]
+      | undefined;
+  };
+  instanceName: string | null;
+  unsupported: string[];
+}
+/** One connected KoboToolbox checklist form with its questions, rules and choice lists, as KoboCollect would download it */
+export function getKoboForm(input: GetKoboFormInput): Promise<GetKoboFormOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetKoboFormOutput>(`/api/public/mobile/kobo/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
 export interface GetLivelihoodPathwayInput {
   id: string;
 }
@@ -2853,6 +2903,22 @@ export function listForms(): Promise<ListFormsOutput> {
   return api.get<ListFormsOutput>(`/api/public/mobile/forms`);
 }
 
+export interface ListKoboFormsOutput {
+  forms: {
+    id: string;
+    name: string;
+    detail: string | null;
+    questionCount: number;
+    fillable: boolean;
+    reason: string | null;
+    updatedAt: string;
+  }[];
+}
+/** The KoboToolbox supervisory checklist forms connected on the Integrated Supervisory Checklist page, for approved accounts */
+export function listKoboForms(): Promise<ListKoboFormsOutput> {
+  return api.get<ListKoboFormsOutput>(`/api/public/mobile/kobo`);
+}
+
 export interface ListLivelihoodWorkInput {
   projectId: string;
   list?: "assess" | "verify" | "stage";
@@ -3323,6 +3389,27 @@ export interface SubmitFormOutput {
 /** Send one completed form; sending the same submissionId again is safe */
 export function submitForm(input: SubmitFormInput): Promise<SubmitFormOutput> {
   return api.post<SubmitFormOutput>(`/api/public/mobile/submissions`, input);
+}
+
+export interface SubmitKoboEntryInput {
+  id: string;
+  entryId: string;
+  /**
+   * @maxItems 6000
+   */
+  values: {
+    path: string;
+    value: string;
+  }[];
+  instanceName?: string | null;
+}
+export interface SubmitKoboEntryOutput {
+  ok: boolean;
+}
+/** Put one filled-in checklist into its KoboToolbox form, pictures with it, and tell the Checklist Dashboard; sending the same entry again is safe */
+export function submitKoboEntry(input: SubmitKoboEntryInput): Promise<SubmitKoboEntryOutput> {
+  const { id, ...rest } = input;
+  return api.post<SubmitKoboEntryOutput>(`/api/public/mobile/kobo/${encodeURIComponent(String(id))}`, rest);
 }
 
 export interface SubmitMicroplanEntryInput {

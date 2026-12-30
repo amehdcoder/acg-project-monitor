@@ -7537,6 +7537,318 @@
       }
     },
     {
+      "name": "getKoboForm",
+      "method": "GET",
+      "path": "/api/public/mobile/kobo/$id",
+      "file": "src/routes/api/public/mobile/kobo/$id.ts",
+      "summary": "One connected KoboToolbox checklist form with its questions, rules and choice lists, as KoboCollect would download it",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "questionCount": {
+            "type": "number"
+          },
+          "fillable": {
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "name": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "label": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "hint": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "required": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "requiredMessage": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "relevant": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "constraint": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "constraintMessage": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "calculation": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "choiceFilter": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "repeatCount": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "appearance": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "list": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "initial": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "readOnly": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "kind",
+                "type",
+                "name",
+                "label",
+                "hint",
+                "required",
+                "requiredMessage",
+                "relevant",
+                "constraint",
+                "constraintMessage",
+                "calculation",
+                "choiceFilter",
+                "repeatCount",
+                "appearance",
+                "list",
+                "initial",
+                "readOnly"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "lists": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "filter": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "label",
+                  "filter"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "instanceName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unsupported": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "detail",
+          "questionCount",
+          "fillable",
+          "reason",
+          "updatedAt",
+          "rows",
+          "lists",
+          "instanceName",
+          "unsupported"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "getLivelihoodPathway",
       "method": "GET",
       "path": "/api/public/mobile/livelihood/$id",
@@ -18740,6 +19052,80 @@
       }
     },
     {
+      "name": "listKoboForms",
+      "method": "GET",
+      "path": "/api/public/mobile/kobo",
+      "file": "src/routes/api/public/mobile/kobo/index.ts",
+      "summary": "The KoboToolbox supervisory checklist forms connected on the Integrated Supervisory Checklist page, for approved accounts",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "forms": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "detail": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "questionCount": {
+                  "type": "number"
+                },
+                "fillable": {
+                  "type": "boolean"
+                },
+                "reason": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "updatedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "detail",
+                "questionCount",
+                "fillable",
+                "reason",
+                "updatedAt"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "forms"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "listLivelihoodWork",
       "method": "GET",
       "path": "/api/public/mobile/livelihood/work",
@@ -21197,6 +21583,79 @@
       }
     },
     {
+      "name": "submitKoboEntry",
+      "method": "POST",
+      "path": "/api/public/mobile/kobo/$id",
+      "file": "src/routes/api/public/mobile/kobo/$id.ts",
+      "summary": "Put one filled-in checklist into its KoboToolbox form, pictures with it, and tell the Checklist Dashboard; sending the same entry again is safe",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "entryId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "values": {
+            "maxItems": 6000,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 600
+                },
+                "value": {
+                  "type": "string",
+                  "maxLength": 20000
+                }
+              },
+              "required": [
+                "path",
+                "value"
+              ]
+            }
+          },
+          "instanceName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "entryId",
+          "values"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "submitMicroplanEntry",
       "method": "POST",
       "path": "/api/public/mobile/microplan",
@@ -21936,6 +22395,8 @@
     "src/lib/api-schemas/mobile-device.server.ts": "sha256:1e60f5b728e05303baeb0aad38de78176b5efdc1d5bc59c4a24cba56f48de5d5",
     "src/lib/api-schemas/mobile-device.ts": "sha256:b846fb956b2f1ab0d381955107893d22c919042955dcd1ced60dc81e2f8654c9",
     "src/lib/api-schemas/mobile-documents.ts": "sha256:e46b1c8217460a78a8ba175cbd4326d4b1d94e49e8ca98f2876801699af6b818",
+    "src/lib/api-schemas/mobile-kobo.server.ts": "sha256:6cf191f9222ae7717cdeccecae0a27c8569ca2a0b41acfde60b89595efc5dad0",
+    "src/lib/api-schemas/mobile-kobo.ts": "sha256:1e58630e2c3735663cd6d798f2244419318cfd77fb6083be0a2f6031a83497d6",
     "src/lib/api-schemas/mobile-livelihood.server.ts": "sha256:8997b10532ccdfb1dc73901c755ccb4bd86c34de13547126de74763cc9bb1b82",
     "src/lib/api-schemas/mobile-livelihood.ts": "sha256:ea69a4ac03db3e59688dcd67c94dbe295b70b5445f259915494d9312e64756b4",
     "src/lib/api-schemas/mobile-mental.ts": "sha256:6f233e622ef7857b7326b2836bd9488b132876ef701c2ec4e5e4ac6f439ed9f3",
@@ -21992,6 +22453,8 @@
     "src/routes/api/public/mobile/forms/index.ts": "sha256:fbad20aeccca8a16860f8cd127d7a6ed9e9270d63c5685115a43bf12064693e2",
     "src/routes/api/public/mobile/forms/photos.ts": "sha256:57486e41e9a2ea0259c9a96d117317010db7bd2a2cc18529d07b873c35c86640",
     "src/routes/api/public/mobile/home.ts": "sha256:3000514757f3b0e7a88d7c2b3ebad742958ae5b595604a5e27086846b54d0b76",
+    "src/routes/api/public/mobile/kobo/$id.ts": "sha256:976afcc36f85d733c9c7ac0424bce8d1b0e7a30ee2e14ccbeb67861149a09011",
+    "src/routes/api/public/mobile/kobo/index.ts": "sha256:fca5693b3ffbf0ee9436fbd0930a6396e74142ca01941f2fa52efb84d06bebaa",
     "src/routes/api/public/mobile/livelihood/$id.ts": "sha256:8773835dea73b686ef8da87df83fb1268a050ec881877fe27319c14a14acf7f4",
     "src/routes/api/public/mobile/livelihood/assessments.ts": "sha256:130be8514c539b5ebee38f9de44c10106f656d58dedd59a90757c039663258fc",
     "src/routes/api/public/mobile/livelihood/steps.ts": "sha256:8f2fc36efbef3f80cb117ee0fe03baf291df2a0fc0c76b6861d382ea29655ce9",

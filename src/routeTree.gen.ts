@@ -61,6 +61,8 @@ import { Route as ApiPublicMobileDocumentsUploadsRouteImport } from './routes/ap
 import { Route as ApiPublicMobileFormsIndexRouteImport } from './routes/api/public/mobile/forms/index'
 import { Route as ApiPublicMobileFormsIdRouteImport } from './routes/api/public/mobile/forms/$id'
 import { Route as ApiPublicMobileFormsPhotosRouteImport } from './routes/api/public/mobile/forms/photos'
+import { Route as ApiPublicMobileKoboIndexRouteImport } from './routes/api/public/mobile/kobo/index'
+import { Route as ApiPublicMobileKoboIdRouteImport } from './routes/api/public/mobile/kobo/$id'
 import { Route as ApiPublicMobileLivelihoodIdRouteImport } from './routes/api/public/mobile/livelihood/$id'
 import { Route as ApiPublicMobileLivelihoodAssessmentsRouteImport } from './routes/api/public/mobile/livelihood/assessments'
 import { Route as ApiPublicMobileLivelihoodStepsRouteImport } from './routes/api/public/mobile/livelihood/steps'
@@ -361,6 +363,17 @@ const ApiPublicMobileFormsPhotosRoute =
     path: '/api/public/mobile/forms/photos',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicMobileKoboIndexRoute =
+  ApiPublicMobileKoboIndexRouteImport.update({
+    id: '/api/public/mobile/kobo/',
+    path: '/api/public/mobile/kobo/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicMobileKoboIdRoute = ApiPublicMobileKoboIdRouteImport.update({
+  id: '/api/public/mobile/kobo/$id',
+  path: '/api/public/mobile/kobo/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicMobileLivelihoodIdRoute =
   ApiPublicMobileLivelihoodIdRouteImport.update({
     id: '/api/public/mobile/livelihood/$id',
@@ -521,6 +534,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/documents/uploads': typeof ApiPublicMobileDocumentsUploadsRoute
   '/api/public/mobile/forms/$id': typeof ApiPublicMobileFormsIdRoute
   '/api/public/mobile/forms/photos': typeof ApiPublicMobileFormsPhotosRoute
+  '/api/public/mobile/kobo/$id': typeof ApiPublicMobileKoboIdRoute
   '/api/public/mobile/livelihood/$id': typeof ApiPublicMobileLivelihoodIdRoute
   '/api/public/mobile/livelihood/assessments': typeof ApiPublicMobileLivelihoodAssessmentsRoute
   '/api/public/mobile/livelihood/steps': typeof ApiPublicMobileLivelihoodStepsRoute
@@ -536,6 +550,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/special/photos': typeof ApiPublicMobileSpecialPhotosRoute
   '/api/public/mobile/documents/': typeof ApiPublicMobileDocumentsIndexRoute
   '/api/public/mobile/forms/': typeof ApiPublicMobileFormsIndexRoute
+  '/api/public/mobile/kobo/': typeof ApiPublicMobileKoboIndexRoute
   '/api/public/mobile/microplan/': typeof ApiPublicMobileMicroplanIndexRoute
   '/api/public/mobile/photos/': typeof ApiPublicMobilePhotosIndexRoute
   '/api/public/mobile/quizzes/': typeof ApiPublicMobileQuizzesIndexRoute
@@ -593,6 +608,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/documents/uploads': typeof ApiPublicMobileDocumentsUploadsRoute
   '/api/public/mobile/forms/$id': typeof ApiPublicMobileFormsIdRoute
   '/api/public/mobile/forms/photos': typeof ApiPublicMobileFormsPhotosRoute
+  '/api/public/mobile/kobo/$id': typeof ApiPublicMobileKoboIdRoute
   '/api/public/mobile/livelihood/$id': typeof ApiPublicMobileLivelihoodIdRoute
   '/api/public/mobile/livelihood/assessments': typeof ApiPublicMobileLivelihoodAssessmentsRoute
   '/api/public/mobile/livelihood/steps': typeof ApiPublicMobileLivelihoodStepsRoute
@@ -608,6 +624,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/special/photos': typeof ApiPublicMobileSpecialPhotosRoute
   '/api/public/mobile/documents': typeof ApiPublicMobileDocumentsIndexRoute
   '/api/public/mobile/forms': typeof ApiPublicMobileFormsIndexRoute
+  '/api/public/mobile/kobo': typeof ApiPublicMobileKoboIndexRoute
   '/api/public/mobile/microplan': typeof ApiPublicMobileMicroplanIndexRoute
   '/api/public/mobile/photos': typeof ApiPublicMobilePhotosIndexRoute
   '/api/public/mobile/quizzes': typeof ApiPublicMobileQuizzesIndexRoute
@@ -666,6 +683,7 @@ export interface FileRoutesById {
   '/api/public/mobile/documents/uploads': typeof ApiPublicMobileDocumentsUploadsRoute
   '/api/public/mobile/forms/$id': typeof ApiPublicMobileFormsIdRoute
   '/api/public/mobile/forms/photos': typeof ApiPublicMobileFormsPhotosRoute
+  '/api/public/mobile/kobo/$id': typeof ApiPublicMobileKoboIdRoute
   '/api/public/mobile/livelihood/$id': typeof ApiPublicMobileLivelihoodIdRoute
   '/api/public/mobile/livelihood/assessments': typeof ApiPublicMobileLivelihoodAssessmentsRoute
   '/api/public/mobile/livelihood/steps': typeof ApiPublicMobileLivelihoodStepsRoute
@@ -681,6 +699,7 @@ export interface FileRoutesById {
   '/api/public/mobile/special/photos': typeof ApiPublicMobileSpecialPhotosRoute
   '/api/public/mobile/documents/': typeof ApiPublicMobileDocumentsIndexRoute
   '/api/public/mobile/forms/': typeof ApiPublicMobileFormsIndexRoute
+  '/api/public/mobile/kobo/': typeof ApiPublicMobileKoboIndexRoute
   '/api/public/mobile/microplan/': typeof ApiPublicMobileMicroplanIndexRoute
   '/api/public/mobile/photos/': typeof ApiPublicMobilePhotosIndexRoute
   '/api/public/mobile/quizzes/': typeof ApiPublicMobileQuizzesIndexRoute
@@ -740,6 +759,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/documents/uploads'
     | '/api/public/mobile/forms/$id'
     | '/api/public/mobile/forms/photos'
+    | '/api/public/mobile/kobo/$id'
     | '/api/public/mobile/livelihood/$id'
     | '/api/public/mobile/livelihood/assessments'
     | '/api/public/mobile/livelihood/steps'
@@ -755,6 +775,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/special/photos'
     | '/api/public/mobile/documents/'
     | '/api/public/mobile/forms/'
+    | '/api/public/mobile/kobo/'
     | '/api/public/mobile/microplan/'
     | '/api/public/mobile/photos/'
     | '/api/public/mobile/quizzes/'
@@ -812,6 +833,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/documents/uploads'
     | '/api/public/mobile/forms/$id'
     | '/api/public/mobile/forms/photos'
+    | '/api/public/mobile/kobo/$id'
     | '/api/public/mobile/livelihood/$id'
     | '/api/public/mobile/livelihood/assessments'
     | '/api/public/mobile/livelihood/steps'
@@ -827,6 +849,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/special/photos'
     | '/api/public/mobile/documents'
     | '/api/public/mobile/forms'
+    | '/api/public/mobile/kobo'
     | '/api/public/mobile/microplan'
     | '/api/public/mobile/photos'
     | '/api/public/mobile/quizzes'
@@ -884,6 +907,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/documents/uploads'
     | '/api/public/mobile/forms/$id'
     | '/api/public/mobile/forms/photos'
+    | '/api/public/mobile/kobo/$id'
     | '/api/public/mobile/livelihood/$id'
     | '/api/public/mobile/livelihood/assessments'
     | '/api/public/mobile/livelihood/steps'
@@ -899,6 +923,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/special/photos'
     | '/api/public/mobile/documents/'
     | '/api/public/mobile/forms/'
+    | '/api/public/mobile/kobo/'
     | '/api/public/mobile/microplan/'
     | '/api/public/mobile/photos/'
     | '/api/public/mobile/quizzes/'
@@ -957,6 +982,7 @@ export interface RootRouteChildren {
   ApiPublicMobileDocumentsUploadsRoute: typeof ApiPublicMobileDocumentsUploadsRoute
   ApiPublicMobileFormsIdRoute: typeof ApiPublicMobileFormsIdRoute
   ApiPublicMobileFormsPhotosRoute: typeof ApiPublicMobileFormsPhotosRoute
+  ApiPublicMobileKoboIdRoute: typeof ApiPublicMobileKoboIdRoute
   ApiPublicMobileLivelihoodIdRoute: typeof ApiPublicMobileLivelihoodIdRoute
   ApiPublicMobileLivelihoodAssessmentsRoute: typeof ApiPublicMobileLivelihoodAssessmentsRoute
   ApiPublicMobileLivelihoodStepsRoute: typeof ApiPublicMobileLivelihoodStepsRoute
@@ -972,6 +998,7 @@ export interface RootRouteChildren {
   ApiPublicMobileSpecialPhotosRoute: typeof ApiPublicMobileSpecialPhotosRoute
   ApiPublicMobileDocumentsIndexRoute: typeof ApiPublicMobileDocumentsIndexRoute
   ApiPublicMobileFormsIndexRoute: typeof ApiPublicMobileFormsIndexRoute
+  ApiPublicMobileKoboIndexRoute: typeof ApiPublicMobileKoboIndexRoute
   ApiPublicMobileMicroplanIndexRoute: typeof ApiPublicMobileMicroplanIndexRoute
   ApiPublicMobilePhotosIndexRoute: typeof ApiPublicMobilePhotosIndexRoute
   ApiPublicMobileQuizzesIndexRoute: typeof ApiPublicMobileQuizzesIndexRoute
@@ -1345,6 +1372,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobileFormsPhotosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/mobile/kobo/': {
+      id: '/api/public/mobile/kobo/'
+      path: '/api/public/mobile/kobo'
+      fullPath: '/api/public/mobile/kobo/'
+      preLoaderRoute: typeof ApiPublicMobileKoboIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/kobo/$id': {
+      id: '/api/public/mobile/kobo/$id'
+      path: '/api/public/mobile/kobo/$id'
+      fullPath: '/api/public/mobile/kobo/$id'
+      preLoaderRoute: typeof ApiPublicMobileKoboIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/mobile/livelihood/$id': {
       id: '/api/public/mobile/livelihood/$id'
       path: '/api/public/mobile/livelihood/$id'
@@ -1525,6 +1566,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMobileDocumentsUploadsRoute: ApiPublicMobileDocumentsUploadsRoute,
   ApiPublicMobileFormsIdRoute: ApiPublicMobileFormsIdRoute,
   ApiPublicMobileFormsPhotosRoute: ApiPublicMobileFormsPhotosRoute,
+  ApiPublicMobileKoboIdRoute: ApiPublicMobileKoboIdRoute,
   ApiPublicMobileLivelihoodIdRoute: ApiPublicMobileLivelihoodIdRoute,
   ApiPublicMobileLivelihoodAssessmentsRoute:
     ApiPublicMobileLivelihoodAssessmentsRoute,
@@ -1543,6 +1585,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMobileSpecialPhotosRoute: ApiPublicMobileSpecialPhotosRoute,
   ApiPublicMobileDocumentsIndexRoute: ApiPublicMobileDocumentsIndexRoute,
   ApiPublicMobileFormsIndexRoute: ApiPublicMobileFormsIndexRoute,
+  ApiPublicMobileKoboIndexRoute: ApiPublicMobileKoboIndexRoute,
   ApiPublicMobileMicroplanIndexRoute: ApiPublicMobileMicroplanIndexRoute,
   ApiPublicMobilePhotosIndexRoute: ApiPublicMobilePhotosIndexRoute,
   ApiPublicMobileQuizzesIndexRoute: ApiPublicMobileQuizzesIndexRoute,
