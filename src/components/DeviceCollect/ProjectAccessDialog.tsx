@@ -66,7 +66,8 @@ const ProjectAccessDialog = ({ projectId, projectName, open, onOpenChange }: Pro
         let detail = "";
         try {
           const body = await (error as any)?.context?.json?.();
-          detail = body?.detail || body?.error || "";
+          // `message` is what the session guard answers with when the sign-in has lapsed.
+          detail = body?.detail || body?.error || body?.message || "";
         } catch {
           /* no readable body — fall back to the generic message */
         }
@@ -95,8 +96,11 @@ const ProjectAccessDialog = ({ projectId, projectName, open, onOpenChange }: Pro
       const data = await call({ action: "get" });
       applyConfig(data.config ?? null);
       setDevices(data.devices ?? []);
-    } catch {
-      toast.error("Could not load the access settings for this project.");
+    } catch (err) {
+      const reason = String((err as Error)?.message || "");
+      toast.error("Could not load the access settings for this project.", {
+        description: reason && reason !== "request_failed" ? reason : undefined,
+      });
     } finally {
       setLoading(false);
     }

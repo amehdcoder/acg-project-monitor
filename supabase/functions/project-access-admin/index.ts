@@ -5,7 +5,6 @@
 // only ever stored hashed; the plain join code is kept so the owner can display
 // the QR card, but it is never readable from the browser client directly.
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { admin, normalizeCode, sha256Hex } from "../_shared/deviceAccess.ts";
 
 const json = (body: unknown, status = 200) =>
@@ -20,32 +19,39 @@ const makeCode = () =>
     .map((b) => CODE_ALPHABET[b % CODE_ALPHABET.length])
     .join("");
 
-async function requireProjectManager(req: Request, projectId: string) {
+type Caller = { userId: string } | { refusal: "sign_in_required" | "not_authorized" };
+
+/**
+ * Who is asking, and may they manage this project's collection access?
+ *
+ * The sign-in is checked with the server's own key, so it works whichever
+ * browser key format the project uses, and "not signed in" is told apart from
+ * "signed in, but not allowed" so the panel can say what to do next.
+ */
+async function requireProjectManager(req: Request, projectId: string): Promise<Caller> {
   const authHeader = req.headers.get("Authorization") ?? "";
-  if (!authHeader.startsWith("Bearer ")) return null;
-  const userClient = createClient(
-    Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_ANON_KEY")!,
-    { global: { headers: { Authorization: authHeader } }, auth: { persistSession: false } },
-  );
-  const { data: userData } = await userClient.auth.getUser();
-  const userId = userData?.user?.id;
-  if (!userId) return null;
+  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  // Three dot-separated parts: a person's sign-in, never the app's own browser key.
+  if (token.split(".").length !== 3) return { refusal: "sign_in_required" };
 
   const db = admin();
+  const { data: userData, error: userError } = await db.auth.getUser(token);
+  const userId = userData?.user?.id;
+  if (userError || !userId) return { refusal: "sign_in_required" };
+
   const { data: isAdminRes } = await db.rpc("is_admin", { _user_id: userId });
-  if (isAdminRes === true) return userId;
+  if (isAdminRes === true) return { userId };
 
   // Platform owners and co-owners manage every project's collection access.
   const { data: isOwnerRes } = await db.rpc("is_owner_or_co_owner", { _user_id: userId });
-  if (isOwnerRes === true) return userId;
+  if (isOwnerRes === true) return { userId };
 
   const { data: project } = await db
     .from("projects")
     .select("created_by")
     .eq("id", projectId)
     .maybeSingle();
-  return project?.created_by === userId ? userId : null;
+  return project?.created_by === userId ? { userId } : { refusal: "not_authorized" };
 }
 
 /** Look an existing collection account up by e-mail, cheaply then exhaustively. */
@@ -105,8 +111,13 @@ Deno.serve(async (req) => {
     const projectId = String(body.projectId ?? "");
     if (!projectId) return json({ error: "project_required" }, 400);
 
-    const userId = await requireProjectManager(req, projectId);
-    if (!userId) return json({ error: "not_authorized" }, 403);
+    const caller = await requireProjectManager(req, projectId);
+    if ("refusal" in caller) {
+      return caller.refusal === "sign_in_required"
+        ? json({ error: "sign_in_required", detail: "Your sign-in has expired. Sign out, sign in again, then retry." }, 401)
+        : json({ error: "not_authorized", detail: "Only an administrator or the project's creator can change account-free collection." }, 403);
+    }
+    const userId = caller.userId;
 
     const db = admin();
     const loadConfig = async () => {
