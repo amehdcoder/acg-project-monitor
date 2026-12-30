@@ -8,7 +8,7 @@ import type { AndroidSymbol, SFSymbol } from "expo-symbols";
 import { Pressable, ScrollView, Switch, TextInput, View } from "react-native";
 
 import { Text } from "@/components/ui/Text";
-import { bandOf, iconNames, measure, switchIsOn, type FormDesign, type Measure, type Page, type SectionDesign, type Widget } from "@/lib/forms/design";
+import { bandOf, iconNames, measure, switchIsOn, type Arms, type FormDesign, type Measure, type Page, type SectionDesign, type Widget } from "@/lib/forms/design";
 import { plainText, type FormGroup, type FormOption, type FormQuestion } from "@/lib/forms/logic";
 import { isLight, mix } from "@/lib/forms/look";
 import type { Responses } from "@/lib/forms/skipLogic";
@@ -187,6 +187,115 @@ export function FormBand({ design, pages, index, onGo }: { design: FormDesign; p
             <Stepper design={design} pages={pages} index={index} onGo={onGo} />
           </View>
         </View>
+      ) : null}
+    </View>
+  );
+}
+
+// ---------- the switch between two sets of figures ----------
+
+interface ArmSwitchProps {
+  arms: Arms;
+  held: boolean;
+  /** The set being entered. */
+  open: string | null;
+  answers: Responses;
+  keyOf: (id: string) => string;
+  onHeld: (held: boolean) => void;
+  onOpen: (side: string) => void;
+  /** The question asked while both sets are recorded (the outreach community), when the form has one. */
+  detail: FormQuestion | null;
+  onDetail: (text: string) => void;
+  problem: string | undefined;
+}
+
+/** The web's facility and outreach switch: a tick turns the second set on, and two buttons pick the one being entered. */
+export function ArmSwitch({ arms, held, open, answers, keyOf, onHeld, onOpen, detail, onDetail, problem }: ArmSwitchProps) {
+  const c = useFormColors();
+  const current = arms.sides.find((side) => side.key === open) ?? arms.sides[0];
+  const second = arms.sides[1];
+  const detailValue = detail ? answers[keyOf(detail.id)] : undefined;
+  return (
+    <View className="gap-stack rounded-[16px] border border-border bg-card p-item">
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: held }}
+        aria-checked={held}
+        onPress={() => {
+          tick();
+          onHeld(!held);
+        }}
+        className="min-h-[44px] flex-row items-center gap-item px-[4px] active:opacity-80"
+      >
+        <SymbolView {...(held ? symbolProps("checkmark.square.fill", { android: "check_box" }) : symbolProps("square", { android: "check_box_outline_blank" }))} size={24} tintColor={held ? (second?.color ?? c.primary) : c.mutedForeground} />
+        <Text className="flex-1 text-[15px] font-bold">{arms.label}</Text>
+      </Pressable>
+      {held ? (
+        <View accessibilityRole="radiogroup" accessibilityLabel="Figures being entered" className="flex-row gap-stack">
+          {arms.sides.map((side) => {
+            const on = side.key === current?.key;
+            const entries = side.count ? measure(side.count, answers, keyOf).value : null;
+            return (
+              <Pressable
+                key={side.key}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: on }}
+                aria-checked={on}
+                accessibilityLabel={entries === null ? side.label : `${side.label}, ${entries} ${entries === 1 ? "entry" : "entries"}`}
+                onPress={() => {
+                  tick();
+                  onOpen(side.key);
+                }}
+                className="min-h-[60px] flex-1 flex-row items-center gap-stack rounded-[14px] border-2 px-[10px] py-[8px] active:opacity-80"
+                style={{ borderColor: on ? side.color : c.border, backgroundColor: on ? side.color : "transparent" }}
+              >
+                <DesignIcon icon={side.icon} size={20} color={on ? "#ffffff" : side.color} />
+                <View className="flex-1">
+                  <Text className="text-[13px] font-extrabold leading-[17px]" style={{ color: on ? "#ffffff" : c.foreground }}>
+                    {side.label}
+                  </Text>
+                  {entries === null ? null : (
+                    <Text className="text-[11px]" style={[{ color: on ? "#ffffffd9" : c.mutedForeground }, tabular]}>
+                      {entries} {entries === 1 ? "entry" : "entries"}
+                    </Text>
+                  )}
+                </View>
+                {on ? <View className="h-[10px] w-[10px] rounded-full" style={{ position: "absolute", top: 8, right: 8, backgroundColor: "#f5b800" }} /> : null}
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : (
+        <Text className="px-[4px] text-[13px] leading-[18px] text-muted-foreground">{arms.hint}</Text>
+      )}
+      {held && detail && second ? (
+        <View className="gap-[6px] rounded-[14px] border-2 p-item" style={{ borderColor: problem ? c.destructive : `${second.color.slice(0, 7)}66`, backgroundColor: `${second.color.slice(0, 7)}0d` }}>
+          <View className="flex-row items-center gap-stack">
+            <DesignIcon icon={second.icon} size={16} color={second.color} />
+            <Text className="flex-1 text-[14px] font-bold">
+              {plainText(detail.label)}
+              {detail.required ? <Text className="text-destructive"> *</Text> : null}
+            </Text>
+          </View>
+          <TextInput
+            accessibilityLabel={plainText(detail.label)}
+            value={detailValue === undefined || detailValue === null ? "" : String(detailValue)}
+            onChangeText={(text) => onDetail(text.slice(0, 200))}
+            placeholder={detail.hint ? plainText(detail.hint) : undefined}
+            placeholderTextColor={c.mutedForeground}
+            style={{ minHeight: 48, borderRadius: 10, borderWidth: 1, borderColor: problem ? c.destructive : c.border, backgroundColor: c.input, color: c.foreground, fontSize: 16, paddingHorizontal: 12, paddingVertical: 10 }}
+          />
+          {problem ? (
+            <Text accessibilityLiveRegion="polite" className="text-[13px] text-destructive">
+              {problem}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+      {held && current ? (
+        <Text accessibilityLiveRegion="polite" className="px-[4px] text-[12px] font-bold" style={{ color: current.color }}>
+          Now entering: {current.label} · {arms.note}
+        </Text>
       ) : null}
     </View>
   );

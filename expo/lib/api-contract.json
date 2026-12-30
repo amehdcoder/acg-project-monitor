@@ -2264,6 +2264,404 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "arms": {
+                          "default": null,
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "group": {
+                                  "type": "string"
+                                },
+                                "question": {
+                                  "type": "string"
+                                },
+                                "on": {
+                                  "default": "yes",
+                                  "type": "string"
+                                },
+                                "off": {
+                                  "default": "no",
+                                  "type": "string"
+                                },
+                                "detail": {
+                                  "default": null,
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "label": {
+                                  "type": "string"
+                                },
+                                "hint": {
+                                  "type": "string"
+                                },
+                                "note": {
+                                  "type": "string"
+                                },
+                                "sides": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "key": {
+                                        "type": "string"
+                                      },
+                                      "label": {
+                                        "type": "string"
+                                      },
+                                      "icon": {
+                                        "default": null,
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "color": {
+                                        "type": "string"
+                                      },
+                                      "groups": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "count": {
+                                        "default": null,
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "kind": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "sum",
+                                                  "ratio",
+                                                  "share",
+                                                  "points"
+                                                ]
+                                              },
+                                              "ids": {
+                                                "default": [],
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "over": {
+                                                "default": [],
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "value": {
+                                                "default": null,
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              },
+                                              "terms": {
+                                                "default": [],
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "id": {
+                                                      "type": "string"
+                                                    },
+                                                    "points": {
+                                                      "default": {},
+                                                      "type": "object",
+                                                      "propertyNames": {
+                                                        "type": "string"
+                                                      },
+                                                      "additionalProperties": {
+                                                        "type": "number"
+                                                      }
+                                                    },
+                                                    "steps": {
+                                                      "default": [],
+                                                      "type": "array",
+                                                      "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                          "from": {
+                                                            "type": "number"
+                                                          },
+                                                          "points": {
+                                                            "type": "number"
+                                                          }
+                                                        },
+                                                        "required": [
+                                                          "from",
+                                                          "points"
+                                                        ],
+                                                        "additionalProperties": false
+                                                      }
+                                                    },
+                                                    "max": {
+                                                      "type": "number"
+                                                    },
+                                                    "skip": {
+                                                      "default": [],
+                                                      "type": "array",
+                                                      "items": {
+                                                        "type": "string"
+                                                      }
+                                                    }
+                                                  },
+                                                  "required": [
+                                                    "id",
+                                                    "points",
+                                                    "steps",
+                                                    "max",
+                                                    "skip"
+                                                  ],
+                                                  "additionalProperties": false
+                                                }
+                                              }
+                                            },
+                                            "required": [
+                                              "kind",
+                                              "ids",
+                                              "over",
+                                              "value",
+                                              "terms"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "label",
+                                      "icon",
+                                      "color",
+                                      "groups",
+                                      "count"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "group",
+                                "question",
+                                "on",
+                                "off",
+                                "detail",
+                                "label",
+                                "hint",
+                                "note",
+                                "sides"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "done": {
+                          "default": null,
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "title": {
+                                  "type": "string"
+                                },
+                                "message": {
+                                  "type": "string"
+                                },
+                                "again": {
+                                  "type": "string"
+                                },
+                                "color": {
+                                  "type": "string"
+                                },
+                                "tint": {
+                                  "type": "string"
+                                },
+                                "facts": {
+                                  "default": [],
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
+                                "items": {
+                                  "default": [],
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "label": {
+                                        "type": "string"
+                                      },
+                                      "color": {
+                                        "default": null,
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "measure": {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                              "sum",
+                                              "ratio",
+                                              "share",
+                                              "points"
+                                            ]
+                                          },
+                                          "ids": {
+                                            "default": [],
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "over": {
+                                            "default": [],
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "value": {
+                                            "default": null,
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "terms": {
+                                            "default": [],
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "id": {
+                                                  "type": "string"
+                                                },
+                                                "points": {
+                                                  "default": {},
+                                                  "type": "object",
+                                                  "propertyNames": {
+                                                    "type": "string"
+                                                  },
+                                                  "additionalProperties": {
+                                                    "type": "number"
+                                                  }
+                                                },
+                                                "steps": {
+                                                  "default": [],
+                                                  "type": "array",
+                                                  "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "from": {
+                                                        "type": "number"
+                                                      },
+                                                      "points": {
+                                                        "type": "number"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "from",
+                                                      "points"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  }
+                                                },
+                                                "max": {
+                                                  "type": "number"
+                                                },
+                                                "skip": {
+                                                  "default": [],
+                                                  "type": "array",
+                                                  "items": {
+                                                    "type": "string"
+                                                  }
+                                                }
+                                              },
+                                              "required": [
+                                                "id",
+                                                "points",
+                                                "steps",
+                                                "max",
+                                                "skip"
+                                              ],
+                                              "additionalProperties": false
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "ids",
+                                          "over",
+                                          "value",
+                                          "terms"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "label",
+                                      "color",
+                                      "measure"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "title",
+                                "message",
+                                "again",
+                                "color",
+                                "tint",
+                                "facts",
+                                "items"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
@@ -2273,7 +2671,9 @@
                         "watermark",
                         "nextLabel",
                         "nextColor",
-                        "finishColor"
+                        "finishColor",
+                        "arms",
+                        "done"
                       ],
                       "additionalProperties": false
                     },
@@ -4710,6 +5110,404 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "arms": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "group": {
+                            "type": "string"
+                          },
+                          "question": {
+                            "type": "string"
+                          },
+                          "on": {
+                            "default": "yes",
+                            "type": "string"
+                          },
+                          "off": {
+                            "default": "no",
+                            "type": "string"
+                          },
+                          "detail": {
+                            "default": null,
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "hint": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          },
+                          "sides": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string"
+                                },
+                                "label": {
+                                  "type": "string"
+                                },
+                                "icon": {
+                                  "default": null,
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "color": {
+                                  "type": "string"
+                                },
+                                "groups": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
+                                "count": {
+                                  "default": null,
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "sum",
+                                            "ratio",
+                                            "share",
+                                            "points"
+                                          ]
+                                        },
+                                        "ids": {
+                                          "default": [],
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "over": {
+                                          "default": [],
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "value": {
+                                          "default": null,
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "terms": {
+                                          "default": [],
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "type": "string"
+                                              },
+                                              "points": {
+                                                "default": {},
+                                                "type": "object",
+                                                "propertyNames": {
+                                                  "type": "string"
+                                                },
+                                                "additionalProperties": {
+                                                  "type": "number"
+                                                }
+                                              },
+                                              "steps": {
+                                                "default": [],
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "from": {
+                                                      "type": "number"
+                                                    },
+                                                    "points": {
+                                                      "type": "number"
+                                                    }
+                                                  },
+                                                  "required": [
+                                                    "from",
+                                                    "points"
+                                                  ],
+                                                  "additionalProperties": false
+                                                }
+                                              },
+                                              "max": {
+                                                "type": "number"
+                                              },
+                                              "skip": {
+                                                "default": [],
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string"
+                                                }
+                                              }
+                                            },
+                                            "required": [
+                                              "id",
+                                              "points",
+                                              "steps",
+                                              "max",
+                                              "skip"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "ids",
+                                        "over",
+                                        "value",
+                                        "terms"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "label",
+                                "icon",
+                                "color",
+                                "groups",
+                                "count"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "group",
+                          "question",
+                          "on",
+                          "off",
+                          "detail",
+                          "label",
+                          "hint",
+                          "note",
+                          "sides"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "done": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "title": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "again": {
+                            "type": "string"
+                          },
+                          "color": {
+                            "type": "string"
+                          },
+                          "tint": {
+                            "type": "string"
+                          },
+                          "facts": {
+                            "default": [],
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "items": {
+                            "default": [],
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "label": {
+                                  "type": "string"
+                                },
+                                "color": {
+                                  "default": null,
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "measure": {
+                                  "type": "object",
+                                  "properties": {
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": [
+                                        "sum",
+                                        "ratio",
+                                        "share",
+                                        "points"
+                                      ]
+                                    },
+                                    "ids": {
+                                      "default": [],
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "over": {
+                                      "default": [],
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "value": {
+                                      "default": null,
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "terms": {
+                                      "default": [],
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": {
+                                            "type": "string"
+                                          },
+                                          "points": {
+                                            "default": {},
+                                            "type": "object",
+                                            "propertyNames": {
+                                              "type": "string"
+                                            },
+                                            "additionalProperties": {
+                                              "type": "number"
+                                            }
+                                          },
+                                          "steps": {
+                                            "default": [],
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "from": {
+                                                  "type": "number"
+                                                },
+                                                "points": {
+                                                  "type": "number"
+                                                }
+                                              },
+                                              "required": [
+                                                "from",
+                                                "points"
+                                              ],
+                                              "additionalProperties": false
+                                            }
+                                          },
+                                          "max": {
+                                            "type": "number"
+                                          },
+                                          "skip": {
+                                            "default": [],
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string"
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "id",
+                                          "points",
+                                          "steps",
+                                          "max",
+                                          "skip"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "kind",
+                                    "ids",
+                                    "over",
+                                    "value",
+                                    "terms"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "label",
+                                "color",
+                                "measure"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "title",
+                          "message",
+                          "again",
+                          "color",
+                          "tint",
+                          "facts",
+                          "items"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -4719,7 +5517,9 @@
                   "watermark",
                   "nextLabel",
                   "nextColor",
-                  "finishColor"
+                  "finishColor",
+                  "arms",
+                  "done"
                 ],
                 "additionalProperties": false
               },
@@ -10395,6 +11195,404 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "arms": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "group": {
+                            "type": "string"
+                          },
+                          "question": {
+                            "type": "string"
+                          },
+                          "on": {
+                            "default": "yes",
+                            "type": "string"
+                          },
+                          "off": {
+                            "default": "no",
+                            "type": "string"
+                          },
+                          "detail": {
+                            "default": null,
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "hint": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          },
+                          "sides": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string"
+                                },
+                                "label": {
+                                  "type": "string"
+                                },
+                                "icon": {
+                                  "default": null,
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "color": {
+                                  "type": "string"
+                                },
+                                "groups": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
+                                "count": {
+                                  "default": null,
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "sum",
+                                            "ratio",
+                                            "share",
+                                            "points"
+                                          ]
+                                        },
+                                        "ids": {
+                                          "default": [],
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "over": {
+                                          "default": [],
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "value": {
+                                          "default": null,
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "terms": {
+                                          "default": [],
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "type": "string"
+                                              },
+                                              "points": {
+                                                "default": {},
+                                                "type": "object",
+                                                "propertyNames": {
+                                                  "type": "string"
+                                                },
+                                                "additionalProperties": {
+                                                  "type": "number"
+                                                }
+                                              },
+                                              "steps": {
+                                                "default": [],
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "from": {
+                                                      "type": "number"
+                                                    },
+                                                    "points": {
+                                                      "type": "number"
+                                                    }
+                                                  },
+                                                  "required": [
+                                                    "from",
+                                                    "points"
+                                                  ],
+                                                  "additionalProperties": false
+                                                }
+                                              },
+                                              "max": {
+                                                "type": "number"
+                                              },
+                                              "skip": {
+                                                "default": [],
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string"
+                                                }
+                                              }
+                                            },
+                                            "required": [
+                                              "id",
+                                              "points",
+                                              "steps",
+                                              "max",
+                                              "skip"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "ids",
+                                        "over",
+                                        "value",
+                                        "terms"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "label",
+                                "icon",
+                                "color",
+                                "groups",
+                                "count"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "group",
+                          "question",
+                          "on",
+                          "off",
+                          "detail",
+                          "label",
+                          "hint",
+                          "note",
+                          "sides"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "done": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "title": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "again": {
+                            "type": "string"
+                          },
+                          "color": {
+                            "type": "string"
+                          },
+                          "tint": {
+                            "type": "string"
+                          },
+                          "facts": {
+                            "default": [],
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "items": {
+                            "default": [],
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "label": {
+                                  "type": "string"
+                                },
+                                "color": {
+                                  "default": null,
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "measure": {
+                                  "type": "object",
+                                  "properties": {
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": [
+                                        "sum",
+                                        "ratio",
+                                        "share",
+                                        "points"
+                                      ]
+                                    },
+                                    "ids": {
+                                      "default": [],
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "over": {
+                                      "default": [],
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "value": {
+                                      "default": null,
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "terms": {
+                                      "default": [],
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": {
+                                            "type": "string"
+                                          },
+                                          "points": {
+                                            "default": {},
+                                            "type": "object",
+                                            "propertyNames": {
+                                              "type": "string"
+                                            },
+                                            "additionalProperties": {
+                                              "type": "number"
+                                            }
+                                          },
+                                          "steps": {
+                                            "default": [],
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "from": {
+                                                  "type": "number"
+                                                },
+                                                "points": {
+                                                  "type": "number"
+                                                }
+                                              },
+                                              "required": [
+                                                "from",
+                                                "points"
+                                              ],
+                                              "additionalProperties": false
+                                            }
+                                          },
+                                          "max": {
+                                            "type": "number"
+                                          },
+                                          "skip": {
+                                            "default": [],
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string"
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "id",
+                                          "points",
+                                          "steps",
+                                          "max",
+                                          "skip"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "kind",
+                                    "ids",
+                                    "over",
+                                    "value",
+                                    "terms"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "label",
+                                "color",
+                                "measure"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "title",
+                          "message",
+                          "again",
+                          "color",
+                          "tint",
+                          "facts",
+                          "items"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -10404,7 +11602,9 @@
                   "watermark",
                   "nextLabel",
                   "nextColor",
-                  "finishColor"
+                  "finishColor",
+                  "arms",
+                  "done"
                 ],
                 "additionalProperties": false
               },
@@ -11881,6 +13081,404 @@
                                   "type": "null"
                                 }
                               ]
+                            },
+                            "arms": {
+                              "default": null,
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "group": {
+                                      "type": "string"
+                                    },
+                                    "question": {
+                                      "type": "string"
+                                    },
+                                    "on": {
+                                      "default": "yes",
+                                      "type": "string"
+                                    },
+                                    "off": {
+                                      "default": "no",
+                                      "type": "string"
+                                    },
+                                    "detail": {
+                                      "default": null,
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "label": {
+                                      "type": "string"
+                                    },
+                                    "hint": {
+                                      "type": "string"
+                                    },
+                                    "note": {
+                                      "type": "string"
+                                    },
+                                    "sides": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "key": {
+                                            "type": "string"
+                                          },
+                                          "label": {
+                                            "type": "string"
+                                          },
+                                          "icon": {
+                                            "default": null,
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "color": {
+                                            "type": "string"
+                                          },
+                                          "groups": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "count": {
+                                            "default": null,
+                                            "anyOf": [
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "kind": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "sum",
+                                                      "ratio",
+                                                      "share",
+                                                      "points"
+                                                    ]
+                                                  },
+                                                  "ids": {
+                                                    "default": [],
+                                                    "type": "array",
+                                                    "items": {
+                                                      "type": "string"
+                                                    }
+                                                  },
+                                                  "over": {
+                                                    "default": [],
+                                                    "type": "array",
+                                                    "items": {
+                                                      "type": "string"
+                                                    }
+                                                  },
+                                                  "value": {
+                                                    "default": null,
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string"
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "terms": {
+                                                    "default": [],
+                                                    "type": "array",
+                                                    "items": {
+                                                      "type": "object",
+                                                      "properties": {
+                                                        "id": {
+                                                          "type": "string"
+                                                        },
+                                                        "points": {
+                                                          "default": {},
+                                                          "type": "object",
+                                                          "propertyNames": {
+                                                            "type": "string"
+                                                          },
+                                                          "additionalProperties": {
+                                                            "type": "number"
+                                                          }
+                                                        },
+                                                        "steps": {
+                                                          "default": [],
+                                                          "type": "array",
+                                                          "items": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                              "from": {
+                                                                "type": "number"
+                                                              },
+                                                              "points": {
+                                                                "type": "number"
+                                                              }
+                                                            },
+                                                            "required": [
+                                                              "from",
+                                                              "points"
+                                                            ],
+                                                            "additionalProperties": false
+                                                          }
+                                                        },
+                                                        "max": {
+                                                          "type": "number"
+                                                        },
+                                                        "skip": {
+                                                          "default": [],
+                                                          "type": "array",
+                                                          "items": {
+                                                            "type": "string"
+                                                          }
+                                                        }
+                                                      },
+                                                      "required": [
+                                                        "id",
+                                                        "points",
+                                                        "steps",
+                                                        "max",
+                                                        "skip"
+                                                      ],
+                                                      "additionalProperties": false
+                                                    }
+                                                  }
+                                                },
+                                                "required": [
+                                                  "kind",
+                                                  "ids",
+                                                  "over",
+                                                  "value",
+                                                  "terms"
+                                                ],
+                                                "additionalProperties": false
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "key",
+                                          "label",
+                                          "icon",
+                                          "color",
+                                          "groups",
+                                          "count"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "group",
+                                    "question",
+                                    "on",
+                                    "off",
+                                    "detail",
+                                    "label",
+                                    "hint",
+                                    "note",
+                                    "sides"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "done": {
+                              "default": null,
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "title": {
+                                      "type": "string"
+                                    },
+                                    "message": {
+                                      "type": "string"
+                                    },
+                                    "again": {
+                                      "type": "string"
+                                    },
+                                    "color": {
+                                      "type": "string"
+                                    },
+                                    "tint": {
+                                      "type": "string"
+                                    },
+                                    "facts": {
+                                      "default": [],
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "items": {
+                                      "default": [],
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "label": {
+                                            "type": "string"
+                                          },
+                                          "color": {
+                                            "default": null,
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "measure": {
+                                            "type": "object",
+                                            "properties": {
+                                              "kind": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "sum",
+                                                  "ratio",
+                                                  "share",
+                                                  "points"
+                                                ]
+                                              },
+                                              "ids": {
+                                                "default": [],
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "over": {
+                                                "default": [],
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "value": {
+                                                "default": null,
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              },
+                                              "terms": {
+                                                "default": [],
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "id": {
+                                                      "type": "string"
+                                                    },
+                                                    "points": {
+                                                      "default": {},
+                                                      "type": "object",
+                                                      "propertyNames": {
+                                                        "type": "string"
+                                                      },
+                                                      "additionalProperties": {
+                                                        "type": "number"
+                                                      }
+                                                    },
+                                                    "steps": {
+                                                      "default": [],
+                                                      "type": "array",
+                                                      "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                          "from": {
+                                                            "type": "number"
+                                                          },
+                                                          "points": {
+                                                            "type": "number"
+                                                          }
+                                                        },
+                                                        "required": [
+                                                          "from",
+                                                          "points"
+                                                        ],
+                                                        "additionalProperties": false
+                                                      }
+                                                    },
+                                                    "max": {
+                                                      "type": "number"
+                                                    },
+                                                    "skip": {
+                                                      "default": [],
+                                                      "type": "array",
+                                                      "items": {
+                                                        "type": "string"
+                                                      }
+                                                    }
+                                                  },
+                                                  "required": [
+                                                    "id",
+                                                    "points",
+                                                    "steps",
+                                                    "max",
+                                                    "skip"
+                                                  ],
+                                                  "additionalProperties": false
+                                                }
+                                              }
+                                            },
+                                            "required": [
+                                              "kind",
+                                              "ids",
+                                              "over",
+                                              "value",
+                                              "terms"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        },
+                                        "required": [
+                                          "label",
+                                          "color",
+                                          "measure"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "title",
+                                    "message",
+                                    "again",
+                                    "color",
+                                    "tint",
+                                    "facts",
+                                    "items"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             }
                           },
                           "required": [
@@ -11890,7 +13488,9 @@
                             "watermark",
                             "nextLabel",
                             "nextColor",
-                            "finishColor"
+                            "finishColor",
+                            "arms",
+                            "done"
                           ],
                           "additionalProperties": false
                         },
@@ -16350,8 +17950,8 @@
     "expo/lib/lovable-api-version.ts": "sha256:bbc28bb4d07a1e7199dd69f190bbfaac8cdd318c897aebaf1647153f5536ce16",
     "src/integrations/supabase/client.server.ts": "sha256:56ec7f9ac40ccdf96d8aba4f7fe33a586590ac63420b81e6cd5dc1e4777ee28e",
     "src/lib/acsm/definition.ts": "sha256:4467682e355706a37eabe997767026521e5bef3156b5558d4b993d45d398ac3a",
-    "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
-    "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
+    "src/lib/api-auth.server.ts": "sha256:c12e6943f3a7e396340aff50f630e1f78ec789352ce58ed69c778f0b11e953cc",
+    "src/lib/api-route.ts": "sha256:fabfcda897ac0e5479e85ec6c8ea0939a3d89058eb8966cede6b41ce746247c0",
     "src/lib/api-schemas/mobile-access.server.ts": "sha256:07db39b0963c4f77d14150464fcf2f04efd6a4856a8fea5d975e5e20b281107d",
     "src/lib/api-schemas/mobile-device.server.ts": "sha256:1e60f5b728e05303baeb0aad38de78176b5efdc1d5bc59c4a24cba56f48de5d5",
     "src/lib/api-schemas/mobile-device.ts": "sha256:b846fb956b2f1ab0d381955107893d22c919042955dcd1ced60dc81e2f8654c9",
@@ -16368,10 +17968,10 @@
     "src/lib/api-schemas/mobile-quiz.ts": "sha256:dc49984e74489d9e120dc2729e593a4aefd264564b882f1983c518433fa480cd",
     "src/lib/api-schemas/mobile-records.server.ts": "sha256:36faa207934f67d13e6e30e95cceb8a17d845bacac1510e6175409068294a24c",
     "src/lib/api-schemas/mobile-records.ts": "sha256:db8489bf0b90e3681355ba925d1f9cf29fb89bcb4132b0820d5ce9c1188ab063",
-    "src/lib/api-schemas/mobile-special-design.ts": "sha256:ff9142bb867ea4961a4d874d1a974b629d003d09bca53c81ea70952a13de2205",
+    "src/lib/api-schemas/mobile-special-design.ts": "sha256:f21b0f2eb8b929cf9ed772c5fcdb06fb39b8bfc380953df8ac12ed8fc564f4eb",
     "src/lib/api-schemas/mobile-special.server.ts": "sha256:aac2da96972c90302ad0853173dd6a41b58e6f981d1244bc3e3a1dcfc3bfb863",
-    "src/lib/api-schemas/mobile-special.ts": "sha256:e7064cbd5b1cbd6e2b7f665aa85fb991514741c7d6f0c086312a25f214a14800",
-    "src/lib/api-schemas/mobile.ts": "sha256:69bfb9bdc6b4f5356e2403d89477976339e4dca88b34e11c7076eaa6f954c227",
+    "src/lib/api-schemas/mobile-special.ts": "sha256:bfac49467e51d0600a7066ad5222da28b8eb05b7b4a682bd38b9b1140f361df8",
+    "src/lib/api-schemas/mobile.ts": "sha256:dc063642001f7cd88cb569ccb1316dc92695aa8302e901a1acfb37d651b38b1a",
     "src/lib/bloomberg/definition.ts": "sha256:c117b28c6f78c8335b83963a16f6fc5ef0dd34a1cfa63246c6e6481226610739",
     "src/lib/bmz/definition.ts": "sha256:8b8782d144c730b7605a53983eabc1f4f024c2b6161a3bb5f89bd9fdb422ba3d",
     "src/lib/eyeReport/definition.ts": "sha256:8b0f84515b1fe9f123f49a705d37a60868091bb84a660a217b1d57a3d0385cad",
@@ -16436,6 +18036,7 @@
     "src/routes/api/public/mobile/special/photos.ts": "sha256:6cf1995f51fafb295f0fb048d03b50ddb6705eddda5d5194dbdf76cd0f513fec",
     "src/routes/api/public/mobile/submissions.ts": "sha256:3594416097076c863f909f0d86fc9a558843527e88ac484056c7d37fccfcc2a8",
     "src/routes/api/public/version.ts": "sha256:a0e9680baf0700f6716d068920d21c470034b70aa4461ab38f1d02f25bf5c49b",
+    "src/start.ts": "sha256:9a4897d8b8d6bb738b1333155988d0396b18621c3d880a753929ccda0a8491c3",
     "supabase/functions/_shared/microplanBanking.ts": "sha256:207952bc5cec43a6a70f2069935983dc2d03b8a0bca59c8a664df0e88d6101c1"
   }
 }

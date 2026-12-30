@@ -38,6 +38,10 @@ describe("every purpose-built form has its web look", () => {
       for (const group of groups) for (const term of group.design?.score?.terms ?? []) expect(questions.has(term.id), `${group.id} scores ${term.id}`).toBe(true);
       // The pictures a design names are carried by the phone app.
       for (const name of [design.header.image, design.header.leftLogo, design.header.rightLogo, design.watermark]) if (name) expect(phonePictures).toContain(`  ${name}: require(`);
+      // The submitted screen sums the form up from answers and figures the form has.
+      expect(design.done?.title, "a submitted screen").toBeTruthy();
+      expect((design.done?.facts ?? []).some((id) => questions.has(id)), "a fact the form asks").toBe(true);
+      for (const item of design.done?.items ?? []) for (const id of [...(item.measure.ids ?? []), ...(item.measure.over ?? []), ...(item.measure.terms ?? []).map((term) => term.id)]) expect(questions.has(id), `submitted screen reads ${id}`).toBe(true);
       // One look, as on the web, whatever the phone is set to.
       const theme = specialTheme(code);
       expect(theme?.light).toEqual(theme?.dark);
@@ -111,5 +115,44 @@ describe("figures shown on the phone are the web's own", () => {
     const [male, female, all] = totals?.widget?.items ?? [];
     const answers = { p1_male: "10", p1_female: "12", ss3_male: "4", ss3_female: "1" };
     expect([male, female, all].map((item) => measure(item!.measure, answers).value)).toEqual([14, 13, 27]);
+  });
+});
+
+describe("Eye Health daily report: facility and outreach", () => {
+  const groups = groupsOf("eye_daily");
+  const design = specialDesign("eye_daily", groups);
+  const arms = design?.arms;
+  const side = (key: string) => arms?.sides.find((item) => item.key === key);
+
+  it("the switch names its own section, question and the community asked with it", () => {
+    const section = groups.find((group) => group.id === arms?.group);
+    expect(section?.questions.map((question) => question.id)).toEqual([arms?.question, arms?.detail]);
+    expect(section?.questions[1]).toMatchObject({ required: true, relevant: "${outreach} = 'yes'" });
+  });
+
+  it("every outreach section mirrors a facility one, and no section is in both sets", () => {
+    const facility = side("facility")?.groups ?? [];
+    const outreach = side("outreach")?.groups ?? [];
+    expect(facility.length).toBeGreaterThan(5);
+    expect(outreach).toEqual(facility.map((id) => `out_${id}`));
+    expect(facility.filter((id) => outreach.includes(id))).toEqual([]);
+    for (const id of [...facility, ...outreach]) expect(groups.some((group) => group.id === id), id).toBe(true);
+    // Persons with disability are asked once for the whole day, in neither set.
+    expect([...facility, ...outreach]).not.toContain("pwd");
+  });
+
+  it("the two sets never share a box, and each counts its own entries", () => {
+    const boxes = (ids: string[]) => groups.filter((group) => ids.includes(group.id)).flatMap((group) => group.questions.filter((question) => question.appearance === "cell").map((question) => question.id));
+    const facility = boxes(side("facility")?.groups ?? []);
+    const outreach = boxes(side("outreach")?.groups ?? []);
+    expect(outreach.sort()).toEqual(facility.map((id) => `out_${id}`).sort());
+    expect(facility.filter((id) => outreach.includes(id))).toEqual([]);
+    const lens = facility.find((id) => id.startsWith("lenses_")) ?? "";
+    const answers = { consult_a40_m: "3", out_consult_a40_m: "7", out_surgery_cataract_a40_f: "2", [lens]: "5" };
+    const known = new Set([...facility, ...outreach]);
+    for (const id of Object.keys(answers)) expect(known.has(id), id).toBe(true);
+    // Lenses prescribed are not counted as entries, as on the web.
+    expect(measure(side("facility")!.count!, answers).value).toBe(3);
+    expect(measure(side("outreach")!.count!, answers).value).toBe(9);
   });
 });

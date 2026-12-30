@@ -1,7 +1,8 @@
 // A form's own design from its web filler: the steps its sections are shown in and the figures worked out as the
 // person types (totals, scores, rates). Pure: the drawing is in components/form/design.tsx.
 // The shapes mirror src/lib/api-schemas/mobile.ts (MobileFormDesign, MobileWidget, MobileMeasure).
-import { isEmpty, type FormGroup } from "./logic";
+import { isEmpty, plainText, type FormGroup, type FormQuestion } from "./logic";
+import { answerText } from "./overview";
 import type { Responses } from "./skipLogic";
 
 export interface Measure {
@@ -38,7 +39,34 @@ export interface SectionDesign {
   score?: Measure | null | undefined;
 }
 
+/** Two sets of the same sections filled in one at a time (the web's facility and outreach switch). */
+export interface Arms {
+  /** The section holding the yes/no question and its detail: drawn as the switch, never as a section. */
+  group: string;
+  question: string;
+  on?: string | undefined;
+  off?: string | undefined;
+  detail?: string | null | undefined;
+  label: string;
+  hint: string;
+  note: string;
+  sides: { key: string; label: string; icon?: string | null | undefined; color: string; groups: string[]; count?: Measure | null | undefined }[];
+}
+
+/** The web's submitted screen: its words, and the answers and figures that sum the form up. */
+export interface Done {
+  title: string;
+  message: string;
+  again: string;
+  color: string;
+  tint: string;
+  facts?: string[] | undefined;
+  items?: { label: string; color?: string | null | undefined; measure: Measure }[] | undefined;
+}
+
 export interface FormDesign {
+  arms?: Arms | null | undefined;
+  done?: Done | null | undefined;
   header: {
     from: string;
     to: string;
@@ -87,6 +115,41 @@ export function pagesOf(shown: FormGroup[], design: FormDesign | null | undefine
 
 /** The screen a section is on. */
 export const pageOfGroup = (pages: Page[], groupId: string): number => Math.max(0, pages.findIndex((page) => page.groups.some((group) => group.id === groupId)));
+
+/** Whether the second set is being recorded too. */
+export const armsHeld = (arms: Arms | null | undefined, answers: Responses, keyOf: (id: string) => string = (id) => id): boolean =>
+  !!arms && String(answers[keyOf(arms.question)] ?? "") === (arms.on ?? "yes");
+
+/** The set a section belongs to; null for a section shown whichever set is open. */
+export const sideOf = (arms: Arms | null | undefined, groupId: string): string | null => arms?.sides.find((side) => side.groups.includes(groupId))?.key ?? null;
+
+/** Whether a screen holds sections of the sets, and so offers the switch. */
+export const hasSides = (groups: { id: string }[], arms: Arms | null | undefined): boolean => !!arms && groups.some((group) => sideOf(arms, group.id) !== null);
+
+/**
+ * The sections of a screen to draw: never the one the switch stands for, and with both sets recorded only the open
+ * set's. The other set's answers stay as they are: the two never share a box.
+ */
+export function sectionsFor<T extends { id: string }>(groups: T[], arms: Arms | null | undefined, held: boolean, open: string | null): T[] {
+  if (!arms) return groups;
+  return groups.filter((group) => {
+    if (group.id === arms.group) return false;
+    const side = sideOf(arms, group.id);
+    return !held || side === null || side === open;
+  });
+}
+
+/** The answers named on the submitted screen, in words; one left empty is left out. */
+export function factsOf(done: Done | null | undefined, groups: FormGroup[], answers: Responses, keyOf: (id: string) => string = (id) => id): { label: string; answer: string }[] {
+  const questions = new Map<string, FormQuestion>(groups.flatMap((group) => group.questions.map((question) => [question.id, question] as const)));
+  const out: { label: string; answer: string }[] = [];
+  for (const id of done?.facts ?? []) {
+    const question = questions.get(id);
+    const answer = question ? answerText(question, answers[keyOf(id)]) : null;
+    if (question && answer) out.push({ label: plainText(question.label), answer });
+  }
+  return out;
+}
 
 /** Register availability defaults to on, matching the web switch and the saved row. */
 export const switchIsOn = (value: unknown): boolean => value !== "no";

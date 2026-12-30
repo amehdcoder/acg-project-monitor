@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { bandOf, cellOwners, iconNames, measure, pageOfGroup, pagesOf, switchIsOn, type FormDesign, type Measure } from "./design";
+import { armsHeld, bandOf, cellOwners, factsOf, hasSides, iconNames, measure, pageOfGroup, pagesOf, sectionsFor, sideOf, switchIsOn, type Arms, type Done, type FormDesign, type Measure } from "./design";
 import type { FormGroup, FormQuestion } from "./logic";
 
 const question = (id: string, extra: Partial<FormQuestion> = {}): FormQuestion => ({ id, name: id, type: "number", label: id, hint: null, required: false, relevant: null, options: [], cascadeParentId: null, min: null, max: null, step: null, unit: null, wholeNumber: true, calculation: null, defaultToday: false, ...extra });
@@ -99,5 +99,59 @@ describe("drawing helpers", () => {
     const owners = cellOwners([group("g", [table, question("p1_m"), question("p1_f"), question("other")])]);
     expect(owners.get("p1_m")).toBe("t");
     expect(owners.has("other")).toBe(false);
+  });
+});
+
+describe("two sets of figures, one shown at a time", () => {
+  const arms: Arms = {
+    group: "arms",
+    question: "outreach",
+    detail: "community",
+    label: "Outreach also held",
+    hint: "",
+    note: "",
+    sides: [
+      { key: "facility", label: "Facility", color: "#00f", groups: ["consult"], count: { kind: "sum", ids: ["consult_m"] } },
+      { key: "outreach", label: "Outreach", color: "#f80", groups: ["out_consult"], count: { kind: "sum", ids: ["out_consult_m"] } },
+    ],
+  };
+  const page = [group("arms"), group("consult"), group("out_consult"), group("pwd")];
+
+  test("the second set is on only when its question says so", () => {
+    expect(armsHeld(arms, {})).toBe(false);
+    expect(armsHeld(arms, { outreach: "no" })).toBe(false);
+    expect(armsHeld(arms, { outreach: "yes" })).toBe(true);
+    expect(armsHeld(null, { outreach: "yes" })).toBe(false);
+  });
+
+  test("a section belongs to one set, or to the whole day", () => {
+    expect(sideOf(arms, "consult")).toBe("facility");
+    expect(sideOf(arms, "out_consult")).toBe("outreach");
+    expect(sideOf(arms, "pwd")).toBeNull();
+    expect(hasSides(page, arms)).toBe(true);
+    expect(hasSides([group("who")], arms)).toBe(false);
+  });
+
+  test("with both sets recorded only the open one is drawn, with what belongs to the whole day", () => {
+    expect(sectionsFor(page, arms, true, "facility").map((item) => item.id)).toEqual(["consult", "pwd"]);
+    expect(sectionsFor(page, arms, true, "outreach").map((item) => item.id)).toEqual(["out_consult", "pwd"]);
+    // The section the switch stands for is never drawn as a section.
+    expect(sectionsFor(page, arms, false, "facility").map((item) => item.id)).not.toContain("arms");
+    expect(sectionsFor(page, null, false, null)).toEqual(page);
+  });
+
+  test("each set counts its own boxes only", () => {
+    const answers = { consult_m: "4", out_consult_m: "9" };
+    expect(arms.sides.map((side) => measure(side.count!, answers).value)).toEqual([4, 9]);
+  });
+});
+
+describe("the submitted screen", () => {
+  const done: Done = { title: "Report submitted", message: "", again: "Submit another", color: "#0a0", tint: "#efe", facts: ["lga", "missing", "date"] };
+  const groups = [group("g", [question("lga", { type: "select_one", label: "LGA", options: [{ label: "Dutse", value: "dutse", parentValue: null }] }), question("date", { type: "date", label: "Date" })])];
+
+  test("names the answers in words and leaves out what was not answered", () => {
+    expect(factsOf(done, groups, { lga: "dutse" })).toEqual([{ label: "LGA", answer: "Dutse" }]);
+    expect(factsOf(null, groups, { lga: "dutse" })).toEqual([]);
   });
 });

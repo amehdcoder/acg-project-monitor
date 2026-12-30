@@ -337,6 +337,43 @@ export const MobileFormDesign = z.object({
   /** The colour of the Next button, and of the last button. */
   nextColor: z.string().nullable().default(null),
   finishColor: z.string().nullable().default(null),
+  /**
+   * Two sets of the same sections filled in one at a time (facility and outreach), as the web's switch: a yes/no
+   * question turns the second set on, and each step holding their sections offers the switch between them.
+   */
+  arms: z
+    .object({
+      /** The section holding the yes/no question and its detail; it is drawn as the switch, not as a section. */
+      group: z.string(),
+      question: z.string(),
+      on: z.string().default("yes"),
+      off: z.string().default("no"),
+      /** A text question asked in the switch while the second set is on. */
+      detail: z.string().nullable().default(null),
+      label: z.string(),
+      /** Shown while only the first set is recorded. */
+      hint: z.string(),
+      /** Follows "Now entering: <set>". */
+      note: z.string(),
+      sides: z.array(z.object({ key: z.string(), label: z.string(), icon: z.string().nullable().default(null), color: z.string(), groups: z.array(z.string()), count: MobileMeasure.nullable().default(null) })),
+    })
+    .nullable()
+    .default(null),
+  /** The web's submitted screen: its words once the server has the form, and what to sum up from the answers. */
+  done: z
+    .object({
+      title: z.string(),
+      message: z.string(),
+      /** The button that starts another one. */
+      again: z.string(),
+      color: z.string(),
+      tint: z.string(),
+      /** Questions whose answers are named on the screen; one not answered is left out. */
+      facts: z.array(z.string()).default([]),
+      items: z.array(z.object({ label: z.string(), color: z.string().nullable().default(null), measure: MobileMeasure })).default([]),
+    })
+    .nullable()
+    .default(null),
 });
 
 export const MobileForm = MobileFormSummary.extend({ groups: z.array(MobileGroup), theme: MobileFormTheme.nullable().default(null), design: MobileFormDesign.nullable().default(null) });

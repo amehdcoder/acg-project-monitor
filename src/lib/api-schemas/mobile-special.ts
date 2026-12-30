@@ -656,13 +656,6 @@ function eyeArmGroups(prefix: "" | typeof OUTREACH): MobileGroupShape[] {
       [
         blank,
         ...byAgeAndSex(`${prefix}consult`, "Persons consulted"),
-        // With patients screened in this report, persons with disability are counted from their answers, as on the web.
-        ...(outreach
-          ? []
-          : [
-              q("pwd_from_wg", "note", "Persons with disability are counted from the WG-SS screenings entered in this report.", { relevant: SCREENED }),
-              ...byAgeAndSex("pwd", "Persons with disability", NOT_SCREENED),
-            ]),
       ],
       shown,
     ),
@@ -685,7 +678,13 @@ function eyeArmGroups(prefix: "" | typeof OUTREACH): MobileGroupShape[] {
   ];
 }
 
+/** The section that holds the switch between the facility's figures and the outreach's. */
+export const EYE_ARMS = "arms";
+
 function eyeDailyGroups(facilities: FacilityRow[]): MobileGroupShape[] {
+  const facility = eyeArmGroups("");
+  const outreach = eyeArmGroups(OUTREACH);
+  const boxes = (pattern: RegExp) => [...facility, ...outreach].filter((item) => pattern.test(item.id)).flatMap((item) => item.questions.filter((question) => question.appearance === "cell").map((question) => question.id));
   return [
     group("who", "Reporting facility", [
       ...eyeWho(facilities),
@@ -699,12 +698,32 @@ function eyeDailyGroups(facilities: FacilityRow[]): MobileGroupShape[] {
         ],
         { hint: "A correction replaces the figures already sent for this facility and day. Enter the full, corrected figures. Leave empty for a new report." },
       ),
-      choice("outreach", "Was community outreach also held today?", YES_NO, { hint: "Choose Yes to record outreach figures separately. The report totals combine facility and outreach." }),
-      q("outreach_community", "text", "Community where the outreach was held", { required: true, relevant: HELD_OUTREACH, hint: "For example: Kofar Fada community" }),
     ]),
     ...eyeScreeningGroups(),
-    ...eyeArmGroups(""),
-    ...eyeArmGroups(OUTREACH),
+    // Drawn on the phone as the web's switch between the two sets of figures, on every step that has both.
+    group(EYE_ARMS, "Facility and outreach", [
+      choice("outreach", "Was community outreach also held today?", YES_NO, { hint: "Choose Yes to record outreach figures separately. The report totals combine facility and outreach." }),
+      q("outreach_community", "text", "Community where the outreach was held", { required: true, relevant: HELD_OUTREACH, hint: "For example: Kofar Fada, Dutse Ward" }),
+    ]),
+    ...facility,
+    ...outreach,
+    // Asked once for the whole day, whichever set is open, as on the web.
+    group("pwd", "Persons with disability", [
+      stats("consult_day_total", "Total consulted (facility + outreach)", [{ label: "Total consulted (facility + outreach)", color: "#0a628f", measure: sum(boxes(/^(out_)?consult$/)) }], HELD_OUTREACH),
+      q("pwd_from_wg", "note", "Persons with disability are counted from the WG-SS screenings entered in this report.", { relevant: SCREENED }),
+      ...byAgeAndSex("pwd", "Persons with disability", NOT_SCREENED),
+    ]),
+    group(
+      "refer_day",
+      "Referrals — day total",
+      [
+        stats("refer_day_total", "Day total (facility + outreach)", [
+          { label: "Referrals received (facility + outreach)", color: "#07395a", measure: sum(boxes(/^(out_)?refer_in$/)) },
+          { label: "Referrals sent out (facility + outreach)", color: "#e9590c", measure: sum(boxes(/^(out_)?refer_out$/)) },
+        ]),
+      ],
+      HELD_OUTREACH,
+    ),
     group("csom", "Cataract Surgery Outcome Monitoring (CSOM)", [
       choice("csom", "Record cataract surgery outcomes with this report?", YES_NO, { required: true }),
       count("csom_surgeries", "Surgeries in this CSOM episode", { required: true, max: 5000, relevant: is("csom", "yes") }),
@@ -917,7 +936,7 @@ interface Meta {
 }
 
 /** When these definitions last changed: phones holding an older copy are offered the form as updated. */
-const FORMS_VERSION = "2027-01-02T00:00:00.000Z";
+const FORMS_VERSION = "2027-01-03T00:00:00.000Z";
 
 export function specialMeta(code: string): Meta | null {
   if (code === "bloomberg") return { name: BLOOMBERG_FORM_NAME, description: BLOOMBERG_FORM_DESC, version: FORMS_VERSION, colors: ["#0c2340", "#1f6feb"], requireLocation: false, bucket: "bloomberg-evidence" };
@@ -962,7 +981,7 @@ export function specialGroups(code: string, choices: SpecialChoices = NO_CHOICES
 
 /** The web filler's page for a form: header band, steps and buttons. */
 export function specialDesign(code: string, groups: MobileGroupShape[]): z.input<typeof MobileFormDesign> | null {
-  return designOf(code, groups.map((item) => ({ id: item.id, label: item.label })));
+  return designOf(code, groups);
 }
 
 export function countSpecialQuestions(code: string): number {

@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BackButton } from "@/components/back-button";
 import { useLookFor } from "@/components/form/look";
 import { StepForm, type DraftStore, type StepFormTools } from "@/components/form/StepForm";
+import { SubmittedScreen } from "@/components/form/submitted";
 import { EmptyState, HeaderActions } from "@/components/native";
 import { ListSkeleton } from "@/components/states";
 import { Button } from "@/components/ui/Button";
@@ -41,6 +42,8 @@ export default function FormScreen() {
   // One id per filled-in copy: sending it again after a lost reply can never create a second submission.
   const [entryId, setEntryId] = useState(() => entry || Crypto.randomUUID());
   const [finalized, setFinalized] = useState(false);
+  // The answers as finalized, for the form's own submitted screen.
+  const [kept, setKept] = useState<Responses>({});
   const [sending, setSending] = useState(false);
   const [sendProblem, setSendProblem] = useState<string | null>(null);
   const typed = useRef(false);
@@ -106,6 +109,7 @@ export default function FormScreen() {
     const kept = await finalizeForm({ id: entryId, kind, title: form.name, detail: form.projectName, formId: form.id, projectId: form.projectId }, { answers, step: 0, payload, review: reviewOf(form.groups, answers, "id") }, photos);
     if (!kept) return "This phone could not keep the form. Free some space and try again.";
     success();
+    setKept(answers);
     setFinalized(true);
     return null;
   };
@@ -148,6 +152,21 @@ export default function FormScreen() {
 
   if (finalized && form) {
     const sent = entries.find((item) => item.id === entryId)?.status === "sent";
+    // A form drawn as its web version ends on the web's submitted screen, in its own colours.
+    if (form.design) {
+      return (
+        <View className="flex-1 bg-background">
+          <Stack.Screen
+            options={{
+              title: "",
+              headerRight: () => null,
+              ...(header ? { headerStyle: { backgroundColor: header.headerBg }, headerTintColor: header.headerText, headerLeft: ({ canGoBack }: { canGoBack?: boolean }) => (canGoBack && Platform.OS !== "web" ? null : <BackButton tint={header.headerText} />) } : {}),
+            }}
+          />
+          <SubmittedScreen name={form.name} design={form.design} theme={form.theme} groups={form.groups} answers={kept} sent={sent} sending={sending} problem={sendProblem} onSend={sendNow} onAgain={again} onDone={() => router.back()} />
+        </View>
+      );
+    }
     return (
       <View className="flex-1 bg-background px-margin" style={{ paddingBottom: insets.bottom + 20 }}>
         <Stack.Screen options={{ title: "", headerRight: () => null }} />

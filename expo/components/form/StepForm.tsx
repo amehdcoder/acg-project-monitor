@@ -32,7 +32,7 @@ import {
   plainText,
   type KeyBy,
 } from "@/lib/forms/logic";
-import { cellOwners, pageOfGroup, pagesOf, type FormDesign } from "@/lib/forms/design";
+import { armsHeld, cellOwners, hasSides, pageOfGroup, pagesOf, sectionsFor, sideOf, type FormDesign } from "@/lib/forms/design";
 import type { FormTheme } from "@/lib/forms/look";
 import { errorsIn, overviewOf } from "@/lib/forms/overview";
 import { usePlaces } from "@/lib/places";
@@ -43,7 +43,7 @@ import { readStored, removeKey, writeJson } from "@/lib/storage";
 import { useThemeColors } from "@/lib/theme";
 import { Image } from "expo-image";
 
-import { FormBand, pictureOf, SectionHead, type WidgetContext } from "./design";
+import { ArmSwitch, FormBand, pictureOf, SectionHead, type WidgetContext } from "./design";
 import { FormLookProvider, useLookFor } from "./look";
 import { QuestionField } from "./QuestionField";
 
@@ -54,6 +54,8 @@ interface Row {
   question: FormQuestion | null;
   first: boolean;
   last: boolean;
+  /** The switch between two sets of figures, drawn ahead of their sections. */
+  arms?: boolean;
 }
 
 export interface Draft {
@@ -214,31 +216,50 @@ export function StepForm({
   const index = Math.min(step, Math.max(0, pages.length - 1));
   const page = pages[index];
   const owners = useMemo(() => cellOwners(groups), [groups]);
+  // A form with two sets of figures (facility and outreach) shows one set at a time, picked on each of their steps.
+  const arms = design?.arms ?? null;
+  const [side, setSide] = useState<string | null>(null);
+  const held = armsHeld(arms, answers, keyOfId);
+  const open = arms ? (held ? (side ?? arms.sides[0]?.key ?? null) : (arms.sides[0]?.key ?? null)) : null;
+  const armGroup = useMemo(() => (arms ? (groups.find((group) => group.id === arms.group) ?? null) : null), [groups, arms]);
+  const sided = hasSides(page?.groups ?? [], arms);
+  // What this screen answers: its sections, and with the switch on it the switch's own questions.
+  const pageGroups = useMemo(() => {
+    const own = page?.groups ?? [];
+    return sided && armGroup && !own.includes(armGroup) ? [armGroup, ...own] : own;
+  }, [page, sided, armGroup]);
   const rows = useMemo(() => {
     const out: Row[] = [];
-    for (const group of page?.groups ?? []) {
+    const first = page?.groups[0];
+    if (sided && armGroup && first) out.push({ key: "arms", group: first, question: null, first: false, last: false, arms: true });
+    for (const group of sectionsFor(page?.groups ?? [], arms, held, open)) {
       // Boxes drawn inside a table are not listed again below it.
       const shown = visibleQuestions(group, answers, map).filter((question) => !design || !owners.has(question.id));
       if (design) out.push({ key: `section:${group.id}`, group, question: null, first: false, last: shown.length === 0 });
       shown.forEach((question, at) => out.push({ key: question.id, group, question, first: at === 0, last: at === shown.length - 1 }));
     }
     return out;
-  }, [page, answers, map, design, owners]);
+  }, [page, answers, map, design, owners, arms, held, open, sided, armGroup]);
   const questions = useMemo(() => rows.flatMap((row) => (row.question ? [row.question] : [])), [rows]);
   const problems = useMemo(() => {
     const all: Record<string, string> = {};
-    for (const group of page?.groups ?? []) Object.assign(all, problemsIn(group, answers, map, keyBy));
+    for (const group of pageGroups) Object.assign(all, problemsIn(group, answers, map, keyBy));
     return all;
-  }, [page, answers, map, keyBy]);
+  }, [pageGroups, answers, map, keyBy]);
   const last = index >= pages.length - 1;
   // Every question that shows on this screen, boxes included, by id.
   const onScreen = useMemo(() => {
     const all = new Map<string, FormQuestion>();
-    for (const group of page?.groups ?? []) for (const question of visibleQuestions(group, answers, map)) all.set(question.id, question);
+    for (const group of pageGroups) for (const question of visibleQuestions(group, answers, map)) all.set(question.id, question);
     return all;
-  }, [page, answers, map]);
+  }, [pageGroups, answers, map]);
+  /** The section a question is asked in. */
+  const groupOf = useMemo(() => new Map(groups.flatMap((group) => group.questions.map((question) => [question.id, group.id] as const))), [groups]);
   /** The row a question is drawn in: its own, or the table that holds its box. */
-  const rowOf = useCallback((questionId: string) => rows.findIndex((row) => row.question?.id === (design ? (owners.get(questionId) ?? questionId) : questionId)), [rows, owners, design]);
+  const rowOf = useCallback(
+    (questionId: string) => (arms && groupOf.get(questionId) === arms.group ? rows.findIndex((row) => row.arms) : rows.findIndex((row) => row.question?.id === (design ? (owners.get(questionId) ?? questionId) : questionId))),
+    [rows, owners, design, arms, groupOf],
+  );
 
   const setAnswer = useCallback(
     (question: FormQuestion, value: unknown) => {
@@ -277,6 +298,13 @@ export function StepForm({
   // Brings the first answer with a problem into view, as the web form does.
   const showFirstProblem = () => {
     const bad = [...onScreen.values()].find((question) => problems[answerKey(question, keyBy)]);
+    // A problem among the other set's figures opens that set first.
+    const its = bad ? sideOf(arms, groupOf.get(bad.id) ?? "") : null;
+    if (bad && held && its && its !== open) {
+      pending.current = bad.id;
+      setSide(its);
+      return;
+    }
     const first = bad ? rowOf(bad.id) : -1;
     if (first >= 0)
       list.current?.scrollToIndex({
@@ -295,7 +323,9 @@ export function StepForm({
 
   /** The screen a section of the overview is on. */
   const pageAt = (section: number) => pageOfGroup(pages, shownGroups[section]?.id ?? "");
-  const jump = (to: number, questionId: string | null) => {
+  const jump = (to: number, questionId: string | null, section?: number) => {
+    const its = section === undefined ? null : sideOf(arms, shownGroups[section]?.id ?? "");
+    if (its) setSide(its);
     pending.current = questionId;
     setOverview(false);
     setStep(to);
@@ -329,7 +359,7 @@ export function StepForm({
     const found = errorsIn(overviewOf(groups, answers, keyBy));
     if (found.first) {
       setShowProblems(true);
-      jump(pageAt(found.first.section), found.first.question);
+      jump(pageAt(found.first.section), found.first.question, found.first.section);
       toast.show({ message: found.count === 1 ? "1 field needs attention" : `${found.count} fields need attention` });
       return;
     }
@@ -446,7 +476,7 @@ export function StepForm({
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`${section.label}, ${section.answered} of ${section.rows.length} answered, open section`}
-                onPress={() => jump(pageAt(section.index), null)}
+                onPress={() => jump(pageAt(section.index), null, section.index)}
                 className="min-h-[44px] flex-row items-center gap-item bg-muted px-margin py-stack active:opacity-70"
               >
                 <Text className="flex-1 text-[15px] font-semibold">
@@ -468,7 +498,7 @@ export function StepForm({
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`${item.label}, ${flagged ? item.problem : (item.answer ?? "not answered")}, go to question`}
-                  onPress={() => jump(pageAt(section.index), item.id)}
+                  onPress={() => jump(pageAt(section.index), item.id, section.index)}
                   className="min-h-[56px] flex-row items-center gap-item pl-margin active:bg-muted"
                 >
                   <View
@@ -614,6 +644,30 @@ export function StepForm({
               const edge = { borderColor: look.colors?.border ?? c.border, borderLeftWidth: 1, borderRightWidth: 1, paddingHorizontal: 16 };
               const top = { borderTopWidth: 1, borderTopLeftRadius: radius, borderTopRightRadius: radius, paddingTop: 16 };
               const bottom = { borderBottomWidth: 1, borderBottomLeftRadius: radius, borderBottomRightRadius: radius, paddingBottom: 16 };
+              if (row.arms && arms && armGroup) {
+                const pick = armGroup.questions.find((question) => question.id === arms.question);
+                const detail = (arms.detail ? onScreen.get(arms.detail) : undefined) ?? null;
+                return (
+                  <View style={[frame, { paddingTop: 16 }]}>
+                    <ArmSwitch
+                      arms={arms}
+                      held={held}
+                      open={open}
+                      answers={answers}
+                      keyOf={keyOfId}
+                      onHeld={(on) => {
+                        // Turning the second set off keeps its figures on the phone; they are not sent while it is off.
+                        if (pick) setAnswer(pick, on ? (arms.on ?? "yes") : (arms.off ?? "no"));
+                        setSide(on ? (arms.sides[1]?.key ?? null) : null);
+                      }}
+                      onOpen={setSide}
+                      detail={detail}
+                      onDetail={(text) => detail && setAnswer(detail, text)}
+                      problem={showProblems && detail ? problems[answerKey(detail, keyBy)] : undefined}
+                    />
+                  </View>
+                );
+              }
               if (!item) {
                 if (!design) return null;
                 return (

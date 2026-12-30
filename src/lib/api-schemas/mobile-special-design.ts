@@ -6,7 +6,7 @@ import type { z } from "zod/v4";
 
 import { AVAIL_OPTIONS } from "@/lib/bmz/definition";
 import { getCategoryForm } from "@/lib/irf/categoryForms";
-import { AWARENESS_SAMPLE_SIZE, AWARENESS_TARGETS } from "@/lib/sarmaan/acsmChecklist";
+import { ACSM_FIELD, AWARENESS_SAMPLE_SIZE, AWARENESS_TARGETS } from "@/lib/sarmaan/acsmChecklist";
 import { EQUIP_STATUS_META, EQUIPMENT_ITEMS, GENERAL_QUESTIONS, HR_QUESTIONS, INFRA_QUESTIONS, type EquipStatus, type YesNoQ } from "@/lib/seeclear/definition";
 
 import type { MobileFormDesign, MobileGroupShape, MobileMeasure, MobileQuestionShape, MobileSectionDesign, MobileWidget } from "./mobile";
@@ -63,6 +63,7 @@ const ICON = {
   home: "house|home",
   chat: "bubble.left.and.bubble.right|forum",
   landmark: "building.columns|account_balance",
+  community: "person.3|groups",
 } as const;
 
 const GREEN = "#16a34a";
@@ -327,8 +328,41 @@ export function specialPalette(code: string): Palette | null {
   return null;
 }
 
+type Done = NonNullable<Design["done"]>;
+type Figures = NonNullable<Done["items"]>;
+
+/** The figures a section already shows as the person types, to sum the form up once it is finalized. */
+const figuresOf = (groups: MobileGroupShape[], questionId: string): Figures => {
+  const widget = groups.flatMap((group) => group.questions).find((item) => item.id === questionId)?.widget;
+  if (!widget) return [];
+  if (widget.measure) return [{ label: widget.title ?? "Score", color: widget.color ?? null, measure: widget.measure }];
+  return (widget.items ?? []).map((item) => ({ label: item.label, color: item.color ?? null, measure: item.measure }));
+};
+const scoresOf = (groups: MobileGroupShape[], color: string): Figures => groups.flatMap((group) => (group.design?.score ? [{ label: group.label, color, measure: group.design.score }] : []));
+
+/**
+ * The web's words once a form is submitted (its submitted screen, or the notice it shows), with the answers and
+ * figures that sum the form up. The phone shows them once the server has the form.
+ */
+function doneOf(code: string, groups: MobileGroupShape[]): Done {
+  const green = { color: "#22A55A", tint: "#E2F5EC" };
+  if (code === "bloomberg") return { title: "Validation submitted", message: "It is now on the dashboard.", again: "New validation", color: "#16a34a", tint: "#dcfce7", facts: ["school", "school_lga", "date_of_visit"], items: figuresOf(groups, "enrolment_totals") };
+  if (code === "bmz") return { title: "Checklist submitted", message: "The monitoring checklist has been recorded.", again: "New checklist", color: "#0f6b52", tint: "#d5efe6", facts: ["bmz_lga", "date_of_visit"], items: [{ label: "Compliance index", color: "#0f6b52", measure: BMZ_COMPLIANCE }] };
+  if (code === "seeclear") return { title: "Checklist submitted", message: "The monitoring visit has been recorded.", again: "New checklist", color: "#16a34a", tint: "#dcfce7", facts: ["facility_name", "lga", "date_of_visit"], items: scoresOf(groups, "#2563eb") };
+  if (code === "sarmaan") return { title: "Checklist submitted", message: "Thank you. Your supervision has been recorded.", again: "New checklist", ...green, facts: [ACSM_FIELD.lga, ACSM_FIELD.ward, ACSM_FIELD.supervisionDate], items: [...figuresOf(groups, "deployment"), ...figuresOf(groups, "awareness_summary")] };
+  if (code === "eye_daily") return { title: "Daily report submitted", message: "The day's figures have been recorded for this facility.", again: "New daily report", color: "#0f756d", tint: "#d9f1ee", facts: ["facility", "facility_name", "report_date", "outreach_community"], items: figuresOf(groups, "eye_totals") };
+  if (code === "eye_wg") return { title: "Screening submitted", message: "The disability screening has been recorded for this facility.", again: "New screening", color: "#7c3aed", tint: "#ede9fe", facts: ["facility", "facility_name", "report_date"], items: [] };
+  if (code === "acsm" || code === "sbc") return { title: "Report submitted", message: "The dashboard has been updated.", again: "Submit another", color: "#34d399", tint: "#123a3a", facts: ["state", "lga"], items: [] };
+  return { title: "Report submitted", message: "Your indicator report has been recorded and the dashboard has been updated in real time.", again: "Submit another", ...green, facts: ["state", "lga", "date_reported"], items: [] };
+}
+
 /** The web filler's page for one form, given the form's sections in order. */
-export function specialDesign(code: string, sections: { id: string; label: string }[]): Design | null {
+export function specialDesign(code: string, sections: MobileGroupShape[]): Design | null {
+  const design = pageOf(code, sections);
+  return design ? { ...design, done: doneOf(code, sections) } : null;
+}
+
+function pageOf(code: string, sections: MobileGroupShape[]): Design | null {
   const groupIds = sections.map((item) => item.id);
   const one = () => sections.map((item) => ({ label: item.label, groups: [item.id] }));
   if (code === "bloomberg") {
@@ -393,7 +427,7 @@ export function specialDesign(code: string, sections: { id: string; label: strin
         : [
             { label: "Facility & date", icon: ICON.building, groups: ["who"] },
             { label: "Patients · WG-SS", icon: ICON.access, groups: of(/^wg(_p\d+)?$/) },
-            { label: "Consultations", icon: ICON.care, groups: of(/^(out_)?consult$/) },
+            { label: "Consultations", icon: ICON.care, groups: of(/^(arms|(out_)?consult|pwd)$/) },
             { label: "Screening", icon: ICON.scan, groups: of(/^(out_)?screen_/) },
             { label: "Surgeries", icon: ICON.scissors, groups: of(/^(out_)?surgery_/) },
             { label: "Refraction & glasses", icon: ICON.glasses, groups: of(/^(out_)?(lenses|glasses)_/) },
@@ -401,7 +435,28 @@ export function specialDesign(code: string, sections: { id: string; label: strin
             { label: "CSOM episode", icon: ICON.scan, groups: ["csom"] },
             { label: "Review & sign-off", icon: ICON.sign, groups: ["signoff"] },
           ];
+    // What the web counts as one set's entries: persons consulted, screenings, surgeries and glasses.
+    const entries = (prefix: string): Measure =>
+      sum(sections.filter((item) => new RegExp(`^${prefix}(consult|screen_.+|surgery_.+|glasses_.+)$`).test(item.id)).flatMap((item) => item.questions.filter((question) => question.appearance === "cell").map((question) => question.id)));
+    const arms: Design["arms"] =
+      code === "eye_daily"
+        ? {
+            group: "arms",
+            question: "outreach",
+            on: "yes",
+            off: "no",
+            detail: "outreach_community",
+            label: "Community outreach also held today",
+            hint: "Recording routine facility activities. Tick the box to record outreach separately for the same day.",
+            note: "report totals combine both",
+            sides: [
+              { key: "facility", label: "Facility (routine)", icon: ICON.building, color: "#0a628f", groups: of(/^(consult|screen_.+|surgery_.+|lenses_.+|glasses_.+|refer_in|refer_out)$/), count: entries("") },
+              { key: "outreach", label: "Outreach (community)", icon: ICON.community, color: "#e9590c", groups: of(/^out_/), count: entries("out_") },
+            ],
+          }
+        : null;
     return {
+      arms,
       header: { from: "#07395a", to: "#07395a", ink: "#ffffff", accent: "#f5b800", eyebrow: "State Ministry of Health · Primary Eye Care", title: code === "eye_wg" ? "Patient Disability Screening (WG-SS)" : "Eye Health Daily Facility Report", image: "eye", imageMode: "backdrop" },
       stepper: { kind: "chips", done: "#ffffff26", doneInk: "#ffffff", active: "#f5b800", activeInk: "#1f2937", idle: "#ffffff1a", idleInk: "#ffffffcc" },
       steps,

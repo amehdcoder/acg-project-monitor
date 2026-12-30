@@ -509,3 +509,7 @@
 - [x] Any logframe activity can carry an assessment (Quizzes & assessments → Link assessments to logframe training activities), with an optional choice of how its indicator is counted; the records dashboard shows a live Training & learning indicators section; the Programme Report fills linked activities; the phone shows the training, its indicator and the person's own part at the end of a test. Totals checked against two real quizzes' stored results; phone card checked in Quick view (light and dark) with stand-in replies.
 - [ ] Not confirmed: the dashboard section and the linking screen as a signed-in administrator (signed-in web checks are not available here), and a real test sent from a phone for a linked quiz. Only one quiz is linked today (Accelerate, unpublished, no results yet).
 
+## Native special forms: outreach switch and submitted screens
+- [x] Eye Health daily report: facility/outreach switch on every figures step, independent figures, day totals.
+- [x] Web-style submitted screen on every special form (kept, then submitted once sent).
+- [ ] Check both on an installed phone (needs a new app version; forms show as updated in Download form).
