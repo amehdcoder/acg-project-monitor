@@ -4427,7 +4427,7 @@ export interface SubmitMicroplanEntryOutput {
   id: string;
   alreadySent: boolean;
 }
-/** Send one Geo Microplanning entry; sending the same entryId again is safe */
+/** Send one Geo Microplanning form (one entry, or its community and one per settlement); sending the same entryId again is safe */
 export function submitMicroplanEntry(input: SubmitMicroplanEntryInput): Promise<SubmitMicroplanEntryOutput> {
   return api.post<SubmitMicroplanEntryOutput>(`/api/public/mobile/microplan`, input);
 }
