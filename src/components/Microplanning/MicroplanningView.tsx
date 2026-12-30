@@ -3918,6 +3918,7 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
             initialData={editingEntry || undefined}
             onSubmit={handleSubmit}
             onSubmitSettlements={handleSubmitSettlements}
+            defaultMdaType={trachomaMode ? "trachoma" : undefined}
             onCancel={() => { savedSettlementIds.current.clear(); setShowForm(false); setEditingEntry(null); setDialogFullscreen(false); }}
             isSubmitting={submitting}
           />

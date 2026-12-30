@@ -23,10 +23,16 @@ import LinkedFencedCommunitiesPanel, { FencedCommunity } from "./LinkedFencedCom
 import MicroplanBankingFields from "./MicroplanBankingFields";
 import { Field, SearchableFieldCombobox, nativeSelectClass } from "./microplanFormParts";
 import MicroplanSettlementCards, { SettlementSummary } from "./MicroplanSettlementCards";
+import type { MdaType } from "@/lib/microplanning/settlementEntry";
 import { resizeSettlementUnits, newEntryId, settlementEntries, settlementHasData, settlementProblem, settlementTotals, SETTLEMENT_MAX, type SettlementEntry, type SettlementUnit } from "@/lib/microplanning/settlementEntry";
 import { useMicroplanBanks } from "@/hooks/useMicroplanBanks";
 import { microplanBankingSchema, validatedCddDetails, cddLegacyColumns, cddDetailsFromLegacy, type CddDetail } from "@/lib/microplanning/banking";
 import { Trash2 } from "lucide-react";
+
+const MDA_CHOICES: { value: MdaType; title: string; note: string; icon: typeof Eye }[] = [
+  { value: "trachoma", title: "Trachoma MDA", note: "Population by trachoma age group: 0–5 months, 6 months–6 years, 7–14 years and 15+", icon: Eye },
+  { value: "standard", title: "Standard MDA", note: "Population by standard age group: 0–4, 5–14 and 15+ years", icon: Users },
+];
 
 interface MicroplanEntryFormProps {
   projectId: string;
@@ -41,6 +47,8 @@ interface MicroplanEntryFormProps {
   isSubmitting?: boolean | undefined;
   scopeOverride?: ProjectScope | undefined;
   accountFree?: boolean | undefined;
+  /** The kind of MDA a new entry starts on when this device has not chosen one yet (the project's own target). */
+  defaultMdaType?: MdaType | undefined;
 }
 
 export interface MicroplanFormData {
@@ -180,7 +188,7 @@ const SETTLEMENT_WIZARD_SECTIONS = [
   { id: "notes", title: "Additional Notes", icon: Info },
 ];
 
-const MicroplanEntryForm = ({ projectId, initialData, onSubmit, onSubmitSettlements, onCancel, isSubmitting, scopeOverride, accountFree = false }: MicroplanEntryFormProps) => {
+const MicroplanEntryForm = ({ projectId, initialData, onSubmit, onSubmitSettlements, onCancel, isSubmitting, scopeOverride, accountFree = false, defaultMdaType }: MicroplanEntryFormProps) => {
   const { user } = useAuth();
   const device = accountFree ? readDeviceSession() : null;
   const { banks, addBank } = useMicroplanBanks(projectId, accountFree ? undefined : user?.id, device?.deviceId);
@@ -212,7 +220,7 @@ const MicroplanEntryForm = ({ projectId, initialData, onSubmit, onSubmitSettleme
     try { localStorage.setItem(settlementDraftKey, JSON.stringify({ on: hasSettlements, units })); } catch { /* unavailable */ }
   }, [canSettle, settlementDraftKey, hasSettlements, units]);
   useEffect(() => { if (units.length) setCountText(String(units.length)); }, [units.length]);
-  const settlementTotalsNow = useMemo(() => settlementTotals(units), [units]);
+  
   /** Sets how many settlements there are: blank ones are added at the end, the last ones are taken off after asking. */
   const applySettlementCount = (text: string) => {
     setCountText(text);
@@ -229,6 +237,7 @@ const MicroplanEntryForm = ({ projectId, initialData, onSubmit, onSubmitSettleme
     if (want !== asked) setCountText(String(want));
     if (!next.some(unit => unit.key === openUnit)) setOpenUnit((next.find(unit => !unit.settlement_name.trim()) ?? next[0])?.key ?? null);
   };
+  const settlementTotalsNow = useMemo(() => settlementTotals(mdaUnits), [mdaUnits]);
   const formScrollRef = useRef<HTMLFormElement | null>(null);
   const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
   useEffect(() => {
@@ -236,9 +245,22 @@ const MicroplanEntryForm = ({ projectId, initialData, onSubmit, onSubmitSettleme
     catch { setLastSavedAt(null); }
   }, [form, draftKey]);
   const [wardPickerOpen, setWardPickerOpen] = useState(false);
-  const [showTrachoma, setShowTrachoma] = useState(() => {
-    return [form.trachoma_0_5_months, form.trachoma_6m_6y, form.trachoma_7_14y, form.trachoma_15_plus, form.trachoma_1_9_male, form.trachoma_1_9_female].some(value => value != null);
+  // The kind of MDA decides which age groups the population is asked in. A saved entry shows the kind its figures
+  // are in; a new one starts on the kind last chosen here for this project, then the project's own.
+  const isSavedEntry = !!(initialData as any)?.id;
+  const mdaKey = `microplan:mda:${accountFree ? `device:${device?.deviceId}` : user?.id || 'signed-out'}:${projectId}`;
+  const [mdaType, setMdaType] = useState<MdaType | null>(() => {
+    if (isSavedEntry) return [form.trachoma_0_5_months, form.trachoma_6m_6y, form.trachoma_7_14y, form.trachoma_15_plus, form.trachoma_1_9_male, form.trachoma_1_9_female].some(value => value != null) ? "trachoma" : "standard";
+    try { const kept = localStorage.getItem(mdaKey); if (kept === "trachoma" || kept === "standard") return kept; } catch { /* unavailable */ }
+    return defaultMdaType ?? null;
   });
+  const chooseMda = (kind: MdaType) => {
+    setMdaType(kind);
+    if (!isSavedEntry) try { localStorage.setItem(mdaKey, kind); } catch { /* unavailable */ }
+  };
+  const showTrachoma = mdaType === "trachoma";
+  // Every settlement card follows the form's kind of MDA.
+  const mdaUnits = useMemo(() => units.map(unit => (unit.trachoma_enabled === showTrachoma ? unit : { ...unit, trachoma_enabled: showTrachoma })), [units, showTrachoma]);
 
   // GRID3 data with coordinates
   const [grid3Facilities, setGrid3Facilities] = useState<FacilityWithCoords[]>([]);
@@ -403,6 +425,11 @@ const MicroplanEntryForm = ({ projectId, initialData, onSubmit, onSubmitSettleme
       toast({ title: "Required fields missing", description: "State, LGA, Ward, FLHF, and Community are required.", variant: "destructive" });
       return;
     }
+    if (!mdaType) {
+      toast({ title: "Choose the type of MDA", description: "Pick Trachoma MDA or Standard MDA so the population is asked in the right age groups.", variant: "destructive" });
+      formScrollRef.current?.querySelector('#section-campaign')?.scrollIntoView({ block: 'center' });
+      return;
+    }
     if (settleMode) {
       const at = (selector: string) => formScrollRef.current?.querySelector(selector)?.scrollIntoView({ block: 'center' });
       if (!units.length) {
@@ -440,7 +467,8 @@ const MicroplanEntryForm = ({ projectId, initialData, onSubmit, onSubmitSettleme
       return;
     }
     const normalizedForm = { ...form, cdd_details: cdds, ...cddLegacyColumns(cdds), ...Object.fromEntries(Object.entries(banking.data).map(([key, value]) => [key, value || ''])) };
-    const submitData = showTrachoma ? normalizedForm : {
+    // A new Trachoma MDA entry carries no standard age groups; a saved entry keeps the ones it already holds.
+    const submitData = showTrachoma ? (isSavedEntry ? normalizedForm : { ...normalizedForm, estimated_children_0_4: null, estimated_children_5_14: null, estimated_adults_15_plus: null }) : {
       ...normalizedForm,
       trachoma_0_5_months: null, trachoma_6m_6y: null, trachoma_7_14y: null, trachoma_15_plus: null,
       trachoma_1_9_male: null, trachoma_1_9_female: null,
@@ -452,14 +480,14 @@ const MicroplanEntryForm = ({ projectId, initialData, onSubmit, onSubmitSettleme
     try {
       if (settleMode && onSubmitSettlements) {
         const idOf = (slot: string) => entryIds.current.get(slot) ?? (entryIds.current.set(slot, newEntryId()), entryIds.current.get(slot)!);
-        await onSubmitSettlements(settlementEntries(submitData as MicroplanFormData, units, idOf));
+        await onSubmitSettlements(settlementEntries(submitData as MicroplanFormData, mdaUnits, idOf));
       } else await onSubmit(submitData as MicroplanFormData);
       localStorage.removeItem(draftKey);
       localStorage.removeItem(settlementDraftKey);
     } catch {
       // Caller reports the persistence error; the draft remains available.
     }
-  }, [form, onSubmit, onSubmitSettlements, showTrachoma, draftKey, settlementDraftKey, settleMode, units]);
+  }, [form, onSubmit, onSubmitSettlements, showTrachoma, mdaType, isSavedEntry, draftKey, settlementDraftKey, settleMode, units, mdaUnits]);
 
   const GPSRow = ({ latField, lngField, accField, latVal, lngVal }: { latField: keyof MicroplanFormData; lngField: keyof MicroplanFormData; accField?: keyof MicroplanFormData | undefined; latVal: number | null; lngVal: number | null }) => (
     <div className="col-span-1 sm:col-span-2 lg:col-span-3 grid grid-cols-[1fr_1fr_auto] gap-2 items-end">
@@ -487,7 +515,7 @@ const MicroplanEntryForm = ({ projectId, initialData, onSubmit, onSubmitSettleme
 
     <form onSubmit={handleSubmit} ref={formScrollRef} className="microplan-entry-scroll space-y-2 overflow-y-auto min-h-0 flex-1">
       <MicroplanWizardChrome
-        sections={settleMode ? SETTLEMENT_WIZARD_SECTIONS : (MICROPLAN_WIZARD_SECTIONS as unknown as { id: string; title: string }[])}
+        sections={settleMode ? SETTLEMENT_WIZARD_SECTIONS : (MICROPLAN_WIZARD_SECTIONS as unknown as { id: string; title: string }[]).filter(section => section.id !== (showTrachoma ? "population" : "trachoma"))}
         scrollContainerRef={formScrollRef as unknown as React.RefObject<HTMLDivElement>}
         lastSavedAt={lastSavedAt}
       />
@@ -520,6 +548,26 @@ const MicroplanEntryForm = ({ projectId, initialData, onSubmit, onSubmitSettleme
             <option value="other">Other</option>
           </select>
         </Field>
+        <div className="col-span-full" role="radiogroup" aria-label="Type of MDA">
+          <Label className="text-[11px] font-medium text-muted-foreground">Type of MDA <span className="text-destructive">*</span></Label>
+          <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {MDA_CHOICES.map(({ value, title, note, icon: Icon }) => {
+              const on = mdaType === value;
+              return (
+                <button key={value} type="button" role="radio" aria-checked={on} onClick={() => chooseMda(value)}
+                  className={`group grid min-h-[56px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border px-3 py-2 text-left transition-all duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary ${on ? "border-primary bg-primary/10 shadow-sm ring-1 ring-primary" : "border-border bg-card hover:border-primary/50 hover:bg-muted/40"}`}>
+                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors ${on ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}><Icon className="h-4 w-4" /></span>
+                  <span className="min-w-0">
+                    <span className="block text-xs font-semibold text-foreground">{title}</span>
+                    <span className="block text-[11px] leading-snug text-muted-foreground">{note}</span>
+                  </span>
+                  <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-all ${on ? "scale-100 border-primary bg-primary text-primary-foreground" : "scale-90 border-border text-transparent"}`}><Check className="h-3 w-3" /></span>
+                </button>
+              );
+            })}
+          </div>
+          {!mdaType && <p className="mt-1 text-[11px] text-muted-foreground">Choose one to continue: the population is then asked in that MDA's age groups only.</p>}
+        </div>
       </Section>
 
       {/* Administrative Hierarchy - Cascaded */}
@@ -688,7 +736,7 @@ const MicroplanEntryForm = ({ projectId, initialData, onSubmit, onSubmitSettleme
             </div>
           </header>
           {units.length > 0 && (
-            <MicroplanSettlementCards units={units} onChange={setUnits} open={openUnit} onOpen={setOpenUnit} options={settlementOptionsWithCoords} flhfLat={form.flhf_latitude} flhfLng={form.flhf_longitude} banks={banks} onAddBank={addBank} />
+            <MicroplanSettlementCards mdaType={mdaType} units={mdaUnits} onChange={setUnits} open={openUnit} onOpen={setOpenUnit} options={settlementOptionsWithCoords} flhfLat={form.flhf_latitude} flhfLng={form.flhf_longitude} banks={banks} onAddBank={addBank} />
           )}
         </section>
       ) : (<>
@@ -764,7 +812,12 @@ const MicroplanEntryForm = ({ projectId, initialData, onSubmit, onSubmitSettleme
       </Section>
 
       {/* Population Estimates - Standard */}
-      <Section id="population" title="Estimated Population (Standard)" icon={Users}>
+      {!mdaType && (
+        <Section id="population" title="Estimated Population" icon={Users}>
+          <p className="col-span-full rounded-md border border-dashed p-3 text-xs text-muted-foreground">Choose <strong>Trachoma MDA</strong> or <strong>Standard MDA</strong> under Campaign &amp; Year, and the population is asked here in that MDA's age groups.</p>
+        </Section>
+      )}
+      {mdaType === "standard" && <Section id="population" title="Estimated Population (Standard)" icon={Users}>
         <Field label="Total Population">
           <Input
             value={form.estimated_total_population ?? ""}
@@ -772,7 +825,7 @@ const MicroplanEntryForm = ({ projectId, initialData, onSubmit, onSubmitSettleme
             type="number"
             placeholder="Auto-calculated or enter manually"
             className="h-8 text-xs bg-muted/30"
-            readOnly={stdTotal > 0 || (showTrachoma && tracTotal > 0)}
+            readOnly={stdTotal > 0}
           />
           {stdTotal > 0 && <p className="text-[10px] text-muted-foreground">Sum of age groups: {stdTotal.toLocaleString()}</p>}
         </Field>
@@ -788,10 +841,42 @@ const MicroplanEntryForm = ({ projectId, initialData, onSubmit, onSubmitSettleme
         <Field label="Number of Households">
           <Input value={form.number_of_households ?? ""} onChange={e => setNum("number_of_households", e.target.value)} type="number" placeholder="e.g. 450" className="h-8 text-xs" />
         </Field>
-      </Section>
+      </Section>}
+      {showTrachoma && <Section id="trachoma" title="Estimated Population (Trachoma)" icon={Eye} number={7}>
+            <Field label="0 - 5 Months">
+              <Input value={form.trachoma_0_5_months ?? ""} onChange={e => setNum("trachoma_0_5_months", e.target.value)} type="number" placeholder="e.g. 150" className="h-8 text-xs" />
+            </Field>
+            <Field label="6 Months - 6 Years">
+              <Input value={form.trachoma_6m_6y ?? ""} onChange={e => setNum("trachoma_6m_6y", e.target.value)} type="number" placeholder="e.g. 900" className="h-8 text-xs" />
+            </Field>
+            <Field label="7 - 14 Years">
+              <Input value={form.trachoma_7_14y ?? ""} onChange={e => setNum("trachoma_7_14y", e.target.value)} type="number" placeholder="e.g. 1100" className="h-8 text-xs" />
+            </Field>
+            <Field label="15+ Years">
+              <Input value={form.trachoma_15_plus ?? ""} onChange={e => setNum("trachoma_15_plus", e.target.value)} type="number" placeholder="e.g. 2800" className="h-8 text-xs" />
+            </Field>
+            <Field label="Total Population">
+              <Input value={tracTotal > 0 ? tracTotal : ""} readOnly className="h-8 text-xs bg-muted/30 font-semibold" />
+              {tracTotal > 0 && <p className="text-[10px] text-muted-foreground">Auto-calculated: {tracTotal.toLocaleString()}</p>}
+            </Field>
+            <Field label="Number of Households">
+              <Input value={form.number_of_households ?? ""} onChange={e => setNum("number_of_households", e.target.value)} type="number" placeholder="e.g. 450" className="h-8 text-xs" />
+            </Field>
+            <div className="col-span-full border-t border-border pt-3 mt-1">
+              <h4 className="text-xs font-semibold mb-3">Children 5–9 years · sex disaggregation (Optional)</h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Field label="Male · 5–9 years">
+                  <Input aria-label="Male children 5–9 years" value={form.trachoma_1_9_male ?? ""} onChange={e => setNum("trachoma_1_9_male", e.target.value)} type="number" min={0} max={100000000} step={1} className="h-8 text-xs" />
+                </Field>
+                <Field label="Female · 5–9 years">
+                  <Input aria-label="Female children 5–9 years" value={form.trachoma_1_9_female ?? ""} onChange={e => setNum("trachoma_1_9_female", e.target.value)} type="number" min={0} max={100000000} step={1} className="h-8 text-xs" />
+                </Field>
+              </div>
+            </div>
+      </Section>}
 
       {/* Disability Disaggregation (by disability type) */}
-      <Section id="disability" title="Disability Disaggregation (by Type)" icon={Users}>
+      <Section id="disability" title="Disability Disaggregation (by Type)" icon={Users} number={8}>
         <Field label="Total Persons with Disability">
           {(() => {
             const pwdSum =
@@ -837,42 +922,8 @@ const MicroplanEntryForm = ({ projectId, initialData, onSubmit, onSubmitSettleme
       </Section>
 
 
-      {/* Trachoma Age Disaggregation - Optional */}
-      <Section id="trachoma" title="Trachoma Age Disaggregation (Optional)" icon={Eye}>
-        <div className="col-span-full flex items-center gap-3"><Switch checked={showTrachoma} onCheckedChange={setShowTrachoma} aria-label="Enable trachoma age disaggregation" /><Label className="text-xs">Enable trachoma age disaggregation</Label></div>
-        {showTrachoma && <>
-            <Field label="0 - 5 Months">
-              <Input value={form.trachoma_0_5_months ?? ""} onChange={e => setNum("trachoma_0_5_months", e.target.value)} type="number" placeholder="e.g. 150" className="h-8 text-xs" />
-            </Field>
-            <Field label="6 Months - 6 Years">
-              <Input value={form.trachoma_6m_6y ?? ""} onChange={e => setNum("trachoma_6m_6y", e.target.value)} type="number" placeholder="e.g. 900" className="h-8 text-xs" />
-            </Field>
-            <Field label="7 - 14 Years">
-              <Input value={form.trachoma_7_14y ?? ""} onChange={e => setNum("trachoma_7_14y", e.target.value)} type="number" placeholder="e.g. 1100" className="h-8 text-xs" />
-            </Field>
-            <Field label="15+ Years">
-              <Input value={form.trachoma_15_plus ?? ""} onChange={e => setNum("trachoma_15_plus", e.target.value)} type="number" placeholder="e.g. 2800" className="h-8 text-xs" />
-            </Field>
-            <Field label="Total (Trachoma)">
-              <Input value={tracTotal > 0 ? tracTotal : ""} readOnly className="h-8 text-xs bg-muted/30 font-semibold" />
-              {tracTotal > 0 && <p className="text-[10px] text-muted-foreground">Auto-calculated: {tracTotal.toLocaleString()}</p>}
-            </Field>
-            <div className="col-span-full border-t border-border pt-3 mt-1">
-              <h4 className="text-xs font-semibold mb-3">Children 5–9 years · sex disaggregation (Optional)</h4>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <Field label="Male · 5–9 years">
-                  <Input aria-label="Male children 5–9 years" value={form.trachoma_1_9_male ?? ""} onChange={e => setNum("trachoma_1_9_male", e.target.value)} type="number" min={0} max={100000000} step={1} className="h-8 text-xs" />
-                </Field>
-                <Field label="Female · 5–9 years">
-                  <Input aria-label="Female children 5–9 years" value={form.trachoma_1_9_female ?? ""} onChange={e => setNum("trachoma_1_9_female", e.target.value)} type="number" min={0} max={100000000} step={1} className="h-8 text-xs" />
-                </Field>
-              </div>
-            </div>
-        </>}
-      </Section>
-
       {/* CDD Information */}
-      <Section id="cdd" title="CDD Information" icon={UserCheck}>
+      <Section id="cdd" title="CDD Information" icon={UserCheck} number={9}>
         <div className="col-span-1 sm:col-span-2 lg:col-span-3 space-y-3">
           {form.cdd_details.length === 0 && <p className="rounded-md border border-dashed p-3 text-xs text-muted-foreground">No CDDs added yet. Add each CDD individually with their phone and account details.</p>}
           {form.cdd_details.map((cdd, i) => {
@@ -902,7 +953,7 @@ const MicroplanEntryForm = ({ projectId, initialData, onSubmit, onSubmitSettleme
       </>)}
 
       {/* Notes */}
-      <Section id="notes" title="Additional Notes" icon={Info} number={settleMode ? 6 : undefined}>
+      <Section id="notes" title="Additional Notes" icon={Info} number={settleMode ? 6 : 10}>
         <div className="col-span-1 sm:col-span-2 lg:col-span-3">
           <Field label="Notes">
             <Textarea value={form.notes} onChange={e => set("notes", e.target.value)} rows={2} className="text-xs" />

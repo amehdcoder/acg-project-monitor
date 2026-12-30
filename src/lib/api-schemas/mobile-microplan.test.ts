@@ -49,6 +49,25 @@ describe("a microplanning entry sent from the phone", () => {
     expect(toMicroplanRow({ ...base, ...trachoma, trachoma_enabled: "no" }).trachoma_6m_6y).toBeNull();
   });
 
+  it("keeps only the age groups of the kind of MDA chosen", () => {
+    const ages = { estimated_children_0_4: 800, estimated_children_5_14: 1200, estimated_adults_15_plus: 3000, number_of_households: 40 };
+    const trachoma = { trachoma_0_5_months: 150, trachoma_6m_6y: 900, trachoma_7_14y: 1100, trachoma_15_plus: 2800, trachoma_1_9_male: 70, trachoma_households: 55 };
+    const asTrachoma = toMicroplanRow({ ...base, ...ages, ...trachoma, mda_type: "trachoma" });
+    expect([asTrachoma.estimated_total_population, asTrachoma.trachoma_6m_6y, asTrachoma.trachoma_1_9_male, asTrachoma.number_of_households]).toEqual([4950, 900, 70, 55]);
+    expect([asTrachoma.estimated_children_0_4, asTrachoma.estimated_children_5_14, asTrachoma.estimated_adults_15_plus]).toEqual([null, null, null]);
+    const asStandard = toMicroplanRow({ ...base, ...ages, ...trachoma, mda_type: "standard", trachoma_enabled: "yes" });
+    expect([asStandard.estimated_total_population, asStandard.estimated_children_0_4, asStandard.number_of_households]).toEqual([5000, 800, 40]);
+    expect([asStandard.trachoma_0_5_months, asStandard.trachoma_15_plus, asStandard.trachoma_1_9_male]).toEqual([null, null, null]);
+  });
+
+  it("applies the kind of MDA to every settlement of the community", () => {
+    const place = { ...base, community_gps: { lat: 12.0, lng: 8.5, accuracy: null }, flhf_gps: { lat: 12.0, lng: 8.5, accuracy: null }, has_settlements: "yes", settlement_count: 1, s1_settlement_name: "Gidan Gabas", s1_settlement_gps: { lat: 12.01, lng: 8.5, accuracy: 4 }, s1_estimated_children_0_4: 10, s1_trachoma_6m_6y: 25, s1_trachoma_15_plus: 40, s1_number_of_households: 9 };
+    const trachoma = toMicroplanRows({ ...place, mda_type: "trachoma" })[1];
+    expect([trachoma?.estimated_total_population, trachoma?.trachoma_6m_6y, trachoma?.estimated_children_0_4, trachoma?.number_of_households]).toEqual([65, 25, null, 9]);
+    const standard = toMicroplanRows({ ...place, mda_type: "standard" })[1];
+    expect([standard?.estimated_total_population, standard?.trachoma_6m_6y, standard?.estimated_children_0_4]).toEqual([10, null, 10]);
+  });
+
   it("keeps each CDD the collector added and fills the summary columns from them", () => {
     const row = toMicroplanRow({
       ...base,
@@ -90,7 +109,7 @@ describe("a microplanning entry sent from the phone", () => {
   });
 
   it("asks for the same sections as the web form, in its order, then a card per CDD", () => {
-    expect(microplanGroups().map((group) => group.id)).toEqual(["campaign", "admin", "flhf", "community", "settlement", "su_1", "terrain", "population", "disability", "trachoma", "cdd", "cdd_1", "cdd_2", "cdd_3", "notes"]);
+    expect(microplanGroups().map((group) => group.id)).toEqual(["campaign", "admin", "flhf", "community", "settlement", "su_1", "terrain", "population", "trachoma", "disability", "cdd", "cdd_1", "cdd_2", "cdd_3", "notes"]);
   });
 });
 
@@ -195,7 +214,7 @@ describe("a community recorded by its settlements", () => {
 
   it("asks the community's own figures only when it has no settlements", () => {
     const groups = microplanGroups();
-    for (const id of ["settlement", "terrain", "population", "disability", "trachoma", "cdd", "cdd_1"]) expect(groups.find((group) => group.id === id)?.relevant).toContain("${has_settlements} != 'yes'");
+    for (const id of ["settlement", "terrain", "population", "trachoma", "disability", "cdd", "cdd_1"]) expect(groups.find((group) => group.id === id)?.relevant).toContain("${has_settlements} != 'yes'");
     for (const id of ["campaign", "admin", "flhf", "community", "notes"]) expect(groups.find((group) => group.id === id)?.relevant).toBeNull();
     expect(groups.find((group) => group.id === "su_1")?.relevant).toBe("${has_settlements} = 'yes' and ${settlement_count} >= 1");
     const repeat = microplanDesign().repeats?.[1];
@@ -221,9 +240,16 @@ describe("the form as the phone draws it", () => {
 
   it("gives each of the eleven sections its number, picture and step, as the web form", () => {
     const design = MobileFormDesign.parse(microplanDesign());
-    expect(design.steps.map((step) => step.label)).toEqual(["Campaign", "Administrative", "Frontline", "Community", "Settlement", "Terrain", "Estimated", "Disability", "Trachoma", "CDD", "Additional"]);
+    expect(design.steps.map((step) => step.label)).toEqual(["Campaign", "Administrative", "Frontline", "Community", "Settlement", "Terrain", "Estimated", "Estimated", "Disability", "CDD", "Additional"]);
     const numbered = groups.filter((group) => group.design?.badge);
-    expect(numbered.map((group) => group.design?.badge)).toEqual(Array.from({ length: 11 }, (_, at) => String(at + 1)));
+    expect(numbered.map((group) => group.design?.badge)).toEqual(["1", "2", "3", "4", "5", "6", "7", "7", "8", "9", "10"]);
+    // The population is asked once: the standard section or the trachoma one takes step 7, never both.
+    const shown = (id: string) => groups.find((group) => group.id === id)?.relevant ?? "";
+    expect(shown("population")).toContain("${mda_type} != 'trachoma'");
+    expect(shown("trachoma")).toContain("${mda_type} = 'trachoma'");
+    const mda = groups.find((group) => group.id === "campaign")?.questions.find((question) => question.id === "mda_type");
+    expect(mda?.required).toBe(true);
+    expect(mda?.options?.map((option) => option.label)).toEqual(["Trachoma MDA", "Standard MDA"]);
     expect(numbered.every((group) => group.design?.image === `microplan-${group.id}`)).toBe(true);
     // Every section is on a step, so none gets a stray screen of its own.
     expect(new Set(design.steps.flatMap((step) => step.groups))).toEqual(new Set(groups.map((group) => group.id)));
@@ -239,7 +265,8 @@ describe("the form as the phone draws it", () => {
       for (const id of [...(item.derive?.sums ?? []).flat(), ...(item.derive?.points ?? []), ...(item.clears ?? []), ...(item.fills ? [item.fills] : [])]) // A settlement beyond the first is asked from the repeated section, under the first one's names.
         expect(ids.has(id.replace(/^s\d+_/, "s1_")), `${item.id} → ${id}`).toBe(true);
     }
-    expect(question("estimated_total_population")?.derive?.sums?.[0]).toContain("trachoma_6m_6y");
+    expect(question("estimated_total_population")?.derive?.sums?.[0]).toContain("estimated_children_0_4");
+    expect(question("trachoma_total")?.derive?.sums?.[0]).toContain("trachoma_6m_6y");
     expect(question("community_distance_to_flhf_km")?.derive?.points).toEqual(["community_gps", "flhf_gps"]);
   });
 

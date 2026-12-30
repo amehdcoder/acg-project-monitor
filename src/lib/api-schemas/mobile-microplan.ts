@@ -11,7 +11,7 @@ import { cddLegacyColumns, validatedCddDetails, validatedMicroplanBanking } from
 import { MobileFormDesign, MobileFormTheme, MobileGroup, type MobileGroupShape, type MobileQuestionShape } from "./mobile";
 
 /** Raised whenever the questions below change, so phones holding the form are offered the update. */
-export const MICROPLAN_FORM_VERSION = "2027-01-09T00:00:00.000Z";
+export const MICROPLAN_FORM_VERSION = "2027-01-10T00:00:00.000Z";
 export const MICROPLAN_FORM_NAME = "Geospatial Microplanning form";
 
 /** State → LGA → wards the project works in. */
@@ -204,6 +204,14 @@ function cddSection(n: string): MobileGroupShape {
   };
 }
 
+/** The kind of MDA the entry plans for: it decides which age groups the population is asked in. */
+export const MICROPLAN_MDA_TYPES: [string, string][] = [
+  ["trachoma", "Trachoma MDA"],
+  ["standard", "Standard MDA"],
+];
+const TRACHOMA_MDA = "${mda_type} = 'trachoma'";
+const STANDARD_MDA = "${mda_type} != 'trachoma'";
+
 const AGE_IDS = ["estimated_children_0_4", "estimated_children_5_14", "estimated_adults_15_plus"];
 const TRACHOMA_AGE_IDS = ["trachoma_0_5_months", "trachoma_6m_6y", "trachoma_7_14y", "trachoma_15_plus"];
 const DISABILITY_IDS = ["pwd_visual", "pwd_hearing", "pwd_physical", "pwd_intellectual", "pwd_communication", "pwd_selfcare", "pwd_albinism"];
@@ -215,7 +223,7 @@ const DISABILITY_IDS = ["pwd_visual", "pwd_hearing", "pwd_physical", "pwd_intell
  */
 function settlementSection(n: string): MobileGroupShape {
   const p = `s${n}_`;
-  const trachoma = `\${${p}trachoma_enabled} = 'yes'`;
+  const trachoma = TRACHOMA_MDA;
   const hasCdd = `\${${p}has_cdd} = 'yes'`;
   const cdds = Array.from({ length: MICROPLAN_SETTLEMENT_CDD_MAX }, (_, at) => {
     const k = at + 1;
@@ -245,17 +253,16 @@ function settlementSection(n: string): MobileGroupShape {
       choice(`${p}security_clearance`, "Security Clearance", CHOICES.security_clearance),
       subheading(`${p}population`, "Estimated population", ICON.people),
       count(`${p}estimated_total_population`, "Total Population", { hint: "Worked out from the age groups, or enter it yourself", derive: { kind: "sum", sums: [TRACHOMA_AGE_IDS.map((id) => p + id), AGE_IDS.map((id) => p + id)], note: "Sum of age groups" } }),
-      count(`${p}estimated_children_0_4`, "Children 0-4 yrs"),
-      count(`${p}estimated_children_5_14`, "Children 5-14 yrs"),
-      count(`${p}estimated_adults_15_plus`, "Adults 15+ yrs"),
-      count(`${p}number_of_households`, "Number of Households"),
-      toggle(`${p}trachoma_enabled`, "Enable trachoma age disaggregation"),
+      count(`${p}estimated_children_0_4`, "Children 0-4 yrs", { relevant: STANDARD_MDA }),
+      count(`${p}estimated_children_5_14`, "Children 5-14 yrs", { relevant: STANDARD_MDA }),
+      count(`${p}estimated_adults_15_plus`, "Adults 15+ yrs", { relevant: STANDARD_MDA }),
       count(`${p}trachoma_0_5_months`, "0 - 5 Months", { relevant: trachoma }),
       count(`${p}trachoma_6m_6y`, "6 Months - 6 Years", { relevant: trachoma }),
       count(`${p}trachoma_7_14y`, "7 - 14 Years", { relevant: trachoma }),
       count(`${p}trachoma_15_plus`, "15+ Years", { relevant: trachoma }),
       count(`${p}trachoma_1_9_male`, "Male · 5–9 years", { relevant: trachoma }),
       count(`${p}trachoma_1_9_female`, "Female · 5–9 years", { relevant: trachoma }),
+      count(`${p}number_of_households`, "Number of Households"),
       subheading(`${p}disability`, "Disability disaggregation (by type)", ICON.access),
       count(`${p}pwd_total`, "Total Persons with Disability", { hint: "Worked out from the types below, or enter it yourself", derive: { kind: "sum", sums: [DISABILITY_IDS.map((id) => p + id)], note: "Sum of disability types" } }),
       count(`${p}pwd_visual`, "Visual / Seeing"),
@@ -292,8 +299,8 @@ const SECTIONS: { id: string; label: string; description: string; tone: string; 
   { id: "settlement", label: "Settlement Information", description: "Settlement, main landmark and distance", tone: GOLD, icon: ICON.pin },
   { id: "terrain", label: "Terrain & Accessibility", description: "Physical terrain and access details", tone: EARTH, icon: ICON.pin },
   { id: "population", label: "Estimated Population (Standard)", description: "Population estimates by age group", tone: GREEN, icon: ICON.people },
+  { id: "trachoma", label: "Estimated Population (Trachoma)", description: "Population by trachoma age group", tone: GREEN, icon: ICON.eye },
   { id: "disability", label: "Disability Disaggregation (by Type)", description: "Estimated number of persons with disability", tone: EARTH, icon: ICON.access },
-  { id: "trachoma", label: "Trachoma Age Disaggregation (Optional)", description: "Trachoma-specific population data", tone: GREEN, icon: ICON.eye },
   { id: "cdd", label: "CDD Information", description: "Community Directed Distributor details", tone: GOLD, icon: ICON.clip },
   { id: "notes", label: "Additional Notes", description: "Any other relevant information", tone: EARTH, icon: ICON.leaf },
 ];
@@ -303,12 +310,12 @@ const WHOLE_COMMUNITY = new Set(["settlement", "terrain", "population", "disabil
 
 /** The eleven sections of the web form, in its order, then a card per CDD. State, LGA and Ward get their choices on the phone. */
 export function microplanGroups(): MobileGroupShape[] {
-  const trachoma = "${trachoma_enabled} = 'yes'";
   const questions: Record<string, MobileQuestionShape[]> = {
     campaign: [
       count("year_of_microplanning", "Year of Microplanning", { required: true, min: 2000, max: 2100, initial: "{year}" }),
       choice("campaign_type", "Campaign Type", CHOICES.campaign_type, { initial: "ntd" }),
       choice("population_source", "Source of Population Data", CHOICES.population_source),
+      choice("mda_type", "Type of MDA", MICROPLAN_MDA_TYPES, { required: true, appearance: "buttons", hint: "Trachoma MDA asks the population in the trachoma age groups; Standard MDA asks it in the standard age groups" }),
     ],
     admin: [
       q("state", "select_one", "State", { required: true, clears: PLACE_CLEARS }),
@@ -339,7 +346,7 @@ export function microplanGroups(): MobileGroupShape[] {
     ],
     terrain: [choice("terrain_type", "Type of Terrain", CHOICES.terrain_type), choice("accessibility", "Accessibility", CHOICES.accessibility), choice("security_clearance", "Security Clearance", CHOICES.security_clearance)],
     population: [
-      count("estimated_total_population", "Total Population", { hint: "Worked out from the age groups, or enter it yourself", derive: { kind: "sum", sums: [TRACHOMA_AGES, AGES], note: "Sum of age groups" } }),
+      count("estimated_total_population", "Total Population", { hint: "Worked out from the age groups, or enter it yourself", derive: { kind: "sum", sums: [AGES], note: "Sum of age groups" } }),
       count("estimated_children_0_4", "Children 0-4 yrs"),
       count("estimated_children_5_14", "Children 5-14 yrs"),
       count("estimated_adults_15_plus", "Adults 15+ yrs"),
@@ -356,16 +363,17 @@ export function microplanGroups(): MobileGroupShape[] {
       count("pwd_albinism", "Albinism"),
     ],
     trachoma: [
-      toggle("trachoma_enabled", "Enable trachoma age disaggregation"),
-      count("trachoma_0_5_months", "0 - 5 Months", { relevant: trachoma }),
-      count("trachoma_6m_6y", "6 Months - 6 Years", { relevant: trachoma }),
-      count("trachoma_7_14y", "7 - 14 Years", { relevant: trachoma }),
-      count("trachoma_15_plus", "15+ Years", { relevant: trachoma }),
+      count("trachoma_0_5_months", "0 - 5 Months"),
+      count("trachoma_6m_6y", "6 Months - 6 Years"),
+      count("trachoma_7_14y", "7 - 14 Years"),
+      count("trachoma_15_plus", "15+ Years"),
       // Shown only: the entry's total is worked out again when it is saved.
-      count("trachoma_total", "Total (Trachoma)", { relevant: trachoma, hint: "Worked out from the four age groups", derive: { kind: "sum", sums: [TRACHOMA_AGES], note: "Auto-calculated", locked: true } }),
-      subheading("trachoma_sex", "Children 5–9 years · sex disaggregation (Optional)", null, trachoma),
-      count("trachoma_1_9_male", "Male · 5–9 years", { relevant: trachoma }),
-      count("trachoma_1_9_female", "Female · 5–9 years", { relevant: trachoma }),
+      count("trachoma_total", "Total Population", { hint: "Worked out from the four age groups", derive: { kind: "sum", sums: [TRACHOMA_AGES], note: "Auto-calculated", locked: true } }),
+      // Kept under its own name so the standard section's answer never shows here; saved as the households.
+      count("trachoma_households", "Number of Households"),
+      subheading("trachoma_sex", "Children 5–9 years · sex disaggregation (Optional)", null),
+      count("trachoma_1_9_male", "Male · 5–9 years"),
+      count("trachoma_1_9_female", "Female · 5–9 years"),
     ],
     cdd: [
       count("cdd_count", "Number of CDDs", { max: MICROPLAN_CDD_MAX, appearance: "adder", hint: "Add each CDD individually with their phone and account details" }),
@@ -377,10 +385,11 @@ export function microplanGroups(): MobileGroupShape[] {
     (section, at): MobileGroupShape => ({
       id: section.id,
       label: section.label,
-      relevant: WHOLE_COMMUNITY.has(section.id) ? NO_SETTLEMENTS : null,
+      // The population is asked once: in the trachoma age groups for a Trachoma MDA, in the standard ones otherwise.
+      relevant: section.id === "trachoma" ? `${NO_SETTLEMENTS} and ${TRACHOMA_MDA}` : section.id === "population" ? `${NO_SETTLEMENTS} and ${STANDARD_MDA}` : WHOLE_COMMUNITY.has(section.id) ? NO_SETTLEMENTS : null,
       repeat: false,
       questions: questions[section.id] ?? [],
-      design: { style: "panel", badge: String(at + 1), color: section.tone, subtitle: section.description, image: `microplan-${section.id}` },
+      design: { style: "panel", badge: String(at + 1 - (at > 6 ? 1 : 0)), color: section.tone, subtitle: section.description, image: `microplan-${section.id}` },
     }),
   );
   const cards = Array.from({ length: MICROPLAN_CDD_SLOTS }, (_, at) => cddSection(String(at + 1)));
@@ -543,8 +552,11 @@ export function toMicroplanRow(answers: Answers, year = new Date().getFullYear()
     throw new MicroplanProblem(error instanceof Error ? error.message : "The banking details are not valid.");
   }
 
-  const ages = [countOf(answers, "estimated_children_0_4"), countOf(answers, "estimated_children_5_14"), countOf(answers, "estimated_adults_15_plus")] as const;
-  const withTrachoma = answers["trachoma_enabled"] === "yes";
+  // The kind of MDA decides which age groups count; an entry from before the question keeps its trachoma switch.
+  const mda = answers["mda_type"] === "trachoma" || answers["mda_type"] === "standard" ? answers["mda_type"] : null;
+  const ages = mda === "trachoma" ? ([null, null, null] as const) : ([countOf(answers, "estimated_children_0_4"), countOf(answers, "estimated_children_5_14"), countOf(answers, "estimated_adults_15_plus")] as const);
+  const withTrachoma = mda === "trachoma" || (mda === null && answers["trachoma_enabled"] === "yes");
+  const households = (mda === "trachoma" ? countOf(answers, "trachoma_households") : null) ?? countOf(answers, "number_of_households");
   const trachoma = withTrachoma
     ? ([countOf(answers, "trachoma_0_5_months"), countOf(answers, "trachoma_6m_6y"), countOf(answers, "trachoma_7_14y"), countOf(answers, "trachoma_15_plus")] as const)
     : ([null, null, null, null] as const);
@@ -592,7 +604,7 @@ export function toMicroplanRow(answers: Answers, year = new Date().getFullYear()
     estimated_children_5_14: ages[1],
     estimated_adults_15_plus: ages[2],
     estimated_total_population: total,
-    number_of_households: countOf(answers, "number_of_households"),
+    number_of_households: households,
     pwd_visual: disability[0] ?? null,
     pwd_hearing: disability[1] ?? null,
     pwd_physical: disability[2] ?? null,
@@ -620,7 +632,7 @@ export function toMicroplanRow(answers: Answers, year = new Date().getFullYear()
 /** Answers the community form asks only when the community has no settlements; a settlement gives its own. */
 const UNIT_KEYS = new Set([
   "settlement_name", "settlement_mai_unguwa", "settlement_gps", "settlement_distance_to_flhf_km", "terrain_type", "accessibility", "security_clearance",
-  "estimated_total_population", ...AGE_IDS, "number_of_households", "pwd_total", ...DISABILITY_IDS, "trachoma_enabled", ...TRACHOMA_AGE_IDS, "trachoma_1_9_male", "trachoma_1_9_female",
+  "estimated_total_population", ...AGE_IDS, "number_of_households", "pwd_total", ...DISABILITY_IDS, "trachoma_enabled", "trachoma_households", ...TRACHOMA_AGE_IDS, "trachoma_1_9_male", "trachoma_1_9_female",
   "cdd_count", "cdd_more", "cdd_more2", "cdd_from_community",
 ]);
 

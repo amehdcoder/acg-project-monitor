@@ -22,11 +22,14 @@ import {
   settlementUnitProblem,
   type SettlementCountField,
   type SettlementUnit,
+  type MdaType,
 } from "@/lib/microplanning/settlementEntry";
 import MicroplanBankingFields from "./MicroplanBankingFields";
 import { Field, SearchableFieldCombobox, nativeSelectClass } from "./microplanFormParts";
 
 interface Props {
+  /** The kind of MDA chosen for the entry: each card asks that kind's age groups only. */
+  mdaType: MdaType | null;
   units: SettlementUnit[];
   onChange: (update: (units: SettlementUnit[]) => SettlementUnit[]) => void;
   /** The card that is open, by its key. */
@@ -62,8 +65,8 @@ const Part = ({ title, children }: { title: string; children: React.ReactNode })
   </fieldset>
 );
 
-const Card = memo(({ unit, at, of, isOpen, onOpen, onPatch, onRemove, options, flhfLat, flhfLng, banks, onAddBank }: {
-  unit: SettlementUnit; at: number; of: number; isOpen: boolean; onOpen: (key: string | null) => void;
+const Card = memo(({ unit, at, of, isOpen, onOpen, onPatch, onRemove, options, flhfLat, flhfLng, banks, onAddBank, mdaType }: {
+  mdaType: MdaType | null; unit: SettlementUnit; at: number; of: number; isOpen: boolean; onOpen: (key: string | null) => void;
   onPatch: (key: string, patch: Partial<SettlementUnit>) => void; onRemove: (key: string) => void;
   options: FacilityWithCoords[]; flhfLat: number | null; flhfLng: number | null; banks: string[]; onAddBank: (name: string) => string;
 }) => {
@@ -77,7 +80,7 @@ const Card = memo(({ unit, at, of, isOpen, onOpen, onPatch, onRemove, options, f
   const ages = SETTLEMENT_AGE_FIELDS.reduce((total, field) => total + (unit[field] ?? 0), 0);
   const trachoma = SETTLEMENT_TRACHOMA_AGE_FIELDS.reduce((total, field) => total + (unit[field] ?? 0), 0);
   const types = SETTLEMENT_DISABILITY_FIELDS.reduce((total, field) => total + (unit[field] ?? 0), 0);
-  const worked = ages > 0 || (unit.trachoma_enabled && trachoma > 0);
+  const worked = mdaType === "trachoma" ? trachoma > 0 : ages > 0;
   const located = unit.settlement_latitude !== null && unit.settlement_longitude !== null;
   const auto = located && flhfLat !== null && flhfLng !== null;
   const distance = settlementDistance(unit, flhfLat, flhfLng);
@@ -176,14 +179,11 @@ const Card = memo(({ unit, at, of, isOpen, onOpen, onPatch, onRemove, options, f
               <Input aria-label={`Settlement ${at + 1} total population`} value={(worked ? people : unit.estimated_total_population) ?? ""} onChange={number("estimated_total_population")} type="number" min={0} step={1} placeholder="Auto-calculated or enter manually" readOnly={worked} className="h-8 text-xs bg-muted/30" />
               {worked && <p className="text-[10px] text-muted-foreground">Sum of age groups: {(people ?? 0).toLocaleString()}</p>}
             </Field>
-            {SETTLEMENT_AGE_FIELDS.map((field) => count(AGE_LABELS[field], field))}
+            {mdaType === "standard" && SETTLEMENT_AGE_FIELDS.map((field) => count(AGE_LABELS[field], field))}
+            {mdaType === "trachoma" && SETTLEMENT_TRACHOMA_AGE_FIELDS.map((field) => count(TRACHOMA_LABELS[field], field))}
             {count("Number of Households", "number_of_households")}
-            <div className="col-span-full flex min-h-[44px] items-center gap-3">
-              <Switch className="shrink-0" id={`trachoma-${unit.key}`} checked={unit.trachoma_enabled} onCheckedChange={(on) => patch({ trachoma_enabled: on })} />
-              <Label htmlFor={`trachoma-${unit.key}`} className="text-xs">Enable trachoma age disaggregation</Label>
-            </div>
-            {unit.trachoma_enabled && <>
-              {SETTLEMENT_TRACHOMA_AGE_FIELDS.map((field) => count(TRACHOMA_LABELS[field], field))}
+            {!mdaType && <p className="col-span-full rounded-md border border-dashed p-2 text-[11px] text-muted-foreground">Choose Trachoma MDA or Standard MDA under Campaign &amp; Year to enter the age groups.</p>}
+            {mdaType === "trachoma" && <>
               {count("Male · 5–9 years", "trachoma_1_9_male")}
               {count("Female · 5–9 years", "trachoma_1_9_female")}
             </>}
@@ -230,7 +230,7 @@ const Card = memo(({ unit, at, of, isOpen, onOpen, onPatch, onRemove, options, f
 });
 Card.displayName = "MicroplanSettlementCard";
 
-export default function MicroplanSettlementCards({ units, onChange, open, onOpen, options, flhfLat, flhfLng, banks, onAddBank }: Props) {
+export default function MicroplanSettlementCards({ mdaType, units, onChange, open, onOpen, options, flhfLat, flhfLng, banks, onAddBank }: Props) {
   const patch = (key: string, change: Partial<SettlementUnit>) => onChange((list) => list.map((unit) => (unit.key === key ? { ...unit, ...change } : unit)));
   const remove = (key: string) => {
     const unit = units.find((item) => item.key === key);
@@ -245,7 +245,7 @@ export default function MicroplanSettlementCards({ units, onChange, open, onOpen
   return (
     <div className="microplan-settlement-list">
       {units.map((unit, at) => (
-        <Card key={unit.key} unit={unit} at={at} of={units.length} isOpen={open === unit.key} onOpen={onOpen} onPatch={patch} onRemove={remove} options={options} flhfLat={flhfLat} flhfLng={flhfLng} banks={banks} onAddBank={onAddBank} />
+        <Card key={unit.key} mdaType={mdaType} unit={unit} at={at} of={units.length} isOpen={open === unit.key} onOpen={onOpen} onPatch={patch} onRemove={remove} options={options} flhfLat={flhfLat} flhfLng={flhfLng} banks={banks} onAddBank={onAddBank} />
       ))}
       {units.length < SETTLEMENT_MAX ? (
         <Button type="button" variant="outline" className="microplan-settlement-add" onClick={add}>

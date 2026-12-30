@@ -85,10 +85,15 @@ export function resizeSettlementUnits(units: SettlementUnit[], count: number): S
 
 const sum = (values: (number | null)[]): number => values.reduce<number>((total, value) => total + (value ?? 0), 0);
 
-/** A settlement's people: the trachoma age groups when recorded, else the standard ones, else the figure typed. */
+/** The kind of MDA an entry plans for: it decides which age groups the population is asked in. */
+export type MdaType = "trachoma" | "standard";
+
+/** A settlement's people: its age groups for the kind of MDA (trachoma or standard) when recorded, else the figure typed. */
 export function settlementPopulation(unit: SettlementUnit): number | null {
-  const trachoma = unit.trachoma_enabled ? sum(SETTLEMENT_TRACHOMA_AGE_FIELDS.map((field) => unit[field])) : 0;
-  if (trachoma > 0) return trachoma;
+  if (unit.trachoma_enabled) {
+    const trachoma = sum(SETTLEMENT_TRACHOMA_AGE_FIELDS.map((field) => unit[field]));
+    return trachoma > 0 ? trachoma : unit.estimated_total_population;
+  }
   const ages = sum(SETTLEMENT_AGE_FIELDS.map((field) => unit[field]));
   return ages > 0 ? ages : unit.estimated_total_population;
 }
@@ -239,9 +244,9 @@ export function settlementEntries<T extends SettlementBase>(base: T, units: Sett
       accessibility: unit.accessibility,
       security_clearance: unit.security_clearance,
       estimated_total_population: settlementPopulation(unit),
-      estimated_children_0_4: unit.estimated_children_0_4,
-      estimated_children_5_14: unit.estimated_children_5_14,
-      estimated_adults_15_plus: unit.estimated_adults_15_plus,
+      estimated_children_0_4: withTrachoma ? null : unit.estimated_children_0_4,
+      estimated_children_5_14: withTrachoma ? null : unit.estimated_children_5_14,
+      estimated_adults_15_plus: withTrachoma ? null : unit.estimated_adults_15_plus,
       number_of_households: unit.number_of_households,
       pwd_total: settlementDisability(unit),
       pwd_visual: unit.pwd_visual,
