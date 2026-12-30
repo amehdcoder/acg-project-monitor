@@ -1,10 +1,10 @@
-import { BACKEND_PROJECT_REF } from "@/integrations/backendConfig";
 import { useState, useEffect, useRef, createContext, useContext, ReactNode } from "react";
 import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { prefetchProjects } from "@/lib/prefetchProjects";
 import { setExpectedUser, LIVE_SESSION_NEEDED, LIVE_SESSION_RESTORED } from "@/lib/auth/liveSessionGuard";
+import { storedSession, sessionKeyFor, dropForeignSessions } from "@/lib/auth/storedSession";
 import { ToastAction } from "@/components/ui/toast";
 import { createElement } from "react";
 import { startTimer } from "@/lib/metrics";
@@ -149,22 +149,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return /failed to fetch|network|timeout|load failed|fetch failed|connection|offline/i.test(message);
   };
 
-  const getStoredAuthSession = (): Session | null => {
-    try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (!key || !/^sb-.*-auth-token/i.test(key)) continue;
-        const raw = localStorage.getItem(key);
-        if (!raw) continue;
-        const parsed = JSON.parse(raw);
-        const stored = parsed?.currentSession ?? parsed;
-        if (stored?.user?.id) return stored as Session;
-      }
-    } catch {
-      /* storage can be blocked in private mode */
-    }
-    return null;
-  };
+  // Only the sign-in saved for the backend the app talks to now counts (see storedSession.ts).
+  const getStoredAuthSession = (): Session | null => storedSession();
 
   const hydrateOfflineCredential = async (
     cache: OfflineAuthCredential,
@@ -863,6 +849,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     };
   }, []);
 
+  // Told during render as well: child effects run before this provider's own effect, and their first
+  // requests must already be recognised as belonging to a signed-in screen.
+  setExpectedUser(user?.id ?? null);
   useEffect(() => { setExpectedUser(user?.id ?? null); }, [user?.id]);
 
   // Warm the projects cache right after sign-in / session restore so the Forms
@@ -1115,8 +1104,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setRole(null);
     setLoading(false);
     setProfileLoading(false);
-    const projectRef = BACKEND_PROJECT_REF;
-    if (projectRef) localStorage.removeItem(`sb-${projectRef}-auth-token`);
+    try {
+      const own = sessionKeyFor();
+      if (own) localStorage.removeItem(own);
+      dropForeignSessions(localStorage);
+    } catch { /* storage can be blocked in private mode */ }
     try {
       await withTimeout(supabase.auth.signOut({ scope: navigator.onLine ? "global" : "local" }), 3000, "sign_out_timeout");
     } catch {

@@ -1,5 +1,5 @@
-// Browser start-up code ported from main.tsx. Imported first by src/client.tsx so it runs
-// before the router and any page code (the session guard must precede the backend client).
+// Browser start-up code ported from main.tsx. Loaded by src/router.tsx in the browser only: the framework
+// owns the browser entry file, so a src/client.tsx of our own is never run.
 // Display preferences (font size, colour vision, accessibility) are restored by the
 // pre-paint head script in src/routes/-head.ts; React is mounted by src/client.tsx.
 // Compatibility polyfills MUST be the very first import so missing browser
@@ -9,7 +9,10 @@ import { installCompatPolyfills } from "./lib/compat/polyfills";
 // Must load before the backend client captures window.fetch.
 import "./lib/auth/liveSessionGuard";
 import { installStorageQuotaGuard } from "./lib/storageGuard";
+import { dropForeignSessions } from "./lib/auth/storedSession";
 installCompatPolyfills();
+// A sign-in saved for a backend the app no longer talks to would paint the app as signed in with nothing behind it.
+try { dropForeignSessions(window.localStorage); } catch { /* storage can be blocked in private mode */ }
 // Guard the browser storage quota BEFORE the auth client writes its session,
 // otherwise a full cache makes every sign-in fail with a quota error.
 installStorageQuotaGuard();

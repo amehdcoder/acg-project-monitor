@@ -14,16 +14,10 @@ function within<T extends { error: unknown }>(req: PromiseLike<T>, ctl: AbortCon
 }
 /** Signed-in user from the stored session, without waiting on the network. */
 const cachedSessionUser = (): { id: string } | undefined => {
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i) || "";
-      if (!/^sb-.*-auth-token$/.test(k)) continue;
-      const id = JSON.parse(localStorage.getItem(k) || "null")?.user?.id;
-      if (id) return { id };
-    }
-  } catch { /* storage unavailable */ }
-  return undefined;
+  const id = storedSession()?.user?.id;
+  return id ? { id } : undefined;
 };
+import { storedSession } from "@/lib/auth/storedSession";
 import {
   Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";

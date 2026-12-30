@@ -2,6 +2,25 @@ import { useEffect, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
 /**
+ * Activity is written under the person's own live sign-in. Without one (signed out, or working from the
+ * device's saved profile) the database refuses the write, so it is not attempted.
+ */
+const hasLiveSession = async (): Promise<boolean> => {
+  try {
+    return !!(await supabase.auth.getSession()).data.session;
+  } catch {
+    return false;
+  }
+};
+
+const recordPageTime = (row: { user_id: string; page_id: string; session_id: string; duration_seconds: number }) => {
+  void hasLiveSession().then((live) => {
+    if (!live) return;
+    supabase.from("app_usage_tracking" as any).insert({ ...row, action: "page_view" }).then(() => {}, () => {});
+  });
+};
+
+/**
  * Comprehensive surveillance tracking hook.
  * Tracks: screenshots, SIM changes, external service calls, login locations,
  * app usage, and GDPR compliance events.
@@ -83,13 +102,7 @@ export const useSurveillanceTracking = (userId: string | undefined) => {
     // Log duration of previous page
     if (currentPage.current && currentPage.current !== pageId) {
       const duration = Math.round((Date.now() - pageEnteredAt.current) / 1000);
-      supabase.from("app_usage_tracking" as any).insert({
-        user_id: userId,
-        page_id: currentPage.current,
-        action: "page_view",
-        session_id: sessionId.current,
-        duration_seconds: duration,
-      }).then(() => {});
+      recordPageTime({ user_id: userId, page_id: currentPage.current, session_id: sessionId.current, duration_seconds: duration });
     }
 
     currentPage.current = pageId;
@@ -98,7 +111,7 @@ export const useSurveillanceTracking = (userId: string | undefined) => {
 
   // Log external service communication with user details
   const trackExternalService = useCallback(async (serviceName: string, endpoint: string, success: boolean) => {
-    if (!userId) return;
+    if (!userId || !(await hasLiveSession())) return;
     try {
       const { data: profile } = await supabase.from("profiles").select("email, first_name, last_name, state, lga").eq("user_id", userId).maybeSingle();
       const userName = profile ? `${profile.first_name || ""} ${profile.last_name || ""}`.trim() : "Unknown";
@@ -132,7 +145,7 @@ export const useSurveillanceTracking = (userId: string | undefined) => {
 
   // Log login location
   const trackLoginLocation = useCallback(async () => {
-    if (!userId) return;
+    if (!userId || !(await hasLiveSession())) return;
 
     try {
       // Also log successful login to surveillance
@@ -184,7 +197,8 @@ export const useSurveillanceTracking = (userId: string | undefined) => {
 
   // Track failed login attempt
   const trackFailedLogin = useCallback(async (email: string, errorMessage: string) => {
-    if (!navigator.onLine) return;
+    // A failed sign-in leaves no live sign-in to write under; nothing is sent as a signed-out visitor.
+    if (!navigator.onLine || !(await hasLiveSession())) return;
     const ua = navigator.userAgent;
     const deviceInfo = getDeviceInfo(ua);
 
@@ -217,7 +231,7 @@ export const useSurveillanceTracking = (userId: string | undefined) => {
   }, []);
 
   const logSurveillanceEvent = async (actionType: string, description: string, metadata: Record<string, unknown>) => {
-    if (!userId) return;
+    if (!userId || !(await hasLiveSession())) return;
     try {
       const deviceInfo = getDeviceInfo(navigator.userAgent);
       await supabase.from("admin_surveillance_log" as any).insert({
@@ -240,13 +254,7 @@ export const useSurveillanceTracking = (userId: string | undefined) => {
     return () => {
       if (userId && currentPage.current) {
         const duration = Math.round((Date.now() - pageEnteredAt.current) / 1000);
-        supabase.from("app_usage_tracking" as any).insert({
-          user_id: userId,
-          page_id: currentPage.current,
-          action: "page_view",
-          session_id: sessionId.current,
-          duration_seconds: duration,
-        }).then(() => {});
+        recordPageTime({ user_id: userId, page_id: currentPage.current, session_id: sessionId.current, duration_seconds: duration });
       }
     };
   }, [userId]);

@@ -4,6 +4,11 @@ import { isTransientBackendError, describeBackendError } from "@/lib/safeData";
 import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
 
+// Browser start-up: offline queues, error capture, stale-file recovery and saved sign-in clean-up.
+// The framework owns the browser entry file, so the start-up code is loaded from here, in the browser only
+// (it touches window at load and must never be evaluated on the server).
+if (!import.meta.env.SSR) void import("./clientBoot");
+
 // Hardened QueryClient settings ported from App.tsx: exponential backoff, sane caching,
 // offline-tolerant, last-good data kept on screen during refetches.
 const transientToastCache = new Map<string, number>();

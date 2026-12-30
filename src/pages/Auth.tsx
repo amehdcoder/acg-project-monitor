@@ -710,7 +710,7 @@ const Auth = () => {
         <div className="border-t px-4 sm:px-6 py-3">
           <a
             href="/join"
-            className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-primary/40 py-2.5 text-sm font-medium text-primary hover:bg-primary/5"
+            className="flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-dashed border-primary/40 px-3 py-2.5 text-center text-sm font-medium text-primary hover:bg-primary/5"
           >
             Joining with a project code or QR code? Collect without an account
           </a>
