@@ -498,3 +498,5 @@
 ## Account-free project access on the phone
 - [x] Join a project from the sign-in screen with its QR code or project code, optional PIN and a collector or device name; forms kept at joining; only Forms shown; entries sent through the web's own collection function; Leave project. Rules tested; join, fill, send, reopen and leave tried in Quick view with stand-in replies; a wrong code was refused by the real server.
 - [ ] Not confirmed: joining with a real project code, an entry actually arriving from a joined phone, and scanning a QR code with a real camera. Project cases are not on the phone (no project has case types yet). Bloomberg, SARMAAN and SAIRF forms and corrections of an Eye Health daily report still need a signed-in account.
+
+- [x] Joined phones (project code or QR) also get the Records and Quizzes tabs of their project: short-lived access as the project collection account, per-phone quiz results. Checked against two real projects; a quiz was not actually submitted from a joined phone.
