@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { armsHeld, bandOf, cellOwners, factsOf, hasSides, iconNames, measure, pageOfGroup, pagesOf, sectionsFor, sideOf, switchIsOn, type Arms, type Done, type FormDesign, type Measure } from "./design";
-import type { FormGroup, FormQuestion } from "./logic";
+import { answersToSend, type FormGroup, type FormQuestion } from "./logic";
 
 const question = (id: string, extra: Partial<FormQuestion> = {}): FormQuestion => ({ id, name: id, type: "number", label: id, hint: null, required: false, relevant: null, options: [], cascadeParentId: null, min: null, max: null, step: null, unit: null, wholeNumber: true, calculation: null, defaultToday: false, ...extra });
 const group = (id: string, questions: FormQuestion[] = []): FormGroup => ({ id, label: id.toUpperCase(), relevant: null, questions });
@@ -143,6 +143,25 @@ describe("two sets of figures, one shown at a time", () => {
   test("each set counts its own boxes only", () => {
     const answers = { consult_m: "4", out_consult_m: "9" };
     expect(arms.sides.map((side) => measure(side.count!, answers).value)).toEqual([4, 9]);
+  });
+
+  test("switching outreach off excludes its figures and community from totals and submitted facts without losing draft answers", () => {
+    const groups = [
+      group("arms", [question("outreach", { type: "select_one" }), question("community", { type: "text", relevant: "${outreach} = 'yes'" })]),
+      group("consult", [question("consult_m")]),
+      { ...group("out_consult", [question("out_consult_m")]), relevant: "${outreach} = 'yes'" },
+    ];
+    const raw = { outreach: "no", community: "Kofar Fada", consult_m: "3", out_consult_m: "7" };
+    const total: Measure = { kind: "sum", ids: ["consult_m", "out_consult_m"] };
+    const done: Done = { title: "Report submitted", message: "", again: "Another", color: "", tint: "", facts: ["community"] };
+    const cleaned = answersToSend(groups, raw, "id");
+    expect(measure(total, cleaned).value).toBe(3);
+    expect(factsOf(done, groups, cleaned)).toEqual([]);
+    expect(cleaned).not.toHaveProperty("out_consult_m");
+    expect(raw.out_consult_m).toBe("7");
+    const enabled = answersToSend(groups, { ...raw, outreach: "yes" }, "id");
+    expect(measure(total, enabled).value).toBe(10);
+    expect(factsOf(done, groups, enabled)).toEqual([{ label: "community", answer: "Kofar Fada" }]);
   });
 });
 

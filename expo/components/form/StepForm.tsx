@@ -20,6 +20,7 @@ import { useToast } from "@/components/ui/Toast";
 import { today } from "@/lib/dates";
 import {
   answerKey,
+  answersToSend,
   isEmpty,
   optionsFor,
   placeFor,
@@ -218,6 +219,8 @@ export function StepForm({
   const owners = useMemo(() => cellOwners(groups), [groups]);
   // A form with two sets of figures (facility and outreach) shows one set at a time, picked on each of their steps.
   const arms = design?.arms ?? null;
+  // Totals use only reportable answers; hidden outreach figures remain in the draft for re-enabling.
+  const figureAnswers = useMemo(() => arms ? answersToSend(groups, answers, keyBy) : answers, [arms, groups, answers, keyBy]);
   const [side, setSide] = useState<string | null>(null);
   const held = armsHeld(arms, answers, keyOfId);
   const open = arms ? (held ? (side ?? arms.sides[0]?.key ?? null) : (arms.sides[0]?.key ?? null)) : null;
@@ -557,7 +560,7 @@ export function StepForm({
   for (const question of questions)
     if (question.type !== "note") numbers.set(question.id, numbers.size + 1);
   const widgets: WidgetContext = {
-    answers,
+    answers: figureAnswers,
     keyOf: keyOfId,
     cell: (id) => onScreen.get(id),
     onCell: setAnswer,

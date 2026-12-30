@@ -512,4 +512,5 @@
 ## Native special forms: outreach switch and submitted screens
 - [x] Eye Health daily report: facility/outreach switch on every figures step, independent figures, day totals.
 - [x] Web-style submitted screen on every special form (kept, then submitted once sent).
+- [x] Review correction: disabled outreach is excluded from live sign-off totals and submitted figures/community, while raw draft answers remain available when re-enabled. Quick view light/dark checks passed with facility 3/outreach 7; disabled totals and payload retained only facility 3. All 175 phone tests and lint passed; app check clean. Sending used isolated responses, not live records.
 - [ ] Check both on an installed phone (needs a new app version; forms show as updated in Download form).

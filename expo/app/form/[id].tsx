@@ -109,7 +109,7 @@ export default function FormScreen() {
     const kept = await finalizeForm({ id: entryId, kind, title: form.name, detail: form.projectName, formId: form.id, projectId: form.projectId }, { answers, step: 0, payload, review: reviewOf(form.groups, answers, "id") }, photos);
     if (!kept) return "This phone could not keep the form. Free some space and try again.";
     success();
-    setKept(answers);
+    setKept(cleaned);
     setFinalized(true);
     return null;
   };
