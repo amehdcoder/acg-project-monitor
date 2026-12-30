@@ -4,6 +4,8 @@ import { z } from "zod/v4";
 import { apiError, apiGet, apiHandlers } from "@/lib/api-route";
 import { requireActiveAccount } from "@/lib/api-schemas/mobile-access.server";
 import { koboParticipants, koboQuestions, koboQuestionsFor, koboSections, QuizDetail, resultMessage, toQuizQuestion, type QuizQuestion } from "@/lib/api-schemas/mobile-quiz";
+import { DeviceToken } from "@/lib/api-schemas/mobile-device";
+import { deviceActor } from "@/lib/api-schemas/mobile-device.server";
 import { forwardKoboRow, loadQuizzes, takenKeys, type KoboDelivery } from "@/lib/api-schemas/mobile-quiz.server";
 import { normalizeKey } from "@/lib/quizKobo/scoring";
 
@@ -15,11 +17,14 @@ export const Route = createFileRoute("/api/public/mobile/quizzes/$id")({
       apiGet({
         name: "getQuiz",
         summary: "One quiz with its questions and choices, never the correct answers, and the caller's own result when there is one",
-        input: z.object({ id: z.string().min(1).max(60) }),
+        input: z.object({ id: z.string().min(1).max(60), device: DeviceToken.optional() }),
         output: QuizDetail,
         handler: async ({ input, supabase, userId }) => {
-          const account = await requireActiveAccount(supabase, userId);
-          const quiz = UUID.test(input.id) ? (await loadQuizzes(supabase, userId, input.id))[0] : undefined;
+          const signedIn = await requireActiveAccount(supabase, userId);
+          // A joined phone is its own taker, under the collector's name given when joining.
+          const actor = await deviceActor(userId, input.device);
+          const account = actor ? { ...signedIn, name: actor.name } : signedIn;
+          const quiz = UUID.test(input.id) ? (await loadQuizzes(supabase, userId, input.id, actor))[0] : undefined;
           if (!quiz) throw apiError(404, "Quiz not found");
 
           let questions: QuizQuestion[] = [];

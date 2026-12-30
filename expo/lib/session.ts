@@ -9,8 +9,8 @@ import { useSyncExternalStore } from "react";
 
 import { supabase } from "../integrations/supabase/client";
 import { keepDeviceForms, resetBlankForms } from "./blank-forms";
-import { forgetDevice, join } from "./device";
-import { deviceAccountId, homeOf } from "./device-core";
+import { deviceHome, forgetDevice, join } from "./device";
+import { deviceAccountId } from "./device-core";
 import { resetEntries } from "./entries";
 import { googleSignIn } from "./google-sign-in";
 import { readDeviceJson, setStorageAccount, writeDeviceJson, writeJson } from "./storage";
@@ -147,7 +147,8 @@ export async function joinAsDevice(input: { code: string; pin?: string; label: s
   setStorageAccount(account.userId);
   resetEntries();
   resetBlankForms();
-  await writeJson("saved:home", homeOf(workspace));
+  // Asked now, while there is a connection: whether the project has Beneficiary Records for the Records tab.
+  await writeJson("saved:home", await deviceHome(workspace));
   const kept = await keepDeviceForms(workspace);
   apply(account, true);
   return { projectName: workspace.project.name, forms: kept.downloaded };

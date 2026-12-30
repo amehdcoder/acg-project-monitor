@@ -188,6 +188,18 @@ export function getCddSetup(input: GetCddSetupInput): Promise<GetCddSetupOutput>
   return api.get<GetCddSetupOutput>(`/api/public/mobile/cdds` + "?input=" + encodeURIComponent(JSON.stringify(input)));
 }
 
+export interface GetDeviceSessionInput {
+  token: string;
+}
+export interface GetDeviceSessionOutput {
+  accessToken: string;
+  expiresAt: string;
+}
+/** Short-lived access for a joined phone to its project's Records and Quizzes, as the project's collection account */
+export function getDeviceSession(input: GetDeviceSessionInput): Promise<GetDeviceSessionOutput> {
+  return api.post<GetDeviceSessionOutput>(`/api/public/mobile/device/session`, input);
+}
+
 export interface GetDeviceWorkspaceInput {
   token: string;
 }
@@ -552,6 +564,7 @@ export function getPlaces(): Promise<GetPlacesOutput> {
 
 export interface GetQuizInput {
   id: string;
+  device?: string;
 }
 export interface GetQuizOutput {
   id: string;
@@ -1156,6 +1169,9 @@ export function listMySubmissions(): Promise<ListMySubmissionsOutput> {
   return api.get<ListMySubmissionsOutput>(`/api/public/mobile/submissions`);
 }
 
+export interface ListQuizzesInput {
+  device?: string;
+}
 export interface ListQuizzesOutput {
   quizzes: {
     id: string;
@@ -1185,8 +1201,8 @@ export interface ListQuizzesOutput {
   }[];
 }
 /** The published quizzes of the caller's projects, with what the caller has already taken; never questions' answers or other people's results */
-export function listQuizzes(): Promise<ListQuizzesOutput> {
-  return api.get<ListQuizzesOutput>(`/api/public/mobile/quizzes`).then((data) => _knownEnums(data, {"props":{"quizzes":{"items":{"props":{"kind":{"enum":["app","kobo"]},"test":{"enum":["pre_test","post_test"]},"state":{"enum":["open","done","closed","unavailable"]}}}}}}) as ListQuizzesOutput);
+export function listQuizzes(input: ListQuizzesInput = {}): Promise<ListQuizzesOutput> {
+  return api.get<ListQuizzesOutput>(`/api/public/mobile/quizzes` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"quizzes":{"items":{"props":{"kind":{"enum":["app","kobo"]},"test":{"enum":["pre_test","post_test"]},"state":{"enum":["open","done","closed","unavailable"]}}}}}}) as ListQuizzesOutput);
 }
 
 export interface ListRecordsWorkInput {
@@ -1598,6 +1614,7 @@ export interface SubmitQuizInput {
   startedAt: string;
   participant?: string | null;
   section?: string | null;
+  device?: string;
 }
 export interface SubmitQuizOutput {
   attemptId: string;

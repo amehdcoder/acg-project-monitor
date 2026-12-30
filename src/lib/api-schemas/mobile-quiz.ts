@@ -106,6 +106,8 @@ export const QuizSubmission = z.object({
   startedAt: z.iso.datetime(),
   participant: z.string().trim().max(200).nullable().optional(),
   section: z.string().trim().max(120).nullable().optional(),
+  /** A phone that joined a project by code names itself with its device token; signed-in accounts send none. */
+  device: z.string().min(32).max(200).optional(),
 });
 export type QuizSubmission = z.infer<typeof QuizSubmission>;
 

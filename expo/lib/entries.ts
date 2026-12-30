@@ -340,14 +340,13 @@ async function sendDocument(entry: Entry, payload: Record<string, unknown>): Pro
   return { ok: true, note: null };
 }
 
-const NEEDS_ACCOUNT = "This entry needs a signed-in account. A phone that joined a project by code sends forms only.";
 
 /**
  * Sends one entry from a phone that joined its project by code. Its pictures go first, each under its own id, and
  * the entry names them; the server keeps both under the project's collection account with this phone's name.
  */
 async function sendFromDevice(entry: Entry): Promise<SendResult> {
-  if (entry.kind !== "form" && entry.kind !== "microplan" && entry.kind !== "special") return { ok: false, refused: NEEDS_ACCOUNT };
+  if (entry.kind !== "form" && entry.kind !== "microplan" && entry.kind !== "special") return { ok: false, refused: "This entry cannot be sent from a joined phone." };
   const kind = entry.kind;
   let body: EntryBody | null;
   try {
@@ -385,7 +384,9 @@ async function sendFromDevice(entry: Entry): Promise<SendResult> {
 
 async function sendOne(entry: Entry): Promise<SendResult> {
   try {
-    if (isDeviceAccount(storageAccount())) return await sendFromDevice(entry);
+    // A joined phone sends forms through the project's account-free intake; its Records entries go the same way
+    // as a signed-in person's, with the access the server gives the phone for them.
+    if (isDeviceAccount(storageAccount()) && (entry.kind === "form" || entry.kind === "microplan" || entry.kind === "special")) return await sendFromDevice(entry);
     let note: string | null = null;
     if (entry.kind === "form" || entry.kind === "microplan" || entry.kind === "special") {
       let body: EntryBody | null;

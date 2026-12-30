@@ -65,6 +65,9 @@ interface Attempt {
   percentage: number;
   completed_at: string;
   answers: Record<string, string>;
+  /** Set when a phone that joined the project by code took the test: which phone, and the collector name it gave. */
+  device_key?: string | null;
+  participant_name?: string | null;
 }
 
 interface QuestionRow {
@@ -345,7 +348,7 @@ const QuizAnalytics = ({ quiz, onBack }: QuizAnalyticsProps) => {
   }, [quiz.id]);
 
   const trainingRows = useMemo<TrainingObservation[]>(() => [
-    ...attempts.map((a) => ({ id: a.id, quiz_id: quiz.id, participant_key: `app:${a.user_id}`, participant_name: [profiles[a.user_id]?.first_name, profiles[a.user_id]?.last_name].filter(Boolean).join(" ") || "Unnamed participant", assessment_type: a.attempt_type, percentage: a.percentage, submitted_at: a.completed_at, items: questions.filter((q) => q.correct_answer !== null && q.correct_answer !== "").map((q) => { const given = a.answers[q.id]; return { key: q.id, label: q.question_text, correct: given == null || given === "" ? false : String(given) === String(q.correct_answer), answer: q.options.find((o) => String(o.value) === String(given))?.label ?? String(given ?? "") }; }) })),
+    ...attempts.map((a) => ({ id: a.id, quiz_id: quiz.id, participant_key: a.device_key ? `app:${a.user_id}:${a.device_key}` : `app:${a.user_id}`, participant_name: a.participant_name?.trim() || [profiles[a.user_id]?.first_name, profiles[a.user_id]?.last_name].filter(Boolean).join(" ") || "Unnamed participant", assessment_type: a.attempt_type, percentage: a.percentage, submitted_at: a.completed_at, items: questions.filter((q) => q.correct_answer !== null && q.correct_answer !== "").map((q) => { const given = a.answers[q.id]; return { key: q.id, label: q.question_text, correct: given == null || given === "" ? false : String(given) === String(q.correct_answer), answer: q.options.find((o) => String(o.value) === String(given))?.label ?? String(given ?? "") }; }) })),
     ...koboRows.filter((r) => Number(r.max_score) > 0).map((r) => ({ id: r.id, quiz_id: quiz.id, participant_key: `kobo:${r.participant_key}`, participant_name: r.participant_name, assessment_type: r.assessment_type, percentage: Number(r.percentage), submitted_at: r.submitted_at, cohort: r.intervention_group, items: (r.per_question ?? []).filter((q) => q.points > 0 && !!q.correct?.trim()).map((q) => ({ key: `${q.group}/${q.name}`, label: q.label || q.name, correct: q.isCorrect, answer: q.answer })) })),
     ...externalRows,
   ], [attempts, profiles, questions, koboRows, externalRows, quiz.id]);

@@ -8,6 +8,7 @@ vi.mock("@/lib/api-route", () => ({
   apiHandlers: (...operations: unknown[]) => operations,
   apiError: (status: number, message: string) => Object.assign(new Error(message), { status }),
 }));
+vi.mock("@/lib/api-schemas/mobile-device.server", () => ({ deviceActor: () => Promise.resolve(null) }));
 vi.mock("@/lib/api-schemas/mobile-access.server", () => ({ requireActiveAccount: mocks.active }));
 vi.mock("@/lib/api-schemas/mobile-quiz.server", () => ({ loadQuizzes: mocks.load, forwardKoboRow: mocks.forward, takenKeys: vi.fn() }));
 import "@/routes/api/public/mobile/quizzes/$id";

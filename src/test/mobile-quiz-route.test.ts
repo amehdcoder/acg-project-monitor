@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn(), active: vi.fn(), load: vi.fn(), forward: vi.fn(), insert: vi.fn(), taken: vi.fn(), drop: vi.fn(), held: vi.fn(), rpc: vi.fn() }));
+const mocks = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn(), active: vi.fn(), load: vi.fn(), forward: vi.fn(), insert: vi.fn(), taken: vi.fn(), drop: vi.fn(), held: vi.fn(), rpc: vi.fn(), actor: vi.fn(), device: vi.fn() }));
+vi.mock("@/lib/api-schemas/mobile-device.server", () => ({ deviceActor: mocks.actor }));
 vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: { from: () => ({ insert: (row: unknown) => ({ select: () => ({ single: () => mocks.insert(row) }) }) }) },
 }));
@@ -17,6 +18,8 @@ vi.mock("@/lib/api-schemas/mobile-quiz.server", () => ({
   forwardKoboRow: mocks.forward,
   nameTaken: mocks.taken,
   dropKoboRow: mocks.drop,
+  scoreForDevice: mocks.device,
+  QuizClosed: class QuizClosed extends Error {},
   koboAttempt: (row: { score: number; max_score: number; percentage: number; submitted_at: string }) => ({ score: row.score, total: row.max_score, percentage: row.percentage, completedAt: row.submitted_at }),
 }));
 import "@/routes/api/public/mobile/quizzes/index";
@@ -50,6 +53,8 @@ const call = (over: Partial<typeof input> = {}) => submit()({ input: { ...input,
 
 describe("taking a KoboToolbox-linked quiz in the app", () => {
   beforeEach(() => {
+    mocks.actor.mockReset();
+    mocks.actor.mockResolvedValue(null);
     mocks.active.mockResolvedValue({ name: "Amina Bello", email: "amina@example.org" });
     mocks.forward.mockReset();
     mocks.forward.mockResolvedValue({ kobo: "sent", note: null });
@@ -181,5 +186,44 @@ describe("taking a quiz written in Amehnities", () => {
     mocks.rpc.mockResolvedValue({ data: [{ attempt_id: "attempt-1", score: 5, total_points: 10, percentage: 50 }], error: null });
     expect(await take()).toMatchObject({ attemptId: "attempt-1", percentage: 50, already: false, passed: false });
     expect(mocks.rpc).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a phone that joined the project by code", () => {
+  const phone = { key: "device:phone-7", name: "Aisha - Kaugama 3", projectId: quizId };
+  beforeEach(() => {
+    mocks.active.mockResolvedValue({ name: "Open Collection Kano", email: "collect@devices.test" });
+    mocks.actor.mockReset();
+    mocks.actor.mockResolvedValue(phone);
+    mocks.device.mockReset();
+    mocks.insert.mockReset();
+    mocks.taken.mockResolvedValue(false);
+    mocks.forward.mockResolvedValue({ kobo: "sent", note: null });
+    mocks.rpc.mockReset();
+  });
+
+  it("keeps its own result on a quiz written in Amehnities, never the shared collection account's", async () => {
+    mocks.load.mockResolvedValue([quiz({ kobo: null })]);
+    mocks.device.mockResolvedValue({ id: "attempt-9", attempt: { score: 8, total: 10, percentage: 80, completedAt: "2026-12-29T08:05:00Z" }, already: false });
+    expect(await call({ device: "t".repeat(64) } as never)).toMatchObject({ attemptId: "attempt-9", percentage: 80, passed: true, already: false });
+    expect(mocks.load).toHaveBeenLastCalledWith(expect.anything(), userId, quizId, phone);
+    expect(mocks.device.mock.calls[0]?.slice(1, 3)).toEqual([userId, phone]);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("keeps a KoboToolbox-linked attempt under the phone, not the account", async () => {
+    mocks.load.mockResolvedValue([quiz()]);
+    mocks.insert.mockImplementation((row: Record<string, unknown>) => Promise.resolve({ data: { id: "row-1", quiz_id: quizId, kobo_submission_id: row["kobo_submission_id"], assessment_type: "pre", score: 10, max_score: 20, percentage: 50, submitted_at: "2026-12-29T08:05:00Z", raw: row["raw"] }, error: null }));
+    await call({ device: "t".repeat(64) } as never);
+    const kept = mocks.insert.mock.calls[0]?.[0] as { kobo_submission_id: string; raw: Record<string, unknown> };
+    expect(kept.kobo_submission_id).toBe("app:device:phone-7:pre_test");
+    expect(kept.raw["_app_user"]).toBe("device:phone-7");
+  });
+
+  it("is refused once its access has ended", async () => {
+    mocks.actor.mockRejectedValue(Object.assign(new Error("ended"), { status: 403 }));
+    mocks.load.mockResolvedValue([quiz()]);
+    await expect(call()).rejects.toMatchObject({ status: 403 });
+    expect(mocks.insert).not.toHaveBeenCalled();
   });
 });

@@ -12380,7 +12380,9 @@ export type Database = {
           attempt_type: string
           completed_at: string | null
           created_at: string | null
+          device_key: string | null
           id: string
+          participant_name: string | null
           percentage: number
           project_id: string | null
           quiz_id: string
@@ -12395,7 +12397,9 @@ export type Database = {
           attempt_type?: string
           completed_at?: string | null
           created_at?: string | null
+          device_key?: string | null
           id?: string
+          participant_name?: string | null
           percentage?: number
           project_id?: string | null
           quiz_id: string
@@ -12409,7 +12413,9 @@ export type Database = {
           attempt_type?: string
           completed_at?: string | null
           created_at?: string | null
+          device_key?: string | null
           id?: string
+          participant_name?: string | null
           percentage?: number
           project_id?: string | null
           quiz_id?: string

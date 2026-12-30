@@ -188,3 +188,99 @@ export function toWorkspace(reply: Record<string, unknown>, label: string): Devi
     syncedAt: new Date().toISOString(),
   };
 }
+
+/** A joined phone as the one taking a quiz: each phone holds its own result, under the name given when joining. */
+export interface DeviceActor {
+  key: string;
+  name: string;
+  projectId: string;
+}
+
+/**
+ * Whether the caller is a project's collection account, and then which joined phone is behind it. An ordinary
+ * account gets null. A collection account must name its phone with the device token, which is checked again here,
+ * so access that a supervisor has ended stops at once.
+ */
+export async function deviceActor(userId: string, token: string | null | undefined): Promise<DeviceActor | null> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const owned = await supabaseAdmin.from("project_access_configs").select("project_id").eq("collector_user_id", userId).limit(1).maybeSingle();
+  if (owned.error) throw owned.error;
+  if (!owned.data) return null;
+  if (!token) throw apiError(403, ACCESS_ENDED);
+  const context = await deviceContext(token);
+  if (context.collectorUserId !== userId) throw apiError(403, ACCESS_ENDED);
+  return { key: `device:${context.deviceId}`, name: context.label.trim() || "This phone", projectId: context.projectId };
+}
+
+export interface CollectorSession {
+  userId: string;
+  accessToken: string;
+  /** When the access lapses, in milliseconds since 1970. */
+  expiresAt: number;
+}
+
+const NOT_READY = "This project's account-free access is not fully set up yet. Ask your supervisor to save the project's access settings again.";
+const sessions = new Map<string, CollectorSession>();
+const minting = new Map<string, Promise<CollectorSession>>();
+
+/**
+ * Short-lived access as the project's collection account, for a joined phone whose token was just checked. Records
+ * and Quizzes then run through the same operations and the same database rules as for a signed-in member. The
+ * collection account is made a member of its own project (and of no other) the first time this is asked.
+ * Phones of one project share the access while it has a good while left, so sign-in limits are never reached.
+ */
+export async function collectorSession(context: DeviceContext): Promise<CollectorSession> {
+  const userId = context.collectorUserId;
+  if (!userId) throw apiError(409, NOT_READY);
+  const held = sessions.get(context.projectId);
+  if (held && held.userId === userId && held.expiresAt - Date.now() > 20 * 60_000) return held;
+  const running = minting.get(context.projectId);
+  if (running) return running;
+  const mint = (async (): Promise<CollectorSession> => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { createClient } = await import("@supabase/supabase-js");
+    const [user, profile, assignment, project, config] = await Promise.all([
+      supabaseAdmin.auth.admin.getUserById(userId),
+      supabaseAdmin.from("profiles").select("is_active, approval_status").eq("user_id", userId).maybeSingle(),
+      supabaseAdmin.from("user_project_assignments").select("id").eq("user_id", userId).eq("project_id", context.projectId).limit(1),
+      supabaseAdmin.from("projects").select("name").eq("id", context.projectId).maybeSingle(),
+      supabaseAdmin.from("project_access_configs").select("created_by").eq("project_id", context.projectId).maybeSingle(),
+    ]);
+    const email = user.data.user?.email;
+    if (user.error || !email) throw apiError(409, NOT_READY);
+    for (const read of [profile, assignment, project, config]) if (read.error) throw read.error;
+    // An administrator who switched the collection account off has switched joined phones' Records and Quizzes off.
+    if (profile.data && profile.data.is_active === false) throw apiError(403, "Records and Quizzes are switched off for joined phones in this project. Ask your supervisor.");
+    if (!profile.data) {
+      const made = await supabaseAdmin.from("profiles").insert({ user_id: userId, email, first_name: "Open Collection", last_name: project.data?.name ?? "Project", is_active: true, approval_status: "approved" });
+      if (made.error && made.error.code !== "23505") throw made.error;
+    } else if (profile.data.approval_status !== "approved") {
+      const approved = await supabaseAdmin.from("profiles").update({ approval_status: "approved" }).eq("user_id", userId);
+      if (approved.error) throw approved.error;
+    }
+    if (!assignment.data?.length) {
+      const joined = await supabaseAdmin.from("user_project_assignments").insert({ user_id: userId, project_id: context.projectId, assigned_by: config.data?.created_by ?? userId });
+      if (joined.error && joined.error.code !== "23505") throw joined.error;
+    }
+
+    const link = await supabaseAdmin.auth.admin.generateLink({ type: "magiclink", email });
+    const hash = link.data.properties?.hashed_token;
+    if (link.error || !hash) throw apiError(502, "The project could not be opened just now. Try again.");
+    const url = process.env["SUPABASE_URL"];
+    const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
+    if (!url || !key) throw apiError(503, "The server is not set up for project codes yet.");
+    const anon = createClient(url, key, { auth: { storage: undefined, persistSession: false, autoRefreshToken: false } });
+    const opened = await anon.auth.verifyOtp({ token_hash: hash, type: "magiclink" });
+    const session = opened.data.session;
+    if (opened.error || !session?.access_token) throw apiError(502, "The project could not be opened just now. Try again.");
+    const made: CollectorSession = { userId, accessToken: session.access_token, expiresAt: (session.expires_at ?? Math.floor(Date.now() / 1000) + 3000) * 1000 };
+    sessions.set(context.projectId, made);
+    return made;
+  })();
+  minting.set(context.projectId, mint);
+  try {
+    return await mint;
+  } finally {
+    minting.delete(context.projectId);
+  }
+}

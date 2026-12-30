@@ -11,6 +11,7 @@ import { ProjectSwitcher } from "@/components/project-switcher";
 import { ListSkeleton, LoadProblem, SavedCopyNote, StatusTag } from "@/components/states";
 import { Text } from "@/components/ui/Text";
 import { listQuizzes, type ListQuizzesOutput } from "@/lib/api.gen";
+import { quizDevice } from "@/lib/device";
 import { useProject } from "@/lib/project";
 import { inProject } from "@/lib/project-core";
 import { standing } from "@/lib/quiz-core";
@@ -51,7 +52,7 @@ export default function QuizzesScreen() {
   const insets = useSafeAreaInsets();
   const clearance = useTabBarClearance();
   const { current } = useProject();
-  const list = useSaved("quizzes", listQuizzes);
+  const list = useSaved("quizzes", async () => listQuizzes(await quizDevice()));
   const quizzes = useMemo(() => (list.data?.quizzes ?? []).filter((quiz) => inProject(quiz, current)), [list.data, current]);
 
   // An administrator opens and closes tests at any time: read the list again whenever the tab comes back into view.

@@ -14,6 +14,7 @@ import { ListSkeleton, LoadProblem, SavedCopyNote } from "@/components/states";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
+import { quizDevice } from "@/lib/device";
 import { ApiError, getQuiz, submitQuiz, type GetQuizOutput, type SubmitQuizOutput } from "@/lib/api.gen";
 import { tick } from "@/lib/haptics";
 import { asTest, answeredCount, answersToSend, clock, firstUnanswered, matchingProgress, progressKey, questionsFor, secondsLeft, testName, toggleChoice, type QuizProgress } from "@/lib/quiz-core";
@@ -65,7 +66,7 @@ export default function QuizScreen() {
   const insets = useSafeAreaInsets();
   const c = useThemeColors();
   // Not read again by itself: a quiz must not change under someone who is answering it.
-  const quiz = useSaved(id ? `quiz:${id}` : null, () => withTimeout(getQuiz({ id: id ?? "" })), { live: false });
+  const quiz = useSaved(id ? `quiz:${id}` : null, async () => withTimeout(getQuiz({ id: id ?? "", ...(await quizDevice()) })), { live: false });
   const data = quiz.data;
 
   const [phase, setPhase] = useState<Phase>("intro");
@@ -148,7 +149,7 @@ export default function QuizScreen() {
       setProblem(null);
       const asked = questionsFor(data.questions, attempt.section);
       const body = { attemptId: attempt.attemptId, quizId: id, test: attempt.test, answers: answersToSend(asked, attempt.answers), startedAt: attempt.startedAt, participant: attempt.participant, section: attempt.section };
-      const call = () => withTimeout(submitQuiz(body), 45_000);
+      const call = async () => withTimeout(submitQuiz({ ...body, ...(await quizDevice()) }), 45_000);
       try {
         let scored: SubmitQuizOutput;
         try {
@@ -192,7 +193,7 @@ export default function QuizScreen() {
     if (!id) return;
     setSending(true);
     setResendProblem(null);
-    const call = () => withTimeout(getQuiz({ id }), 45_000);
+    const call = async () => withTimeout(getQuiz({ id, ...(await quizDevice()) }), 45_000);
     try {
       let latest: Quiz;
       try {

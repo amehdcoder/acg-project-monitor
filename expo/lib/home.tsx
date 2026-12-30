@@ -2,8 +2,8 @@
 import { createContext, useContext, type ReactNode } from "react";
 
 import { getMobileHome, type GetMobileHomeOutput } from "./api.gen";
-import { fetchWorkspace } from "./device";
-import { homeOf } from "./device-core";
+import { deviceHome } from "./device";
+import { readJson } from "./storage";
 import { useSaved, type Saved } from "./saved";
 
 export type HomeProject = GetMobileHomeOutput["projects"][number];
@@ -11,10 +11,10 @@ export type HomeProject = GetMobileHomeOutput["projects"][number];
 const HomeContext = createContext<Saved<GetMobileHomeOutput> | null>(null);
 
 /** A phone that joined a project by code has one project and no account: its home is that project. */
-const deviceHome = async (): Promise<GetMobileHomeOutput> => homeOf(await fetchWorkspace());
+const joinedHome = async (): Promise<GetMobileHomeOutput> => deviceHome(undefined, await readJson<GetMobileHomeOutput>("saved:home").catch(() => null));
 
 export function HomeProvider({ enabled, device = false, children }: { enabled: boolean; device?: boolean; children: ReactNode }) {
-  const home = useSaved(enabled ? "home" : null, device ? deviceHome : getMobileHome);
+  const home = useSaved(enabled ? "home" : null, device ? joinedHome : getMobileHome);
   return <HomeContext.Provider value={home}>{children}</HomeContext.Provider>;
 }
 

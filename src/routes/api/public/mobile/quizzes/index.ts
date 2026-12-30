@@ -17,7 +17,9 @@ import {
   type QuizAttempt,
   type QuizTest,
 } from "@/lib/api-schemas/mobile-quiz";
-import { dropKoboRow, forwardKoboRow, koboAttempt, loadQuizzes, nameTaken, type KoboDelivery, type KoboRow, type LoadedQuiz } from "@/lib/api-schemas/mobile-quiz.server";
+import { DeviceToken } from "@/lib/api-schemas/mobile-device";
+import { deviceActor } from "@/lib/api-schemas/mobile-device.server";
+import { dropKoboRow, forwardKoboRow, koboAttempt, loadQuizzes, nameTaken, QuizClosed, scoreForDevice, type KoboDelivery, type KoboRow, type LoadedQuiz } from "@/lib/api-schemas/mobile-quiz.server";
 import { scoreSubmission } from "@/lib/quizKobo/scoring";
 
 /** The name a result message greets: the account's own, never its whole email address. */
@@ -50,10 +52,13 @@ export const Route = createFileRoute("/api/public/mobile/quizzes/")({
       apiGet({
         name: "listQuizzes",
         summary: "The published quizzes of the caller's projects, with what the caller has already taken; never questions' answers or other people's results",
+        // A joined phone names itself with its device token; signed-in accounts send nothing.
+        input: z.object({ device: DeviceToken.optional() }),
         output: z.object({ quizzes: z.array(QuizSummary) }),
-        handler: async ({ supabase, userId }) => {
+        handler: async ({ input, supabase, userId }) => {
           await requireActiveAccount(supabase, userId);
-          return { quizzes: (await loadQuizzes(supabase, userId)).map((quiz) => quiz.summary) };
+          const actor = await deviceActor(userId, input.device);
+          return { quizzes: (await loadQuizzes(supabase, userId, undefined, actor)).map((quiz) => quiz.summary) };
         },
       }),
       apiPost({
@@ -62,10 +67,24 @@ export const Route = createFileRoute("/api/public/mobile/quizzes/")({
         input: QuizSubmission,
         output: QuizResult,
         handler: async ({ input, supabase, userId, request }) => {
-          const account = await requireActiveAccount(supabase, userId);
-          const quiz = (await loadQuizzes(supabase, userId, input.quizId))[0];
+          const signedIn = await requireActiveAccount(supabase, userId);
+          // A joined phone takes the quiz as itself, under the collector's name given when joining.
+          const actor = await deviceActor(userId, input.device);
+          const account = actor ? { ...signedIn, name: actor.name, email: null } : signedIn;
+          const who = actor?.key ?? userId;
+          const quiz = (await loadQuizzes(supabase, userId, input.quizId, actor))[0];
           if (!quiz) throw apiError(404, "Quiz not found");
           if (quiz.summary.note) throw apiError(409, quiz.summary.note);
+
+          if (!quiz.kobo && actor) {
+            try {
+              const scored = await scoreForDevice(quiz, userId, actor, input);
+              return reply(quiz, input.test, scored.id, scored.attempt, account.name, { already: scored.already, kobo: null });
+            } catch (error) {
+              if (error instanceof QuizClosed) throw apiError(409, error.message);
+              throw error;
+            }
+          }
 
           if (!quiz.kobo) {
             const held = async () => {
@@ -137,7 +156,7 @@ export const Route = createFileRoute("/api/public/mobile/quizzes/")({
           // that arrive from Kobo, then added to the Kobo form.
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const config = quiz.kobo;
-          const key = koboAttemptKey({ userId, test: input.test });
+          const key = koboAttemptKey({ userId: who, test: input.test });
           const type = input.test === "pre_test" ? "pre" : "post";
           const forward = (row: KoboRow) => forwardKoboRow(config, row);
           // Each account takes each test once: this attempt sent again, or the first one this account took.
@@ -165,7 +184,7 @@ export const Route = createFileRoute("/api/public/mobile/quizzes/")({
           if (result.maxScore <= 0) throw apiError(409, "This quiz cannot be scored in the app.");
           // Each person takes each test once, whichever account or app (this one or KoboToolbox) their name came through.
           if (await nameTaken(input.quizId, input.test, result.participantKey)) throw apiError(409, takenMessage(result.participantName, input.test));
-          const raw = { ...payload, _source: "amehnities_app", _app_user: userId, _app_attempt: input.attemptId, _kobo_sent: false };
+          const raw = { ...payload, _source: "amehnities_app", _app_user: who, _app_attempt: input.attemptId, _kobo_sent: false };
           const stored = await supabaseAdmin
             .from("quiz_kobo_submissions")
             .insert({

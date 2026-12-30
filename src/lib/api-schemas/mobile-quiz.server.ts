@@ -61,7 +61,9 @@ export const koboAttempt = (row: KoboRow): QuizAttempt => ({ score: Number(row.s
  * The published quizzes of the projects the phone lists for this account, by the web's rule (project members see
  * their project's published quizzes), each with what the account has already taken.
  */
-export async function loadQuizzes(supabase: Client, userId: string, only?: string): Promise<LoadedQuiz[]> {
+export async function loadQuizzes(supabase: Client, userId: string, only?: string, actor?: { key: string } | null): Promise<LoadedQuiz[]> {
+  // A joined phone is its own taker: its results are kept apart from every other phone of the project.
+  const who = actor?.key ?? userId;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const [admin, projects] = await Promise.all([supabase.rpc("is_admin", { _user_id: userId }), memberProjects(supabase, userId)]);
   if (admin.error) throw admin.error;
@@ -81,8 +83,11 @@ export async function loadQuizzes(supabase: Client, userId: string, only?: strin
   const [configs, questions, attempts, koboRows] = await Promise.all([
     supabaseAdmin.from("quiz_kobo_configs").select("id, quiz_id, server_url, form_uid, api_token, question_config, identity_fields").in("quiz_id", ids),
     supabaseAdmin.from("quiz_questions").select("quiz_id").in("quiz_id", ids).limit(20000),
-    supabase.from("quiz_attempts").select("quiz_id, attempt_type, score, total_points, percentage, completed_at, created_at").eq("user_id", userId).in("quiz_id", ids).order("created_at", { ascending: true }),
-    supabaseAdmin.from("quiz_kobo_submissions").select(KOBO_ROW).in("quiz_id", ids).eq("raw->>_app_user", userId).order("submitted_at", { ascending: true }),
+    (() => {
+      const own = supabase.from("quiz_attempts").select("quiz_id, attempt_type, score, total_points, percentage, completed_at, created_at").eq("user_id", userId).in("quiz_id", ids);
+      return (actor ? own.eq("device_key", actor.key) : own.is("device_key", null)).order("created_at", { ascending: true });
+    })(),
+    supabaseAdmin.from("quiz_kobo_submissions").select(KOBO_ROW).in("quiz_id", ids).eq("raw->>_app_user", who).order("submitted_at", { ascending: true }),
   ]);
   for (const read of [configs, questions, attempts, koboRows]) if (read.error) throw read.error;
 
@@ -116,7 +121,8 @@ export async function loadQuizzes(supabase: Client, userId: string, only?: strin
     const pre = latest("pre_test");
     const post = latest("post_test");
     const note = kobo ? koboProblem(scored) : native === 0 ? "This quiz has no questions yet." : null;
-    const isAdmin = admin.data === true;
+    // A joined phone is never an administrator: it takes the test that is open, once.
+    const isAdmin = !actor && admin.data === true;
     const standing = quizStanding({ admin: isAdmin, open: openTest(row.open_test_type), pre, post, note });
     const passing = Number(row.passing_score);
     return {
@@ -257,3 +263,80 @@ export async function forwardKoboRow(config: KoboAccess, row: KoboRow): Promise<
   if (error) console.warn("A quiz attempt reached Kobo but could not be marked as sent", error.message);
   return { kobo: "sent", note: null };
 }
+
+/**
+ * One attempt on a quiz written in Amehnities, from a joined phone. Scored here by the database rule's own sum
+ * (`submit_quiz_attempt`: a question's points when the answer is its correct one) and kept under the project's
+ * collection account with the phone and the collector's name, so every joined phone takes each test once.
+ */
+export async function scoreForDevice(
+  quiz: LoadedQuiz,
+  userId: string,
+  actor: { key: string; name: string },
+  input: { test: QuizTest; answers: Record<string, string>; startedAt: string },
+): Promise<{ id: string; attempt: QuizAttempt; already: boolean }> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const held = async () => {
+    const { data, error } = await supabaseAdmin
+      .from("quiz_attempts")
+      .select("id, score, total_points, percentage, completed_at, started_at")
+      .eq("quiz_id", quiz.row.id)
+      .eq("user_id", userId)
+      .eq("attempt_type", input.test)
+      .eq("device_key", actor.key)
+      .limit(1)
+      .maybeSingle();
+    if (error) throw error;
+    return data;
+  };
+  const shown = (row: NonNullable<Awaited<ReturnType<typeof held>>>) => ({
+    id: row.id,
+    attempt: { score: Number(row.score), total: Number(row.total_points), percentage: Number(row.percentage), completedAt: row.completed_at },
+    // The same attempt sent again (a lost reply) is the one started at the same moment.
+    already: !row.started_at || new Date(row.started_at).getTime() !== new Date(input.startedAt).getTime(),
+  });
+  const before = await held();
+  if (before) return shown(before);
+  if (quiz.row.open_test_type !== input.test) throw new QuizClosed(quiz.row.open_test_type ? "That test is not open right now." : "This quiz is currently closed.");
+
+  const questions = await supabaseAdmin.from("quiz_questions").select("id, correct_answer, points").eq("quiz_id", quiz.row.id).limit(2000);
+  if (questions.error) throw questions.error;
+  let score = 0;
+  let total = 0;
+  for (const question of questions.data) {
+    const points = Number(question.points ?? 0);
+    total += points;
+    const given = input.answers[question.id];
+    if (given !== undefined && given === question.correct_answer) score += points;
+  }
+  const percentage = total > 0 ? Math.round((score / total) * 10000) / 100 : 0;
+  const kept = await supabaseAdmin
+    .from("quiz_attempts")
+    .insert({
+      quiz_id: quiz.row.id,
+      user_id: userId,
+      attempt_type: input.test,
+      answers: input.answers,
+      score,
+      total_points: total,
+      percentage,
+      started_at: input.startedAt,
+      completed_at: new Date().toISOString(),
+      project_id: quiz.row.project_id,
+      device_key: actor.key,
+      participant_name: actor.name,
+    })
+    .select("id, score, total_points, percentage, completed_at, started_at")
+    .single();
+  if (kept.error) {
+    // The same phone sent twice at once: the one kept first stands.
+    if (kept.error.code !== "23505") throw kept.error;
+    const other = await held();
+    if (!other) throw kept.error;
+    return shown(other);
+  }
+  return shown(kept.data);
+}
+
+/** A test that is not open to the phone asking for it. */
+export class QuizClosed extends Error {}

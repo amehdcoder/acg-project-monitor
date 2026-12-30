@@ -798,6 +798,47 @@
       }
     },
     {
+      "name": "getDeviceSession",
+      "method": "POST",
+      "path": "/api/public/mobile/device/session",
+      "file": "src/routes/api/public/mobile/device/session.ts",
+      "summary": "Short-lived access for a joined phone to its project's Records and Quizzes, as the project's collection account",
+      "public": true,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 32,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+          }
+        },
+        "required": [
+          "accessToken",
+          "expiresAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "getDeviceWorkspace",
       "method": "POST",
       "path": "/api/public/mobile/device/workspace",
@@ -2888,6 +2929,11 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 60
+          },
+          "device": {
+            "type": "string",
+            "minLength": 32,
+            "maxLength": 200
           }
         },
         "required": [
@@ -6363,7 +6409,17 @@
       "file": "src/routes/api/public/mobile/quizzes/index.ts",
       "summary": "The published quizzes of the caller's projects, with what the caller has already taken; never questions' answers or other people's results",
       "public": false,
-      "input": null,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "device": {
+            "type": "string",
+            "minLength": 32,
+            "maxLength": 200
+          }
+        }
+      },
       "output": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
@@ -8691,6 +8747,11 @@
                 "type": "null"
               }
             ]
+          },
+          "device": {
+            "type": "string",
+            "minLength": 32,
+            "maxLength": 200
           }
         },
         "required": [
@@ -9179,7 +9240,7 @@
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
     "src/lib/api-schemas/mobile-access.server.ts": "sha256:07db39b0963c4f77d14150464fcf2f04efd6a4856a8fea5d975e5e20b281107d",
-    "src/lib/api-schemas/mobile-device.server.ts": "sha256:fba0eb2708628be79d05b9a6b3b14bc2ea9c2e28d2b77d8be6e550c1fc7444a8",
+    "src/lib/api-schemas/mobile-device.server.ts": "sha256:f12942d6956b2ec84552535a36c098d1b45432c3d5e963256443c7ad68b910a9",
     "src/lib/api-schemas/mobile-device.ts": "sha256:b846fb956b2f1ab0d381955107893d22c919042955dcd1ced60dc81e2f8654c9",
     "src/lib/api-schemas/mobile-documents.ts": "sha256:e46b1c8217460a78a8ba175cbd4326d4b1d94e49e8ca98f2876801699af6b818",
     "src/lib/api-schemas/mobile-livelihood.server.ts": "sha256:8997b10532ccdfb1dc73901c755ccb4bd86c34de13547126de74763cc9bb1b82",
@@ -9190,8 +9251,8 @@
     "src/lib/api-schemas/mobile-photos.ts": "sha256:4094789f8d6bed1b22586c04c3ddcad03e6ce8b4733082a53b4725e917d21768",
     "src/lib/api-schemas/mobile-pictures.server.ts": "sha256:578565d3dc799e0b5663017ccb75d1559d0c394da3a531e4e2b260596ba6496b",
     "src/lib/api-schemas/mobile-pictures.ts": "sha256:d368f20dfd8f235ce4fbd16cb8c2837772bbb2fb99d53b344866ceda9fbefb48",
-    "src/lib/api-schemas/mobile-quiz.server.ts": "sha256:59f2ce8e0101dbae83a3affa207f84b8da9af0177bce78c95a9671b5b05c5d26",
-    "src/lib/api-schemas/mobile-quiz.ts": "sha256:549ab209afe94bfe88333af2d790ce13746e2001e3268a2a5b4354e52c241f3f",
+    "src/lib/api-schemas/mobile-quiz.server.ts": "sha256:4fa01c1aa35a689d8edf059451f302668f60e4bffbc12894637cb42345b57a9c",
+    "src/lib/api-schemas/mobile-quiz.ts": "sha256:be6a38cbe4ab187c0624fa499969935688f048bf5b9aab88b4a220068ca9a3a5",
     "src/lib/api-schemas/mobile-records.server.ts": "sha256:36faa207934f67d13e6e30e95cceb8a17d845bacac1510e6175409068294a24c",
     "src/lib/api-schemas/mobile-records.ts": "sha256:db8489bf0b90e3681355ba925d1f9cf29fb89bcb4132b0820d5ce9c1188ab063",
     "src/lib/api-schemas/mobile-special.server.ts": "sha256:aac2da96972c90302ad0853173dd6a41b58e6f981d1244bc3e3a1dcfc3bfb863",
@@ -9227,6 +9288,7 @@
     "src/routes/api/public/mobile/device/entries.ts": "sha256:4628f60ccffd4df860d484045b11a4e973d4e677e826d1364df4f2f6a6bcd15e",
     "src/routes/api/public/mobile/device/join.ts": "sha256:840916fd9f7d1948821213a340dfbbdd4e1289e82e0820a00f2fd818652db697",
     "src/routes/api/public/mobile/device/pictures.ts": "sha256:2c2e0e952b5a9d63d4c4cdccd50e657257841cfe4cd7a813941d45248db6dc45",
+    "src/routes/api/public/mobile/device/session.ts": "sha256:df534d87360ad59c3f6a9065e6df1d0a259f38aac24d69b7a8c40440f6816120",
     "src/routes/api/public/mobile/device/workspace.ts": "sha256:dee56cda1d331e8d563e935ddc2ae79205d8ef982326734e26f9e40ea2036d0f",
     "src/routes/api/public/mobile/documents/index.ts": "sha256:1fe061e56866ffeb1cd26ebdc3dfe9131894aaa602f7b9bc42e2a37f5e46b76e",
     "src/routes/api/public/mobile/documents/uploads.ts": "sha256:1b4175d84196238ff5e3121c9ff59b6aa0fc2a22e78fa9cf7bcb0642e3f5aa9f",
@@ -9245,8 +9307,8 @@
     "src/routes/api/public/mobile/photos/attach.ts": "sha256:411363f1fe47528cc8893a188bf8cd9fda927715107adb5020f4aa74aabb5ed7",
     "src/routes/api/public/mobile/photos/index.ts": "sha256:2d4e312c8f83098b1d0a09e8abe8eaaced6179cdb04b9da240e4f89120313ddb",
     "src/routes/api/public/mobile/places.ts": "sha256:562f3477256e9a17033f2d2bd0211d8828df4dd55e28f7afae2d8e101817931f",
-    "src/routes/api/public/mobile/quizzes/$id.ts": "sha256:010f0c419b6ca8405a8ff75670a00b6479e554b68490193f8bf5f635699a4206",
-    "src/routes/api/public/mobile/quizzes/index.ts": "sha256:9da047abf85ae6cfefbc30a5dda080ccad7afaf014c258c4c9c6799f2bc3cb69",
+    "src/routes/api/public/mobile/quizzes/$id.ts": "sha256:d5d08aea9e789d2bfdb5341bb4a3745b785a4b0aa7d5e774976033e202db1fd4",
+    "src/routes/api/public/mobile/quizzes/index.ts": "sha256:23d778fe3f58f879b4ed84e9cc760fa83ad07757664d12d350d8435edf5663e6",
     "src/routes/api/public/mobile/record-setup.ts": "sha256:3fbdda6c8c947694e3b1b9cf3f4dd612571531fb181b1a61445e17913fd846cb",
     "src/routes/api/public/mobile/records/$id.ts": "sha256:8873cc46005a4fdeef6a117c14277b9373353b4547cd00818fdafbb6b505e62a",
     "src/routes/api/public/mobile/records/index.ts": "sha256:c8292ff02bdbc6c8552ae5c00247876fe8bf7ba5a824a02c6a00287816d5478f",

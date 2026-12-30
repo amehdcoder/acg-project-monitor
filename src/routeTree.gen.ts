@@ -54,6 +54,7 @@ import { Route as ApiPublicMobileSubmissionsRouteImport } from './routes/api/pub
 import { Route as ApiPublicMobileDeviceEntriesRouteImport } from './routes/api/public/mobile/device/entries'
 import { Route as ApiPublicMobileDeviceJoinRouteImport } from './routes/api/public/mobile/device/join'
 import { Route as ApiPublicMobileDevicePicturesRouteImport } from './routes/api/public/mobile/device/pictures'
+import { Route as ApiPublicMobileDeviceSessionRouteImport } from './routes/api/public/mobile/device/session'
 import { Route as ApiPublicMobileDeviceWorkspaceRouteImport } from './routes/api/public/mobile/device/workspace'
 import { Route as ApiPublicMobileDocumentsIndexRouteImport } from './routes/api/public/mobile/documents/index'
 import { Route as ApiPublicMobileDocumentsUploadsRouteImport } from './routes/api/public/mobile/documents/uploads'
@@ -319,6 +320,12 @@ const ApiPublicMobileDevicePicturesRoute =
     path: '/api/public/mobile/device/pictures',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicMobileDeviceSessionRoute =
+  ApiPublicMobileDeviceSessionRouteImport.update({
+    id: '/api/public/mobile/device/session',
+    path: '/api/public/mobile/device/session',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicMobileDeviceWorkspaceRoute =
   ApiPublicMobileDeviceWorkspaceRouteImport.update({
     id: '/api/public/mobile/device/workspace',
@@ -509,6 +516,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/device/entries': typeof ApiPublicMobileDeviceEntriesRoute
   '/api/public/mobile/device/join': typeof ApiPublicMobileDeviceJoinRoute
   '/api/public/mobile/device/pictures': typeof ApiPublicMobileDevicePicturesRoute
+  '/api/public/mobile/device/session': typeof ApiPublicMobileDeviceSessionRoute
   '/api/public/mobile/device/workspace': typeof ApiPublicMobileDeviceWorkspaceRoute
   '/api/public/mobile/documents/uploads': typeof ApiPublicMobileDocumentsUploadsRoute
   '/api/public/mobile/forms/$id': typeof ApiPublicMobileFormsIdRoute
@@ -580,6 +588,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/device/entries': typeof ApiPublicMobileDeviceEntriesRoute
   '/api/public/mobile/device/join': typeof ApiPublicMobileDeviceJoinRoute
   '/api/public/mobile/device/pictures': typeof ApiPublicMobileDevicePicturesRoute
+  '/api/public/mobile/device/session': typeof ApiPublicMobileDeviceSessionRoute
   '/api/public/mobile/device/workspace': typeof ApiPublicMobileDeviceWorkspaceRoute
   '/api/public/mobile/documents/uploads': typeof ApiPublicMobileDocumentsUploadsRoute
   '/api/public/mobile/forms/$id': typeof ApiPublicMobileFormsIdRoute
@@ -652,6 +661,7 @@ export interface FileRoutesById {
   '/api/public/mobile/device/entries': typeof ApiPublicMobileDeviceEntriesRoute
   '/api/public/mobile/device/join': typeof ApiPublicMobileDeviceJoinRoute
   '/api/public/mobile/device/pictures': typeof ApiPublicMobileDevicePicturesRoute
+  '/api/public/mobile/device/session': typeof ApiPublicMobileDeviceSessionRoute
   '/api/public/mobile/device/workspace': typeof ApiPublicMobileDeviceWorkspaceRoute
   '/api/public/mobile/documents/uploads': typeof ApiPublicMobileDocumentsUploadsRoute
   '/api/public/mobile/forms/$id': typeof ApiPublicMobileFormsIdRoute
@@ -725,6 +735,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/device/entries'
     | '/api/public/mobile/device/join'
     | '/api/public/mobile/device/pictures'
+    | '/api/public/mobile/device/session'
     | '/api/public/mobile/device/workspace'
     | '/api/public/mobile/documents/uploads'
     | '/api/public/mobile/forms/$id'
@@ -796,6 +807,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/device/entries'
     | '/api/public/mobile/device/join'
     | '/api/public/mobile/device/pictures'
+    | '/api/public/mobile/device/session'
     | '/api/public/mobile/device/workspace'
     | '/api/public/mobile/documents/uploads'
     | '/api/public/mobile/forms/$id'
@@ -867,6 +879,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/device/entries'
     | '/api/public/mobile/device/join'
     | '/api/public/mobile/device/pictures'
+    | '/api/public/mobile/device/session'
     | '/api/public/mobile/device/workspace'
     | '/api/public/mobile/documents/uploads'
     | '/api/public/mobile/forms/$id'
@@ -939,6 +952,7 @@ export interface RootRouteChildren {
   ApiPublicMobileDeviceEntriesRoute: typeof ApiPublicMobileDeviceEntriesRoute
   ApiPublicMobileDeviceJoinRoute: typeof ApiPublicMobileDeviceJoinRoute
   ApiPublicMobileDevicePicturesRoute: typeof ApiPublicMobileDevicePicturesRoute
+  ApiPublicMobileDeviceSessionRoute: typeof ApiPublicMobileDeviceSessionRoute
   ApiPublicMobileDeviceWorkspaceRoute: typeof ApiPublicMobileDeviceWorkspaceRoute
   ApiPublicMobileDocumentsUploadsRoute: typeof ApiPublicMobileDocumentsUploadsRoute
   ApiPublicMobileFormsIdRoute: typeof ApiPublicMobileFormsIdRoute
@@ -1282,6 +1296,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobileDevicePicturesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/mobile/device/session': {
+      id: '/api/public/mobile/device/session'
+      path: '/api/public/mobile/device/session'
+      fullPath: '/api/public/mobile/device/session'
+      preLoaderRoute: typeof ApiPublicMobileDeviceSessionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/mobile/device/workspace': {
       id: '/api/public/mobile/device/workspace'
       path: '/api/public/mobile/device/workspace'
@@ -1499,6 +1520,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMobileDeviceEntriesRoute: ApiPublicMobileDeviceEntriesRoute,
   ApiPublicMobileDeviceJoinRoute: ApiPublicMobileDeviceJoinRoute,
   ApiPublicMobileDevicePicturesRoute: ApiPublicMobileDevicePicturesRoute,
+  ApiPublicMobileDeviceSessionRoute: ApiPublicMobileDeviceSessionRoute,
   ApiPublicMobileDeviceWorkspaceRoute: ApiPublicMobileDeviceWorkspaceRoute,
   ApiPublicMobileDocumentsUploadsRoute: ApiPublicMobileDocumentsUploadsRoute,
   ApiPublicMobileFormsIdRoute: ApiPublicMobileFormsIdRoute,

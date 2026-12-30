@@ -6,8 +6,11 @@ import * as SecureStore from "expo-secure-store";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Platform } from "react-native";
 
-import { getDeviceWorkspace, joinProject, type GetDeviceWorkspaceOutput } from "./api.gen";
-import { readDeviceJson, writeDeviceJson } from "./storage";
+import { getDeviceSession, getDeviceWorkspace, getMobileHome, joinProject, type GetDeviceWorkspaceOutput, type GetMobileHomeOutput } from "./api.gen";
+import { getAccessToken } from "./api-auth";
+import { homeOf, isDeviceAccount } from "./device-core";
+import { setTokenProvider } from "./lovable-api";
+import { readDeviceJson, storageAccount, writeDeviceJson } from "./storage";
 import { withTimeout } from "./timeout";
 
 export type Workspace = GetDeviceWorkspaceOutput;
@@ -33,6 +36,7 @@ export async function deviceToken(): Promise<string | null> {
 async function keepToken(value: string | null): Promise<void> {
   token = value;
   recent = null;
+  access = null;
   try {
     if (value === null) await (web ? AsyncStorage.removeItem(TOKEN) : SecureStore.deleteItemAsync(TOKEN));
     else await (web ? AsyncStorage.setItem(TOKEN, value) : SecureStore.setItemAsync(TOKEN, value, { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY }));
@@ -75,4 +79,72 @@ export function fetchWorkspace(): Promise<Workspace> {
     if (recent?.read === read) recent = null;
   });
   return read;
+}
+
+// Records and Quizzes on a joined phone. The server gives the phone short-lived access as the project's collection
+// account, renewed with the device token, so those tabs run through the same operations as for a signed-in person.
+let access: { token: string; until: number } | null = null;
+let asking: Promise<string | null> | null = null;
+// The request that asks for the access must itself go without one.
+let bare = false;
+
+async function ask(): Promise<string | null> {
+  const held = await deviceToken();
+  if (!held) return null;
+  try {
+    bare = true;
+    const call = getDeviceSession({ token: held });
+    bare = false;
+    const reply = await withTimeout(call, 30_000);
+    access = { token: reply.accessToken, until: Date.parse(reply.expiresAt) };
+    return access.token;
+  } catch {
+    bare = false;
+    // No signal just now: what is held is still used while it lasts.
+    return access && access.until > Date.now() ? access.token : null;
+  }
+}
+
+/** The joined phone's access to its project's Records and Quizzes; null when it cannot be had just now. */
+export function collectorToken(fresh = false): Promise<string | null> {
+  if (fresh) access = null;
+  if (access && access.until - Date.now() > 120_000) return Promise.resolve(access.token);
+  asking ??= ask().finally(() => {
+    asking = null;
+  });
+  return asking;
+}
+
+setTokenProvider(() => {
+  if (bare) {
+    bare = false;
+    return Promise.resolve(null);
+  }
+  return isDeviceAccount(storageAccount() ?? "") ? collectorToken() : getAccessToken();
+});
+
+/** What quiz operations are told about a joined phone, so each phone holds its own result. */
+export async function quizDevice(): Promise<{ device?: string }> {
+  if (!isDeviceAccount(storageAccount() ?? "")) return {};
+  const held = await deviceToken();
+  return held ? { device: held } : {};
+}
+
+/**
+ * The joined project as the app's home: its forms from the workspace, and whether Beneficiary Records is set up
+ * for it. When that cannot be asked just now, `fallback` (what the phone last knew) answers for Records.
+ */
+export async function deviceHome(workspace?: Workspace, fallback?: GetMobileHomeOutput | null): Promise<GetMobileHomeOutput> {
+  const home = homeOf(workspace ?? (await fetchWorkspace()));
+  const own = home.projects[0];
+  if (!own) return home;
+  let records: { recordsEnabled: boolean; recordsTitle: string | null } | undefined;
+  try {
+    const found = (await withTimeout(getMobileHome(), 20_000)).projects.find((project) => project.id === own.id);
+    records = { recordsEnabled: found?.recordsEnabled === true, recordsTitle: found?.recordsTitle ?? null };
+  } catch {
+    const before = fallback?.projects.find((project) => project.id === own.id);
+    if (before) records = { recordsEnabled: before.recordsEnabled, recordsTitle: before.recordsTitle };
+  }
+  return records ? { ...home, projects: [{ ...own, ...records }] } : home;
 }
