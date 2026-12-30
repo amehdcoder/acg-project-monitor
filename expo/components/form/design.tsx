@@ -8,7 +8,7 @@ import type { AndroidSymbol, SFSymbol } from "expo-symbols";
 import { Pressable, ScrollView, Switch, TextInput, View } from "react-native";
 
 import { Text } from "@/components/ui/Text";
-import { bandOf, iconNames, measure, type FormDesign, type Measure, type Page, type SectionDesign, type Widget } from "@/lib/forms/design";
+import { bandOf, iconNames, measure, switchIsOn, type FormDesign, type Measure, type Page, type SectionDesign, type Widget } from "@/lib/forms/design";
 import { plainText, type FormGroup, type FormOption, type FormQuestion } from "@/lib/forms/logic";
 import { isLight, mix } from "@/lib/forms/look";
 import type { Responses } from "@/lib/forms/skipLogic";
@@ -327,7 +327,7 @@ export function SwitchChoice({ question, value, onChange }: { question: FormQues
   return (
     <View className="min-h-[52px] flex-row items-center justify-between gap-item rounded-[10px] border border-border px-inset py-stack">
       <Text className="flex-1 text-[16px] font-semibold">{plainText(question.label)}</Text>
-      <Switch accessibilityLabel={plainText(question.label)} value={value === "yes"} onValueChange={(on) => onChange(on ? "yes" : "no")} trackColor={{ true: c.primary, false: c.border }} />
+      <Switch accessibilityLabel={plainText(question.label)} value={switchIsOn(value)} onValueChange={(on) => onChange(on ? "yes" : "no")} trackColor={{ true: c.primary, false: c.border }} />
     </View>
   );
 }

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { bandOf, cellOwners, iconNames, measure, pageOfGroup, pagesOf, type FormDesign, type Measure } from "./design";
+import { bandOf, cellOwners, iconNames, measure, pageOfGroup, pagesOf, switchIsOn, type FormDesign, type Measure } from "./design";
 import type { FormGroup, FormQuestion } from "./logic";
 
 const question = (id: string, extra: Partial<FormQuestion> = {}): FormQuestion => ({ id, name: id, type: "number", label: id, hint: null, required: false, relevant: null, options: [], cascadeParentId: null, min: null, max: null, step: null, unit: null, wholeNumber: true, calculation: null, defaultToday: false, ...extra });
@@ -9,6 +9,11 @@ const design = (steps: FormDesign["steps"]): FormDesign => ({
   header: { from: "#000000", to: "#111111", ink: "#ffffff", accent: "#cccccc", title: "Form" },
   stepper: { kind: "numbered", done: "#0f0", doneInk: "#000", active: "#00f", activeInk: "#fff", idle: "#333", idleInk: "#999" },
   steps,
+});
+
+test("register availability matches the web default and explicit yes/no answers", () => {
+  for (const value of [undefined, null, "", "yes"]) expect(switchIsOn(value)).toBe(true);
+  expect(switchIsOn("no")).toBe(false);
 });
 
 describe("the screens a form is filled in over", () => {

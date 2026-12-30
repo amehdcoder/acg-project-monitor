@@ -11,6 +11,7 @@
 - [ ] Restore gap seen 2026-12-30: 771 restored people have no `profiles` row and only 2 sign-in identities exist, so Google sign-in links and approval status are missing for them — needs the profiles/identities part of the export.
 
 ## Native mobile app (Forms + Longitudinal Beneficiary Records)
+- [x] Special-form review correction: Bloomberg Register Available starts on, matching the web default and saved value; explicit off/on selections checked in isolated Quick view and covered by a regression. No live records changed.
 - [x] Upgrade the project to TanStack Start (done; publish after review).
 - [x] Add the native app limited to Forms and Longitudinal Beneficiary Records for projects with records set up.
 - [x] Records tab: Livelihood pathway, vulnerability assessment, home verification, stages and follow-up lists; GAD-7 / PHQ-9 open as their own form. Livelihood saves not yet exercised with a livelihood-permitted account on live data.

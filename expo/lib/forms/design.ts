@@ -88,6 +88,9 @@ export function pagesOf(shown: FormGroup[], design: FormDesign | null | undefine
 /** The screen a section is on. */
 export const pageOfGroup = (pages: Page[], groupId: string): number => Math.max(0, pages.findIndex((page) => page.groups.some((group) => group.id === groupId)));
 
+/** Register availability defaults to on, matching the web switch and the saved row. */
+export const switchIsOn = (value: unknown): boolean => value !== "no";
+
 const numberOf = (value: unknown): number => {
   const n = typeof value === "number" ? value : Number(String(value ?? "").replace(",", "."));
   return Number.isFinite(n) ? n : 0;
