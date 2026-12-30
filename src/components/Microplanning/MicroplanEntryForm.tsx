@@ -237,7 +237,6 @@ const MicroplanEntryForm = ({ projectId, initialData, onSubmit, onSubmitSettleme
     if (want !== asked) setCountText(String(want));
     if (!next.some(unit => unit.key === openUnit)) setOpenUnit((next.find(unit => !unit.settlement_name.trim()) ?? next[0])?.key ?? null);
   };
-  const settlementTotalsNow = useMemo(() => settlementTotals(mdaUnits), [mdaUnits]);
   const formScrollRef = useRef<HTMLFormElement | null>(null);
   const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
   useEffect(() => {
@@ -261,6 +260,7 @@ const MicroplanEntryForm = ({ projectId, initialData, onSubmit, onSubmitSettleme
   const showTrachoma = mdaType === "trachoma";
   // Every settlement card follows the form's kind of MDA.
   const mdaUnits = useMemo(() => units.map(unit => (unit.trachoma_enabled === showTrachoma ? unit : { ...unit, trachoma_enabled: showTrachoma })), [units, showTrachoma]);
+  const settlementTotalsNow = useMemo(() => settlementTotals(mdaUnits), [mdaUnits]);
 
   // GRID3 data with coordinates
   const [grid3Facilities, setGrid3Facilities] = useState<FacilityWithCoords[]>([]);
