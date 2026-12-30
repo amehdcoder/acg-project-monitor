@@ -262,7 +262,7 @@ test("a CDD registration is sent under the id made on the phone", async () => {
   expect(row("cdd-1")?.status).toBe("sent");
 });
 
-test("a phone that joined a project by code sends its forms with its device token, pictures first, and nothing through an account", async () => {
+test("a phone that joined a project by code sends its forms with its device token, pictures first, and its Records entries the ordinary way", async () => {
   saved.clear();
   resetEntries();
   account = "device:project-1";
@@ -282,16 +282,16 @@ test("a phone that joined a project by code sends its forms with its device toke
   expect(devicePictures.at(-1)).toBe("device-token:joined-picture");
   expect(row(entry.id)?.status).toBe("sent");
 
-  // A record entry needs an account; a phone with no token is told to join again and keeps the entry.
+  // A Records entry goes the ordinary way, as for a signed-in person; a phone with no token is told to join again.
   const record = { id: "joined-record", kind: "cdd" as const, title: "CDD", detail: null, formId: null };
-  expect(await saveAndSendNow(record, { id: record.id })).toBe(false);
-  expect(row(record.id)?.refused).toContain("signed-in account");
+  expect(await saveAndSendNow(record, { id: record.id })).toBe(true);
+  expect(cdds).toContain(record.id);
+  expect(deviceSent).toHaveLength(1);
   deviceToken = null;
   const second = { ...entry, id: "joined-entry-2" };
   expect(await finalizeForm(second, { answers: { q1: "x" }, step: 0, payload: { ...payload, submissionId: second.id, answers: { q1: "x" } } })).toBe(true);
   expect(await sendEntries([second.id])).toMatchObject({ sent: 0, refused: 1 });
   expect(row(second.id)?.refused).toContain("Join it again");
-  expect(cdds).not.toContain(record.id);
   account = "someone";
   deviceToken = "device-token";
 });
