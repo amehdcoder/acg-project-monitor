@@ -49,7 +49,8 @@ const appVersionPlugin = (): Plugin => ({
 
 // Offline copy of the web app. The worker is generated (never hand-written) and is registered only by
 // src/lib/appWorker.ts, on the published site. A new release waits until the person taps Update.
-const offlineAppPlugin = () =>
+// Not in use yet: see the plugins list below.
+export const offlineAppPlugin = () =>
   VitePWA({
     strategies: "generateSW",
     filename: "sw.js",
@@ -139,7 +140,9 @@ export default defineConfig({
     worker: {
       format: "es",
     },
-    plugins: [appVersionPlugin(), apiContractPlugin(), offlineAppPlugin()],
+    // offlineAppPlugin() stays out until src/lib/appWorker.ts and the picture-queue fixes exist (see roadmap.md);
+    // until then public/sw.js is the worker that retires any saved copy on returning devices.
+    plugins: [appVersionPlugin(), apiContractPlugin()],
     resolve: {
       alias: [
         // The generated client file is pinned to a retired backend address.

@@ -48,6 +48,8 @@ export default function DeviceMicroplanShell(){
     await saveSavedEntry({id,userId:deviceUserId(session.deviceId),formId:`microplan:${session.projectId}`,formName:'Microplan Entry',formDescription:'',projectId:session.projectId,questions:[],groups:[],geofence:null,settings:{kind:'microplan'},responses:data,submissionData:data,gps:null,status:'finalized',createdAt:now,updatedAt:now,finalizedAt:now,submissionId:id,offline:!navigator.onLine,syncState:'queued',displayName:[data.community_name,data.settlement_name].filter(Boolean).join(' / ')});
    }
    localStorage.removeItem(`microplan:draft:device:${session.deviceId}:${session.projectId}:new`);
+   // The settlement cards are kept beside the draft; left behind, the next blank form would reopen with them and save them twice.
+   localStorage.removeItem(`microplan:draft:device:${session.deviceId}:${session.projectId}:new:settlements`);
    toast.success(saved);setFormKey(v=>v+1);
    // Saving here is the collector's own send: this workspace has no separate list to pick entries from.
    void syncDeviceRecords(ids).then(load);await load();
