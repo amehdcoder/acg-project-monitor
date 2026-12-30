@@ -16368,7 +16368,7 @@
     "src/lib/api-schemas/mobile-quiz.ts": "sha256:dc49984e74489d9e120dc2729e593a4aefd264564b882f1983c518433fa480cd",
     "src/lib/api-schemas/mobile-records.server.ts": "sha256:36faa207934f67d13e6e30e95cceb8a17d845bacac1510e6175409068294a24c",
     "src/lib/api-schemas/mobile-records.ts": "sha256:db8489bf0b90e3681355ba925d1f9cf29fb89bcb4132b0820d5ce9c1188ab063",
-    "src/lib/api-schemas/mobile-special-design.ts": "sha256:561c80fe23426f65186da4834a42afaa521e2cd7edc0c6640264bf27e5f1ce3a",
+    "src/lib/api-schemas/mobile-special-design.ts": "sha256:ff9142bb867ea4961a4d874d1a974b629d003d09bca53c81ea70952a13de2205",
     "src/lib/api-schemas/mobile-special.server.ts": "sha256:aac2da96972c90302ad0853173dd6a41b58e6f981d1244bc3e3a1dcfc3bfb863",
     "src/lib/api-schemas/mobile-special.ts": "sha256:e7064cbd5b1cbd6e2b7f665aa85fb991514741c7d6f0c086312a25f214a14800",
     "src/lib/api-schemas/mobile.ts": "sha256:69bfb9bdc6b4f5356e2403d89477976339e4dca88b34e11c7076eaa6f954c227",
