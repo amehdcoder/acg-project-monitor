@@ -11,6 +11,7 @@ import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { createHash } from "node:crypto";
 import path from "node:path";
 import type { Plugin } from "vite";
+import { VitePWA } from "vite-plugin-pwa";
 
 import { apiContractPlugin } from "./scripts/api-contract";
 
@@ -46,6 +47,82 @@ const appVersionPlugin = (): Plugin => ({
   },
 });
 
+// Offline copy of the web app. The worker is generated (never hand-written) and is registered only by
+// src/lib/appWorker.ts, on the published site. A new release waits until the person taps Update.
+const offlineAppPlugin = () =>
+  VitePWA({
+    strategies: "generateSW",
+    filename: "sw.js",
+    // Browser files are emitted to dist/client; the default would prefix every saved address with "client/".
+    outDir: "dist/client",
+    registerType: "prompt",
+    injectRegister: null,
+    devOptions: { enabled: false },
+    // public/manifest.webmanifest is the app's manifest.
+    manifest: false,
+    workbox: {
+      // Background notifications for project chat.
+      importScripts: ["/push-sw.js"],
+      globPatterns: [
+        "**/*.{js,css,ico,png,jpg,jpeg,svg,webp,woff,woff2}",
+        "data/grid3/manifest.json",
+        "data/grid3/*/index.json",
+        "data/nigeria-admin/cod-v01/*.{geojson,json}",
+      ],
+      globIgnores: ["sw.js", "workbox-*.js", "push-sw.js"],
+      maximumFileSizeToCacheInBytes: 16 * 1024 * 1024,
+      // A new release must not take over a page somebody is filling a form on.
+      skipWaiting: false,
+      clientsClaim: false,
+      cleanupOutdatedCaches: true,
+      // There is no index.html here: pages are saved as they are opened (see the navigation rule).
+      navigateFallback: null,
+      runtimeCaching: [
+        {
+          urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/data/grid3/"),
+          handler: "CacheFirst",
+          options: {
+            cacheName: "grid3-location-cache",
+            expiration: { maxEntries: 120, maxAgeSeconds: 60 * 60 * 24 * 180 },
+            cacheableResponse: { statuses: [0, 200] },
+          },
+        },
+        {
+          urlPattern: ({ url }) =>
+            /(^|\.)arcgisonline\.com$/.test(url.hostname) ||
+            /^mt[0-3]\.google\.com$/.test(url.hostname) ||
+            /(^|\.)tile\.openstreetmap\.org$/.test(url.hostname) ||
+            /(^|\.)tile\.opentopomap\.org$/.test(url.hostname),
+          handler: "CacheFirst",
+          options: {
+            cacheName: "map-tiles-cache",
+            expiration: { maxEntries: 50000, maxAgeSeconds: 60 * 60 * 24 * 365 },
+            cacheableResponse: { statuses: [0, 200] },
+          },
+        },
+        {
+          // Pages: the network first, so a reachable release always shows; the saved copy when it is not.
+          // A page never opened on this device falls back to the saved start page, which routes in the browser.
+          urlPattern: ({ request, url, sameOrigin }) =>
+            request.mode === "navigate" &&
+            sameOrigin &&
+            !url.pathname.startsWith("/~oauth") &&
+            !url.pathname.startsWith("/api/"),
+          handler: "NetworkFirst",
+          options: {
+            networkTimeoutSeconds: 8,
+            plugins: [
+              {
+                handlerDidError: async () =>
+                  (await caches.match("/", { ignoreSearch: true })) ?? Response.error(),
+              },
+            ],
+          },
+        },
+      ],
+    },
+  });
+
 export default defineConfig({
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
@@ -62,7 +139,7 @@ export default defineConfig({
     worker: {
       format: "es",
     },
-    plugins: [appVersionPlugin(), apiContractPlugin()],
+    plugins: [appVersionPlugin(), apiContractPlugin(), offlineAppPlugin()],
     resolve: {
       alias: [
         // The generated client file is pinned to a retired backend address.
