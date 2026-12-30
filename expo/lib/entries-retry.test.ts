@@ -26,6 +26,10 @@ let deviceRefusal: { status: number; message: string } | null = null;
 const deviceSent: { token: string; kind: string; formId: string; entryId: string; answers: Record<string, unknown> }[] = [];
 const devicePictures: string[] = [];
 
+// A KoboToolbox form: what the server was given, and what it answers.
+let koboRefusal: { status: number; message: string } | null = null;
+const koboSent: { entryId: string; pictures: string[]; values: { path: string; value: string }[] }[] = [];
+
 class ApiError extends Error {
   status: number;
   constructor(status = 500, message = "") {
@@ -71,6 +75,12 @@ mock.module("./api.gen", () => ({
   recordFollowUp: unused, recordLivelihoodAssessment: unused, recordLivelihoodVerification: unused,
   recordPotentialCase: unused, recordReferral: unused, recordService: unused, setGraduationStep: unused,
   submitForm: unused, submitMicroplanEntry: unused, submitSpecialEntry: unused, uploadSpecialPhoto: unused,
+  submitKoboEntry: async (input: { entryId: string; values: { path: string; value: string }[] }) => {
+    if (koboRefusal) throw new ApiError(koboRefusal.status, koboRefusal.message);
+    // The record names its pictures, so each must already be with the server.
+    koboSent.push({ entryId: input.entryId, pictures: [...questionUploads], values: input.values });
+    return { ok: true };
+  },
 }));
 // The phone's store, with switches for the ways it can let the app down.
 let unreadable = false;
@@ -294,4 +304,36 @@ test("a phone that joined a project by code sends its forms with its device toke
   expect(row(second.id)?.refused).toContain("Join it again");
   account = "someone";
   deviceToken = "device-token";
+});
+
+test("a Kobo form stores its pictures first, stays ready with Kobo's reason when refused, and is not sent from a joined phone", async () => {
+  saved.clear();
+  resetEntries();
+  account = "someone";
+  questionUploads.length = 0;
+  pictures.add("inventory-picture");
+  const entry = { id: "kobo-entry", kind: "kobo" as const, title: "Checklist", detail: "Gari-Clinic-Dala-Kano", formId: "kobo-form", projectId: null };
+  const values = [{ path: "place/State", value: "Kano" }, { path: "location/photo", value: "picture:inventory-picture" }];
+  expect(await finalizeForm(entry, { answers: {}, step: 0, payload: { id: "kobo-form", entryId: entry.id, values, instanceName: entry.detail }, review: [{ label: "Place", rows: [{ label: "State", answer: "Kano" }] }] }, [{ id: "inventory-picture" }])).toBe(true);
+
+  // KoboToolbox is not taking entries: the entry stays, with the reason, and its picture stays on the phone.
+  koboRefusal = { status: 409, message: "The KoboToolbox account that owns this form has reached its submission limit." };
+  expect(await sendEntries([entry.id])).toEqual({ sent: 0, waiting: 0, refused: 1, failed: 0, lapsed: false });
+  expect(row(entry.id)?.status).toBe("ready");
+  expect(row(entry.id)?.refused).toMatch(/submission limit/);
+  expect(pictures.has("inventory-picture")).toBe(true);
+
+  // A joined phone has no approved account to send it with.
+  account = "device:project";
+  koboRefusal = null;
+  expect(await sendEntries([entry.id])).toEqual({ sent: 0, waiting: 0, refused: 1, failed: 0, lapsed: false });
+  expect(koboSent).toEqual([]);
+
+  account = "someone";
+  expect(await sendEntries([entry.id])).toEqual({ sent: 1, waiting: 0, refused: 0, failed: 0, lapsed: false });
+  expect(koboSent).toEqual([{ entryId: entry.id, pictures: ["inventory-picture", "inventory-picture"], values }]);
+  expect(row(entry.id)?.status).toBe("sent");
+  expect(pictures.has("inventory-picture")).toBe(false);
+  // What was sent can still be read from Sent.
+  expect((saved.get(`entry:${entry.id}`) as { review?: unknown }).review).toEqual([{ label: "Place", rows: [{ label: "State", answer: "Kano" }] }]);
 });

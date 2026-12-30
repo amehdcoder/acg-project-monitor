@@ -181,6 +181,11 @@ describe("BMZ Eye Health", () => {
     expect(row.suggestions).toEqual(["Provide fuel"]);
   });
 
+  it("is not refused over GPS, which the phone asks for itself: an entry from before GPS was mandatory still saves", () => {
+    expect(specialProblem("bmz", { ...answers, gps: undefined }, OWNER)).toBeNull();
+    expect(specialProblem("bmz", { ...answers, gps: { lat: 11.7, lng: 9.3, accuracy: 6 } }, OWNER)).toBeNull();
+  });
+
   it("asks for what follows from an answer", () => {
     expect(specialProblem("bmz", { ...answers, register_reason: "" }, OWNER)).toBe("Complete: If No, reason.");
     expect(specialProblem("bmz", { ...answers, referrals_made: "yes" }, OWNER)).toBe("Complete: Number of referrals.");

@@ -529,5 +529,10 @@
 - [ ] See a real submission from an installed phone on the live site: waits on the user sending one. Two phone submissions from the Owner (Accelerate, 2026-12-28) are in the database; none since the publish.
 
 ## Kobo supervisory checklist on the phone (2026-12-30)
-- [ ] Connected Kobo checklist forms (Integrated Supervisory Checklist page) downloadable in the phone app for all approved staff accounts (owner's choice), filled in KoboCollect's own layout, sent into the Kobo form and waking the web Checklist Dashboard at once.
-- [ ] Live test agreed by the owner: send one clearly marked test entry to the live Kobo form, confirm it is accepted, then delete it.
+- [x] Connected Kobo checklist forms (Integrated Supervisory Checklist page) list under Download form for all approved staff accounts (owner's choice), in a "KoboToolbox" section under every project; an archived Kobo form is listed as not taking entries.
+- [x] Filled in KoboCollect's layout from Kobo's own definition: one question or field-list group per screen, Back/Next, skip rules, State > LGA > Ward lists, respondents added one at a time, one observation screen per child, required/GPS checks, Go to question, Check for errors, Save as draft / Finalize. Walked start to finish in Quick view (light and dark) on the real checklist; rules tested (25 engine and rule tests).
+- [x] Sent into the Kobo form itself with pictures, then the web Checklist Dashboard is woken. Live test agreed by the owner and done: one marked entry (two respondents, a child observation) was accepted by KoboToolbox, a re-send made no duplicate, and it was deleted (none left).
+- [x] Server no longer refuses a special form solely for a missing GPS answer (older app versions' waiting entries); the phone still requires GPS.
+- [ ] Not seen: downloading and sending from a signed-in account on an installed phone (signed-in checks are not available here; needs a new app version), a picture travelling with an entry, and the dashboard refreshing on screen.
+- [ ] Of the three connected forms, the oldest ("integrated MDA Supervisory Checklist", 11,220 entries) is archived in KoboToolbox and cannot take entries until redeployed. The web dashboard's shared feed reads the first connection, which is that archived one.
+- [ ] Not on the phone: other languages of a Kobo form (its default is shown), audio/video/barcode/file questions (a form with any is listed as not available), editing a sent entry.

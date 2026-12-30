@@ -1103,7 +1103,10 @@ export function specialProblem(code: string, answers: Answers, owner: EntryOwner
       const value = answers[question.id];
       const missing = empty(value) || (question.type === "acknowledge" && value !== true);
       if (missing) {
-        if (question.required) return `Complete: ${question.label}.`;
+        // GPS is asked for by the phone itself, on every form. The server does not refuse an entry over it here, so
+        // one finalized on an older app version, before GPS became mandatory, is still accepted; a form whose row
+        // cannot be saved without its position refuses that in its own row builder.
+        if (question.required && question.type !== "geopoint") return `Complete: ${question.label}.`;
         continue;
       }
       if (question.type === "photo" && !ownPhoto(value, code, owner)) return `The picture for "${question.label}" was not received. Send the entry again.`;
