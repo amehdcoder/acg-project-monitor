@@ -20,7 +20,7 @@ import { NOT_KEPT, saveAndSendNow } from "@/lib/entries";
 import { success } from "@/lib/haptics";
 import type { Position } from "@/lib/location";
 import type { LocalPhoto } from "@/lib/photos-core";
-import { caseProblem } from "@/lib/records-core";
+import { caseProblem, locationProblem } from "@/lib/records-core";
 import { useSaved } from "@/lib/saved";
 
 const two = (n: number) => String(n).padStart(2, "0");
@@ -82,7 +82,7 @@ export default function CaseNewScreen() {
   const cdds = search.data.cdds.filter((cdd) => cdd.facilityId === facility);
 
   const save = async () => {
-    const found = caseProblem({ facilityId: facility, fullName, sex, condition, age, community, searchDate: toDay(date) }, today());
+    const found = caseProblem({ facilityId: facility, fullName, sex, condition, age, community, searchDate: toDay(date) }, today()) ?? locationProblem(position);
     if (found) {
       setProblem(found);
       return;
@@ -200,7 +200,7 @@ export default function CaseNewScreen() {
           <FieldCard label="Notes">
             <Input value={notes} onChangeText={setNotes} multiline placeholder="Anything the clinician should know" accessibilityLabel="Notes" />
           </FieldCard>
-          <LocationRow value={position} onChange={setPosition} />
+          <LocationRow value={position} onChange={(next) => { setPosition(next); setProblem(null); }} />
         </ScrollView>
         <View className="absolute bottom-0 left-0 right-0 gap-stack border-t-hairline border-border bg-background px-margin pt-item" style={{ paddingBottom: insets.bottom + 12 }}>
           {problem ? (

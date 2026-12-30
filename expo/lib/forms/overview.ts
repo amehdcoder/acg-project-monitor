@@ -1,7 +1,7 @@
 // A form on one screen: every section and question that shows, with the answer given so far. The same picture is
 // kept with a finalized entry, so a sent form can still be opened and read after its form is updated or removed.
 import { formatDay } from "../dates";
-import { answerKey, isEmpty, isSupported, plainText, problemWith, referenceMap, visibleGroups, visibleQuestions, type FormGroup, type FormQuestion, type KeyBy } from "./logic";
+import { answerKey, isEmpty, isSupported, mustAnswer, plainText, problemWith, referenceMap, visibleGroups, visibleQuestions, type FormGroup, type FormQuestion, type KeyBy } from "./logic";
 import type { Responses } from "./skipLogic";
 
 export interface ReviewRow {
@@ -68,7 +68,7 @@ export function overviewOf(groups: FormGroup[], answers: Responses, keyBy: KeyBy
       .filter((question) => question.type !== "note" && isSupported(question))
       .map((question): OverviewRow => {
         const value = answers[answerKey(question, keyBy)];
-        return { id: question.id, label: plainText(question.label) || "Question", required: question.required, answer: answerText(question, value), problem: problemWith(question, value, now) };
+        return { id: question.id, label: plainText(question.label) || "Question", required: mustAnswer(question), answer: answerText(question, value), problem: problemWith(question, value, now) };
       });
     return { id: group.id, label: plainText(group.label) || `Section ${index + 1}`, index, rows, answered: rows.filter((row) => row.answer !== null).length };
   });

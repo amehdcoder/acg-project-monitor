@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { caseProblem, daysUntil, dueLine, followUpProblem, serviceProblem, withEssentials } from "./records-core";
+import { caseProblem, daysUntil, dueLine, followUpProblem, locationProblem, serviceProblem, withEssentials } from "./records-core";
 
 describe("follow-up dates", () => {
   it("counts whole days to a visit, negative once missed", () => {
@@ -110,5 +110,12 @@ describe("registering a CDD", () => {
     expect(facilityPlaces(facility, { state: "Kano", lga: "Gwale", ward: "" })).toEqual({ state: "Kano", lga: "Gwale", ward: "" });
     expect(facilityPlaces(facility, { state: "Jigawa", lga: "", ward: "" })).toEqual({ state: "Jigawa", lga: "", ward: "" });
     expect(facilityPlaces(null, { state: "", lga: "", ward: "" })).toEqual({ state: "", lga: "", ward: "" });
+  });
+});
+
+describe("locationProblem", () => {
+  it("a visit or case cannot be saved without its GPS location", () => {
+    expect(locationProblem(null)).toBe("Capture the GPS location before saving.");
+    expect(locationProblem({ lat: 12.0, lng: 8.5 })).toBeNull();
   });
 });

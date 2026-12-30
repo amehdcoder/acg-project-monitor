@@ -17,7 +17,7 @@ import { NOT_KEPT, saveAndSendNow } from "@/lib/entries";
 import { success } from "@/lib/haptics";
 import { useHome } from "@/lib/home";
 import type { Position } from "@/lib/location";
-import { followUpProblem, needsAction, VISIT_OUTCOMES, VISITOR_ROLES } from "@/lib/records-core";
+import { followUpProblem, locationProblem, needsAction, VISIT_OUTCOMES, VISITOR_ROLES } from "@/lib/records-core";
 
 const two = (n: number) => String(n).padStart(2, "0");
 const toDay = (date: Date) => `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
@@ -48,7 +48,7 @@ export default function FollowUpScreen() {
 
   const save = async () => {
     const nextAppointment = rebook ? toDay(next) : null;
-    const found = followUpProblem({ visitedOn: toDay(date), outcome, visitorRole: role, visitorName: visitor, actionTaken: action, nextAppointment }, today());
+    const found = followUpProblem({ visitedOn: toDay(date), outcome, visitorRole: role, visitorName: visitor, actionTaken: action, nextAppointment }, today()) ?? (chosen ? locationProblem(position) : null);
     if (found || !chosen) {
       setProblem(found ?? "Choose what happened on the visit.");
       return;
@@ -137,7 +137,7 @@ export default function FollowUpScreen() {
           <FieldCard label="Notes">
             <Input value={notes} onChangeText={setNotes} multiline placeholder="Anything else worth keeping" accessibilityLabel="Notes" />
           </FieldCard>
-          <LocationRow value={position} onChange={setPosition} />
+          <LocationRow value={position} onChange={(next) => { setPosition(next); setProblem(null); }} />
         </ScrollView>
         <View className="absolute bottom-0 left-0 right-0 gap-stack border-t-hairline border-border bg-background px-margin pt-item" style={{ paddingBottom: insets.bottom + 12 }}>
           {problem ? (

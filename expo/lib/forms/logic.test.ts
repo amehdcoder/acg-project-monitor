@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { answersToSend, calculate, optionsFor, problemWith, problemsIn, referenceMap, visibleQuestions, type FormGroup, type FormQuestion, plainText } from "./logic";
+import { answersToSend, calculate, mustAnswer, optionsFor, problemWith, problemsIn, referenceMap, visibleQuestions, type FormGroup, type FormQuestion, plainText } from "./logic";
 import { evaluateRelevant } from "./skipLogic";
 
 const q = (over: Partial<FormQuestion> & { id: string }): FormQuestion => ({
@@ -133,4 +133,19 @@ test("a cascading choice offers only its parent's options", () => {
 test("markup in a form's text is shown as plain words", () => {
   expect(plainText("<strong>Team & Contacts</strong>")).toBe("Team & Contacts");
   expect(plainText("Line one<br/>Line two &amp; three")).toBe("Line one\nLine two & three");
+});
+
+describe("GPS answers", () => {
+  test("a GPS question must be captured even when the form marks it optional", () => {
+    expect(problemWith(q({ id: "g", type: "geopoint", required: false }), undefined)).toBe("Capture the GPS location");
+    expect(problemWith(q({ id: "g", type: "geopoint", required: false }), { lat: 12.0, lng: 8.5, accuracy: 5 })).toBeNull();
+    expect(mustAnswer(q({ id: "g", type: "geopoint" }))).toBe(true);
+    expect(mustAnswer(q({ id: "t", type: "text" }))).toBe(false);
+  });
+  test("a hidden GPS question is not asked for", () => {
+    const group = { id: "g", label: "G", relevant: null, questions: [q({ id: "place" }), q({ id: "gps", type: "geopoint", relevant: "${place}" })] } as FormGroup;
+    const map = referenceMap([group], "id");
+    expect(problemsIn(group, {}, map, "id")).toEqual({});
+    expect(problemsIn(group, { place: "Kofar Fada" }, map, "id")).toEqual({ gps: "Capture the GPS location" });
+  });
 });

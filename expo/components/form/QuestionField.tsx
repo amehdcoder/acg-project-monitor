@@ -6,7 +6,7 @@ import { DateField, Toggle } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
-import { isSupported, type FormOption, type FormQuestion, plainText } from "@/lib/forms/logic";
+import { isSupported, mustAnswer, type FormOption, type FormQuestion, plainText } from "@/lib/forms/logic";
 import { isLight, noteColors } from "@/lib/forms/look";
 import { PhotoField } from "@/components/photo-field";
 import { SignatureField } from "@/components/signature-field";
@@ -279,7 +279,7 @@ export function QuestionField(props: Props) {
         <View className="gap-[2px]">
           <Text className="text-[15px] font-semibold leading-[21px]">
             {plainText(question.label)}
-            {question.required ? <Text className="text-[15px] font-semibold text-destructive"> *</Text> : null}
+            {mustAnswer(question) ? <Text className="text-[15px] font-semibold text-destructive"> *</Text> : null}
           </Text>
           {question.hint ? <Text className="text-[13px] leading-[18px] text-muted-foreground">{plainText(question.hint)}</Text> : null}
         </View>
@@ -304,7 +304,7 @@ export function QuestionField(props: Props) {
         <View className="flex-1 gap-inline">
           <Text className="text-[17px] font-medium leading-[24px]">
             {plainText(question.label)}
-            {question.required ? <Text className="text-[17px] font-medium text-destructive"> *</Text> : null}
+            {mustAnswer(question) ? <Text className="text-[17px] font-medium text-destructive"> *</Text> : null}
           </Text>
           {question.hint ? <Text className="text-[15px] text-muted-foreground">{plainText(question.hint)}</Text> : null}
         </View>

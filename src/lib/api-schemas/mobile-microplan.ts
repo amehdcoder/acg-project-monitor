@@ -8,7 +8,7 @@ import { cddLegacyColumns, validatedCddDetails, validatedMicroplanBanking } from
 import { MobileGroup, type MobileGroupShape, type MobileQuestionShape } from "./mobile";
 
 /** Raised whenever the questions below change, so phones holding the form are offered the update. */
-export const MICROPLAN_FORM_VERSION = "2026-12-27T00:00:00.000Z";
+export const MICROPLAN_FORM_VERSION = "2027-01-05T00:00:00.000Z";
 export const MICROPLAN_FORM_NAME = "Geo Microplanning — New Entry";
 
 /** State → LGA → wards the project works in. */
@@ -164,7 +164,7 @@ export function microplanGroups(): MobileGroupShape[] {
       q("flhf_name", "text", "Name of FLHF", { required: true, hint: "Type the facility's name as it is written on its signboard" }),
       q("flhf_incharge_name", "text", "FLHF In-charge Name"),
       q("flhf_incharge_phone", "text", "FLHF In-charge Phone"),
-      q("flhf_gps", "geopoint", "FLHF GPS", { hint: "Capture this while you are at the facility" }),
+      q("flhf_gps", "geopoint", "FLHF GPS", { required: true, hint: "Capture this while you are at the facility" }),
       q("flhf_account_name", "text", "FLHF account name"),
       q("flhf_account_number", "text", "FLHF account number", { hint: "Exactly 10 digits" }),
       q("flhf_bank", "text", "FLHF bank"),
@@ -173,13 +173,13 @@ export function microplanGroups(): MobileGroupShape[] {
       q("community_name", "text", "Community Name", { required: true }),
       q("community_leader_name", "text", "Community Leader"),
       q("community_leader_phone", "text", "Leader Phone"),
-      q("community_gps", "geopoint", "Community GPS", { hint: "Capture this while you are in the community" }),
+      q("community_gps", "geopoint", "Community GPS", { required: true, hint: "Capture this while you are in the community" }),
       q("community_distance_to_flhf_km", "number", "Distance to FLHF (KM)", { min: 0, max: 2000, unit: "km", hint: "Leave blank to work it out from the two GPS points" }),
     ]),
     group("settlement", "Settlement Information", [
       q("settlement_name", "text", "Settlement Name"),
       q("settlement_mai_unguwa", "text", "Mai Unguwa"),
-      q("settlement_gps", "geopoint", "Settlement GPS", { hint: "Capture this while you are in the settlement" }),
+      q("settlement_gps", "geopoint", "Settlement GPS", { required: true, relevant: "${settlement_name}", hint: "Capture this while you are in the settlement" }),
       q("settlement_distance_to_flhf_km", "number", "Distance to FLHF (KM)", { min: 0, max: 2000, unit: "km", hint: "Leave blank to work it out from the two GPS points" }),
     ]),
     group("terrain", "Terrain & Accessibility", [

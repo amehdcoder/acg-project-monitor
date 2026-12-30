@@ -346,7 +346,7 @@ function bmzGroups(lgas: string[]): MobileGroupShape[] {
       choice("bmz_lga", "LGA", same(lgas), { required: true }),
       q("date_of_visit", "date", "Date of visit", { required: true, defaultToday: true }),
       q("state_supervisor", "text", "State Supervisor", { required: true }),
-      q("gps", "geopoint", "GPS Location"),
+      q("gps", "geopoint", "GPS Location", { required: true }),
     ]),
     group("training", "B · Training & Capacity", [
       choice("trained_eye_care", "5. Trained on primary eye care?", YES_NO, { required: true }),
@@ -420,7 +420,7 @@ function sarmaanGroups(): MobileGroupShape[] {
       q(ACSM_FIELD.ward, "select_one", "Ward"),
       q(ACSM_FIELD.community, "text", "Community"),
       q(ACSM_FIELD.wardApexFacility, "text", "Ward Apex Facility"),
-      q(ACSM_FIELD.gps, "geopoint", "Supervision Location (GPS)", { hint: "Pins this visit on the supervision map." }),
+      q(ACSM_FIELD.gps, "geopoint", "Supervision Location (GPS)", { required: true, hint: "Pins this visit on the supervision map." }),
       q(ACSM_FIELD.supervisionDate, "date", "Date", { required: true, defaultToday: true }),
       q(ACSM_FIELD.teamSupervised, "text", "Team(s) Supervised"),
       count(ACSM_FIELD.teamsPlanned, "Teams Planned", { required: true, min: 1, appearance: "kpi", tone: "#2F6FE6" }),
@@ -815,7 +815,7 @@ const narrativeGroup = (): MobileGroupShape =>
     q("story", "textarea", "Contribution story"),
     q("challenges", "textarea", "Key challenges"),
     q("actions", "textarea", "Actions and next steps"),
-    q("gps", "geopoint", "Location (optional)"),
+    q("gps", "geopoint", "GPS Location", { required: true }),
   ]);
 
 const indicatorGroup = (categories: readonly { value: string; label: string }[], indicators: Record<string, readonly { value: string; label: string }[]>, levels: readonly { value: string; label: string }[], extra: MobileQuestionShape[]): MobileGroupShape =>
@@ -943,7 +943,7 @@ interface Meta {
 }
 
 /** When these definitions last changed: phones holding an older copy are offered the form as updated. */
-const FORMS_VERSION = "2027-01-04T00:00:00.000Z";
+const FORMS_VERSION = "2027-01-05T00:00:00.000Z";
 
 export function specialMeta(code: string): Meta | null {
   if (code === "bloomberg") return { name: BLOOMBERG_FORM_NAME, description: BLOOMBERG_FORM_DESC, version: FORMS_VERSION, colors: ["#0c2340", "#1f6feb"], requireLocation: false, bucket: "bloomberg-evidence" };

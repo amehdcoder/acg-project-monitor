@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ChoiceField } from "@/components/form/ChoiceField";
 import { LocationRow } from "@/components/location-row";
+import { locationProblem } from "@/lib/records-core";
 import { FieldCard } from "@/components/field-card";
 import { DateField } from "@/components/native";
 import { ListSkeleton, LoadProblem } from "@/components/states";
@@ -58,7 +59,7 @@ export default function LivelihoodVerificationScreen() {
     const found = verificationProblem(
       { visitDate: toDay(date), verifierRole: role, verifierName: verifier, finding: shownFinding, recommendation, answered: seen.answered, minObservations: livelihood.minObservations },
       today(),
-    );
+    ) ?? locationProblem(position);
     if (found) {
       setProblem(found);
       return;
@@ -192,7 +193,7 @@ export default function LivelihoodVerificationScreen() {
           <FieldCard label="Notes">
             <Input value={notes} onChangeText={setNotes} multiline placeholder="Anything else worth keeping" accessibilityLabel="Notes" />
           </FieldCard>
-          <LocationRow value={position} onChange={setPosition} />
+          <LocationRow value={position} onChange={(next) => { setPosition(next); setProblem(null); }} />
         </ScrollView>
         <View className="absolute bottom-0 left-0 right-0 gap-stack border-t-hairline border-border bg-background px-margin pt-item" style={{ paddingBottom: insets.bottom + 12 }}>
           {problem ? (

@@ -157,6 +157,12 @@ export function matchesPattern(pattern: string, value: unknown): boolean | null 
   }
 }
 
+/** A GPS question is always asked for when it shows, whatever the form says: the owner wants every entry located. */
+export const isGps = (question: Pick<FormQuestion, "type">): boolean => question.type === "geopoint";
+/** Whether an answer must be given before the entry can be finalized. */
+export const mustAnswer = (question: Pick<FormQuestion, "type" | "required">): boolean => question.required || isGps(question);
+export const GPS_NEEDED = "Capture the GPS location";
+
 const DATE_TYPES = new Set(["date", "datetime", "datetime-local"]);
 
 /**
@@ -167,7 +173,8 @@ export function problemWith(question: FormQuestion, value: unknown, now: Date = 
   if (SILENT.has(question.type) || !isSupported(question)) return null;
   const label = plainText(question.label) || "This field";
   if (isEmpty(value) || (question.type === "acknowledge" && value !== true)) {
-    if (!question.required) return null;
+    if (!mustAnswer(question)) return null;
+    if (isGps(question)) return question.constraintMessage || GPS_NEEDED;
     return question.constraintMessage || (Array.isArray(value) ? "Please select at least one option" : "This field is required");
   }
   if (question.type === "number" || question.type === "range") {

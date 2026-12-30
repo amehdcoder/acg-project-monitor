@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { capturePosition, describePosition, type Position } from "@/lib/location";
 
-/** An optional position for a visit or a case: asked for only when the person taps. */
+/** The position of a visit or a case: asked for when the person taps, and needed before saving. */
 export function LocationRow({ value, onChange }: { value: Position | null; onChange: (position: Position | null) => void }) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -19,7 +19,9 @@ export function LocationRow({ value, onChange }: { value: Position | null; onCha
   };
   return (
     <View className="gap-stack">
-      <Text className="text-[17px] font-semibold">Location (optional)</Text>
+      <Text className="text-[17px] font-semibold">
+        GPS location<Text className="text-[17px] font-semibold text-destructive"> *</Text>
+      </Text>
       {value ? <Text selectable className="text-[15px]">{describePosition(value)}</Text> : <Text className="text-[15px] text-muted-foreground">Not captured</Text>}
       {problem ? <Text accessibilityLiveRegion="polite" className="text-[13px] text-destructive">{problem}</Text> : null}
       <View className="flex-row flex-wrap gap-stack">

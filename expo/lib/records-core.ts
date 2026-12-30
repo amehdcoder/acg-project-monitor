@@ -67,6 +67,11 @@ export function dueLine(date: string | null, today: string): string | null {
   return days === -1 ? "Missed yesterday" : `Missed ${-days} days ago`;
 }
 
+/** Every visit and case is located: the reason it cannot be saved without its GPS location; null when it has one. */
+export function locationProblem(position: { lat: number; lng: number } | null): string | null {
+  return position && Number.isFinite(position.lat) && Number.isFinite(position.lng) ? null : "Capture the GPS location before saving.";
+}
+
 /** Reasons a follow-up cannot be saved yet, in the order the form asks; null when it can. */
 export function followUpProblem(
   input: { visitedOn: string; outcome: string; visitorRole: string; visitorName: string; actionTaken: string; nextAppointment: string | null },

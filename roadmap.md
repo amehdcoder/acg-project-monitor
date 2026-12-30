@@ -523,3 +523,7 @@
 - [x] Accounts without a profile restored 2026-12-30, so storage's active-account rule accepts them (see the database section).
 - [ ] Check all three on an installed phone with a real account (needs a new app version; the Eye report shows as updated in Download form).
 
+
+## Native app: mandatory GPS, live submission check (2026-12-30)
+- [x] Every GPS question that shows must be captured before a form is finalized, whatever the form says; follow-ups, case searches and home verifications need their GPS location; BMZ, ACSM/SBC, SAIRF and Geo Microplanning GPS questions marked required (Settlement GPS shows once a settlement is named). Checked on the phone only, so entries already waiting on older installs are still accepted. Rules tested (185 phone tests); not tried on screen or on an installed phone; needs a new app version.
+- [ ] See a real submission from an installed phone on the live site: waits on the user sending one. Two phone submissions from the Owner (Accelerate, 2026-12-28) are in the database; none since the publish.
