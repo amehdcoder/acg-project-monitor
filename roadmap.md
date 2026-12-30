@@ -7,6 +7,8 @@
 - [ ] Copy accounts and records from the original database — waits on the user's export file (More → Database → Manage → Settings → Export data, a `.backup` archive that keeps password hashes; storage files are downloaded separately from More → Storage). Rehearse the restore on the throwaway Postgres first, then load data only (structure is already built). Not confirmed that the export screen still shows now that an external Supabase is connected.
 - [ ] Scheduled runs for `send-whatsapp-reminders` (07:00 UTC), `send-sms-reminders` (07:05 UTC) and `brain-train` (every 30 min, 48/day): all three answer 200 on the new project with the `x-worker-secret` header and 401 without it (checked 2026-12-27). Database-held HTTP schedules are not used on this backend; waits on the user's choice of an outside scheduler, then a new `CRON_SECRET` the user can copy into it.
 - [ ] Confirm the type errors are gone, the preview signs in and loads records, then publish. Do not publish before this.
+- [ ] Live website (www / handscollect) is still the build that talks to the original database, which is paused (answers 540 since at least 2026-12-30): its account-free settings, project-code joining and sign-in all fail there. Current code joins BMZ by project code against the new database (web join page and phone route checked 2026-12-30). Publishing is the fix and is the user's decision.
+- [ ] Restore gap seen 2026-12-30: 771 restored people have no `profiles` row and only 2 sign-in identities exist, so Google sign-in links and approval status are missing for them — needs the profiles/identities part of the export.
 
 ## Native mobile app (Forms + Longitudinal Beneficiary Records)
 - [x] Upgrade the project to TanStack Start (done; publish after review).
