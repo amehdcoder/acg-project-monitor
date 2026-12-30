@@ -94,6 +94,7 @@ export interface KoboCache {
   schemaModifiedAt?: string | null | undefined;            // when the form was last edited on KoboToolbox
   schemaCheckedAt?: string | null | undefined;             // when this app last checked the form definition
   schemaChange?: SchemaChangeReport | null | undefined;    // most recent detected question update
+  formActive?: boolean | null | undefined;                 // false once the form is archived on KoboToolbox and takes no entries
 }
 
 export interface KoboConfig {

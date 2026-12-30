@@ -12,7 +12,8 @@ import { FunctionsHttpError } from "@supabase/supabase-js";
 import { buildDataDictionary, flattenAll, validateDataDictionary } from "./koboSchema";
 import { mergeDeltaRows, sortNewestFirst } from "./deltaMerge";
 import { reconcileSchema } from "./schemaChanges";
-import { saveKoboCache, type KoboCache, type KoboConfig } from "./koboClient";
+import { loadKoboCacheAsync, saveKoboCache, type KoboCache, type KoboConfig } from "./koboClient";
+import { combineFeedCaches } from "./combinedFeed";
 import { filterRowsToScope } from "@/lib/isc/stateScope";
 
 export interface ChecklistFeed {
@@ -233,6 +234,7 @@ export async function fetchScopedSubmissions(
     survey,
     choices,
     formUid: d?.feed?.form_uid ?? prev?.formUid,
+    formActive: typeof d?.form_active === "boolean" ? d.form_active : (prev?.formActive ?? null),
   };
 
   const feed = d.feed as ChecklistFeed;
@@ -247,3 +249,69 @@ export async function fetchScopedSubmissions(
   };
 }
 
+
+export interface CombinedFetchResult {
+  cache: KoboCache;
+  feeds: ChecklistFeed[];
+  scopeStates: string[];
+  /** True when every form only needed its newly arrived submissions. */
+  delta: boolean;
+  /** Names of connected forms that could not be read just now; their saved entries, if any, are still shown. */
+  failed: string[];
+}
+
+/** An archived form takes no new entries, so background pulls look at it again only this often. */
+const ARCHIVED_RECHECK_MS = 10 * 60_000;
+const lastPulledAt = new Map<string, number>();
+
+/** The saved copy of every connected form joined into one dataset, for painting before the first live pull. */
+export async function loadCombinedCache(feeds: ChecklistFeed[]): Promise<KoboCache | null> {
+  const saved = await Promise.all(feeds.map((feed) => loadKoboCacheAsync(feedCacheKey(feed.id))));
+  return joinFeeds(feeds, saved);
+}
+
+/** Forms are listed oldest connection first. The newest one still taking entries leads the question list. */
+function joinFeeds(feeds: ChecklistFeed[], caches: (KoboCache | null)[]): KoboCache | null {
+  const parts = caches
+    .map((cache, at) => ({ cache, at }))
+    .filter((part): part is { cache: KoboCache; at: number } => !!part.cache)
+    .sort((a, b) => Number(b.cache.formActive !== false) - Number(a.cache.formActive !== false) || b.at - a.at)
+    .map((part) => part.cache);
+  const identity = feeds[0]?.form_uid;
+  return parts.length && identity ? combineFeedCaches(parts, identity) : null;
+}
+
+/**
+ * Live, scoped submissions from every connected form as one dataset.
+ *
+ * Each form keeps its own saved copy and delta cursor, so a background refresh asks each active form only for
+ * entries newer than those held. A form that cannot be read keeps showing its saved entries.
+ */
+export async function fetchCombinedSubmissions(feeds: ChecklistFeed[], silent: boolean): Promise<CombinedFetchResult> {
+  if (!feeds.length) throw new Error("No Checklist data feed has been published yet.");
+  const pulled = await Promise.all(
+    feeds.map(async (feed) => {
+      const saved = await loadKoboCacheAsync(feedCacheKey(feed.id));
+      const restingArchive = silent && saved?.formActive === false && !!saved.survey?.length &&
+        Date.now() - (lastPulledAt.get(feed.id) ?? 0) < ARCHIVED_RECHECK_MS;
+      if (restingArchive) return { cache: saved, scopeStates: null, delta: true, error: null };
+      try {
+        const got = await fetchScopedSubmissions(feed.id, silent ? saved : null, saved);
+        lastPulledAt.set(feed.id, Date.now());
+        return { cache: got.cache, scopeStates: got.scopeStates, delta: got.delta, error: null };
+      } catch (error) {
+        return { cache: saved, scopeStates: null, delta: true, error: error instanceof Error ? error : new Error("Unable to load the shared Checklist feed.") };
+      }
+    }),
+  );
+  const cache = joinFeeds(feeds, pulled.map((part) => part.cache));
+  const firstError = pulled.find((part) => part.error)?.error;
+  if (!cache) throw firstError ?? new Error("Unable to load the shared Checklist feed.");
+  return {
+    cache,
+    feeds,
+    scopeStates: pulled.find((part) => part.scopeStates)?.scopeStates ?? [],
+    delta: pulled.every((part) => part.delta),
+    failed: feeds.filter((_, at) => pulled[at]?.error).map((feed) => feed.name),
+  };
+}

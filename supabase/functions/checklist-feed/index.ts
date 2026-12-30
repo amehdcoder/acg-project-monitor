@@ -145,7 +145,7 @@ async function koboFetch(
 
 /* The form definition changes rarely but costs a full Kobo round-trip, so it is
    memoised per warm isolate. This is the single biggest cost on a delta sync. */
-interface AssetSchema { survey: unknown[]; choices: unknown[]; title: string | null; version: string | null; modifiedAt: string | null }
+interface AssetSchema { survey: unknown[]; choices: unknown[]; title: string | null; version: string | null; modifiedAt: string | null; active: boolean | null }
 const assetCache = new Map<string, { at: number; asset: AssetSchema }>();
 // Short TTL so question edits on KoboToolbox reach every dashboard within ~2 minutes.
 const ASSET_TTL_MS = 2 * 60_000;
@@ -161,11 +161,13 @@ async function loadAsset(feed: { form_uid: string; server_url: string; api_token
       title: a?.name ?? feed.name ?? null,
       version: a?.deployed_version_id ?? a?.version_id ?? null,
       modifiedAt: a?.date_modified ?? null,
+      // An archived form keeps its entries readable but takes no new ones.
+      active: a?.deployment__active === true && a?.deployment_status !== "archived",
     };
     assetCache.set(feed.form_uid, { at: Date.now(), asset });
     return asset;
   } catch (_e) {
-    return hit?.asset ?? { survey: [], choices: [], title: feed.name ?? null, version: null, modifiedAt: null };
+    return hit?.asset ?? { survey: [], choices: [], title: feed.name ?? null, version: null, modifiedAt: null, active: null };
   }
 }
 
@@ -490,6 +492,7 @@ Deno.serve(async (req) => {
         choices: asset.choices,
         schema_version: asset.version,
         schema_modified_at: asset.modifiedAt,
+        form_active: loaded?.active ?? null,
         mode: since ? "delta" : "full",
         since,
         latest_submission_time: latest,

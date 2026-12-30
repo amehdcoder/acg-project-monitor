@@ -58,7 +58,7 @@ import { campaignInLensScope, projectInLensScope, readKoboProject, readKoboCampa
 import MdaLensExportButton from "@/components/UserManagement/MdaLensExportButton";
 import LensScopeBanner, { lensScopeSummary } from "@/components/MdaLens/LensScopeBanner";
 import {
-  fetchScopedSubmissions, feedCacheKey, listChecklistFeeds, publishChecklistFeed, type ChecklistFeed,
+  fetchCombinedSubmissions, loadCombinedCache, listChecklistFeeds, publishChecklistFeed, type ChecklistFeed,
 } from "./checklistFeed";
 
 
@@ -190,17 +190,19 @@ export default function IntegratedSupervisoryView() {
       setSyncing(true);
       if (!silent) setManualSyncing(true);
       try {
-        // Delta sync: only submissions newer than what we already hold.
-        const prev = silent ? cacheRef.current : null;
-        const { cache: c, feed, scopeStates, delta } = await fetchScopedSubmissions(feeds[0]?.id ?? null, prev, cacheRef.current);
+        // Every connected form is read together; a silent pull asks each only for submissions newer than those held.
+        const { cache: c, scopeStates, delta, failed } = await fetchCombinedSubmissions(feeds, silent);
         applyCache(c);
         setFeedScopeStates(scopeStates);
         setUsingSharedFeed(true);
-        setSyncError(null);
+        setSyncError(failed.length
+          ? { message: `${failed.join(", ")} could not be refreshed from KoboToolbox.`, hint: "Entries saved earlier from that form are still shown." }
+          : null);
         if (!silent) {
+          const source = feeds.length === 1 ? (feeds[0]?.name ?? "the connected form") : `${feeds.length} connected forms`;
           toast({
             title: delta ? "Live data up to date" : "Live data refreshed",
-            description: `${c.count} submissions from ${feed.name}${scopeStates.length ? ` · ${scopeStates.join(", ")}` : ""}.`,
+            description: `${c.count} submissions from ${source}${scopeStates.length ? ` · ${scopeStates.join(", ")}` : ""}.`,
           });
         }
       } catch (e: any) {
@@ -260,7 +262,7 @@ export default function IntegratedSupervisoryView() {
         setFeeds(reg.feeds);
         setFeedScopeStates(reg.scopeStates);
         if (reg.feeds[0] && needsSharedFeed) {
-          const cached = await loadKoboCacheAsync(feedCacheKey(reg.feeds[0].id));
+          const cached = await loadCombinedCache(reg.feeds);
           if (cancelled) return;
           if (cached) { cacheRef.current = cached; setCache(cached); setUsingSharedFeed(true); }
         }
