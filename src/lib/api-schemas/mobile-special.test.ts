@@ -461,6 +461,7 @@ describe("Eye Health daily report: patients screened with the WG-SS", () => {
     [`wg${at}_age_band`]: band,
     ...Object.fromEntries(domains.map((domain, index) => [`wg${at}_${domain}`, hard && index === 0 ? "a_lot" : "none"])),
   });
+  const many = (count: number) => Object.assign({}, ...Array.from({ length: count }, (_, at) => patient(at + 1, "m", "a15_39", false)));
   const screened = { ...base, wg_screen: "yes", wg_count: "2", ...patient(1, "f", "a40", true), ...patient(2, "m", "a15_39", false) };
 
   it("asks the six questions for each patient entered, and only for those", () => {
@@ -502,7 +503,25 @@ describe("Eye Health daily report: patients screened with the WG-SS", () => {
   it("refuses more patients screened in an age group than were consulted, and incomplete patients", () => {
     expect(() => toEyeDailyRow({ ...screened, consult_a15_39_m: 0 }, facility, context)).toThrow(/screened with the WG-SS, but only 0 were consulted/);
     expect(() => toEyeDailyRow({ ...screened, wg2_sex: "" }, facility, context)).toThrow(/sex of disability screening patient 2/);
-    expect(() => toEyeDailyRow({ ...screened, wg_count: "40" }, facility, context)).toThrow(/how many patients/);
+    expect(() => toEyeDailyRow({ ...screened, wg_count: "0" }, facility, context)).toThrow(/how many patients/);
+    // A phone that shows only the form's own ten sections is told so, rather than asked for a patient it cannot enter.
+    expect(() => toEyeDailyRow({ ...screened, ...many(10), wg_count: "40" }, facility, context)).toThrow(/enters 10 patients in one report/);
+    expect(() => toEyeDailyRow({ ...screened, wg_count: "501" }, facility, context)).toThrow(/up to 500 screened patients/);
+  });
+
+  it("carries as many patients as are entered, each with an id of its own", () => {
+    const answers = { ...screened, ...many(300), wg_count: "300", consult_a15_39_m: 400 };
+    expect(specialProblem("eye_daily", answers, OWNER, choices)).toBeNull();
+    const row = toEyeDailyRow(answers, facility, context);
+    const rows = toEyeScreeningRows(answers, row, ENTRY, context);
+    expect(rows).toHaveLength(300);
+    expect(rows[299]!.patient_label).toBe("Patient 300");
+    expect(new Set(rows.map((item) => item.id)).size).toBe(300);
+    for (const item of rows) expect(item.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+    // The first ones keep the ids earlier app versions made, so a report sent again by either saves none twice.
+    expect(rows.slice(0, 2).map((item) => item.id)).toEqual(toEyeScreeningRows(screened, toEyeDailyRow(screened, facility, context), ENTRY, context).map((item) => item.id));
+    // A patient past the form's own sections is checked like the others.
+    expect(() => toEyeDailyRow({ ...answers, wg250_sex: "" }, facility, context)).toThrow(/sex of disability screening patient 250/);
     expect(eyeScreenings({ ...screened, wg_screen: "no" })).toEqual([]);
   });
 

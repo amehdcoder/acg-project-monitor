@@ -19,6 +19,7 @@ import { readBlankForm } from "@/lib/blank-forms";
 import { finalizeForm, readEntryBody, saveDraft, sendEntries, useEntries } from "@/lib/entries";
 import { answersToSend } from "@/lib/forms/logic";
 import { reviewOf } from "@/lib/forms/overview";
+import { withRepeats } from "@/lib/forms/repeats";
 import type { Responses } from "@/lib/forms/skipLogic";
 import { success } from "@/lib/haptics";
 import { capturePosition, type Position } from "@/lib/location";
@@ -88,7 +89,9 @@ export default function FormScreen() {
 
   const finish = async (answers: Responses): Promise<string | null> => {
     if (!form) return "The form is not loaded yet.";
-    const cleaned = answersToSend(form.groups, answers, "id");
+    // A section repeated per item (a report's patients) counts with the form's own.
+    const groups = withRepeats(form.groups, form.design, answers).groups;
+    const cleaned = answersToSend(groups, answers, "id");
     let payload: Record<string, unknown>;
     if (kind === "microplan") {
       // Checked here by the server's own rules, so an entry finalized without signal is not refused later.
@@ -106,7 +109,7 @@ export default function FormScreen() {
     }
     // Pictures are kept as files with the entry and removed once it is sent or deleted.
     const photos = localPhotosIn(cleaned).map((item) => item.photo);
-    const kept = await finalizeForm({ id: entryId, kind, title: form.name, detail: form.projectName, formId: form.id, projectId: form.projectId }, { answers, step: 0, payload, review: reviewOf(form.groups, answers, "id") }, photos);
+    const kept = await finalizeForm({ id: entryId, kind, title: form.name, detail: form.projectName, formId: form.id, projectId: form.projectId }, { answers, step: 0, payload, review: reviewOf(groups, answers, "id") }, photos);
     if (!kept) return "This phone could not keep the form. Free some space and try again.";
     success();
     setKept(cleaned);

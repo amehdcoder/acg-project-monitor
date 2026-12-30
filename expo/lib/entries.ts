@@ -42,6 +42,7 @@ import { readBlankForm } from "./blank-forms";
 import { deviceToken } from "./device";
 import { isDeviceAccount } from "./device-core";
 import { reviewFromPayload, reviewOf, type Review } from "./forms/overview";
+import { withRepeats } from "./forms/repeats";
 import type { Responses } from "./forms/skipLogic";
 import { fileKept, forgetFiles, uploadFile } from "./files";
 import { FILE_GONE, localFilesOf } from "./files-core";
@@ -230,7 +231,7 @@ async function keepForReading(entry: Entry): Promise<void> {
       if (body?.review) review = body.review;
       else if (body && entry.formId) {
         const form = await readBlankForm(entry.formId);
-        if (form) review = reviewOf(form.groups, body.answers, "id");
+        if (form) review = reviewOf(withRepeats(form.groups, form.design, body.answers).groups, body.answers, "id");
       }
     } else if (entry.payload) review = reviewFromPayload(entry.payload);
   } catch {

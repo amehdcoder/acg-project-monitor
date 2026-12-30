@@ -15898,6 +15898,10 @@ export type Database = {
         Args: { _project_id: string; _user_id: string }
         Returns: boolean
       }
+      can_use_project_media: {
+        Args: { _name: string; _uid: string; _write?: boolean }
+        Returns: boolean
+      }
       can_view_all_locations: { Args: { _user_id: string }; Returns: boolean }
       can_view_checklist_dashboard: {
         Args: { _user_id: string }

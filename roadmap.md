@@ -514,3 +514,11 @@
 - [x] Web-style submitted screen on every special form (kept, then submitted once sent).
 - [x] Review correction: disabled outreach is excluded from live sign-off totals and submitted figures/community, while raw draft answers remain available when re-enabled. Quick view light/dark checks passed with facility 3/outreach 7; disabled totals and payload retained only facility 3. All 175 phone tests and lint passed; app check clean. Sending used isolated responses, not live records.
 - [ ] Check both on an installed phone (needs a new app version; forms show as updated in Download form).
+
+## Native app: unlimited WG-SS patients, signature page, picture storage
+- [x] Eye Health daily report takes as many WG-SS patients as are entered (up to 500 a report), one screen each, with Add another patient / Remove patient. Quick view light and dark: 13 patients, add/remove, eleven filled and sent.
+- [x] Signatures are signed on a full-screen page and shown on the form as drawn; imported signature questions open it too. Quick view light and dark: drawn, kept after leaving the step, sent.
+- [x] Picture and file storage: administrators, owners and Eye report-only accounts were refused by the storage rules (no project assignment); rules corrected in the database. Checked by the rule's own answer for the Owner and a stranger, not by a real upload from a phone.
+- [ ] Accounts restored without a profile (771 of 781) are still refused by storage's active-account rule until their profiles are restored.
+- [ ] Check all three on an installed phone with a real account (needs a new app version; the Eye report shows as updated in Download form).
+

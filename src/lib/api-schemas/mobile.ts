@@ -132,6 +132,17 @@ const isObject = (value: unknown): value is Raw => !!value && typeof value === "
 const text = (value: unknown): string | null => (typeof value === "string" && value.trim() ? value.trim() : null);
 const numberOrNull = (value: unknown): number | null => (typeof value === "number" && Number.isFinite(value) ? value : null);
 
+/**
+ * The question's type as the phone draws it. A signature reaches the web builder under several names (an imported
+ * XLSForm writes it as a picture with the signature or draw appearance, or as a drawing): each is signed on the phone.
+ */
+function questionType(raw: Raw): string {
+  const type = (text(raw["type"]) ?? "text").toLowerCase() === "draw" ? "signature" : (text(raw["type"]) ?? "text");
+  const appearance = (text(raw["appearance"]) ?? "").toLowerCase();
+  if ((type === "image" || type === "photo") && /\b(signature|draw)\b/.test(appearance)) return "signature";
+  return type;
+}
+
 /** Reads one stored question, in the web Form Builder's JSON, into the shape the phone renders. */
 export function toMobileQuestion(raw: unknown, index: number): MobileQuestionShape | null {
   if (!isObject(raw)) return null;
@@ -145,7 +156,7 @@ export function toMobileQuestion(raw: unknown, index: number): MobileQuestionSha
   return {
     id,
     name: text(raw["name"]),
-    type: text(raw["type"]) ?? "text",
+    type: questionType(raw),
     label: text(raw["label"]) ?? `Question ${index + 1}`,
     hint: text(raw["hint"]),
     required: raw["required"] === true,
@@ -374,6 +385,26 @@ export const MobileFormDesign = z.object({
     })
     .nullable()
     .default(null),
+  /**
+   * A section asked once per item, as many times as a count question says (the patients of a report). The form's
+   * own sections hold the first `slots` of them, for app versions that do not know this; the phone makes the rest
+   * from `template`, where "{n}" stands for the item's number in every id, label and rule.
+   */
+  repeats: z
+    .array(
+      z.object({
+        /** The whole-number question that says how many there are. */
+        count: z.string(),
+        template: MobileGroup,
+        slots: z.number().int(),
+        max: z.number().int(),
+        /** The button that adds one more. */
+        add: z.string(),
+        /** The button that takes the last one off; "{n}" is its number. */
+        remove: z.string(),
+      }),
+    )
+    .default([]),
 });
 
 export const MobileForm = MobileFormSummary.extend({ groups: z.array(MobileGroup), theme: MobileFormTheme.nullable().default(null), design: MobileFormDesign.nullable().default(null) });

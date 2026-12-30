@@ -5,8 +5,10 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { measure } from "../../expo/lib/forms/design";
-import { BMZ_BANDS, BMZ_COMPLIANCE, SEECLEAR_EQUIPMENT } from "@/lib/api-schemas/mobile-special-design";
-import { NO_CHOICES, SPECIAL_CODES, specialDesign, specialGroups, specialTheme } from "@/lib/api-schemas/mobile-special";
+import { numbered, withRepeats } from "../../expo/lib/forms/repeats";
+import { BMZ_BANDS, BMZ_COMPLIANCE, EYE_WG_MAX, SEECLEAR_EQUIPMENT } from "@/lib/api-schemas/mobile-special-design";
+import { toMobileQuestion } from "@/lib/api-schemas/mobile";
+import { EYE_WG_SLOTS, NO_CHOICES, SPECIAL_CODES, specialDesign, specialGroups, specialTheme } from "@/lib/api-schemas/mobile-special";
 import { AVAIL_OPTIONS, computeCompliance, readinessBand, REFRESHER_OPTIONS } from "@/lib/bmz/definition";
 import { EQUIP_STATUS_META, EQUIPMENT_ITEMS, GENERAL_QUESTIONS, scoreEquipment, scoreYesNo, type EquipStatus } from "@/lib/seeclear/definition";
 
@@ -154,5 +156,41 @@ describe("Eye Health daily report: facility and outreach", () => {
     // Lenses prescribed are not counted as entries, as on the web.
     expect(measure(side("facility")!.count!, answers).value).toBe(3);
     expect(measure(side("outreach")!.count!, answers).value).toBe(9);
+  });
+});
+
+describe("the daily report's screened patients have no fixed number", () => {
+  const groups = groupsOf("eye_daily");
+  const design = specialDesign("eye_daily", groups)!;
+  const repeat = design.repeats![0]!;
+
+  it("repeats the patient section exactly as the form's own, look included", () => {
+    expect(repeat).toMatchObject({ count: "wg_count", slots: EYE_WG_SLOTS, max: EYE_WG_MAX });
+    for (const n of [1, 2, EYE_WG_SLOTS]) expect(numbered(repeat.template, n)).toEqual(groups.find((group) => group.id === `wg_p${n}`));
+    expect(JSON.stringify(repeat.template)).not.toMatch(/wg1_|wg_p1|Patient 1\b/);
+    const count = groups.flatMap((group) => group.questions).find((question) => question.id === "wg_count")!;
+    expect(count).toMatchObject({ type: "number", wholeNumber: true, min: 1, max: EYE_WG_MAX, required: true });
+  });
+
+  it("gives the phone a section for every patient entered, on the patients step", () => {
+    const grown = withRepeats(groups as never, design as never, { wg_screen: "yes", wg_count: "37" });
+    const ids = (grown.groups as { id: string }[]).map((group) => group.id);
+    expect(ids.filter((id) => /^wg_p\d+$/.test(id))).toEqual(Array.from({ length: 37 }, (_, at) => `wg_p${at + 1}`));
+    expect(ids.indexOf("wg_p37")).toBe(ids.indexOf("wg_p10") + 27);
+    // Each patient has a screen of its own, after the screen that asks how many there are.
+    const steps = (grown.design as unknown as typeof design).steps.filter((item) => item.label === "Patients · WG-SS").map((item) => item.groups);
+    expect(steps).toEqual([["wg"], ...Array.from({ length: 37 }, (_, at) => [`wg_p${at + 1}`])]);
+  });
+});
+
+describe("a signature question is signed on the phone whatever the form calls it", () => {
+  const typeOf = (raw: Record<string, unknown>) => toMobileQuestion({ id: "s", label: "Sign", ...raw }, 0)?.type;
+  it("reads the web builder's and an imported form's names for it", () => {
+    expect(typeOf({ type: "signature" })).toBe("signature");
+    expect(typeOf({ type: "draw" })).toBe("signature");
+    expect(typeOf({ type: "image", appearance: "signature" })).toBe("signature");
+    expect(typeOf({ type: "image", appearance: "Draw" })).toBe("signature");
+    expect(typeOf({ type: "image" })).toBe("image");
+    expect(typeOf({ type: "text", appearance: "signature" })).toBe("text");
   });
 });

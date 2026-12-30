@@ -65,6 +65,8 @@ export interface Done {
 }
 
 export interface FormDesign {
+  /** Sections asked once per item, as many times as a count question says: lib/forms/repeats.ts. */
+  repeats?: import("./repeats").Repeat[] | undefined;
   arms?: Arms | null | undefined;
   done?: Done | null | undefined;
   header: {

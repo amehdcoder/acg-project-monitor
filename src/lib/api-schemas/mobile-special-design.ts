@@ -356,6 +356,18 @@ function doneOf(code: string, groups: MobileGroupShape[]): Done {
   return { title: "Report submitted", message: "Your indicator report has been recorded and the dashboard has been updated in real time.", again: "Submit another", ...green, facts: ["state", "lga", "date_reported"], items: [] };
 }
 
+/** The most patients one daily report carries: what one request and one screen of a phone hold comfortably. */
+export const EYE_WG_MAX = 500;
+/** Stands for an item's number in a section the phone repeats. */
+export const REPEAT_N = "{n}";
+
+/** The first patient's section with the mark where the patient's number goes, look and all. */
+function numbered(first: MobileGroupShape): MobileGroupShape {
+  const mark = (text: string) => text.replace(/^wg_p1$/, `wg_p${REPEAT_N}`).replace(/^wg1_/, `wg${REPEAT_N}_`).replace(/Patient 1\b/g, `Patient ${REPEAT_N}`).replace(/>= 1$/, `>= ${REPEAT_N}`);
+  const walk = (value: unknown): unknown => (typeof value === "string" ? mark(value) : Array.isArray(value) ? value.map(walk) : value && typeof value === "object" ? Object.fromEntries(Object.entries(value).map(([key, item]) => [key, walk(item)])) : value);
+  return walk(first) as MobileGroupShape;
+}
+
 /** The web filler's page for one form, given the form's sections in order. */
 export function specialDesign(code: string, sections: MobileGroupShape[]): Design | null {
   const design = pageOf(code, sections);
@@ -455,8 +467,16 @@ function pageOf(code: string, sections: MobileGroupShape[]): Design | null {
             ],
           }
         : null;
+    // The patients of a report: the form's own sections hold the first ones, and the phone makes as many more as are
+    // entered from the first one's section, drawn exactly like it.
+    const first = sections.find((item) => item.id === "wg_p1");
+    const repeats: Design["repeats"] =
+      code === "eye_daily" && first
+        ? [{ count: "wg_count", template: numbered(first), slots: sections.filter((item) => /^wg_p\d+$/.test(item.id)).length, max: EYE_WG_MAX, add: "Add another patient", remove: `Remove patient ${REPEAT_N}` }]
+        : [];
     return {
       arms,
+      repeats,
       header: { from: "#07395a", to: "#07395a", ink: "#ffffff", accent: "#f5b800", eyebrow: "State Ministry of Health · Primary Eye Care", title: code === "eye_wg" ? "Patient Disability Screening (WG-SS)" : "Eye Health Daily Facility Report", image: "eye", imageMode: "backdrop" },
       stepper: { kind: "chips", done: "#ffffff26", doneInk: "#ffffff", active: "#f5b800", activeInk: "#1f2937", idle: "#ffffff1a", idleInk: "#ffffffcc" },
       steps,

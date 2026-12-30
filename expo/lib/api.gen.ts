@@ -476,6 +476,140 @@ export interface GetDeviceWorkspaceOutput {
           };
         }[];
       } | null;
+      repeats: {
+        count: string;
+        template: {
+          id: string;
+          label: string;
+          relevant: string | null;
+          repeat: boolean;
+          questions: {
+            id: string;
+            name: string | null;
+            type: string;
+            label: string;
+            hint: string | null;
+            required: boolean;
+            relevant: string | null;
+            options: {
+              label: string;
+              value: string;
+              parentValue: string | null;
+              tone: string | null;
+            }[];
+            cascadeParentId: string | null;
+            min: number | null;
+            max: number | null;
+            step: number | null;
+            unit: string | null;
+            wholeNumber: boolean;
+            calculation: string | null;
+            defaultToday: boolean;
+            allowFuture: boolean;
+            minDate: string | null;
+            maxDate: string | null;
+            pattern: string | null;
+            message: string | null;
+            constraintMessage: string | null;
+            appearance: string | null;
+            columns: number | null;
+            tone: string | null;
+            icon: string | null;
+            widget: {
+              kind: "table" | "stats" | "meter" | "bars" | "banner" | "heading" | "__unknown__";
+              title: string | null;
+              note: string | null;
+              color: string | null;
+              tint: string | null;
+              icon: string | null;
+              columns: {
+                label: string;
+                color: string | null;
+              }[];
+              rows: {
+                label: string;
+                cells: string[];
+              }[];
+              items: {
+                label: string;
+                color: string | null;
+                target: number | null;
+                measure: {
+                  kind: "sum" | "ratio" | "share" | "points" | "__unknown__";
+                  ids: string[];
+                  over: string[];
+                  value: string | null;
+                  terms: {
+                    id: string;
+                    points: {
+                      [k: string]: number | undefined;
+                    };
+                    steps: {
+                      from: number;
+                      points: number;
+                    }[];
+                    max: number;
+                    skip: string[];
+                  }[];
+                };
+              }[];
+              measure: {
+                kind: "sum" | "ratio" | "share" | "points" | "__unknown__";
+                ids: string[];
+                over: string[];
+                value: string | null;
+                terms: {
+                  id: string;
+                  points: {
+                    [k: string]: number | undefined;
+                  };
+                  steps: {
+                    from: number;
+                    points: number;
+                  }[];
+                  max: number;
+                  skip: string[];
+                }[];
+              } | null;
+              bands: {
+                from: number;
+                label: string;
+                color: string;
+              }[];
+            } | null;
+          }[];
+          design: {
+            icon: string | null;
+            color: string | null;
+            tint: string | null;
+            badge: string | null;
+            subtitle: string | null;
+            style: "card" | "badge" | "panel" | "__unknown__";
+            score: {
+              kind: "sum" | "ratio" | "share" | "points" | "__unknown__";
+              ids: string[];
+              over: string[];
+              value: string | null;
+              terms: {
+                id: string;
+                points: {
+                  [k: string]: number | undefined;
+                };
+                steps: {
+                  from: number;
+                  points: number;
+                }[];
+                max: number;
+                skip: string[];
+              }[];
+            } | null;
+          } | null;
+        };
+        slots: number;
+        max: number;
+        add: string;
+        remove: string;
+      }[];
     } | null;
   }[];
   microplan: {
@@ -623,7 +757,7 @@ export interface GetDeviceWorkspaceOutput {
 }
 /** The project a joined phone works in and every form it may fill in, as the project is set up now */
 export function getDeviceWorkspace(input: GetDeviceWorkspaceInput): Promise<GetDeviceWorkspaceOutput> {
-  return api.post<GetDeviceWorkspaceOutput>(`/api/public/mobile/device/workspace`, input).then((data) => _knownEnums(data, {"props":{"forms":{"items":{"props":{"groups":{"items":{"props":{"questions":{"items":{"props":{"widget":{"anyOf":{"object":{"props":{"kind":{"enum":["table","stats","meter","bars","banner","heading"]},"items":{"items":{"props":{"measure":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}},"measure":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}},"design":{"anyOf":{"object":{"props":{"style":{"enum":["card","badge","panel"]},"score":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}},"theme":{"anyOf":{"object":{"props":{"density":{"enum":["compact","comfortable","spacious"]}}}}},"design":{"anyOf":{"object":{"props":{"header":{"props":{"imageMode":{"enum":["backdrop","card"]}}},"stepper":{"props":{"kind":{"enum":["numbered","segments","chips"]}}},"arms":{"anyOf":{"object":{"props":{"sides":{"items":{"props":{"count":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}},"done":{"anyOf":{"object":{"props":{"items":{"items":{"props":{"measure":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}}}}}}},"microplan":{"anyOf":{"object":{"props":{"groups":{"items":{"props":{"questions":{"items":{"props":{"widget":{"anyOf":{"object":{"props":{"kind":{"enum":["table","stats","meter","bars","banner","heading"]},"items":{"items":{"props":{"measure":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}},"measure":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}},"design":{"anyOf":{"object":{"props":{"style":{"enum":["card","badge","panel"]},"score":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}}}}}}}}) as GetDeviceWorkspaceOutput);
+  return api.post<GetDeviceWorkspaceOutput>(`/api/public/mobile/device/workspace`, input).then((data) => _knownEnums(data, {"props":{"forms":{"items":{"props":{"groups":{"items":{"props":{"questions":{"items":{"props":{"widget":{"anyOf":{"object":{"props":{"kind":{"enum":["table","stats","meter","bars","banner","heading"]},"items":{"items":{"props":{"measure":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}},"measure":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}},"design":{"anyOf":{"object":{"props":{"style":{"enum":["card","badge","panel"]},"score":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}},"theme":{"anyOf":{"object":{"props":{"density":{"enum":["compact","comfortable","spacious"]}}}}},"design":{"anyOf":{"object":{"props":{"header":{"props":{"imageMode":{"enum":["backdrop","card"]}}},"stepper":{"props":{"kind":{"enum":["numbered","segments","chips"]}}},"arms":{"anyOf":{"object":{"props":{"sides":{"items":{"props":{"count":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}},"done":{"anyOf":{"object":{"props":{"items":{"items":{"props":{"measure":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}},"repeats":{"items":{"props":{"template":{"props":{"questions":{"items":{"props":{"widget":{"anyOf":{"object":{"props":{"kind":{"enum":["table","stats","meter","bars","banner","heading"]},"items":{"items":{"props":{"measure":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}},"measure":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}},"design":{"anyOf":{"object":{"props":{"style":{"enum":["card","badge","panel"]},"score":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}}}}}}}}}}},"microplan":{"anyOf":{"object":{"props":{"groups":{"items":{"props":{"questions":{"items":{"props":{"widget":{"anyOf":{"object":{"props":{"kind":{"enum":["table","stats","meter","bars","banner","heading"]},"items":{"items":{"props":{"measure":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}},"measure":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}},"design":{"anyOf":{"object":{"props":{"style":{"enum":["card","badge","panel"]},"score":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}}}}}}}}) as GetDeviceWorkspaceOutput);
 }
 
 export interface GetFormInput {
@@ -889,12 +1023,146 @@ export interface GetFormOutput {
         };
       }[];
     } | null;
+    repeats: {
+      count: string;
+      template: {
+        id: string;
+        label: string;
+        relevant: string | null;
+        repeat: boolean;
+        questions: {
+          id: string;
+          name: string | null;
+          type: string;
+          label: string;
+          hint: string | null;
+          required: boolean;
+          relevant: string | null;
+          options: {
+            label: string;
+            value: string;
+            parentValue: string | null;
+            tone: string | null;
+          }[];
+          cascadeParentId: string | null;
+          min: number | null;
+          max: number | null;
+          step: number | null;
+          unit: string | null;
+          wholeNumber: boolean;
+          calculation: string | null;
+          defaultToday: boolean;
+          allowFuture: boolean;
+          minDate: string | null;
+          maxDate: string | null;
+          pattern: string | null;
+          message: string | null;
+          constraintMessage: string | null;
+          appearance: string | null;
+          columns: number | null;
+          tone: string | null;
+          icon: string | null;
+          widget: {
+            kind: "table" | "stats" | "meter" | "bars" | "banner" | "heading" | "__unknown__";
+            title: string | null;
+            note: string | null;
+            color: string | null;
+            tint: string | null;
+            icon: string | null;
+            columns: {
+              label: string;
+              color: string | null;
+            }[];
+            rows: {
+              label: string;
+              cells: string[];
+            }[];
+            items: {
+              label: string;
+              color: string | null;
+              target: number | null;
+              measure: {
+                kind: "sum" | "ratio" | "share" | "points" | "__unknown__";
+                ids: string[];
+                over: string[];
+                value: string | null;
+                terms: {
+                  id: string;
+                  points: {
+                    [k: string]: number | undefined;
+                  };
+                  steps: {
+                    from: number;
+                    points: number;
+                  }[];
+                  max: number;
+                  skip: string[];
+                }[];
+              };
+            }[];
+            measure: {
+              kind: "sum" | "ratio" | "share" | "points" | "__unknown__";
+              ids: string[];
+              over: string[];
+              value: string | null;
+              terms: {
+                id: string;
+                points: {
+                  [k: string]: number | undefined;
+                };
+                steps: {
+                  from: number;
+                  points: number;
+                }[];
+                max: number;
+                skip: string[];
+              }[];
+            } | null;
+            bands: {
+              from: number;
+              label: string;
+              color: string;
+            }[];
+          } | null;
+        }[];
+        design: {
+          icon: string | null;
+          color: string | null;
+          tint: string | null;
+          badge: string | null;
+          subtitle: string | null;
+          style: "card" | "badge" | "panel" | "__unknown__";
+          score: {
+            kind: "sum" | "ratio" | "share" | "points" | "__unknown__";
+            ids: string[];
+            over: string[];
+            value: string | null;
+            terms: {
+              id: string;
+              points: {
+                [k: string]: number | undefined;
+              };
+              steps: {
+                from: number;
+                points: number;
+              }[];
+              max: number;
+              skip: string[];
+            }[];
+          } | null;
+        } | null;
+      };
+      slots: number;
+      max: number;
+      add: string;
+      remove: string;
+    }[];
   } | null;
 }
 /** One form with its sections and questions */
 export function getForm(input: GetFormInput): Promise<GetFormOutput> {
   const { id, ...rest } = input;
-  return api.get<GetFormOutput>(`/api/public/mobile/forms/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"groups":{"items":{"props":{"questions":{"items":{"props":{"widget":{"anyOf":{"object":{"props":{"kind":{"enum":["table","stats","meter","bars","banner","heading"]},"items":{"items":{"props":{"measure":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}},"measure":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}},"design":{"anyOf":{"object":{"props":{"style":{"enum":["card","badge","panel"]},"score":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}},"theme":{"anyOf":{"object":{"props":{"density":{"enum":["compact","comfortable","spacious"]}}}}},"design":{"anyOf":{"object":{"props":{"header":{"props":{"imageMode":{"enum":["backdrop","card"]}}},"stepper":{"props":{"kind":{"enum":["numbered","segments","chips"]}}},"arms":{"anyOf":{"object":{"props":{"sides":{"items":{"props":{"count":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}},"done":{"anyOf":{"object":{"props":{"items":{"items":{"props":{"measure":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}}}}}}) as GetFormOutput);
+  return api.get<GetFormOutput>(`/api/public/mobile/forms/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"groups":{"items":{"props":{"questions":{"items":{"props":{"widget":{"anyOf":{"object":{"props":{"kind":{"enum":["table","stats","meter","bars","banner","heading"]},"items":{"items":{"props":{"measure":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}},"measure":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}},"design":{"anyOf":{"object":{"props":{"style":{"enum":["card","badge","panel"]},"score":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}},"theme":{"anyOf":{"object":{"props":{"density":{"enum":["compact","comfortable","spacious"]}}}}},"design":{"anyOf":{"object":{"props":{"header":{"props":{"imageMode":{"enum":["backdrop","card"]}}},"stepper":{"props":{"kind":{"enum":["numbered","segments","chips"]}}},"arms":{"anyOf":{"object":{"props":{"sides":{"items":{"props":{"count":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}},"done":{"anyOf":{"object":{"props":{"items":{"items":{"props":{"measure":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}},"repeats":{"items":{"props":{"template":{"props":{"questions":{"items":{"props":{"widget":{"anyOf":{"object":{"props":{"kind":{"enum":["table","stats","meter","bars","banner","heading"]},"items":{"items":{"props":{"measure":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}},"measure":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}},"design":{"anyOf":{"object":{"props":{"style":{"enum":["card","badge","panel"]},"score":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}}}}}}}}}}) as GetFormOutput);
 }
 
 export interface GetLivelihoodPathwayInput {
@@ -1836,12 +2104,146 @@ export interface GetSpecialFormOutput {
         };
       }[];
     } | null;
+    repeats: {
+      count: string;
+      template: {
+        id: string;
+        label: string;
+        relevant: string | null;
+        repeat: boolean;
+        questions: {
+          id: string;
+          name: string | null;
+          type: string;
+          label: string;
+          hint: string | null;
+          required: boolean;
+          relevant: string | null;
+          options: {
+            label: string;
+            value: string;
+            parentValue: string | null;
+            tone: string | null;
+          }[];
+          cascadeParentId: string | null;
+          min: number | null;
+          max: number | null;
+          step: number | null;
+          unit: string | null;
+          wholeNumber: boolean;
+          calculation: string | null;
+          defaultToday: boolean;
+          allowFuture: boolean;
+          minDate: string | null;
+          maxDate: string | null;
+          pattern: string | null;
+          message: string | null;
+          constraintMessage: string | null;
+          appearance: string | null;
+          columns: number | null;
+          tone: string | null;
+          icon: string | null;
+          widget: {
+            kind: "table" | "stats" | "meter" | "bars" | "banner" | "heading" | "__unknown__";
+            title: string | null;
+            note: string | null;
+            color: string | null;
+            tint: string | null;
+            icon: string | null;
+            columns: {
+              label: string;
+              color: string | null;
+            }[];
+            rows: {
+              label: string;
+              cells: string[];
+            }[];
+            items: {
+              label: string;
+              color: string | null;
+              target: number | null;
+              measure: {
+                kind: "sum" | "ratio" | "share" | "points" | "__unknown__";
+                ids: string[];
+                over: string[];
+                value: string | null;
+                terms: {
+                  id: string;
+                  points: {
+                    [k: string]: number | undefined;
+                  };
+                  steps: {
+                    from: number;
+                    points: number;
+                  }[];
+                  max: number;
+                  skip: string[];
+                }[];
+              };
+            }[];
+            measure: {
+              kind: "sum" | "ratio" | "share" | "points" | "__unknown__";
+              ids: string[];
+              over: string[];
+              value: string | null;
+              terms: {
+                id: string;
+                points: {
+                  [k: string]: number | undefined;
+                };
+                steps: {
+                  from: number;
+                  points: number;
+                }[];
+                max: number;
+                skip: string[];
+              }[];
+            } | null;
+            bands: {
+              from: number;
+              label: string;
+              color: string;
+            }[];
+          } | null;
+        }[];
+        design: {
+          icon: string | null;
+          color: string | null;
+          tint: string | null;
+          badge: string | null;
+          subtitle: string | null;
+          style: "card" | "badge" | "panel" | "__unknown__";
+          score: {
+            kind: "sum" | "ratio" | "share" | "points" | "__unknown__";
+            ids: string[];
+            over: string[];
+            value: string | null;
+            terms: {
+              id: string;
+              points: {
+                [k: string]: number | undefined;
+              };
+              steps: {
+                from: number;
+                points: number;
+              }[];
+              max: number;
+              skip: string[];
+            }[];
+          } | null;
+        } | null;
+      };
+      slots: number;
+      max: number;
+      add: string;
+      remove: string;
+    }[];
   } | null;
 }
 /** One purpose-built form with its questions and the choices this account may pick from */
 export function getSpecialForm(input: GetSpecialFormInput): Promise<GetSpecialFormOutput> {
   const { id, ...rest } = input;
-  return api.get<GetSpecialFormOutput>(`/api/public/mobile/special/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"theme":{"anyOf":{"object":{"props":{"density":{"enum":["compact","comfortable","spacious"]}}}}},"groups":{"items":{"props":{"questions":{"items":{"props":{"widget":{"anyOf":{"object":{"props":{"kind":{"enum":["table","stats","meter","bars","banner","heading"]},"items":{"items":{"props":{"measure":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}},"measure":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}},"design":{"anyOf":{"object":{"props":{"style":{"enum":["card","badge","panel"]},"score":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}},"design":{"anyOf":{"object":{"props":{"header":{"props":{"imageMode":{"enum":["backdrop","card"]}}},"stepper":{"props":{"kind":{"enum":["numbered","segments","chips"]}}},"arms":{"anyOf":{"object":{"props":{"sides":{"items":{"props":{"count":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}},"done":{"anyOf":{"object":{"props":{"items":{"items":{"props":{"measure":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}}}}}}) as GetSpecialFormOutput);
+  return api.get<GetSpecialFormOutput>(`/api/public/mobile/special/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"theme":{"anyOf":{"object":{"props":{"density":{"enum":["compact","comfortable","spacious"]}}}}},"groups":{"items":{"props":{"questions":{"items":{"props":{"widget":{"anyOf":{"object":{"props":{"kind":{"enum":["table","stats","meter","bars","banner","heading"]},"items":{"items":{"props":{"measure":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}},"measure":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}},"design":{"anyOf":{"object":{"props":{"style":{"enum":["card","badge","panel"]},"score":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}},"design":{"anyOf":{"object":{"props":{"header":{"props":{"imageMode":{"enum":["backdrop","card"]}}},"stepper":{"props":{"kind":{"enum":["numbered","segments","chips"]}}},"arms":{"anyOf":{"object":{"props":{"sides":{"items":{"props":{"count":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}},"done":{"anyOf":{"object":{"props":{"items":{"items":{"props":{"measure":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}},"repeats":{"items":{"props":{"template":{"props":{"questions":{"items":{"props":{"widget":{"anyOf":{"object":{"props":{"kind":{"enum":["table","stats","meter","bars","banner","heading"]},"items":{"items":{"props":{"measure":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}},"measure":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}},"design":{"anyOf":{"object":{"props":{"style":{"enum":["card","badge","panel"]},"score":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}}}}}}}}}}) as GetSpecialFormOutput);
 }
 
 export interface JoinProjectInput {
@@ -2125,6 +2527,140 @@ export interface JoinProjectOutput {
             };
           }[];
         } | null;
+        repeats: {
+          count: string;
+          template: {
+            id: string;
+            label: string;
+            relevant: string | null;
+            repeat: boolean;
+            questions: {
+              id: string;
+              name: string | null;
+              type: string;
+              label: string;
+              hint: string | null;
+              required: boolean;
+              relevant: string | null;
+              options: {
+                label: string;
+                value: string;
+                parentValue: string | null;
+                tone: string | null;
+              }[];
+              cascadeParentId: string | null;
+              min: number | null;
+              max: number | null;
+              step: number | null;
+              unit: string | null;
+              wholeNumber: boolean;
+              calculation: string | null;
+              defaultToday: boolean;
+              allowFuture: boolean;
+              minDate: string | null;
+              maxDate: string | null;
+              pattern: string | null;
+              message: string | null;
+              constraintMessage: string | null;
+              appearance: string | null;
+              columns: number | null;
+              tone: string | null;
+              icon: string | null;
+              widget: {
+                kind: "table" | "stats" | "meter" | "bars" | "banner" | "heading" | "__unknown__";
+                title: string | null;
+                note: string | null;
+                color: string | null;
+                tint: string | null;
+                icon: string | null;
+                columns: {
+                  label: string;
+                  color: string | null;
+                }[];
+                rows: {
+                  label: string;
+                  cells: string[];
+                }[];
+                items: {
+                  label: string;
+                  color: string | null;
+                  target: number | null;
+                  measure: {
+                    kind: "sum" | "ratio" | "share" | "points" | "__unknown__";
+                    ids: string[];
+                    over: string[];
+                    value: string | null;
+                    terms: {
+                      id: string;
+                      points: {
+                        [k: string]: number | undefined;
+                      };
+                      steps: {
+                        from: number;
+                        points: number;
+                      }[];
+                      max: number;
+                      skip: string[];
+                    }[];
+                  };
+                }[];
+                measure: {
+                  kind: "sum" | "ratio" | "share" | "points" | "__unknown__";
+                  ids: string[];
+                  over: string[];
+                  value: string | null;
+                  terms: {
+                    id: string;
+                    points: {
+                      [k: string]: number | undefined;
+                    };
+                    steps: {
+                      from: number;
+                      points: number;
+                    }[];
+                    max: number;
+                    skip: string[];
+                  }[];
+                } | null;
+                bands: {
+                  from: number;
+                  label: string;
+                  color: string;
+                }[];
+              } | null;
+            }[];
+            design: {
+              icon: string | null;
+              color: string | null;
+              tint: string | null;
+              badge: string | null;
+              subtitle: string | null;
+              style: "card" | "badge" | "panel" | "__unknown__";
+              score: {
+                kind: "sum" | "ratio" | "share" | "points" | "__unknown__";
+                ids: string[];
+                over: string[];
+                value: string | null;
+                terms: {
+                  id: string;
+                  points: {
+                    [k: string]: number | undefined;
+                  };
+                  steps: {
+                    from: number;
+                    points: number;
+                  }[];
+                  max: number;
+                  skip: string[];
+                }[];
+              } | null;
+            } | null;
+          };
+          slots: number;
+          max: number;
+          add: string;
+          remove: string;
+        }[];
       } | null;
     }[];
     microplan: {
@@ -2273,7 +2809,7 @@ export interface JoinProjectOutput {
 }
 /** Join one project without an account, with its project code (from the QR code or typed), its PIN when it has one, and a name for this phone */
 export function joinProject(input: JoinProjectInput): Promise<JoinProjectOutput> {
-  return api.post<JoinProjectOutput>(`/api/public/mobile/device/join`, input).then((data) => _knownEnums(data, {"props":{"workspace":{"props":{"forms":{"items":{"props":{"groups":{"items":{"props":{"questions":{"items":{"props":{"widget":{"anyOf":{"object":{"props":{"kind":{"enum":["table","stats","meter","bars","banner","heading"]},"items":{"items":{"props":{"measure":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}},"measure":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}},"design":{"anyOf":{"object":{"props":{"style":{"enum":["card","badge","panel"]},"score":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}},"theme":{"anyOf":{"object":{"props":{"density":{"enum":["compact","comfortable","spacious"]}}}}},"design":{"anyOf":{"object":{"props":{"header":{"props":{"imageMode":{"enum":["backdrop","card"]}}},"stepper":{"props":{"kind":{"enum":["numbered","segments","chips"]}}},"arms":{"anyOf":{"object":{"props":{"sides":{"items":{"props":{"count":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}},"done":{"anyOf":{"object":{"props":{"items":{"items":{"props":{"measure":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}}}}}}},"microplan":{"anyOf":{"object":{"props":{"groups":{"items":{"props":{"questions":{"items":{"props":{"widget":{"anyOf":{"object":{"props":{"kind":{"enum":["table","stats","meter","bars","banner","heading"]},"items":{"items":{"props":{"measure":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}},"measure":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}},"design":{"anyOf":{"object":{"props":{"style":{"enum":["card","badge","panel"]},"score":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}}}}}}}}}}) as JoinProjectOutput);
+  return api.post<JoinProjectOutput>(`/api/public/mobile/device/join`, input).then((data) => _knownEnums(data, {"props":{"workspace":{"props":{"forms":{"items":{"props":{"groups":{"items":{"props":{"questions":{"items":{"props":{"widget":{"anyOf":{"object":{"props":{"kind":{"enum":["table","stats","meter","bars","banner","heading"]},"items":{"items":{"props":{"measure":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}},"measure":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}},"design":{"anyOf":{"object":{"props":{"style":{"enum":["card","badge","panel"]},"score":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}},"theme":{"anyOf":{"object":{"props":{"density":{"enum":["compact","comfortable","spacious"]}}}}},"design":{"anyOf":{"object":{"props":{"header":{"props":{"imageMode":{"enum":["backdrop","card"]}}},"stepper":{"props":{"kind":{"enum":["numbered","segments","chips"]}}},"arms":{"anyOf":{"object":{"props":{"sides":{"items":{"props":{"count":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}},"done":{"anyOf":{"object":{"props":{"items":{"items":{"props":{"measure":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}},"repeats":{"items":{"props":{"template":{"props":{"questions":{"items":{"props":{"widget":{"anyOf":{"object":{"props":{"kind":{"enum":["table","stats","meter","bars","banner","heading"]},"items":{"items":{"props":{"measure":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}},"measure":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}},"design":{"anyOf":{"object":{"props":{"style":{"enum":["card","badge","panel"]},"score":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}}}}}}}}}}},"microplan":{"anyOf":{"object":{"props":{"groups":{"items":{"props":{"questions":{"items":{"props":{"widget":{"anyOf":{"object":{"props":{"kind":{"enum":["table","stats","meter","bars","banner","heading"]},"items":{"items":{"props":{"measure":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}},"measure":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}},"design":{"anyOf":{"object":{"props":{"style":{"enum":["card","badge","panel"]},"score":{"anyOf":{"object":{"props":{"kind":{"enum":["sum","ratio","share","points"]}}}}}}}}}}}}}}}}}}}}) as JoinProjectOutput);
 }
 
 export interface ListBeneficiariesInput {

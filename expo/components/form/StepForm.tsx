@@ -44,6 +44,7 @@ import { readStored, removeKey, writeJson } from "@/lib/storage";
 import { useThemeColors } from "@/lib/theme";
 import { Image } from "expo-image";
 
+import { lastItemOf, numbered, repeatKey, withRepeats, type Repeat } from "@/lib/forms/repeats";
 import { ArmSwitch, FormBand, pictureOf, SectionHead, type WidgetContext } from "./design";
 import { FormLookProvider, useLookFor } from "./look";
 import { QuestionField } from "./QuestionField";
@@ -57,6 +58,8 @@ interface Row {
   last: boolean;
   /** The switch between two sets of figures, drawn ahead of their sections. */
   arms?: boolean;
+  /** The buttons that add one more item of a repeated section, or take the last one off. */
+  repeat?: { repeat: Repeat; count: number };
 }
 
 export interface Draft {
@@ -126,7 +129,7 @@ export function StepForm({
   store: givenStore,
   submitLabel,
   theme,
-  design,
+  design: givenDesign,
   tools,
   extraCheck,
   onTouch,
@@ -135,13 +138,19 @@ export function StepForm({
 }: Props) {
   // State, LGA and Ward questions get their lists from the national registry kept on this phone.
   const places = usePlaces();
-  const groups = useMemo(() => linkPlaces(given, places), [given, places]);
+  const base = useMemo(() => linkPlaces(given, places), [given, places]);
+  const [answers, setAnswers] = useState<Responses>({});
+  // A section asked once per item (the patients of a report) is repeated as many times as its count says.
+  const grownKey = repeatKey(givenDesign, answers);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the sections change only when a count does
+  const grown = useMemo(() => withRepeats(base, givenDesign, answers), [base, givenDesign, grownKey]);
+  const groups = grown.groups;
+  const design = grown.design;
   const look = useLookFor(theme);
   const keyed = useMemo(() => keyedStore(draftKey), [draftKey]);
   const store = givenStore ?? keyed;
   const insets = useSafeAreaInsets();
   const c = useThemeColors();
-  const [answers, setAnswers] = useState<Responses>({});
   const [step, setStep] = useState(0);
   const [ready, setReady] = useState(false);
   // True when the answers kept on the phone could not be read: the form stays closed rather than opening empty.
@@ -169,7 +178,7 @@ export function StepForm({
       // An opened form the person has not touched leaves nothing behind; a reopened draft is kept up to date.
       touched.current = draft !== null;
       const start: Responses = { ...(draft?.answers ?? {}) };
-      for (const group of groups) {
+      for (const group of base) {
         for (const q of group.questions) {
           const key = answerKey(q, keyBy);
           if (q.defaultToday && isEmpty(start[key])) start[key] = today();
@@ -182,7 +191,7 @@ export function StepForm({
     return () => {
       live = false;
     };
-  }, [store, groups, keyBy, attempt]);
+  }, [store, base, keyBy, attempt]);
 
   // Saved shortly after each change, and at once when the person leaves the screen, so nothing typed is lost.
   const latest = useRef<Draft | null>(null);
@@ -216,6 +225,17 @@ export function StepForm({
   const pages = useMemo(() => pagesOf(shownGroups, design), [shownGroups, design]);
   const index = Math.min(step, Math.max(0, pages.length - 1));
   const page = pages[index];
+  // The section to open once it exists: an item just added to a repeated section.
+  const wanted = useRef<string | null>(null);
+  useEffect(() => {
+    if (!wanted.current) return;
+    const at = pages.findIndex((item) => item.groups.some((group) => group.id === wanted.current));
+    if (at < 0) return;
+    wanted.current = null;
+    setStep(at);
+    setShowProblems(false);
+    list.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [pages]);
   const owners = useMemo(() => cellOwners(groups), [groups]);
   // A form with two sets of figures (facility and outreach) shows one set at a time, picked on each of their steps.
   const arms = design?.arms ?? null;
@@ -240,6 +260,8 @@ export function StepForm({
       const shown = visibleQuestions(group, answers, map).filter((question) => !design || !owners.has(question.id));
       if (design) out.push({ key: `section:${group.id}`, group, question: null, first: false, last: shown.length === 0 });
       shown.forEach((question, at) => out.push({ key: question.id, group, question, first: at === 0, last: at === shown.length - 1 }));
+      const item = lastItemOf(design, group.id, answers);
+      if (item) out.push({ key: `repeat:${item.repeat.count}`, group, question: null, first: false, last: false, repeat: item });
     }
     return out;
   }, [page, answers, map, design, owners, arms, held, open, sided, armGroup]);
@@ -668,6 +690,43 @@ export function StepForm({
                       onDetail={(text) => detail && setAnswer(detail, text)}
                       problem={showProblems && detail ? problems[answerKey(detail, keyBy)] : undefined}
                     />
+                  </View>
+                );
+              }
+              if (row.repeat) {
+                const { repeat, count } = row.repeat;
+                const counter = groups.flatMap((group) => group.questions).find((question) => question.id === repeat.count);
+                if (!counter) return null;
+                return (
+                  <View style={[frame, { paddingTop: 12 }]}>
+                    <View className="flex-row flex-wrap gap-item">
+                      {count < repeat.max ? (
+                        <Button
+                          variant="tinted"
+                          onPress={() => {
+                            // The new item's screen opens once its section exists.
+                            wanted.current = numbered(repeat.template.id, count + 1);
+                            setAnswer(counter, String(count + 1));
+                          }}
+                        >
+                          {repeat.add}
+                        </Button>
+                      ) : null}
+                      {count > 1 ? (
+                        <Button
+                          variant="ghost"
+                          onPress={() => {
+                            // Its answers stay on the phone: adding it again brings them back.
+                            setAnswer(counter, String(count - 1));
+                            go(Math.max(0, index - 1));
+                            toast.show({ message: `${numbered(repeat.remove, count)}: done. Add it again to bring its answers back.` });
+                          }}
+                        >
+                          {numbered(repeat.remove, count)}
+                        </Button>
+                      ) : null}
+                    </View>
+                    {count >= repeat.max ? <Text className="pt-item text-[14px] text-muted-foreground">One report carries up to {repeat.max}. Send any others in a correction of this report.</Text> : null}
                   </View>
                 );
               }

@@ -97,7 +97,7 @@ import {
 } from "@/lib/sarmaan/acsmChecklist";
 import { buildNameToIdMap, evaluateRelevant } from "@/lib/skipLogic";
 
-import { awareness, AWARENESS_TARGETS, banner, BMZ_BANDS, BMZ_COMPLIANCE, decorate, heading, SEX_COLUMNS, specialDesign as designOf, specialPalette, stats, sum, table } from "./mobile-special-design";
+import { awareness, AWARENESS_TARGETS, banner, BMZ_BANDS, BMZ_COMPLIANCE, decorate, EYE_WG_MAX, heading, REPEAT_N, SEX_COLUMNS, specialDesign as designOf, specialPalette, stats, sum, table } from "./mobile-special-design";
 import { MobileFormDesign, MobileFormTheme, MobileGroup, type MobileGroupShape, type MobileQuestionShape } from "./mobile";
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
@@ -595,8 +595,9 @@ function eyeWho(facilities: FacilityRow[]): MobileQuestionShape[] {
   ];
 }
 
-/** How many patients one daily report can screen with the WG-SS; more go through the screening form of their own. */
+/** The patients of a daily report that are sections of the form itself, for app versions that cannot add more. */
 export const EYE_WG_SLOTS = 10;
+export { EYE_WG_MAX, REPEAT_N };
 const SCREENED = is("wg_screen", "yes");
 const NOT_SCREENED = "${wg_screen} != 'yes'";
 
@@ -615,26 +616,32 @@ function wgPatientQuestions(prefix: string, example: string): MobileQuestionShap
  * Disability screening inside the daily report, as on the web: the patients screened that day are entered with the
  * report and saved as its screenings, and they decide the day's persons with disability.
  */
+/** One patient's section; `n` is the patient's number, or the mark the phone replaces with it. */
+const wgPatientGroup = (n: string): MobileGroupShape =>
+  group(`wg_p${n}`, `Disability screening — Patient ${n}`, wgPatientQuestions(`wg${n}_`, `Patient ${n}`), `${SCREENED} and \${wg_count} >= ${n}`);
+
 function eyeScreeningGroups(): MobileGroupShape[] {
-  const numbers: Pair[] = Array.from({ length: EYE_WG_SLOTS }, (_, at) => [String(at + 1), at === 0 ? "1 patient" : `${at + 1} patients`] as const);
   return [
     group("wg", "Disability screening (WG-SS)", [
       q("wg_intro", "note", "The Washington Group Short Set asks each patient six short questions about seeing, hearing, walking, remembering, self-care and communicating. The answers show who has a disability, so eye care is planned for everyone."),
       choice("wg_screen", "Are you entering patients screened with the WG-SS in this report?", YES_NO, {
         hint: "Choose Yes to enter each patient here. The report then counts persons with disability from their answers.",
       }),
-      choice("wg_count", "How many patients are you entering?", numbers, {
+      count("wg_count", "How many patients are you entering?", {
         required: true,
         relevant: SCREENED,
-        hint: `Up to ${EYE_WG_SLOTS} in one report. Send any others with the form "${EYE_WG_NAME}".`,
+        min: 1,
+        max: EYE_WG_MAX,
+        hint: `Enter every patient screened today, up to ${EYE_WG_MAX} in one report. You can also add patients one at a time below.`,
       }),
       q("wg_correction_note", "note", "In a correction, enter only patients who were not sent with the earlier report: the earlier screenings are kept.", { relevant: `${SCREENED} and ${is("correction", "correct")}` }),
     ]),
-    ...Array.from({ length: EYE_WG_SLOTS }, (_, at) =>
-      group(`wg_p${at + 1}`, `Disability screening — Patient ${at + 1}`, wgPatientQuestions(`wg${at + 1}_`, `Patient ${at + 1}`), `${SCREENED} and \${wg_count} >= ${at + 1}`),
-    ),
+    ...Array.from({ length: EYE_WG_SLOTS }, (_, at) => wgPatientGroup(String(at + 1))),
   ];
 }
+
+/** The patient section the phone repeats past the form's own, with the mark where the patient's number goes. */
+export const eyeScreeningTemplate = (): MobileGroupShape => wgPatientGroup(REPEAT_N);
 
 /** Answers of the outreach arm carry this in front of the facility arm's own names. */
 const OUTREACH = "out_";
@@ -936,7 +943,7 @@ interface Meta {
 }
 
 /** When these definitions last changed: phones holding an older copy are offered the form as updated. */
-const FORMS_VERSION = "2027-01-03T00:00:00.000Z";
+const FORMS_VERSION = "2027-01-04T00:00:00.000Z";
 
 export function specialMeta(code: string): Meta | null {
   if (code === "bloomberg") return { name: BLOOMBERG_FORM_NAME, description: BLOOMBERG_FORM_DESC, version: FORMS_VERSION, colors: ["#0c2340", "#1f6feb"], requireLocation: false, bucket: "bloomberg-evidence" };
@@ -1340,7 +1347,11 @@ function wgAnswersOf(answers: Answers, prefix: string): WgAnswers {
 export function eyeScreenings(answers: Answers): EyeScreening[] {
   if (answers["wg_screen"] !== "yes") return [];
   const asked = Number(answers["wg_count"]);
-  if (!Number.isInteger(asked) || asked < 1 || asked > EYE_WG_SLOTS) throw new SpecialProblem("Choose how many patients you are entering for the disability screening.");
+  if (!Number.isInteger(asked) || asked < 1) throw new SpecialProblem("Enter how many patients you are entering for the disability screening.");
+  if (asked > EYE_WG_MAX) throw new SpecialProblem(`One report carries up to ${EYE_WG_MAX} screened patients. Send the others in a correction of this report.`);
+  // An app version from before patients could be added without limit shows only the form's own sections.
+  const sent = (at: number) => Object.keys(answers).some((key) => key.startsWith(`wg${at}_`) && !empty(answers[key]));
+  if (asked > EYE_WG_SLOTS && !sent(EYE_WG_SLOTS + 1)) throw new SpecialProblem(`This version of the app enters ${EYE_WG_SLOTS} patients in one report. Update the app to enter all ${asked}, or enter ${EYE_WG_SLOTS} here and send the others in a correction.`);
   return Array.from({ length: asked }, (_, at) => {
     const prefix = `wg${at + 1}_`;
     const who = `disability screening patient ${at + 1}`;
@@ -1363,7 +1374,13 @@ export function withScreenedDisability<T extends { pwdAge: unknown; pwd: unknown
 }
 
 /** A screening's own id, made from its report's: sending the report again never saves a patient twice. */
-const screeningId = (entryId: string, at: number): string => `${entryId.slice(0, 34)}${(at + 1).toString(16).padStart(2, "0")}`;
+const screeningId = (entryId: string, at: number): string => {
+  const n = at + 1;
+  // The first 255 keep the ids they always had. Later ones carry their number further in and end in 00, which no
+  // earlier id does, so the two never meet.
+  if (n <= 0xff) return `${entryId.slice(0, 34)}${n.toString(16).padStart(2, "0")}`;
+  return `${entryId.slice(0, 24)}${n.toString(16).padStart(4, "0")}${entryId.slice(28, 34)}00`;
+};
 
 /**
  * The screenings of a daily report as the web saves them: one row per patient, tied to the report and carrying its

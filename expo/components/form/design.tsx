@@ -79,25 +79,32 @@ function Stepper({ design, pages, index, onGo }: { design: FormDesign; pages: Pa
     );
   }
   if (s.kind === "chips") {
+    // Screens that follow each other under one name (the items of a repeated section) share one chip.
+    const runs: { label: string; icon: string | null; from: number; to: number }[] = [];
+    pages.forEach((page, at) => {
+      const run = runs[runs.length - 1];
+      if (run && run.label === page.label) run.to = at;
+      else runs.push({ label: page.label, icon: page.icon, from: at, to: at });
+    });
     return (
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 8 }}>
-        {pages.map((page, at) => {
-          const done = at < index;
-          const active = at === index;
+        {runs.map((run, at) => {
+          const done = run.to < index;
+          const active = index >= run.from && index <= run.to;
           const color = active ? s.activeInk : done ? s.doneInk : s.idleInk;
           return (
             <Pressable
               key={`${at}`}
               accessibilityRole="button"
-              accessibilityLabel={`Step ${at + 1} of ${pages.length}: ${page.label}${active ? ", current" : ""}`}
+              accessibilityLabel={`Step ${at + 1} of ${runs.length}: ${run.label}${active ? ", current" : ""}`}
               disabled={!done}
-              onPress={() => onGo(at)}
+              onPress={() => onGo(run.from)}
               className="min-h-[44px] flex-row items-center gap-[6px] rounded-full border px-[12px]"
               style={{ backgroundColor: active ? s.active : done ? s.done : s.idle, borderColor: active ? s.active : "#ffffff33" }}
             >
-              {done ? <SymbolView {...symbolProps("checkmark")} size={13} tintColor={color} /> : <DesignIcon icon={page.icon} size={13} color={color} />}
+              {done ? <SymbolView {...symbolProps("checkmark")} size={13} tintColor={color} /> : <DesignIcon icon={run.icon} size={13} color={color} />}
               <Text className="text-[12px] font-semibold" style={{ color }}>
-                {at + 1}. {page.label}
+                {at + 1}. {run.label}
               </Text>
             </Pressable>
           );

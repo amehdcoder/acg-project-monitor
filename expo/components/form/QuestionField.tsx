@@ -189,6 +189,7 @@ function Answer({ question, options, value, onChange, problem, placeWaiting, des
       // on the phone and sent with the entry.
       return <PhotoField label={question.label} value={isLocalPhoto(value) ? value : null} onChange={onChange} />;
     case "signature":
+    case "draw":
       return <SignatureField label={question.label} value={typeof value === "string" && value ? value : null} onChange={onChange} />;
     default: {
       const phone = /phone|mobile|telephone/i.test(question.name ?? "");

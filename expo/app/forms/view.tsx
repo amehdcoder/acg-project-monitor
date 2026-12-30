@@ -11,6 +11,7 @@ import { readBlankForm } from "@/lib/blank-forms";
 import { formatWhen } from "@/lib/dates";
 import { readEntryBody, useEntries } from "@/lib/entries";
 import type { EntryKind } from "@/lib/entries-core";
+import { withRepeats } from "@/lib/forms/repeats";
 import { reviewOf, type Review } from "@/lib/forms/overview";
 import { symbolProps } from "@/lib/symbols";
 import { useThemeColors } from "@/lib/theme";
@@ -34,7 +35,7 @@ export default function ViewEntryScreen() {
       if (body?.review?.length) return body.review;
       // A finalized form from before answers were kept to read is shown from its form, when both are still here.
       const form = body && formId && Object.keys(body.answers).length ? await readBlankForm(formId) : null;
-      const made = form && body ? reviewOf(form.groups, body.answers, "id") : [];
+      const made = form && body ? reviewOf(withRepeats(form.groups, form.design, body.answers).groups, body.answers, "id") : [];
       return made.length ? made : null;
     })()
       .catch(() => null)

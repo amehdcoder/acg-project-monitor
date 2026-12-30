@@ -225,7 +225,8 @@ export const Route = createFileRoute("/api/public/mobile/device/entries")({
               const patients = toEyeScreeningRows(pictured.answers, row, entryId, context);
               await collect(input.token, { id: entryId, kind: "eye_daily", formId: "eye_daily", ...stamps, data: row as unknown as Record<string, unknown> });
               // The patients screened in the report follow it; each keeps an id made from the report's, so a resend saves none twice.
-              if (patients.length) await collect(input.token, { id: entryId, kind: "eye_wgss", formId: "eye_wgss", ...stamps, data: { patients } });
+              // The collection service takes 200 patients at a time; each keeps its own id, so a part sent twice saves none twice.
+              for (let at = 0; at < patients.length; at += 200) await collect(input.token, { id: entryId, kind: "eye_wgss", formId: "eye_wgss", ...stamps, data: { patients: patients.slice(at, at + 200) } });
               await forget(device, entryId);
               return sent;
             }
