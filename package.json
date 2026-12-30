@@ -1,7 +1,12 @@
 {
   "name": "vite_react_shadcn_ts",
   "private": true,
-  "sideEffects": false,
+  "sideEffects": [
+    "./src/clientBoot.ts",
+    "./src/lib/auth/liveSessionGuard.ts",
+    "./src/lib/error-capture.ts",
+    "**/*.css"
+  ],
   "type": "module",
   "scripts": {
     "predev": "npx tsx scripts/generate-sitemap.ts",

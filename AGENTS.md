@@ -19,7 +19,7 @@
 - DHIS2 indicator labels follow the national standard "Number of …" wording in `nationalIndicators.ts` (mirrored in `_shared/`); mappings key off stable `key`, never the label — why: renames never break existing DHIS2 mappings.
 - Route all DHIS2 reporting/dashboard imports through `health-exchange`; maps use bundled Nigeria LGA/State/National boundaries — why: secrets server-side, exact geography.
 - Revoke browser EXECUTE on SECURITY DEFINER trigger/internal functions; keep it only for RLS helpers and app-called RPCs — why: smaller attack surface.
-- TanStack Start: file routes in `src/routes`, browser-only (`defaultSsr: false`), boot in `src/clientBoot.ts` (loaded browser-only from `src/router.tsx`; a `src/client.tsx` is never run), navigation via `src/lib/router-compat` — why: offline providers need device storage.
+- TanStack Start: file routes in `src/routes`, browser-only (`defaultSsr: false`), boot in `src/clientBoot.ts`, navigation via `src/lib/router-compat` — why: offline providers need device storage.
 - Backend logic stays in Cloud functions, except phone operations under `src/routes/api/public/mobile/` called via generated `expo/lib/api.gen.ts` — why: installed builds depend on a recorded contract.
 - Records/report: reads via `offlineReadCache.cachedRead`; writes via `offlineWrite.offlineMutate` (client ids, queued ops); single-tab, backoff, jittered flush — why: full offline use, no stampedes.
 - Street View uses the shared Google panorama viewer with street-level fallback — why: consistent quality.
