@@ -199,7 +199,7 @@ function cddSection(n: string): MobileGroupShape {
 }
 
 // What the web empties when the place changes: everything picked for the old place.
-const PLACE_CLEARS = ["flhf_name", "flhf_account_name", "flhf_account_number", "flhf_bank", "community_name", "settlement_name", "flhf_gps", "settlement_gps"];
+const PLACE_CLEARS = ["flhf_name", "flhf_account_name", "flhf_account_number", "flhf_bank", "community_name", "settlement_name", "flhf_gps", "settlement_gps", "community_distance_to_flhf_km", "settlement_distance_to_flhf_km"];
 const AGES = ["estimated_children_0_4", "estimated_children_5_14", "estimated_adults_15_plus"];
 const TRACHOMA_AGES = ["trachoma_0_5_months", "trachoma_6m_6y", "trachoma_7_14y", "trachoma_15_plus"];
 const DISABILITIES = ["pwd_visual", "pwd_hearing", "pwd_physical", "pwd_intellectual", "pwd_communication", "pwd_selfcare", "pwd_albinism"];
@@ -248,7 +248,7 @@ export function microplanGroups(): MobileGroupShape[] {
       q("community_gps", "geopoint", "Community GPS", { required: true, hint: "Capture this while you are in the community" }),
     ],
     settlement: [
-      q("settlement_name", "text", "Settlement Name", { appearance: "combo", suggest: "settlement", fills: "settlement_gps", hint: "Search the ward's settlements, or type a new name" }),
+      q("settlement_name", "text", "Settlement Name", { appearance: "combo", suggest: "settlement", fills: "settlement_gps", clears: ["settlement_gps", "settlement_distance_to_flhf_km"], hint: "Search the ward's settlements, or type a new name" }),
       q("settlement_mai_unguwa", "text", "Mai Unguwa"),
       q("settlement_distance_to_flhf_km", "number", "Distance to FLHF (KM)", { min: 0, max: 2000, unit: "km", hint: "Worked out from the two GPS points once both are captured", derive: { kind: "distance", points: ["settlement_gps", "flhf_gps"], note: "Haversine distance from GPS coordinates" } }),
       q("settlement_gps", "geopoint", "Settlement GPS", { required: true, relevant: "${settlement_name}", hint: "Capture this while you are in the settlement" }),

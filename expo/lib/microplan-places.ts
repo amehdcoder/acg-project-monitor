@@ -47,7 +47,15 @@ export function useMicroplanAssist(enabled: boolean): FormAssist | undefined {
     (answers: Responses) => {
       const ward = answers["ward"];
       const names = wardNames(ward);
-      if (!enabled || !names || typeof ward !== "string" || asked.current === ward) return;
+      if (!enabled) return;
+      // A list belongs to one ward: with another ward answered, or none, it is never offered.
+      if (!names || typeof ward !== "string") {
+        asked.current = null;
+        setHeld((now) => (now ? null : now));
+        return;
+      }
+      setHeld((now) => (now && now.ward !== ward ? null : now));
+      if (asked.current === ward) return;
       asked.current = ward;
       const show = (places: WardPlaces | null) => {
         if (places && asked.current === ward) setHeld({ ward, places });
