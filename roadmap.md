@@ -502,3 +502,8 @@
 - [ ] Not confirmed: joining with a real project code, an entry actually arriving from a joined phone, and scanning a QR code with a real camera. Project cases are not on the phone (no project has case types yet). Bloomberg, SARMAAN and SAIRF forms and corrections of an Eye Health daily report still need a signed-in account.
 
 - [x] Joined phones (project code or QR) also get the Records and Quizzes tabs of their project: short-lived access as the project collection account, per-phone quiz results. Checked against two real projects; a quiz was not actually submitted from a joined phone.
+
+## Training indicators from quizzes
+- [x] Any logframe activity can carry an assessment (Quizzes & assessments → Link assessments to logframe training activities), with an optional choice of how its indicator is counted; the records dashboard shows a live Training & learning indicators section; the Programme Report fills linked activities; the phone shows the training, its indicator and the person's own part at the end of a test. Totals checked against two real quizzes' stored results; phone card checked in Quick view (light and dark) with stand-in replies.
+- [ ] Not confirmed: the dashboard section and the linking screen as a signed-in administrator (signed-in web checks are not available here), and a real test sent from a phone for a linked quiz. Only one quiz is linked today (Accelerate, unpublished, no results yet).
+
