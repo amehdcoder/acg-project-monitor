@@ -70,6 +70,7 @@ import { Route as ApiPublicMobileLivelihoodVerificationsRouteImport } from './ro
 import { Route as ApiPublicMobileLivelihoodWorkRouteImport } from './routes/api/public/mobile/livelihood/work'
 import { Route as ApiPublicMobileMicroplanIndexRouteImport } from './routes/api/public/mobile/microplan/index'
 import { Route as ApiPublicMobileMicroplanProjectIdRouteImport } from './routes/api/public/mobile/microplan/$projectId'
+import { Route as ApiPublicMobileMicroplanPlacesRouteImport } from './routes/api/public/mobile/microplan/places'
 import { Route as ApiPublicMobilePhotosIndexRouteImport } from './routes/api/public/mobile/photos/index'
 import { Route as ApiPublicMobilePhotosAttachRouteImport } from './routes/api/public/mobile/photos/attach'
 import { Route as ApiPublicMobileQuizzesIndexRouteImport } from './routes/api/public/mobile/quizzes/index'
@@ -416,6 +417,12 @@ const ApiPublicMobileMicroplanProjectIdRoute =
     path: '/api/public/mobile/microplan/$projectId',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicMobileMicroplanPlacesRoute =
+  ApiPublicMobileMicroplanPlacesRouteImport.update({
+    id: '/api/public/mobile/microplan/places',
+    path: '/api/public/mobile/microplan/places',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicMobilePhotosIndexRoute =
   ApiPublicMobilePhotosIndexRouteImport.update({
     id: '/api/public/mobile/photos/',
@@ -541,6 +548,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/livelihood/verifications': typeof ApiPublicMobileLivelihoodVerificationsRoute
   '/api/public/mobile/livelihood/work': typeof ApiPublicMobileLivelihoodWorkRoute
   '/api/public/mobile/microplan/$projectId': typeof ApiPublicMobileMicroplanProjectIdRoute
+  '/api/public/mobile/microplan/places': typeof ApiPublicMobileMicroplanPlacesRoute
   '/api/public/mobile/photos/attach': typeof ApiPublicMobilePhotosAttachRoute
   '/api/public/mobile/quizzes/$id': typeof ApiPublicMobileQuizzesIdRoute
   '/api/public/mobile/records/$id': typeof ApiPublicMobileRecordsIdRoute
@@ -615,6 +623,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/livelihood/verifications': typeof ApiPublicMobileLivelihoodVerificationsRoute
   '/api/public/mobile/livelihood/work': typeof ApiPublicMobileLivelihoodWorkRoute
   '/api/public/mobile/microplan/$projectId': typeof ApiPublicMobileMicroplanProjectIdRoute
+  '/api/public/mobile/microplan/places': typeof ApiPublicMobileMicroplanPlacesRoute
   '/api/public/mobile/photos/attach': typeof ApiPublicMobilePhotosAttachRoute
   '/api/public/mobile/quizzes/$id': typeof ApiPublicMobileQuizzesIdRoute
   '/api/public/mobile/records/$id': typeof ApiPublicMobileRecordsIdRoute
@@ -690,6 +699,7 @@ export interface FileRoutesById {
   '/api/public/mobile/livelihood/verifications': typeof ApiPublicMobileLivelihoodVerificationsRoute
   '/api/public/mobile/livelihood/work': typeof ApiPublicMobileLivelihoodWorkRoute
   '/api/public/mobile/microplan/$projectId': typeof ApiPublicMobileMicroplanProjectIdRoute
+  '/api/public/mobile/microplan/places': typeof ApiPublicMobileMicroplanPlacesRoute
   '/api/public/mobile/photos/attach': typeof ApiPublicMobilePhotosAttachRoute
   '/api/public/mobile/quizzes/$id': typeof ApiPublicMobileQuizzesIdRoute
   '/api/public/mobile/records/$id': typeof ApiPublicMobileRecordsIdRoute
@@ -766,6 +776,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/livelihood/verifications'
     | '/api/public/mobile/livelihood/work'
     | '/api/public/mobile/microplan/$projectId'
+    | '/api/public/mobile/microplan/places'
     | '/api/public/mobile/photos/attach'
     | '/api/public/mobile/quizzes/$id'
     | '/api/public/mobile/records/$id'
@@ -840,6 +851,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/livelihood/verifications'
     | '/api/public/mobile/livelihood/work'
     | '/api/public/mobile/microplan/$projectId'
+    | '/api/public/mobile/microplan/places'
     | '/api/public/mobile/photos/attach'
     | '/api/public/mobile/quizzes/$id'
     | '/api/public/mobile/records/$id'
@@ -914,6 +926,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/livelihood/verifications'
     | '/api/public/mobile/livelihood/work'
     | '/api/public/mobile/microplan/$projectId'
+    | '/api/public/mobile/microplan/places'
     | '/api/public/mobile/photos/attach'
     | '/api/public/mobile/quizzes/$id'
     | '/api/public/mobile/records/$id'
@@ -989,6 +1002,7 @@ export interface RootRouteChildren {
   ApiPublicMobileLivelihoodVerificationsRoute: typeof ApiPublicMobileLivelihoodVerificationsRoute
   ApiPublicMobileLivelihoodWorkRoute: typeof ApiPublicMobileLivelihoodWorkRoute
   ApiPublicMobileMicroplanProjectIdRoute: typeof ApiPublicMobileMicroplanProjectIdRoute
+  ApiPublicMobileMicroplanPlacesRoute: typeof ApiPublicMobileMicroplanPlacesRoute
   ApiPublicMobilePhotosAttachRoute: typeof ApiPublicMobilePhotosAttachRoute
   ApiPublicMobileQuizzesIdRoute: typeof ApiPublicMobileQuizzesIdRoute
   ApiPublicMobileRecordsIdRoute: typeof ApiPublicMobileRecordsIdRoute
@@ -1435,6 +1449,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobileMicroplanProjectIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/mobile/microplan/places': {
+      id: '/api/public/mobile/microplan/places'
+      path: '/api/public/mobile/microplan/places'
+      fullPath: '/api/public/mobile/microplan/places'
+      preLoaderRoute: typeof ApiPublicMobileMicroplanPlacesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/mobile/photos/': {
       id: '/api/public/mobile/photos/'
       path: '/api/public/mobile/photos'
@@ -1576,6 +1597,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMobileLivelihoodWorkRoute: ApiPublicMobileLivelihoodWorkRoute,
   ApiPublicMobileMicroplanProjectIdRoute:
     ApiPublicMobileMicroplanProjectIdRoute,
+  ApiPublicMobileMicroplanPlacesRoute: ApiPublicMobileMicroplanPlacesRoute,
   ApiPublicMobilePhotosAttachRoute: ApiPublicMobilePhotosAttachRoute,
   ApiPublicMobileQuizzesIdRoute: ApiPublicMobileQuizzesIdRoute,
   ApiPublicMobileRecordsIdRoute: ApiPublicMobileRecordsIdRoute,

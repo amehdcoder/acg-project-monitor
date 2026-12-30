@@ -72,6 +72,21 @@ export const MobileSectionDesign = z.object({
   style: z.enum(["card", "badge", "panel"]).default("card"),
   /** Shown as "score / most" beside the title. */
   score: MobileMeasure.nullable().default(null),
+  /** A picture by name (the phone carries it) drawn beside the heading, as the web form's illustrated sections. */
+  image: z.string().nullable().default(null),
+});
+
+/** A value the form works out itself, shown in place of typing while it applies, as the web form does. */
+export const MobileDerive = z.object({
+  /** sum: the first list in `sums` whose shown questions add up to more than zero. distance: kilometres between
+   *  the two GPS answers named in `points`. Anything else (a newer form) derives nothing. */
+  kind: z.string(),
+  sums: z.array(z.array(z.string())).default([]),
+  points: z.array(z.string()).default([]),
+  /** Said under the value while it is worked out. */
+  note: z.string().nullable().default(null),
+  /** Never typed, even while there is nothing to work out. */
+  locked: z.boolean().default(false),
 });
 
 export const MobileQuestion = z.object({
@@ -113,6 +128,16 @@ export const MobileQuestion = z.object({
   icon: z.string().nullable().default(null),
   /** Set on a note that stands for something drawn: older app versions show the note's words instead. */
   widget: MobileWidget.nullable().default(null),
+  // The web form's own behaviour beyond checks. Added later still: every one is optional.
+  /** The answer a new entry starts with; "{year}" stands for the current year. */
+  initial: z.string().nullable().default(null),
+  derive: MobileDerive.nullable().default(null),
+  /** Answers emptied when this one changes, as the web form empties what depended on it. */
+  clears: z.array(z.string()).default([]),
+  /** For a typed answer offered with a list to pick from: which list ("banks", "flhf", "settlement"). */
+  suggest: z.string().nullable().default(null),
+  /** The GPS question a picked suggestion fills in when the list knows where it is. */
+  fills: z.string().nullable().default(null),
 });
 
 export const MobileGroup = z.object({
@@ -339,6 +364,8 @@ export const MobileFormDesign = z.object({
     activeInk: z.string(),
     idle: z.string(),
     idleInk: z.string(),
+    /** For chips: "icons" draws each step as a round icon over its number and name. */
+    shape: z.string().nullable().default(null),
   }),
   /** The web form's steps, each showing one or more sections. A section named in no step gets a step of its own. */
   steps: z.array(z.object({ label: z.string(), icon: z.string().nullable().default(null), groups: z.array(z.string()) })),
@@ -398,6 +425,8 @@ export const MobileFormDesign = z.object({
         template: MobileGroup,
         slots: z.number().int(),
         max: z.number().int(),
+        /** The fewest that may stay once added; 0 lets the last one be taken off. */
+        min: z.number().int().default(1),
         /** The button that adds one more. */
         add: z.string(),
         /** The button that takes the last one off; "{n}" is its number. */

@@ -10,6 +10,7 @@ import { isSupported, mustAnswer, type FormOption, type FormQuestion, plainText 
 import { isLight, noteColors } from "@/lib/forms/look";
 import { PhotoField } from "@/components/photo-field";
 import { SignatureField } from "@/components/signature-field";
+import type { Suggestion } from "@/lib/microplan-places";
 import { isLocalPhoto } from "@/lib/photos-core";
 import { capturePosition, describePosition, type Position } from "@/lib/location";
 import { symbolProps } from "@/lib/symbols";
@@ -17,7 +18,8 @@ import { useAppColorScheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 import { ChoiceField } from "./ChoiceField";
-import { ButtonsChoice, ChipsChoice, KpiInput, SwitchChoice, TickLine, WidgetView, type WidgetContext } from "./design";
+import { ComboField } from "./ComboField";
+import { ButtonsChoice, ChipsChoice, DerivedValue, KpiInput, SubHeading, SwitchChoice, TickLine, ToggleChoice, WidgetView, type WidgetContext } from "./design";
 import { useFormColors, useFormLook } from "./look";
 
 interface Props {
@@ -35,6 +37,12 @@ interface Props {
   designed?: boolean | undefined;
   /** What a table, a total or a score among the questions is worked out from. */
   widgets?: WidgetContext | undefined;
+  /** For a question the form works out itself: its value just now, or null while the person may type it. */
+  derived?: number | null | undefined;
+  /** The names to pick from for a typed answer drawn as "search or add". */
+  suggestions?: Suggestion[] | undefined;
+  /** Keeps a picked name, with whatever the list knows about it. */
+  onPick?: ((suggestion: Suggestion) => void) | undefined;
 }
 
 // A drawing this version does not know is shown as the note it stands for.
@@ -78,6 +86,7 @@ function LocationInput({ value, onChange }: { value: unknown; onChange: (value: 
   return (
     <View className="gap-stack">
       {isPosition(value) ? <Text className="text-[17px]">{describePosition(value)}</Text> : null}
+      {isPosition(value) && (value as { source?: unknown }).source === "grid3" ? <Text className="text-[13px] text-primary">Auto-populated from the GRID3 database. Capture again while you are there to replace it.</Text> : null}
       {problem ? <Text className="text-[15px] text-destructive">{problem}</Text> : null}
       <View className="flex-row flex-wrap items-center gap-item">
         <Button variant="tinted" disabled={busy} onPress={capture}>
@@ -89,8 +98,13 @@ function LocationInput({ value, onChange }: { value: unknown; onChange: (value: 
   );
 }
 
-function Answer({ question, options, value, onChange, problem, placeWaiting, designed }: Props) {
+function Answer({ question, options, value, onChange, problem, placeWaiting, designed, suggestions, onPick }: Props) {
   const invalid = problem ? INVALID : undefined;
+  // A name searched in a list or typed when it is not there, as the web form's "search or add" boxes.
+  if (designed && question.appearance === "combo" && (question.type === "text" || question.type === "string")) {
+    const text = typeof value === "string" ? value : "";
+    return <ComboField label={plainText(question.label)} value={text} suggestions={suggestions ?? []} onText={onChange} onPick={onPick ?? ((item) => onChange(item.value))} invalid={!!problem} />;
+  }
   if (!isSupported(question)) {
     return (
       <Text className="text-[15px] text-muted-foreground">
@@ -193,6 +207,8 @@ function Answer({ question, options, value, onChange, problem, placeWaiting, des
       return <SignatureField label={question.label} value={typeof value === "string" && value ? value : null} onChange={onChange} />;
     default: {
       const phone = /phone|mobile|telephone/i.test(question.name ?? "");
+      // An answer the form allows digits only (an account number) gets the number keys.
+      const digits = /^\^\[0-9\]\{(\d+)\}\$$/.exec(question.pattern ?? "");
       return (
         <Input
           value={typeof value === "string" ? value : value === undefined || value === null ? "" : String(value)}
@@ -200,7 +216,8 @@ function Answer({ question, options, value, onChange, problem, placeWaiting, des
           // Short answers stay on one line; anything that is not a plain text question gets room to write.
           multiline={question.type !== "text"}
           className={invalid}
-          keyboardType={phone ? "phone-pad" : "default"}
+          keyboardType={phone ? "phone-pad" : digits ? "number-pad" : "default"}
+          maxLength={digits ? Number(digits[1]) : undefined}
           textContentType={phone ? "telephoneNumber" : "none"}
           placeholder="Your answer"
           accessibilityLabel={question.label}
@@ -247,6 +264,7 @@ export function QuestionField(props: Props) {
   const look = useFormLook();
   const c = useFormColors();
   if (props.designed && question.widget && props.widgets && KNOWN_WIDGETS.has(question.widget.kind)) return <WidgetView question={question} context={props.widgets} />;
+  if (props.designed && question.type === "note" && question.appearance === "subheading") return <SubHeading question={question} />;
   if (question.type === "note") return <Note question={question} />;
   const trouble = problem ? (
     <View accessibilityLiveRegion="polite" className="flex-row items-start gap-inline">
@@ -256,10 +274,14 @@ export function QuestionField(props: Props) {
       <Text className="flex-1 text-[14px] text-destructive">{problem}</Text>
     </View>
   ) : null;
+  // A value the form works out itself is shown, not typed, while it applies.
+  const worked = !!question.derive && props.derived !== undefined && (props.derived !== null || question.derive.locked === true);
   if (props.designed) {
     // Controls that carry their own label, as on the web form.
     const own =
-      question.type === "acknowledge" ? (
+      question.appearance === "toggle" && question.type === "select_one" ? (
+        <ToggleChoice question={question} value={props.value} onChange={props.onChange} />
+      ) : question.type === "acknowledge" ? (
         <TickLine question={question} value={props.value} onChange={props.onChange} invalid={!!problem} />
       ) : question.appearance === "switch" && question.type === "select_one" ? (
         <SwitchChoice question={question} value={props.value} onChange={props.onChange} />
@@ -279,11 +301,12 @@ export function QuestionField(props: Props) {
         <View className="gap-[2px]">
           <Text className="text-[15px] font-semibold leading-[21px]">
             {plainText(question.label)}
+            {worked && question.derive?.kind === "distance" ? " — auto-computed ✓" : ""}
             {mustAnswer(question) ? <Text className="text-[15px] font-semibold text-destructive"> *</Text> : null}
           </Text>
-          {question.hint ? <Text className="text-[13px] leading-[18px] text-muted-foreground">{plainText(question.hint)}</Text> : null}
+          {question.hint && !worked ? <Text className="text-[13px] leading-[18px] text-muted-foreground">{plainText(question.hint)}</Text> : null}
         </View>
-        <Answer {...props} />
+        {worked ? <DerivedValue question={question} value={props.derived ?? null} /> : <Answer {...props} />}
         {trouble}
       </View>
     );

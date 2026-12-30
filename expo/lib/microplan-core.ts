@@ -1,4 +1,4 @@
-// The Geo Microplanning entry form on the phone, as plain data: how its place choices are filled in from the
+// The Geospatial Microplanning form on the phone, as plain data: how its place choices are filled in from the
 // downloaded copy, and the checks made before an entry is finalized. Mirrors the server's rules in
 // src/lib/api-schemas/mobile-microplan.ts, so an entry finalized offline is not refused when it is sent.
 
@@ -33,13 +33,34 @@ export function placeOptions(places: Places): { state: Option[]; lga: Option[]; 
   return { state, lga, ward };
 }
 
-/** Gives the State, LGA and Ward questions their choices. */
-export function withPlaces<Q extends { id: string; options: Option[] }, G extends { questions: Q[] }>(groups: G[], places: Places): G[] {
+/** The bank names as the choices of a bank question: the name is both what is shown and what is kept. */
+export const bankOptions = (banks: readonly string[]): Option[] => banks.map((name) => ({ label: name, value: name, parentValue: null }));
+
+/** Gives the State, LGA and Ward questions their choices, and every bank question the list of banks. */
+export function withPlaces<Q extends { id: string; options: Option[]; suggest?: string | null | undefined }, G extends { questions: Q[] }>(groups: G[], places: Places, banks: Option[] = []): G[] {
   const options = placeOptions(places);
   return groups.map((group) => ({
     ...group,
-    questions: group.questions.map((question) => (question.id === "state" || question.id === "lga" || question.id === "ward" ? { ...question, options: options[question.id] } : question)),
+    questions: group.questions.map((question) =>
+      question.id === "state" || question.id === "lga" || question.id === "ward" ? { ...question, options: options[question.id] } : question.suggest === "banks" && banks.length ? { ...question, options: banks } : question,
+    ),
   }));
+}
+
+const EARLIER_NAME = "Geo Microplanning — New Entry";
+export const MICROPLAN_NAME = "Geospatial Microplanning form";
+/** A copy downloaded under the form's earlier name is listed under its present one. */
+export const microplanName = (name: string): string => (name === EARLIER_NAME ? MICROPLAN_NAME : name);
+
+/** The CDDs an entry carries, by number: as many as were added, or the second and third the earlier form asked about. */
+export function cddSlots(answers: Record<string, unknown>): number[] {
+  const asked = answers["cdd_count"];
+  if (asked !== undefined && asked !== null && asked !== "") {
+    const many = Number(asked);
+    return Number.isInteger(many) && many > 0 ? Array.from({ length: many }, (_, at) => at + 1) : [];
+  }
+  const second = answers["cdd_more"] === "yes";
+  return [1, ...(second ? [2] : []), ...(second && answers["cdd_more2"] === "yes" ? [3] : [])];
 }
 
 const text = (value: unknown): string => (typeof value === "string" ? value.trim() : typeof value === "number" ? String(value) : "");
@@ -56,12 +77,10 @@ function accountProblem(value: unknown): string | null {
 export function microplanProblem(answers: Record<string, unknown>): string | null {
   const flhf = accountProblem(answers["flhf_account_number"]);
   if (flhf) return `FLHF account number: ${flhf}`;
-  const second = answers["cdd_more"] === "yes";
-  const slots = [1, ...(second ? [2] : []), ...(second && answers["cdd_more2"] === "yes" ? [3] : [])];
-  for (const slot of slots) {
+  for (const slot of cddSlots(answers)) {
     const name = text(answers[`cdd${slot}_name`]);
     const others = ["phone", "account_name", "account_number", "bank"].some((field) => text(answers[`cdd${slot}_${field}`]));
-    const label = slot === 1 ? "CDD" : `CDD ${slot}`;
+    const label = `CDD ${slot}`;
     if (!name && others) return `${label}: enter the CDD's name.`;
     const account = accountProblem(answers[`cdd${slot}_account_number`]);
     if (account) return `${label} account number: ${account}`;

@@ -7,7 +7,7 @@ import { withBlank, type BlankForm } from "./blank-core";
 import { fetchWorkspace, type Workspace } from "./device";
 import { isDeviceAccount } from "./device-core";
 import { isKoboId, KOBO_SECTION } from "./kobo/engine";
-import { isMicroplanId, microplanBlankId, withPlaces } from "./microplan-core";
+import { bankOptions, isMicroplanId, microplanBlankId, microplanName, withPlaces } from "./microplan-core";
 import { isSpecialId } from "./special-core";
 import { listKeys, readJson, readStored, removeKeys, storageAccount, writeJson } from "./storage";
 import { withTimeout } from "./timeout";
@@ -52,7 +52,7 @@ export function loadBlankForms(): Promise<boolean> {
       loaded = null;
       return false;
     }
-    blanks = list;
+    blanks = list.map((blank) => (isMicroplanId(blank.id) ? { ...blank, name: microplanName(blank.name) } : blank));
     notify();
     return true;
   })();
@@ -66,21 +66,28 @@ export function resetBlankForms() {
   notify();
 }
 
-/** The Geo Microplanning form is kept with its places; they become the State, LGA and Ward choices when it opens. */
+/**
+ * The Geospatial Microplanning form is kept with its places and its bank list; they become the choices of the
+ * State, LGA, Ward and bank questions when it opens. A copy kept before the form was drawn as its web version
+ * has no look of its own and opens as it always did.
+ */
 function fillable(saved: GetMicroplanFormOutput): GetFormOutput {
+  const banks = bankOptions(saved.banks ?? []);
+  const design = saved.design ?? null;
   return {
     id: microplanBlankId(saved.projectId),
-    name: saved.name,
+    name: microplanName(saved.name),
     description: null,
     projectId: saved.projectId,
     projectName: saved.projectName,
     questionCount: saved.questionCount,
     fillable: true,
     requireLocation: false,
-    theme: null,
-    design: null,
+    theme: saved.theme ?? null,
+    // The card repeated per CDD offers the same banks as the form's own cards.
+    design: design ? { ...design, repeats: (design.repeats ?? []).map((repeat) => ({ ...repeat, template: withPlaces([repeat.template], {}, banks)[0] ?? repeat.template })) } : null,
     updatedAt: saved.updatedAt,
-    groups: withPlaces(saved.groups, saved.places),
+    groups: withPlaces(saved.groups, saved.places, banks),
   };
 }
 

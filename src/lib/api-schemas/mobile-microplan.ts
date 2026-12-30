@@ -1,15 +1,18 @@
-// The Geospatial Microplanning "New Entry" form as the mobile app fills it in, and how its answers become a
-// microplan entry. Mirrors src/components/Microplanning/MicroplanEntryForm.tsx: keep the two in step.
+// The Geospatial Microplanning form as the mobile app fills it in, and how its answers become a microplan entry.
+// Mirrors src/components/Microplanning/MicroplanEntryForm.tsx, its look included (MicroplanWizardChrome,
+// microplanArtwork and the .microplan-* styles): keep them in step.
 // Installed phone builds depend on these shapes: change them additively (see the expo-backend-api skill).
 import { z } from "zod/v4";
 
+import bankDirectory from "@/lib/microplanning/nigeriaBanks.json";
+
 import { cddLegacyColumns, validatedCddDetails, validatedMicroplanBanking } from "../../../supabase/functions/_shared/microplanBanking";
 
-import { MobileGroup, type MobileGroupShape, type MobileQuestionShape } from "./mobile";
+import { MobileFormDesign, MobileFormTheme, MobileGroup, type MobileGroupShape, type MobileQuestionShape } from "./mobile";
 
 /** Raised whenever the questions below change, so phones holding the form are offered the update. */
-export const MICROPLAN_FORM_VERSION = "2027-01-05T00:00:00.000Z";
-export const MICROPLAN_FORM_NAME = "Geo Microplanning — New Entry";
+export const MICROPLAN_FORM_VERSION = "2027-01-06T00:00:00.000Z";
+export const MICROPLAN_FORM_NAME = "Geospatial Microplanning form";
 
 /** State → LGA → wards the project works in. */
 export type Places = Record<string, Record<string, string[]>>;
@@ -26,7 +29,16 @@ export const MicroplanForm = MicroplanFormSummary.extend({
   /** The State, LGA and Ward choices; the phone fills them into the three location questions. */
   places: z.record(z.string(), z.record(z.string(), z.array(z.string()))),
   groups: z.array(MobileGroup),
+  // The web form's look and its bank list. Added later: an older app version reads the form without them.
+  theme: MobileFormTheme.nullable().default(null),
+  design: MobileFormDesign.nullable().default(null),
+  /** The bank names offered for every bank question; any other name can still be typed. */
+  banks: z.array(z.string()).default([]),
 });
+
+/** A facility or settlement the GRID3 lists hold for a ward, with where it is when known. */
+export const MicroplanPlace = z.object({ name: z.string(), lat: z.number().nullable(), lng: z.number().nullable() });
+export const MicroplanWardPlaces = z.object({ facilities: z.array(MicroplanPlace), settlements: z.array(MicroplanPlace) });
 
 export interface ProjectScope {
   states: string[];
@@ -87,6 +99,30 @@ const YES_NO: [string, string][] = [
   ["yes", "Yes"],
   ["no", "No"],
 ];
+/** A yes/no the web draws as a switch that starts off; an older app version lists it as Yes and No. */
+const toggle = (id: string, label: string, extra: Extra = {}) => choice(id, label, YES_NO, { appearance: "toggle", ...extra });
+/** The small heading inside a section, as above the web's banking boxes. */
+const subheading = (id: string, label: string, icon: string | null, relevant: string | null = null): MobileQuestionShape => q(id, "note", label, { appearance: "subheading", icon, relevant });
+
+// Icons are named "ios|android": an SF Symbol and the Material Symbol that stands for it.
+const ICON = {
+  calendar: "calendar|calendar_month",
+  building: "building.2|apartment",
+  people: "person.2|group",
+  pin: "mappin.and.ellipse|location_on",
+  access: "figure.roll|accessible",
+  eye: "eye|visibility",
+  clip: "checklist|checklist",
+  leaf: "leaf|eco",
+  bank: "building.columns|account_balance",
+  person: "person|person",
+} as const;
+
+// The web form's colours (.microplan-entry): green, gold and earth section tones on a pale surface.
+const GREEN = "#147B42";
+const GOLD = "#F5B800";
+const EARTH = "#8B4C18";
+const INK = "#0F1D48";
 
 const CHOICES = {
   campaign_type: [
@@ -108,93 +144,125 @@ const CHOICES = {
     ["survey", "Survey/Study"],
     ["other", "Other"],
   ],
+  // The marks in front of each choice are the web form's own.
   terrain_type: [
-    ["flat", "Flat"],
-    ["hilly", "Hilly"],
-    ["mountainous", "Mountainous"],
-    ["riverine", "Riverine"],
-    ["swampy", "Swampy"],
-    ["desert", "Desert"],
-    ["forest", "Forest"],
+    ["flat", "🌾 Flat"],
+    ["hilly", "⛰️ Hilly"],
+    ["mountainous", "🏔️ Mountainous"],
+    ["riverine", "🌊 Riverine"],
+    ["swampy", "🏝️ Swampy"],
+    ["desert", "🏜️ Desert"],
+    ["forest", "🌲 Forest"],
   ],
   accessibility: [
-    ["accessible", "Accessible"],
-    ["hard_to_reach", "Hard to Reach"],
-    ["inaccessible", "Inaccessible"],
-    ["seasonal", "Seasonal Access"],
+    ["accessible", "✅ Accessible"],
+    ["hard_to_reach", "⚠️ Hard to Reach"],
+    ["inaccessible", "🚫 Inaccessible"],
+    ["seasonal", "🌧️ Seasonal Access"],
   ],
   security_clearance: [
-    ["cleared", "Cleared"],
-    ["partial", "Partial"],
-    ["not_cleared", "Not Cleared"],
-    ["unknown", "Unknown"],
+    ["cleared", "🟢 Cleared"],
+    ["partial", "🟡 Partial"],
+    ["not_cleared", "🔴 Not Cleared"],
+    ["unknown", "⚪ Unknown"],
   ],
 } satisfies Record<string, [string, string][]>;
 
-/** How many CDDs the phone form has room for; the web form takes any number. */
+/** How many CDDs the form's own sections hold, for app versions that cannot add more; newer ones add any number. */
 export const MICROPLAN_CDD_SLOTS = 3;
+/** The most CDDs one entry carries. */
+export const MICROPLAN_CDD_MAX = 50;
+/** Stands for a CDD's number in the section the phone repeats. */
+const N = "{n}";
 
-function cddQuestions(slot: number, relevant: string | null): MobileQuestionShape[] {
-  const n = slot === 1 ? "CDD" : `CDD ${slot}`;
+const ACCOUNT = { pattern: "^[0-9]{10}$", constraintMessage: "Enter exactly 10 digits for a Nigerian account number." } as const;
+/** The three banking boxes under their heading, as the web's MicroplanBankingFields. */
+function banking(prefix: string, kind: string, relevant: string | null = null): MobileQuestionShape[] {
   return [
-    q(`cdd${slot}_name`, "text", `${n} name`, { relevant }),
-    q(`cdd${slot}_phone`, "text", `${n} phone number`, { relevant }),
-    q(`cdd${slot}_account_name`, "text", `${n} account name`, { relevant }),
-    q(`cdd${slot}_account_number`, "text", `${n} account number`, { relevant, hint: "Exactly 10 digits" }),
-    q(`cdd${slot}_bank`, "text", `${n} bank`, { relevant }),
+    subheading(`${prefix}banking`, `${kind} banking details · Optional`, ICON.bank, relevant),
+    q(`${prefix}account_name`, "text", `${kind} Account Name`, { relevant }),
+    q(`${prefix}account_number`, "text", `${kind} Account Number`, { relevant, hint: "10-digit account number", ...ACCOUNT }),
+    q(`${prefix}bank`, "text", `${kind} Bank`, { relevant, appearance: "combo", suggest: "banks" }),
   ];
 }
 
-/** The eleven sections of the web form, in its order. State, LGA and Ward get their choices on the phone. */
+/** One CDD's card: name, phone and bank details. `n` is the CDD's number, or the mark the phone replaces. */
+function cddSection(n: string): MobileGroupShape {
+  return {
+    id: `cdd_${n}`,
+    label: `CDD ${n}`,
+    relevant: `\${cdd_count} >= ${n}`,
+    repeat: false,
+    design: { style: "panel", color: "#8a6500", icon: ICON.person, subtitle: "Name, phone number and account details" },
+    questions: [q(`cdd${n}_name`, "text", "CDD Name"), q(`cdd${n}_phone`, "text", "Phone Number"), ...banking(`cdd${n}_`, "CDD")],
+  };
+}
+
+// What the web empties when the place changes: everything picked for the old place.
+const PLACE_CLEARS = ["flhf_name", "flhf_account_name", "flhf_account_number", "flhf_bank", "community_name", "settlement_name", "flhf_gps", "settlement_gps"];
+const AGES = ["estimated_children_0_4", "estimated_children_5_14", "estimated_adults_15_plus"];
+const TRACHOMA_AGES = ["trachoma_0_5_months", "trachoma_6m_6y", "trachoma_7_14y", "trachoma_15_plus"];
+const DISABILITIES = ["pwd_visual", "pwd_hearing", "pwd_physical", "pwd_intellectual", "pwd_communication", "pwd_selfcare", "pwd_albinism"];
+
+// The web's eleven illustrated sections (microplanArtwork): picture, number, description and tone.
+const SECTIONS: { id: string; label: string; description: string; tone: string; icon: string }[] = [
+  { id: "campaign", label: "Campaign & Year", description: "Year of microplanning and campaign details", tone: GOLD, icon: ICON.calendar },
+  { id: "admin", label: "Administrative Hierarchy", description: "State, LGA and Ward selection", tone: GREEN, icon: ICON.building },
+  { id: "flhf", label: "Frontline Health Facility (FLHF)", description: "Select facility and capture location", tone: EARTH, icon: ICON.building },
+  { id: "community", label: "Community Information", description: "Community details and leadership", tone: GREEN, icon: ICON.people },
+  { id: "settlement", label: "Settlement Information", description: "Settlement, main landmark and distance", tone: GOLD, icon: ICON.pin },
+  { id: "terrain", label: "Terrain & Accessibility", description: "Physical terrain and access details", tone: EARTH, icon: ICON.pin },
+  { id: "population", label: "Estimated Population (Standard)", description: "Population estimates by age group", tone: GREEN, icon: ICON.people },
+  { id: "disability", label: "Disability Disaggregation (by Type)", description: "Estimated number of persons with disability", tone: EARTH, icon: ICON.access },
+  { id: "trachoma", label: "Trachoma Age Disaggregation (Optional)", description: "Trachoma-specific population data", tone: GREEN, icon: ICON.eye },
+  { id: "cdd", label: "CDD Information", description: "Community Directed Distributor details", tone: GOLD, icon: ICON.clip },
+  { id: "notes", label: "Additional Notes", description: "Any other relevant information", tone: EARTH, icon: ICON.leaf },
+];
+
+/** The eleven sections of the web form, in its order, then a card per CDD. State, LGA and Ward get their choices on the phone. */
 export function microplanGroups(): MobileGroupShape[] {
   const trachoma = "${trachoma_enabled} = 'yes'";
-  const group = (id: string, label: string, questions: MobileQuestionShape[]): MobileGroupShape => ({ id, label, relevant: null, repeat: false, questions });
-  return [
-    group("campaign", "Campaign & Year", [
-      count("year_of_microplanning", "Year of Microplanning", { required: true, min: 2000, max: 2100, hint: "For example 2026" }),
-      choice("campaign_type", "Campaign Type", CHOICES.campaign_type, { hint: "NTD (MDA) is used when this is left blank" }),
+  const questions: Record<string, MobileQuestionShape[]> = {
+    campaign: [
+      count("year_of_microplanning", "Year of Microplanning", { required: true, min: 2000, max: 2100, initial: "{year}" }),
+      choice("campaign_type", "Campaign Type", CHOICES.campaign_type, { initial: "ntd" }),
       choice("population_source", "Source of Population Data", CHOICES.population_source),
-    ]),
-    group("admin", "Administrative Hierarchy", [
-      q("state", "select_one", "State", { required: true }),
-      q("lga", "select_one", "LGA", { required: true, cascadeParentId: "state" }),
-      q("ward", "select_one", "Ward", { required: true, cascadeParentId: "lga" }),
-    ]),
-    group("flhf", "Frontline Health Facility (FLHF)", [
-      q("flhf_name", "text", "Name of FLHF", { required: true, hint: "Type the facility's name as it is written on its signboard" }),
+    ],
+    admin: [
+      q("state", "select_one", "State", { required: true, clears: PLACE_CLEARS }),
+      q("lga", "select_one", "LGA", { required: true, cascadeParentId: "state", clears: PLACE_CLEARS }),
+      q("ward", "select_one", "Ward", { required: true, cascadeParentId: "lga", clears: PLACE_CLEARS }),
+    ],
+    flhf: [
+      q("flhf_name", "text", "Name of FLHF", { required: true, appearance: "combo", suggest: "flhf", fills: "flhf_gps", hint: "Search the ward's facilities, or type the name on its signboard", clears: ["flhf_account_name", "flhf_account_number", "flhf_bank"] }),
       q("flhf_incharge_name", "text", "FLHF In-charge Name"),
       q("flhf_incharge_phone", "text", "FLHF In-charge Phone"),
+      ...banking("flhf_", "FLHF"),
       q("flhf_gps", "geopoint", "FLHF GPS", { required: true, hint: "Capture this while you are at the facility" }),
-      q("flhf_account_name", "text", "FLHF account name"),
-      q("flhf_account_number", "text", "FLHF account number", { hint: "Exactly 10 digits" }),
-      q("flhf_bank", "text", "FLHF bank"),
-    ]),
-    group("community", "Community Information", [
+    ],
+    community: [
       q("community_name", "text", "Community Name", { required: true }),
       q("community_leader_name", "text", "Community Leader"),
       q("community_leader_phone", "text", "Leader Phone"),
+      q("community_distance_to_flhf_km", "number", "Distance to FLHF (KM)", { min: 0, max: 2000, unit: "km", hint: "Worked out from the two GPS points once both are captured", derive: { kind: "distance", points: ["community_gps", "flhf_gps"], note: "Haversine distance from GPS coordinates" } }),
       q("community_gps", "geopoint", "Community GPS", { required: true, hint: "Capture this while you are in the community" }),
-      q("community_distance_to_flhf_km", "number", "Distance to FLHF (KM)", { min: 0, max: 2000, unit: "km", hint: "Leave blank to work it out from the two GPS points" }),
-    ]),
-    group("settlement", "Settlement Information", [
-      q("settlement_name", "text", "Settlement Name"),
+    ],
+    settlement: [
+      q("settlement_name", "text", "Settlement Name", { appearance: "combo", suggest: "settlement", fills: "settlement_gps", hint: "Search the ward's settlements, or type a new name" }),
       q("settlement_mai_unguwa", "text", "Mai Unguwa"),
+      q("settlement_distance_to_flhf_km", "number", "Distance to FLHF (KM)", { min: 0, max: 2000, unit: "km", hint: "Worked out from the two GPS points once both are captured", derive: { kind: "distance", points: ["settlement_gps", "flhf_gps"], note: "Haversine distance from GPS coordinates" } }),
       q("settlement_gps", "geopoint", "Settlement GPS", { required: true, relevant: "${settlement_name}", hint: "Capture this while you are in the settlement" }),
-      q("settlement_distance_to_flhf_km", "number", "Distance to FLHF (KM)", { min: 0, max: 2000, unit: "km", hint: "Leave blank to work it out from the two GPS points" }),
-    ]),
-    group("terrain", "Terrain & Accessibility", [
-      choice("terrain_type", "Type of Terrain", CHOICES.terrain_type),
-      choice("accessibility", "Accessibility", CHOICES.accessibility),
-      choice("security_clearance", "Security Clearance", CHOICES.security_clearance),
-    ]),
-    group("population", "Estimated Population (Standard)", [
+    ],
+    terrain: [choice("terrain_type", "Type of Terrain", CHOICES.terrain_type), choice("accessibility", "Accessibility", CHOICES.accessibility), choice("security_clearance", "Security Clearance", CHOICES.security_clearance)],
+    population: [
+      count("estimated_total_population", "Total Population", { hint: "Worked out from the age groups, or enter it yourself", derive: { kind: "sum", sums: [TRACHOMA_AGES, AGES], note: "Sum of age groups" } }),
       count("estimated_children_0_4", "Children 0-4 yrs"),
       count("estimated_children_5_14", "Children 5-14 yrs"),
       count("estimated_adults_15_plus", "Adults 15+ yrs"),
-      count("estimated_total_population", "Total Population", { hint: "Leave blank to use the sum of the age groups" }),
       count("number_of_households", "Number of Households"),
-    ]),
-    group("disability", "Disability Disaggregation (by Type)", [
+    ],
+    disability: [
+      count("pwd_total", "Total Persons with Disability", { hint: "Worked out from the types below, or enter it yourself", derive: { kind: "sum", sums: [DISABILITIES], note: "Sum of disability types" } }),
       count("pwd_visual", "Visual / Seeing"),
       count("pwd_hearing", "Hearing"),
       count("pwd_physical", "Physical / Mobility"),
@@ -202,27 +270,76 @@ export function microplanGroups(): MobileGroupShape[] {
       count("pwd_communication", "Communication / Speech"),
       count("pwd_selfcare", "Self-care"),
       count("pwd_albinism", "Albinism"),
-      count("pwd_total", "Total Persons with Disability", { hint: "Leave blank to use the sum of the types" }),
-    ]),
-    group("trachoma", "Trachoma Age Disaggregation (Optional)", [
-      choice("trachoma_enabled", "Record trachoma age groups?", YES_NO),
+    ],
+    trachoma: [
+      toggle("trachoma_enabled", "Enable trachoma age disaggregation"),
       count("trachoma_0_5_months", "0 - 5 Months", { relevant: trachoma }),
       count("trachoma_6m_6y", "6 Months - 6 Years", { relevant: trachoma }),
       count("trachoma_7_14y", "7 - 14 Years", { relevant: trachoma }),
       count("trachoma_15_plus", "15+ Years", { relevant: trachoma }),
+      // Shown only: the entry's total is worked out again when it is saved.
+      count("trachoma_total", "Total (Trachoma)", { relevant: trachoma, hint: "Worked out from the four age groups", derive: { kind: "sum", sums: [TRACHOMA_AGES], note: "Auto-calculated", locked: true } }),
+      subheading("trachoma_sex", "Children 5–9 years · sex disaggregation (Optional)", null, trachoma),
       count("trachoma_1_9_male", "Male · 5–9 years", { relevant: trachoma }),
       count("trachoma_1_9_female", "Female · 5–9 years", { relevant: trachoma }),
-    ]),
-    group("cdd", "CDD Information", [
-      choice("cdd_from_community", "Is the CDD from this community?", YES_NO),
-      ...cddQuestions(1, null),
-      choice("cdd_more", "Add a second CDD?", YES_NO),
-      ...cddQuestions(2, "${cdd_more} = 'yes'"),
-      choice("cdd_more2", "Add a third CDD?", YES_NO, { relevant: "${cdd_more} = 'yes'" }),
-      ...cddQuestions(3, "${cdd_more} = 'yes' and ${cdd_more2} = 'yes'"),
-    ]),
-    group("notes", "Additional Notes", [q("notes", "textarea", "Notes")]),
-  ];
+    ],
+    cdd: [
+      count("cdd_count", "Number of CDDs", { max: MICROPLAN_CDD_MAX, appearance: "adder", hint: "Add each CDD individually with their phone and account details" }),
+      toggle("cdd_from_community", "CDD(s) from Community/Settlement"),
+    ],
+    notes: [q("notes", "textarea", "Notes")],
+  };
+  const sections = SECTIONS.map(
+    (section, at): MobileGroupShape => ({
+      id: section.id,
+      label: section.label,
+      relevant: null,
+      repeat: false,
+      questions: questions[section.id] ?? [],
+      design: { style: "panel", badge: String(at + 1), color: section.tone, subtitle: section.description, image: `microplan-${section.id}` },
+    }),
+  );
+  const cddAt = sections.findIndex((section) => section.id === "cdd");
+  const cards = Array.from({ length: MICROPLAN_CDD_SLOTS }, (_, at) => cddSection(String(at + 1)));
+  return [...sections.slice(0, cddAt + 1), ...cards, ...sections.slice(cddAt + 1)];
+}
+
+/** The web form's page on the phone: its title, the eleven steps with their icons, and the screen once it is saved. */
+export function microplanDesign(): z.input<typeof MobileFormDesign> {
+  const cards = Array.from({ length: MICROPLAN_CDD_SLOTS }, (_, at) => `cdd_${at + 1}`);
+  return {
+    header: { from: "#ffffff", to: "#ffffff", ink: INK, accent: "#5b6b82", title: "New Microplan Entry", subtitle: "Plan, target and track frontline implementation", icon: ICON.clip },
+    stepper: { kind: "chips", shape: "icons", done: "#d9efe3", doneInk: GREEN, active: GREEN, activeInk: "#ffffff", idle: "#e9eef3", idleInk: "#64748b" },
+    // Named as the web's step track: the section's first word.
+    steps: SECTIONS.map((section) => ({ label: section.label.split(" ")[0] ?? section.label, icon: section.icon, groups: section.id === "cdd" ? ["cdd", ...cards] : [section.id] })),
+    nextColor: GREEN,
+    finishColor: GREEN,
+    repeats: [{ count: "cdd_count", template: cddSection(N), slots: MICROPLAN_CDD_SLOTS, max: MICROPLAN_CDD_MAX, min: 0, add: "Add CDD", remove: `Remove CDD ${N}` }],
+    done: {
+      title: "Entry added",
+      message: "It is now on the Geo Microplanning dashboard.",
+      again: "New entry",
+      color: GREEN,
+      tint: "#dcf1e5",
+      facts: ["state", "lga", "ward", "flhf_name", "community_name"],
+      items: [
+        { label: "Total population", color: GREEN, measure: { kind: "sum", ids: ["estimated_total_population"] } },
+        { label: "Households", color: EARTH, measure: { kind: "sum", ids: ["number_of_households"] } },
+        { label: "CDDs", color: "#b88a00", measure: { kind: "sum", ids: ["cdd_count"] } },
+      ],
+    },
+  };
+}
+
+/** One look in light and dark, as the web form has. */
+export function microplanTheme(): z.input<typeof MobileFormTheme> {
+  const palette = { background: "#F4F8FB", foreground: INK, card: "#ffffff", primary: GREEN, accent: GOLD, headerBg: "#ffffff", headerText: INK, border: "#dbe5ee" };
+  return { density: "comfortable", radius: 16, light: palette, dark: palette };
+}
+
+/** Everything of the form that is the same for every project. */
+export function microplanFormBody() {
+  return { name: MICROPLAN_FORM_NAME, questionCount: countMicroplanQuestions(), groups: microplanGroups(), theme: microplanTheme(), design: microplanDesign(), banks: bankDirectory.names };
 }
 
 /** Thrown with words the collector can act on; the route answers 400 with them. */
@@ -269,6 +386,19 @@ function choiceOf(answers: Answers, key: keyof typeof CHOICES): string | null {
   return value;
 }
 
+/**
+ * The CDDs an entry carries, by number. A form with "Add CDD" says how many (`cdd_count`); the earlier form
+ * asked whether there was a second and a third.
+ */
+function cddSlots(answers: Answers): number[] {
+  if (answers["cdd_count"] !== undefined && answers["cdd_count"] !== null && answers["cdd_count"] !== "") {
+    const many = numberOf(answers, "cdd_count", 0, MICROPLAN_CDD_MAX, true) ?? 0;
+    return Array.from({ length: many }, (_, at) => at + 1);
+  }
+  const second = answers["cdd_more"] === "yes";
+  return [1, ...(second ? [2] : []), ...(second && answers["cdd_more2"] === "yes" ? [3] : [])];
+}
+
 function pointOf(answers: Answers, key: string): { lat: number; lng: number; accuracy: number | null } | null {
   const raw = answers[key];
   if (raw === undefined || raw === null) return null;
@@ -309,10 +439,8 @@ export function toMicroplanRow(answers: Answers, year = new Date().getFullYear()
       flhf_account_number: textOf(answers, "flhf_account_number", 500),
       flhf_bank: textOf(answers, "flhf_bank", 500),
     });
-    const second = answers["cdd_more"] === "yes";
-    const slots = [1, ...(second ? [2] : []), ...(second && answers["cdd_more2"] === "yes" ? [3] : [])];
     cdds = validatedCddDetails(
-      slots.map((slot) => ({
+      cddSlots(answers).map((slot) => ({
         name: textOf(answers, `cdd${slot}_name`, 500) ?? "",
         phone: textOf(answers, `cdd${slot}_phone`, 500) ?? "",
         account_name: textOf(answers, `cdd${slot}_account_name`, 500) ?? "",
@@ -400,5 +528,5 @@ export function toMicroplanRow(answers: Answers, year = new Date().getFullYear()
 }
 
 export function countMicroplanQuestions(): number {
-  return microplanGroups().reduce((sum, group) => sum + group.questions.length, 0);
+  return microplanGroups().reduce((sum, group) => sum + group.questions.filter((question) => question.type !== "note").length, 0);
 }

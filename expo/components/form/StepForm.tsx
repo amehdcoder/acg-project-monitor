@@ -33,9 +33,11 @@ import {
   plainText,
   type KeyBy,
 } from "@/lib/forms/logic";
+import { applyClears, applyDerived, derivedValue, initialAnswers } from "@/lib/forms/derive";
 import { armsHeld, cellOwners, hasSides, pageOfGroup, pagesOf, sectionsFor, sideOf, type FormDesign } from "@/lib/forms/design";
 import type { FormTheme } from "@/lib/forms/look";
 import { errorsIn, overviewOf } from "@/lib/forms/overview";
+import type { FormAssist } from "@/lib/microplan-places";
 import { usePlaces } from "@/lib/places";
 import { linkPlaces } from "@/lib/places-core";
 import type { Responses } from "@/lib/forms/skipLogic";
@@ -113,6 +115,8 @@ interface Props {
   tools?: RefObject<StepFormTools | null>;
   /** A rule beyond the questions' own, run by a check for errors once they all pass. */
   extraCheck?: (answers: Responses) => string | null;
+  /** Lists that depend on the answers (a ward's facilities), for answers drawn as "search or add". */
+  assist?: FormAssist | undefined;
   /** Told the first time the person changes an answer. */
   onTouch?: () => void;
   /** Offers "Save as draft" beside the last button; called once the answers are stored, to leave the form. */
@@ -132,6 +136,7 @@ export function StepForm({
   design: givenDesign,
   tools,
   extraCheck,
+  assist,
   onTouch,
   onSaveDraft,
   onSubmit,
@@ -184,6 +189,8 @@ export function StepForm({
           if (q.defaultToday && isEmpty(start[key])) start[key] = today();
         }
       }
+      // A new entry starts with what the web form starts with (this year, the usual campaign).
+      if (draft === null) Object.assign(start, initialAnswers(base, start, keyBy));
       setAnswers(start);
       setStep(draft?.step ?? 0);
       setReady(true);
@@ -308,11 +315,18 @@ export function StepForm({
           }
         };
         clear(question.id);
-        return next;
+        // What the web form empties with it, then what it works out itself: totals and distances.
+        if (previous[answerKey(question, keyBy)] !== value) applyClears(question, groups, next, keyBy);
+        return applyDerived(groups, next, map, keyBy);
       });
     },
-    [groups, keyBy, onTouch],
+    [groups, keyBy, onTouch, map],
   );
+
+  // Lists that depend on the answers are fetched as the answers call for them.
+  useEffect(() => {
+    if (ready) assist?.watch(answers);
+  }, [assist, answers, ready]);
 
   const go = (to: number) => {
     setStep(to);
@@ -712,7 +726,7 @@ export function StepForm({
                           {repeat.add}
                         </Button>
                       ) : null}
-                      {count > 1 ? (
+                      {count > (repeat.min ?? 1) ? (
                         <Button
                           variant="ghost"
                           onPress={() => {
@@ -734,7 +748,13 @@ export function StepForm({
                 if (!design) return null;
                 return (
                   <View style={[frame, { paddingTop: 16 }]}>
-                    {carded && !strip ? (
+                    {carded && !strip && pictureOf(section?.image) ? (
+                      // An illustrated heading reaches the card's edges; the questions follow inside it.
+                      <View className="overflow-hidden bg-card" style={[{ borderColor: edge.borderColor, borderLeftWidth: 1, borderRightWidth: 1, borderTopWidth: 1, borderTopLeftRadius: radius, borderTopRightRadius: radius }, row.last ? { borderBottomWidth: 1, borderBottomLeftRadius: radius, borderBottomRightRadius: radius } : null]}>
+                        <SectionHead group={row.group} design={section} answers={answers} keyOf={keyOfId} />
+                        {row.last ? <Text className="px-inset pb-inset text-[14px] text-muted-foreground">Nothing to answer in this section.</Text> : null}
+                      </View>
+                    ) : carded && !strip ? (
                       <View className="bg-card" style={[edge, top, row.last ? bottom : { paddingBottom: 4 }]}>
                         <SectionHead group={row.group} design={section} answers={answers} keyOf={keyOfId} />
                         {row.last ? <Text className="pt-item text-[14px] text-muted-foreground">Nothing to answer in this section.</Text> : null}
@@ -751,7 +771,31 @@ export function StepForm({
               }
               const key = answerKey(item, keyBy);
               const place = placeFor(item, answers, keyOfId, places);
-              const field = (
+              // The count of a repeated section is not typed: items are added one at a time, as the web's "Add" button.
+              const adds = design && item.appearance === "adder" ? (design.repeats ?? []).find((repeat) => repeat.count === item.id) : undefined;
+              const added = adds ? Math.min(Math.max(0, Math.floor(Number(answers[key] ?? 0)) || 0), adds.max) : 0;
+              const fills = item.fills ? groups.flatMap((group) => group.questions).find((question) => question.id === item.fills) : undefined;
+              const field = adds ? (
+                <View className="gap-item">
+                  <Text className={added ? "text-[15px] font-semibold" : "rounded-control border border-dashed border-border p-inset text-[14px] text-muted-foreground"}>
+                    {added ? `${added} added. Each has a screen of its own after this one.` : `None added yet. ${plainText(item.hint ?? "")}.`}
+                  </Text>
+                  {added < adds.max ? (
+                    <View className="flex-row">
+                      <Button
+                        variant="tinted"
+                        onPress={() => {
+                          // The new item's screen opens once its section exists.
+                          wanted.current = numbered(adds.template.id, added + 1);
+                          setAnswer(item, String(added + 1));
+                        }}
+                      >
+                        {adds.add}
+                      </Button>
+                    </View>
+                  ) : null}
+                </View>
+              ) : (
                 <QuestionField
                   question={item}
                   options={place ? place.options : optionsFor(item, answers, keyOfId)}
@@ -762,6 +806,13 @@ export function StepForm({
                   number={design ? undefined : numbers.get(item.id)}
                   designed={!!design}
                   widgets={design ? widgets : undefined}
+                  derived={item.derive ? derivedValue(item, groups, answers, map, keyBy) : undefined}
+                  suggestions={item.appearance === "combo" ? (assist?.options(item) ?? item.options.map((option) => ({ label: option.label, value: option.value }))) : undefined}
+                  onPick={(picked) => {
+                    setAnswer(item, picked.value);
+                    // A name the list has a place for brings its position with it, as the web form does.
+                    if (fills && picked.lat != null && picked.lng != null) setAnswer(fills, { lat: picked.lat, lng: picked.lng, accuracy: null, source: "grid3" });
+                  }}
                 />
               );
               if (!design) return field;

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { isMicroplanId, microplanBlankId, microplanProblem, placeOptions, withPlaces } from "./microplan-core";
+import { bankOptions, cddSlots, isMicroplanId, microplanBlankId, microplanName, microplanProblem, placeOptions, withPlaces } from "./microplan-core";
 
 const places = { Kogi: { Bassa: ["Akuba"] }, Plateau: { Bassa: ["Jengre", "Kakkek"] } };
 
@@ -39,5 +39,25 @@ describe("checks before a microplanning entry is finalized", () => {
   test("a second CDD that was typed and then switched off is not checked", () => {
     expect(microplanProblem({ cdd_more: "no", cdd2_account_number: "12" })).toBeNull();
     expect(microplanProblem({ cdd_more: "yes", cdd2_name: "Bello", cdd2_account_number: "12" })).toContain("CDD 2");
+  });
+});
+
+describe("the form drawn as its web version", () => {
+  test("CDDs added with Add CDD are each checked, and one taken off is not", () => {
+    expect(microplanProblem({ cdd_count: 4, cdd4_phone: "0803" })).toContain("CDD 4");
+    expect(microplanProblem({ cdd_count: 3, cdd4_phone: "0803" })).toBeNull();
+    expect(microplanProblem({ cdd_count: 0, cdd1_account_number: "12" })).toBeNull();
+    expect(cddSlots({ cdd_count: "2" })).toEqual([1, 2]);
+  });
+
+  test("every bank question offers the bank list, and nothing else changes", () => {
+    const groups = [{ id: "flhf", questions: [{ id: "flhf_bank", options: [], suggest: "banks" }, { id: "flhf_name", options: [], suggest: "flhf" }] }];
+    const filled = withPlaces(groups, {}, bankOptions(["Access Bank", "Zenith Bank"]))[0]?.questions ?? [];
+    expect(filled.map((question) => question.options.map((option) => option.value))).toEqual([["Access Bank", "Zenith Bank"], []]);
+  });
+
+  test("a copy kept under the earlier name is listed under the new one", () => {
+    expect(microplanName("Geo Microplanning — New Entry")).toBe("Geospatial Microplanning form");
+    expect(microplanName("Something else")).toBe("Something else");
   });
 });

@@ -41,8 +41,28 @@ export interface FormQuestion {
   tone?: string | null | undefined;
   icon?: string | null | undefined;
   widget?: Widget | null | undefined;
+  // The web form's own behaviour. Optional: older saved copies have none.
+  /** The answer a new entry starts with; "{year}" stands for the current year. */
+  initial?: string | null | undefined;
+  derive?: Derive | null | undefined;
+  /** Answers emptied when this one changes. */
+  clears?: string[] | undefined;
+  /** For a typed answer with a list to pick from: which list. */
+  suggest?: string | null | undefined;
+  /** The GPS question a picked suggestion fills in. */
+  fills?: string | null | undefined;
   /** Set on this phone for a State, LGA or Ward question: its choices come from the national registry. */
   place?: PlaceLink | undefined;
+}
+
+/** A value the form works out itself (lib/forms/derive.ts). Mirrors MobileDerive in src/lib/api-schemas/mobile.ts. */
+export interface Derive {
+  /** sum or distance; anything else (a newer form) derives nothing. */
+  kind: string;
+  sums?: string[][] | undefined;
+  points?: string[] | undefined;
+  note?: string | null | undefined;
+  locked?: boolean | undefined;
 }
 
 export interface FormGroup {

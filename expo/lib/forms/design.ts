@@ -37,6 +37,8 @@ export interface SectionDesign {
   subtitle?: string | null | undefined;
   style?: string | undefined;
   score?: Measure | null | undefined;
+  /** A picture by name, drawn beside the heading. */
+  image?: string | null | undefined;
 }
 
 /** Two sets of the same sections filled in one at a time (the web's facility and outreach switch). */
@@ -84,7 +86,7 @@ export interface FormDesign {
     rightLogo?: string | null | undefined;
     icon?: string | null | undefined;
   };
-  stepper: { kind: string; done: string; doneInk: string; active: string; activeInk: string; idle: string; idleInk: string };
+  stepper: { kind: string; done: string; doneInk: string; active: string; activeInk: string; idle: string; idleInk: string; shape?: string | null | undefined };
   steps: { label: string; icon?: string | null | undefined; groups: string[] }[];
   watermark?: string | null | undefined;
   nextLabel?: string | undefined;

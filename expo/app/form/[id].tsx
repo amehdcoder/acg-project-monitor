@@ -26,6 +26,7 @@ import { success } from "@/lib/haptics";
 import { isKoboId } from "@/lib/kobo/engine";
 import { capturePosition, type Position } from "@/lib/location";
 import { isMicroplanId, microplanProblem } from "@/lib/microplan-core";
+import { useMicroplanAssist } from "@/lib/microplan-places";
 import { isSpecialId, localPhotosIn } from "@/lib/special-core";
 import { symbolProps } from "@/lib/symbols";
 import { useThemeColors } from "@/lib/theme";
@@ -56,11 +57,14 @@ function ProjectForm({ id, entry }: { id: string; entry?: string | undefined }) 
   const [sendProblem, setSendProblem] = useState<string | null>(null);
   const typed = useRef(false);
   const tools = useRef<StepFormTools | null>(null);
-  // The Geo Microplanning entry form is filled in like any other, and sent to the project's microplan.
+  // The Geospatial Microplanning form is filled in like any other, and sent to the project's microplan.
   // A form with its own theme on the web carries it here: header band, colours, corners and spacing.
   const header = useLookFor(form?.theme).colors;
   // The special forms (Bloomberg, BMZ Eye Health, SARMAAN) are filled in the same way and saved where the web saves them.
   const kind = isMicroplanId(id) ? ("microplan" as const) : isSpecialId(id) ? ("special" as const) : ("form" as const);
+
+  // The chosen ward's facilities and settlements, to pick from as on the web form.
+  const assist = useMicroplanAssist(kind === "microplan");
 
   useEffect(() => {
     let live = true;
@@ -125,7 +129,7 @@ function ProjectForm({ id, entry }: { id: string; entry?: string | undefined }) 
   };
 
   // A check for errors applies the microplan's own rules too, so nothing surprises the person at Finalize.
-  const extraCheck = useCallback((answers: Responses) => (kind === "microplan" && form ? microplanProblem(answersToSend(form.groups, answers, "id")) : null), [kind, form]);
+  const extraCheck = useCallback((answers: Responses) => (kind === "microplan" && form ? microplanProblem(answersToSend(withRepeats(form.groups, form.design, answers).groups, answers, "id")) : null), [kind, form]);
 
   const sendNow = async () => {
     setSending(true);
@@ -246,7 +250,7 @@ function ProjectForm({ id, entry }: { id: string; entry?: string | undefined }) 
               },
             ]}
           />
-          <StepForm key={entryId} groups={form.groups} keyBy="id" draftKey={`form:${form.id}`} store={store} submitLabel="Finalize" theme={form.theme} design={form.design} tools={tools} extraCheck={extraCheck} onTouch={markTyped} onSubmit={finish} onSaveDraft={keptAsDraft} />
+          <StepForm key={entryId} groups={form.groups} keyBy="id" draftKey={`form:${form.id}`} store={store} submitLabel="Finalize" theme={form.theme} design={form.design} tools={tools} extraCheck={extraCheck} assist={assist} onTouch={markTyped} onSubmit={finish} onSaveDraft={keptAsDraft} />
         </>
       )}
     </View>

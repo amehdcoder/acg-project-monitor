@@ -5,7 +5,9 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { SymbolView } from "expo-symbols";
 import type { AndroidSymbol, SFSymbol } from "expo-symbols";
+import { useEffect, useRef } from "react";
 import { Pressable, ScrollView, Switch, TextInput, View } from "react-native";
+import type { ScrollViewInstance } from "react-native";
 
 import { Text } from "@/components/ui/Text";
 import { bandOf, iconNames, measure, switchIsOn, type Arms, type FormDesign, type Measure, type Page, type SectionDesign, type Widget } from "@/lib/forms/design";
@@ -25,6 +27,18 @@ const PICTURES: Record<string, number> = {
   sarmaan: require("../../assets/special/sarmaan-hero.jpg"),
   eye: require("../../assets/special/eye-hero.jpg"),
   irf: require("../../assets/special/irf-bg.jpg"),
+  // The Geospatial Microplanning form's section pictures (the web's microplanArtwork).
+  "microplan-campaign": require("../../assets/special/microplan-campaign.jpg"),
+  "microplan-admin": require("../../assets/special/microplan-admin.jpg"),
+  "microplan-flhf": require("../../assets/special/microplan-flhf.jpg"),
+  "microplan-community": require("../../assets/special/microplan-community.jpg"),
+  "microplan-settlement": require("../../assets/special/microplan-settlement.jpg"),
+  "microplan-terrain": require("../../assets/special/microplan-terrain.jpg"),
+  "microplan-population": require("../../assets/special/microplan-population.jpg"),
+  "microplan-disability": require("../../assets/special/microplan-disability.jpg"),
+  "microplan-trachoma": require("../../assets/special/microplan-trachoma.jpg"),
+  "microplan-cdd": require("../../assets/special/microplan-cdd.jpg"),
+  "microplan-notes": require("../../assets/special/microplan-notes.jpg"),
 };
 /* eslint-enable @typescript-eslint/no-require-imports */
 
@@ -86,6 +100,7 @@ function Stepper({ design, pages, index, onGo }: { design: FormDesign; pages: Pa
       if (run && run.label === page.label) run.to = at;
       else runs.push({ label: page.label, icon: page.icon, from: at, to: at });
     });
+    if (s.shape === "icons") return <IconSteps design={design} runs={runs} index={index} onGo={onGo} />;
     return (
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 8 }}>
         {runs.map((run, at) => {
@@ -132,6 +147,46 @@ function Stepper({ design, pages, index, onGo }: { design: FormDesign; pages: Pa
   );
 }
 
+const STEP_WIDTH = 76;
+
+/** The web's step track: a round icon over each step's number and name, the open one filled, scrolled into view. */
+function IconSteps({ design, runs, index, onGo }: { design: FormDesign; runs: { label: string; icon: string | null; from: number; to: number }[]; index: number; onGo: (to: number) => void }) {
+  const s = design.stepper;
+  const track = useRef<ScrollViewInstance>(null);
+  const current = Math.max(0, runs.findIndex((run) => index >= run.from && index <= run.to));
+  useEffect(() => {
+    track.current?.scrollTo({ x: Math.max(0, (current - 1.5) * STEP_WIDTH), animated: true });
+  }, [current]);
+  return (
+    <ScrollView ref={track} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingRight: 8 }}>
+      {runs.map((run, at) => {
+        const done = run.to < index;
+        const active = at === current;
+        const color = active ? s.activeInk : done ? s.doneInk : s.idleInk;
+        return (
+          <Pressable
+            key={`${at}`}
+            accessibilityRole="button"
+            accessibilityLabel={`Step ${at + 1} of ${runs.length}: ${run.label}${active ? ", current" : done ? ", done" : ""}`}
+            // Only a step already passed opens from here: going forward checks the answers first.
+            disabled={!done}
+            onPress={() => onGo(run.from)}
+            className="items-center gap-[4px] py-[4px]"
+            style={{ width: STEP_WIDTH, minHeight: 56 }}
+          >
+            <View className="h-[32px] w-[32px] items-center justify-center rounded-full" style={{ backgroundColor: active ? s.active : done ? s.done : s.idle }}>
+              {done ? <SymbolView {...symbolProps("checkmark")} size={15} tintColor={color} /> : <DesignIcon icon={run.icon} size={16} color={color} />}
+            </View>
+            <Text numberOfLines={1} className={active ? "text-[11px] font-bold" : "text-[11px]"} style={{ color: design.header.ink, opacity: active ? 1 : 0.6 }}>
+              {at + 1} {run.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
 /** The web form's header: its gradient, logos, picture, titles and steps. It scrolls away with the page. */
 export function FormBand({ design, pages, index, onGo }: { design: FormDesign; pages: Page[]; index: number; onGo: (to: number) => void }) {
   const h = design.header;
@@ -159,9 +214,16 @@ export function FormBand({ design, pages, index, onGo }: { design: FormDesign; p
           <View className="flex-row items-center gap-item">
             {left ? <Image source={left} contentFit="contain" style={{ width: 36, height: 36, borderRadius: 6 }} accessible={false} /> : null}
             {h.icon && !left ? (
+              design.stepper.shape === "icons" ? (
+                // The web's round badge in the form's own colour.
+                <View className="h-[40px] w-[40px] items-center justify-center rounded-full" style={{ backgroundColor: design.stepper.active }}>
+                  <DesignIcon icon={h.icon} size={20} color={design.stepper.activeInk} />
+                </View>
+              ) : (
               <View className="h-[44px] w-[44px] items-center justify-center rounded-[12px]" style={{ backgroundColor: light ? "#ffffffb3" : "#ffffff1f" }}>
                 <DesignIcon icon={h.icon} size={22} color={h.imageMode === "card" ? h.accent : h.ink} />
               </View>
+              )
             ) : null}
             <View className="flex-1 gap-[2px]">
               {h.eyebrow ? (
@@ -323,6 +385,33 @@ export function SectionHead({ group, design, answers, keyOf }: { group: FormGrou
     </View>
   ) : null;
   const title = plainText(group.label);
+  const picture = pictureOf(design?.image);
+  if (design && picture) {
+    // The web's illustrated heading: the picture on the left fading into the card, then the numbered title.
+    return (
+      <View style={{ minHeight: 96, justifyContent: "center" }}>
+        <Image source={picture} contentFit="cover" style={{ position: "absolute", top: 0, bottom: 0, left: 0, width: "46%" }} accessible={false} />
+        <LinearGradient colors={[`${c.card}00`, `${c.card}38`, `${c.card}fa`, c.card]} locations={[0, 0.2, 0.42, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0 }} />
+        <View className="flex-row items-start gap-[9px] py-[12px] pr-[12px]" style={{ marginLeft: "31%" }}>
+          <View className="h-[30px] w-[30px] items-center justify-center rounded-full" style={{ backgroundColor: color }}>
+            {design.badge ? (
+              <Text className="text-[15px] font-bold" style={[{ color: "#ffffff" }, tabular]}>
+                {design.badge}
+              </Text>
+            ) : (
+              <DesignIcon icon={design.icon} size={15} color="#ffffff" />
+            )}
+          </View>
+          <View className="flex-1 gap-[3px]">
+            <Text accessibilityRole="header" className="text-[16px] font-bold leading-[20px]">
+              {title}
+            </Text>
+            {design.subtitle ? <Text className="text-[13px] leading-[18px] text-muted-foreground">{design.subtitle}</Text> : null}
+          </View>
+        </View>
+      </View>
+    );
+  }
   if (design?.style === "badge") {
     return (
       <View className="flex-row items-center gap-[10px] rounded-[12px] px-[12px] py-[8px]" style={{ backgroundColor: design.tint ?? mix(c.card, color, 0.12) }}>
@@ -444,6 +533,54 @@ export function SwitchChoice({ question, value, onChange }: { question: FormQues
     <View className="min-h-[52px] flex-row items-center justify-between gap-item rounded-[10px] border border-border px-inset py-stack">
       <Text className="flex-1 text-[16px] font-semibold">{plainText(question.label)}</Text>
       <Switch accessibilityLabel={plainText(question.label)} value={switchIsOn(value)} onValueChange={(on) => onChange(on ? "yes" : "no")} trackColor={{ true: c.primary, false: c.border }} />
+    </View>
+  );
+}
+
+/** A yes/no the web draws as a switch that starts off: on only once it is turned on. */
+export function ToggleChoice({ question, value, onChange }: { question: FormQuestion; value: unknown; onChange: (value: unknown) => void }) {
+  const c = useFormColors();
+  return (
+    <View className="min-h-[52px] flex-row items-center gap-item py-[4px]">
+      <Switch accessibilityLabel={plainText(question.label)} value={value === "yes"} onValueChange={(on) => onChange(on ? "yes" : "no")} trackColor={{ true: c.primary, false: c.border }} />
+      <Text className="flex-1 text-[15px] font-medium">{plainText(question.label)}</Text>
+    </View>
+  );
+}
+
+/** The small heading inside a section, as above the web's banking boxes: a line, an icon and the words. */
+export function SubHeading({ question }: { question: FormQuestion }) {
+  const c = useFormColors();
+  const [title, aside] = plainText(question.label).split(" · ");
+  return (
+    <View className="flex-row items-center gap-[8px] border-t border-border pt-item">
+      <DesignIcon icon={question.icon} size={16} color={c.primary} />
+      <Text accessibilityRole="header" className="flex-1 text-[14px] font-semibold">
+        {title}
+        {aside ? <Text className="text-[14px] font-normal text-muted-foreground"> · {aside}</Text> : null}
+      </Text>
+    </View>
+  );
+}
+
+/** A value the form worked out itself: shown, never typed, with what it was worked out from. */
+export function DerivedValue({ question, value }: { question: FormQuestion; value: number | null }) {
+  const shown = value === null ? "" : value.toLocaleString();
+  const note = question.derive?.note;
+  return (
+    <View className="gap-[4px]">
+      <View accessibilityLabel={`${plainText(question.label)}: ${shown || "nothing yet"}, worked out automatically`} className="min-h-[52px] flex-row items-center gap-item rounded-control border px-inset" style={{ backgroundColor: "#ecfdf5", borderColor: "#6ee7b7" }}>
+        <Text className="flex-1 text-[17px] font-semibold" style={[{ color: "#065f46" }, tabular]}>
+          {shown}
+        </Text>
+        {question.unit ? <Text className="text-[15px]" style={{ color: "#065f46" }}>{question.unit}</Text> : null}
+        <SymbolView {...symbolProps("checkmark.circle.fill")} size={18} tintColor="#059669" />
+      </View>
+      {note && value !== null ? (
+        <Text className="text-[12px]" style={{ color: "#047857" }}>
+          {question.derive?.kind === "sum" ? `${note}: ${shown}` : note}
+        </Text>
+      ) : null}
     </View>
   );
 }

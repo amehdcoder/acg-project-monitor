@@ -6,7 +6,7 @@ import { NIGERIA_ADMIN_DATA } from "@/lib/nigeriaAdminData";
 
 import { countQuestions, isDashboardForm, isFillable, toIso, toMobileGroups, toMobileTheme } from "./mobile";
 import { ACCESS_ENDED, type DeviceWorkspaceShape } from "./mobile-device";
-import { countMicroplanQuestions, MICROPLAN_FORM_NAME, MICROPLAN_FORM_VERSION, microplanGroups, scopedPlaces } from "./mobile-microplan";
+import { MICROPLAN_FORM_VERSION, microplanFormBody, scopedPlaces } from "./mobile-microplan";
 import { NO_CHOICES, specialDesign, specialGroups, specialId, specialMeta, specialTheme, type FacilityRow } from "./mobile-special";
 import { storedSpecialCode } from "./mobile-special.server";
 
@@ -179,11 +179,9 @@ export function toWorkspace(reply: Record<string, unknown>, label: string): Devi
         ? {
             projectId: project.id,
             projectName: project.name,
-            name: MICROPLAN_FORM_NAME,
-            questionCount: countMicroplanQuestions(),
+            ...microplanFormBody(),
             updatedAt: MICROPLAN_FORM_VERSION,
             places: scopedPlaces(NIGERIA_ADMIN_DATA, { states: names(scope["states"]), lgas: names(scope["lgas"]), wards: names(scope["wards"]) }),
-            groups: microplanGroups(),
           }
         : null,
     syncedAt: new Date().toISOString(),

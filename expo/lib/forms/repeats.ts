@@ -12,6 +12,8 @@ export interface Repeat {
   /** How many the form's own sections hold. */
   slots: number;
   max: number;
+  /** The fewest that may stay once added (1 unless the form says otherwise). */
+  min?: number | undefined;
   add: string;
   remove: string;
 }

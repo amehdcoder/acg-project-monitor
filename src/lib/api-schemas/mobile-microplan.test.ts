@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { MicroplanProblem, microplanGroups, scopedPlaces, toMicroplanRow } from "./mobile-microplan";
+import { MobileFormDesign, MobileGroup } from "./mobile";
+import { MICROPLAN_CDD_MAX, MICROPLAN_FORM_NAME, MicroplanForm, MicroplanProblem, microplanDesign, microplanFormBody, microplanGroups, scopedPlaces, toMicroplanRow } from "./mobile-microplan";
+import { keyFor, placesIn } from "./mobile-microplan-places.server";
 
 const places = { Kano: { Dala: ["Gwammaja", "Kofar Ruwa"], Bichi: ["Badume"] }, Yobe: { Bade: ["Dagona"] } };
 const base = { state: "Kano", lga: "Kano|Dala", ward: "Kano|Dala|Gwammaja", flhf_name: "Gwammaja PHC", community_name: "Unguwar Liman", year_of_microplanning: 2026 };
@@ -77,7 +79,83 @@ describe("a microplanning entry sent from the phone", () => {
     expect(() => toMicroplanRow({ ...base, pwd_visual: 1.5 })).toThrow(MicroplanProblem);
   });
 
-  it("asks for the same sections as the web form, in its order", () => {
-    expect(microplanGroups().map((group) => group.id)).toEqual(["campaign", "admin", "flhf", "community", "settlement", "terrain", "population", "disability", "trachoma", "cdd", "notes"]);
+  it("keeps as many CDDs as were added with Add CDD, and none that were taken off", () => {
+    const five = Object.fromEntries(Array.from({ length: 5 }, (_, at) => [`cdd${at + 1}_name`, `CDD ${at + 1}`]));
+    expect(toMicroplanRow({ ...base, ...five, cdd_count: 5 }).cdd_details).toHaveLength(5);
+    // The fourth and fifth were removed on the phone: their answers stay there and are not part of the entry.
+    expect(toMicroplanRow({ ...base, ...five, cdd_count: 3 }).cdd_names).toBe("CDD 1, CDD 2, CDD 3");
+    expect(toMicroplanRow({ ...base, ...five, cdd_count: 0 }).cdd_details).toEqual([]);
+    expect(() => toMicroplanRow({ ...base, cdd_count: MICROPLAN_CDD_MAX + 1 })).toThrow(MicroplanProblem);
+    expect(() => toMicroplanRow({ ...base, cdd_count: 2, cdd2_phone: "0803" })).toThrow(/enter the CDD's name/);
+  });
+
+  it("asks for the same sections as the web form, in its order, then a card per CDD", () => {
+    expect(microplanGroups().map((group) => group.id)).toEqual(["campaign", "admin", "flhf", "community", "settlement", "terrain", "population", "disability", "trachoma", "cdd", "cdd_1", "cdd_2", "cdd_3", "notes"]);
+  });
+});
+
+describe("the form as the phone draws it", () => {
+  const groups = microplanGroups();
+  const ids = new Set(groups.flatMap((group) => group.questions.map((question) => question.id)));
+  const question = (id: string) => groups.flatMap((group) => group.questions).find((item) => item.id === id);
+
+  it("is named Geospatial Microplanning form and is a valid form", () => {
+    expect(MICROPLAN_FORM_NAME).toBe("Geospatial Microplanning form");
+    const body = microplanFormBody();
+    expect(() => MicroplanForm.parse({ ...body, projectId: "b12b60c7-2081-4f0d-9055-f74dcf120798", projectName: "P", updatedAt: "2027-01-06T00:00:00.000Z", places: {} })).not.toThrow();
+    expect(body.banks.length).toBeGreaterThan(100);
+  });
+
+  it("gives each of the eleven sections its number, picture and step, as the web form", () => {
+    const design = MobileFormDesign.parse(microplanDesign());
+    expect(design.steps.map((step) => step.label)).toEqual(["Campaign", "Administrative", "Frontline", "Community", "Settlement", "Terrain", "Estimated", "Disability", "Trachoma", "CDD", "Additional"]);
+    const numbered = groups.filter((group) => group.design?.badge);
+    expect(numbered.map((group) => group.design?.badge)).toEqual(Array.from({ length: 11 }, (_, at) => String(at + 1)));
+    expect(numbered.every((group) => group.design?.image === `microplan-${group.id}`)).toBe(true);
+    // Every section is on a step, so none gets a stray screen of its own.
+    expect(new Set(design.steps.flatMap((step) => step.groups))).toEqual(new Set(groups.map((group) => group.id)));
+  });
+
+  it("starts a new entry on this year and NTD, as the web form", () => {
+    expect(question("year_of_microplanning")?.initial).toBe("{year}");
+    expect(question("campaign_type")?.initial).toBe("ntd");
+  });
+
+  it("works totals and distances out from questions the form really asks", () => {
+    for (const item of groups.flatMap((group) => group.questions)) {
+      for (const id of [...(item.derive?.sums ?? []).flat(), ...(item.derive?.points ?? []), ...(item.clears ?? []), ...(item.fills ? [item.fills] : [])]) expect(ids.has(id), `${item.id} → ${id}`).toBe(true);
+    }
+    expect(question("estimated_total_population")?.derive?.sums?.[0]).toContain("trachoma_6m_6y");
+    expect(question("community_distance_to_flhf_km")?.derive?.points).toEqual(["community_gps", "flhf_gps"]);
+  });
+
+  it("repeats the CDD card with its number in every name and rule", () => {
+    const repeat = microplanDesign().repeats?.[0];
+    const template = MobileGroup.parse(repeat?.template);
+    expect(repeat?.count).toBe("cdd_count");
+    expect(repeat?.min).toBe(0);
+    const third = JSON.parse(JSON.stringify(template).split("{n}").join("3"));
+    expect(third).toEqual(MobileGroup.parse(groups.find((group) => group.id === "cdd_3")));
+    expect(template.questions.every((item) => item.id.includes("{n}"))).toBe(true);
+  });
+});
+
+describe("the facilities and settlements offered for a ward", () => {
+  const shard = { Dala: { Gwammaja: [["Gwammaja PHC", 12.01, 8.5], ["Gwammaja PHC", 12.01, 8.5], ["Bakin Ruwa HP", null, null]] as [string, number | null, number | null][], "Kofar Ruwa": [["Kofar Ruwa Clinic", 12.02, 8.51]] as [string, number | null, number | null][] } };
+
+  it("lists the ward's own, once each, with where they are when known", () => {
+    expect(placesIn(shard, "Dala", "Gwammaja")).toEqual([
+      { name: "Bakin Ruwa HP", lat: null, lng: null },
+      { name: "Gwammaja PHC", lat: 12.01, lng: 8.5 },
+    ]);
+  });
+
+  it("finds a ward or LGA written another way, and offers the whole LGA for a ward the list does not know", () => {
+    expect(keyFor(shard, "dala lga")).toBe("Dala");
+    expect(placesIn(shard, "DALA", "gwammaja ward")).toHaveLength(2);
+    expect(placesIn(shard, "Dala", "Somewhere Else")).toHaveLength(3);
+    expect(placesIn(shard, "Bichi", "Badume")).toEqual([]);
+    // The FCT list files the municipal council under its long name.
+    expect(keyFor({ Kuje: {}, "Abuja Municipal Area Council (AMAC)": {} }, "Abuja Municipal")).toBe("Abuja Municipal Area Council (AMAC)");
   });
 });
