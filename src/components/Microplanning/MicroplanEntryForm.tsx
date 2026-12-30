@@ -603,7 +603,7 @@ const MicroplanEntryForm = ({ projectId, initialData, onSubmit, onSubmitSettleme
         <Field label="FLHF In-charge Name">
           <Input value={form.flhf_incharge_name} onChange={e => set("flhf_incharge_name", e.target.value)} className="h-8 text-xs" />
         </Field>
-        <Field label="FLHF In-charge Phone">
+        <Field label="FLHF In-charge Phone Number">
           <Input value={form.flhf_incharge_phone} onChange={e => set("flhf_incharge_phone", e.target.value)} type="tel" className="h-8 text-xs" />
         </Field>
         <MicroplanBankingFields kind="FLHF" accountName={form.flhf_account_name || ''} accountNumber={form.flhf_account_number || ''} bank={form.flhf_bank || ''} banks={banks} onChange={(field, value) => set(`flhf_${field}`, value)} onAddBank={addBank} />
@@ -662,7 +662,7 @@ const MicroplanEntryForm = ({ projectId, initialData, onSubmit, onSubmitSettleme
         <Field label="Community Leader">
           <Input value={form.community_leader_name} onChange={e => set("community_leader_name", e.target.value)} className="h-8 text-xs" />
         </Field>
-        <Field label="Leader Phone">
+        <Field label="Community Leader's Phone Number">
           <Input value={form.community_leader_phone} onChange={e => set("community_leader_phone", e.target.value)} type="tel" className="h-8 text-xs" />
         </Field>
         <Field label={`Distance to FLHF (KM)${communityDistAutoComputed ? " — auto-computed ✓" : ""}`}>

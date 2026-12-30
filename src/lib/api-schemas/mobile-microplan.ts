@@ -11,7 +11,7 @@ import { cddLegacyColumns, validatedCddDetails, validatedMicroplanBanking } from
 import { MobileFormDesign, MobileFormTheme, MobileGroup, type MobileGroupShape, type MobileQuestionShape } from "./mobile";
 
 /** Raised whenever the questions below change, so phones holding the form are offered the update. */
-export const MICROPLAN_FORM_VERSION = "2027-01-08T00:00:00.000Z";
+export const MICROPLAN_FORM_VERSION = "2027-01-09T00:00:00.000Z";
 export const MICROPLAN_FORM_NAME = "Geospatial Microplanning form";
 
 /** State → LGA → wards the project works in. */
@@ -318,7 +318,7 @@ export function microplanGroups(): MobileGroupShape[] {
     flhf: [
       q("flhf_name", "text", "Name of FLHF", { required: true, appearance: "combo", suggest: "flhf", fills: "flhf_gps", hint: "Search the ward's facilities, or type the name on its signboard", clears: ["flhf_account_name", "flhf_account_number", "flhf_bank"] }),
       q("flhf_incharge_name", "text", "FLHF In-charge Name"),
-      q("flhf_incharge_phone", "text", "FLHF In-charge Phone"),
+      q("flhf_incharge_phone", "text", "FLHF In-charge Phone Number"),
       ...banking("flhf_", "FLHF"),
       q("flhf_gps", "geopoint", "FLHF GPS", { required: true, appearance: "manual", hint: "Capture this while you are at the facility, or type the latitude and longitude" }),
     ],
@@ -327,7 +327,7 @@ export function microplanGroups(): MobileGroupShape[] {
       toggle("has_settlements", "Does this community have settlements under it?", { hint: "Turn this on to record the population, disability, CDDs and terrain settlement by settlement instead of for the community" }),
       count("settlement_count", "How many settlements?", { relevant: HAS_SETTLEMENTS, required: true, min: 1, max: MICROPLAN_SETTLEMENT_MAX, hint: "Each settlement gets a screen of its own after this one; more can be added there" }),
       q("community_leader_name", "text", "Community Leader"),
-      q("community_leader_phone", "text", "Leader Phone"),
+      q("community_leader_phone", "text", "Community Leader's Phone Number"),
       q("community_distance_to_flhf_km", "number", "Distance to FLHF (KM)", { min: 0, max: 2000, unit: "km", hint: "Worked out from the two GPS points once both are captured", derive: { kind: "distance", points: ["community_gps", "flhf_gps"], note: "Haversine distance from GPS coordinates" } }),
       q("community_gps", "geopoint", "Community GPS", { required: true, appearance: "manual", hint: "Capture this while you are in the community, or type the latitude and longitude" }),
     ],
