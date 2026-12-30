@@ -516,6 +516,7 @@
 - [ ] Check both on an installed phone (needs a new app version; forms show as updated in Download form).
 
 ## Native app: unlimited WG-SS patients, signature page, picture storage
+- [x] Independent review found no critical/high defects. Tightened its remaining privacy question: facility-restricted staff may read their own Eye report uploads, not other staff's report photographs via the folder exemption; upload permissions unchanged.
 - [x] Eye Health daily report takes as many WG-SS patients as are entered (up to 500 a report), one screen each, with Add another patient / Remove patient. Quick view light and dark: 13 patients, add/remove, eleven filled and sent.
 - [x] Signatures are signed on a full-screen page and shown on the form as drawn; imported signature questions open it too. Quick view light and dark: drawn, kept after leaving the step, sent.
 - [x] Picture and file storage: administrators, owners and Eye report-only accounts were refused by the storage rules (no project assignment); rules corrected in the database. Checked by the rule's own answer for the Owner and a stranger, not by a real upload from a phone.
