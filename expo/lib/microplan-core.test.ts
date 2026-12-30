@@ -42,6 +42,22 @@ describe("checks before a microplanning entry is finalized", () => {
   });
 });
 
+describe("checks before a community recorded by its settlements is finalized", () => {
+  const two = { has_settlements: "yes", settlement_count: "2", s1_settlement_name: "Gidan Gabas", s2_settlement_name: "Gidan Yamma" };
+
+  test("every settlement needs a name of its own", () => {
+    expect(microplanProblem(two)).toBeNull();
+    expect(microplanProblem({ ...two, s2_settlement_name: "" })).toBe("Settlement 2: enter the settlement's name.");
+    expect(microplanProblem({ ...two, s2_settlement_name: "gidan gabas" })).toContain("same name as settlement 1");
+  });
+
+  test("a settlement's CDDs get the same checks as a community's, and the community's own are left alone", () => {
+    expect(microplanProblem({ ...two, s2_has_cdd: "yes", s2_cdd_count: "1", s2_cdd1_name: "Aisha", s2_cdd1_account_number: "123" })).toContain("Settlement 2 (Gidan Yamma), CDD 1 account number");
+    expect(microplanProblem({ ...two, s2_has_cdd: "no", s2_cdd_count: "1", s2_cdd1_account_number: "123" })).toBeNull();
+    expect(microplanProblem({ ...two, cdd_count: "1", cdd1_account_number: "123" })).toBeNull();
+  });
+});
+
 describe("the form drawn as its web version", () => {
   test("CDDs added with Add CDD are each checked, and one taken off is not", () => {
     expect(microplanProblem({ cdd_count: 4, cdd4_phone: "0803" })).toContain("CDD 4");

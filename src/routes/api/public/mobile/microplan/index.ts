@@ -4,7 +4,7 @@ import { z } from "zod/v4";
 import { apiError, apiGet, apiHandlers, apiPost } from "@/lib/api-route";
 import type { Json } from "@/integrations/supabase/types";
 import { requireActiveAccount } from "@/lib/api-schemas/mobile-access.server";
-import { countMicroplanQuestions, MICROPLAN_FORM_NAME, MicroplanFormSummary, MicroplanProblem, toMicroplanRow } from "@/lib/api-schemas/mobile-microplan";
+import { countMicroplanQuestions, MICROPLAN_FORM_NAME, MicroplanFormSummary, MicroplanProblem, microplanMarks, microplanRowIds, toMicroplanRows } from "@/lib/api-schemas/mobile-microplan";
 import { microplanProjects } from "@/lib/api-schemas/mobile-microplan.server";
 
 export const Route = createFileRoute("/api/public/mobile/microplan/")({
@@ -31,7 +31,7 @@ export const Route = createFileRoute("/api/public/mobile/microplan/")({
       }),
       apiPost({
         name: "submitMicroplanEntry",
-        summary: "Send one Geo Microplanning entry; sending the same entryId again is safe",
+        summary: "Send one Geo Microplanning form (one entry, or its community and one per settlement); sending the same entryId again is safe",
         input: z.object({
           projectId: z.uuid(),
           /** Made on the phone when the entry is finalized, so a retry never creates a second entry. */
@@ -42,23 +42,33 @@ export const Route = createFileRoute("/api/public/mobile/microplan/")({
         output: z.object({ id: z.uuid(), alreadySent: z.boolean() }),
         handler: async ({ input, supabase, userId }) => {
           await requireActiveAccount(supabase, userId);
-          let row: ReturnType<typeof toMicroplanRow>;
+          // One entry for a community recorded as a whole, or one per settlement under it.
+          let rows: ReturnType<typeof toMicroplanRows>;
           try {
-            row = toMicroplanRow(input.answers);
+            rows = toMicroplanRows(input.answers);
           } catch (error) {
             if (error instanceof MicroplanProblem) throw apiError(400, error.message);
             throw error;
           }
           // Row-level security decides whether this person may add entries to this project and place.
-          const { error } = await supabase.from("microplan_entries").insert({
-            ...row,
-            cdd_details: row.cdd_details as unknown as NonNullable<Json>,
-            id: input.entryId,
-            project_id: input.projectId,
-            created_by: userId,
-            updated_by: userId,
-            extra_metadata: { mobile_app: { completed_at: input.completedAt } },
-          });
+          const ids = await microplanRowIds(input.entryId, rows.length);
+          const marks = microplanMarks(ids);
+          // Saved together: either the community and every settlement of the form arrive, or none does and the form is sent again.
+          const { error } = await supabase.from("microplan_entries").insert(
+            rows.map((row, at) => {
+              const mark = marks[at] ?? null;
+              return {
+                ...row,
+                cdd_details: row.cdd_details as unknown as NonNullable<Json>,
+                id: ids[at] ?? input.entryId,
+                project_id: input.projectId,
+                created_by: userId,
+                updated_by: userId,
+                ...(mark ? { geotagged: true } : {}),
+                extra_metadata: { mobile_app: { completed_at: input.completedAt }, ...(mark ? { ame_microplan: mark } : {}) } as unknown as NonNullable<Json>,
+              };
+            }),
+          );
           if (error) {
             // The same entry arriving twice (a retry after a lost reply) is a success, not a duplicate.
             if (error.code !== "23505") throw error;

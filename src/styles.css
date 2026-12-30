@@ -2014,6 +2014,36 @@ html[data-lbr-fit="on"][data-lbr-device="ios"] .lbr-type button { min-height: 44
   .microplan-footer button { flex: 1; min-height: 52px; }
 }
 .microplan-section-fields input, .microplan-section-fields select, .microplan-section-fields textarea { max-width: 100%; min-width: 0; }
+/* A community recorded by its settlements: the question, the totals and one card per settlement. */
+.microplan-settlement-ask { grid-column: 1 / -1; display: grid; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px dashed hsl(var(--mp-green) / .45); background: hsl(var(--mp-green) / .05); min-width: 0; }
+.microplan-settlement-ask[data-on="true"] { border-style: solid; background: hsl(var(--mp-gold) / .08); border-color: hsl(var(--mp-gold) / .6); }
+.microplan-settlement-count { display: grid; gap: 4px; }
+.microplan-settlement-summary { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.microplan-settlement-summary > div { border-radius: 10px; background: hsl(var(--card)); border: 1px solid hsl(var(--border) / .7); padding: 6px 8px; min-width: 0; }
+.microplan-settlement-summary dt { font-size: 10px; letter-spacing: .04em; text-transform: uppercase; color: hsl(var(--muted-foreground)); }
+.microplan-settlement-summary dd { margin: 0; font-size: 17px; font-weight: 700; color: hsl(var(--mp-ink)); font-variant-numeric: tabular-nums; }
+.dark .microplan-settlement-summary dd { color: hsl(var(--foreground)); }
+.microplan-settlements { --mp-tone: var(--mp-gold); display: grid; gap: 10px; scroll-margin-top: 116px; min-width: 0; }
+.microplan-settlements-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; border: 1px solid hsl(var(--border) / .6); background: linear-gradient(90deg, hsl(var(--mp-gold) / .16), hsl(var(--card)) 70%); }
+.microplan-settlements-head h2 { font-size: 14px; line-height: 1.2; font-weight: 700; color: hsl(var(--foreground)); overflow-wrap: anywhere; }
+.microplan-settlements-head p { font-size: 11px; line-height: 1.4; margin-top: 3px; color: hsl(var(--muted-foreground)); }
+.microplan-settlement-list { display: grid; gap: 10px; min-width: 0; }
+.microplan-settlement-card { border: 1px solid hsl(var(--border) / .7); border-left: 4px solid hsl(var(--mp-gold)); border-radius: 14px; background: hsl(var(--card)); box-shadow: 0 3px 14px hsl(var(--mp-shadow)); min-width: 0; scroll-margin-top: 124px; }
+.microplan-settlement-card[data-complete="true"] { border-left-color: hsl(var(--mp-green)); }
+.microplan-settlement-head { display: flex; align-items: center; gap: 2px; padding-right: 4px; }
+.microplan-settlement-toggle { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 10px 8px 12px; border-radius: 12px; text-align: left; }
+.microplan-settlement-toggle:focus-visible { outline: 2px solid hsl(var(--mp-green)); outline-offset: -2px; }
+.microplan-settlement-badge { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; font-size: 13px; font-weight: 700; background: hsl(var(--mp-gold)); color: hsl(var(--mp-ink)); }
+.microplan-settlement-card[data-complete="true"] .microplan-settlement-badge { background: hsl(var(--mp-green)); color: hsl(var(--primary-foreground)); }
+.microplan-settlement-state { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.microplan-settlement-body { display: grid; gap: 12px; padding: 12px; border-top: 1px solid hsl(var(--border) / .7); min-width: 0; }
+.microplan-settlement-need { display: flex; align-items: center; gap: 6px; padding: 7px 10px; border-radius: 9px; font-size: 12px; background: hsl(var(--mp-gold) / .14); color: hsl(var(--foreground)); }
+.microplan-settlement-part { border: 1px solid hsl(var(--border) / .7); border-radius: 12px; padding: 8px 12px 12px; min-width: 0; }
+.microplan-settlement-part legend { padding: 0 6px; font-size: 12px; font-weight: 700; color: hsl(var(--mp-green)); }
+.microplan-settlement-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start; min-width: 0; }
+.microplan-settlement-add { width: 100%; min-height: 48px; border-style: dashed; font-weight: 600; }
+@container (max-width: 760px) { .microplan-settlement-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .microplan-settlement-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container (max-width: 460px) { .microplan-settlement-grid { grid-template-columns: minmax(0, 1fr); } .microplan-settlement-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } .microplan-settlement-state { display: none; } }
 .microplan-section-copy { overflow-wrap: anywhere; }
 .microplan-device-shell { height: var(--microplan-viewport-height, 100dvh); min-width: 0; overflow: hidden; }
 .microplan-device-shell > header { padding-top: max(12px, env(safe-area-inset-top)); }

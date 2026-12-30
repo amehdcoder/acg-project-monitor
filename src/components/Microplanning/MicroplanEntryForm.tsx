@@ -21,6 +21,9 @@ import { filterStates, filterLgas, filterWards } from "@/lib/projectScope";
 import { getHealthFacilitiesByWard, getSettlements, getGrid3FacilitiesWithCoords, getGrid3SettlementsWithCoords, FacilityWithCoords } from "@/lib/grid3NigeriaData";
 import LinkedFencedCommunitiesPanel, { FencedCommunity } from "./LinkedFencedCommunitiesPanel";
 import MicroplanBankingFields from "./MicroplanBankingFields";
+import { Field, SearchableFieldCombobox, nativeSelectClass } from "./microplanFormParts";
+import MicroplanSettlementCards, { SettlementSummary } from "./MicroplanSettlementCards";
+import { resizeSettlementUnits, newEntryId, settlementEntries, settlementHasData, settlementProblem, settlementTotals, SETTLEMENT_MAX, type SettlementEntry, type SettlementUnit } from "@/lib/microplanning/settlementEntry";
 import { useMicroplanBanks } from "@/hooks/useMicroplanBanks";
 import { microplanBankingSchema, validatedCddDetails, cddLegacyColumns, cddDetailsFromLegacy, type CddDetail } from "@/lib/microplanning/banking";
 import { Trash2 } from "lucide-react";
@@ -29,6 +32,11 @@ interface MicroplanEntryFormProps {
   projectId: string;
   initialData?: Partial<MicroplanFormData> | undefined;
   onSubmit: (data: MicroplanFormData) => Promise<void>;
+  /**
+   * Saves a community recorded by its settlements: the community's own entry first, then one per settlement, each
+   * with its id and mark. The question about settlements is asked only where this is given.
+   */
+  onSubmitSettlements?: ((entries: SettlementEntry[]) => Promise<void>) | undefined;
   onCancel: () => void;
   isSubmitting?: boolean | undefined;
   scopeOverride?: ProjectScope | undefined;
@@ -122,14 +130,12 @@ const defaultFormData: MicroplanFormData = {
   pwd_intellectual: null, pwd_communication: null, pwd_selfcare: null, pwd_albinism: null,
 };
 
-const nativeSelectClass = "flex h-8 w-full rounded-md border border-input bg-background px-2 py-1 text-xs ring-offset-background focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
-
-const Section = memo(({ id, title, icon: Icon, children }: { id?: string | undefined; title: string; icon: any; children: React.ReactNode }) => {
+const Section = memo(({ id, title, icon: Icon, children, number }: { id?: string | undefined; title: string; icon: any; children: React.ReactNode; number?: number | undefined }) => {
   const art = microplanArtwork[id || ""];
   return <section id={`section-${id}`} className={`microplan-section microplan-tone-${id}`}>
     <div className="microplan-section-heading">
       {art && <img src={art.image} alt="" width={512} height={256} loading="lazy" className="microplan-section-photo" />}
-      <div className="microplan-section-copy"><span className="microplan-section-number">{art?.number || <Icon className="h-4 w-4" />}</span><div><h2>{title}</h2><p>{art?.description}</p></div></div>
+      <div className="microplan-section-copy"><span className="microplan-section-number">{number || art?.number || <Icon className="h-4 w-4" />}</span><div><h2>{title}</h2><p>{art?.description}</p></div></div>
     </div>
     <div className="microplan-section-fields">{children}</div>
   </section>;
@@ -151,16 +157,6 @@ export const MICROPLAN_WIZARD_SECTIONS = [
   { id: "notes",        title: "Additional Notes" },
 ] as const;
 
-const Field = memo(({ label, required, children, className }: { label: string; required?: boolean | undefined; children: React.ReactNode; className?: string | undefined }) => (
-  <div className={`microplan-field space-y-1 ${className || ""}`}>
-    <Label className="text-xs font-medium text-muted-foreground leading-snug">
-      {label}{required && <span className="text-destructive ml-0.5">*</span>}
-    </Label>
-    {children}
-  </div>
-));
-Field.displayName = "Field";
-
 // Haversine distance calculation (returns km)
 const haversineDistance = (lat1: number, lng1: number, lat2: number, lng2: number): number => {
   const R = 6371;
@@ -174,75 +170,17 @@ const haversineDistance = (lat1: number, lng1: number, lat2: number, lng2: numbe
   return Math.round(R * c * 10) / 10; // Round to 1 decimal
 };
 
-// Searchable combobox with inline "Add new" for FLHF/Settlement
-const SearchableFieldCombobox = memo(({ label, required, value, options, onSelect, onAddCustom, placeholder }: {
-  label: string; required?: boolean | undefined; value: string; options: string[]; onSelect: (v: string) => void; onAddCustom: (name: string) => void; placeholder?: string | undefined;
-}) => {
-  const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState("");
-  const filtered = options.filter(o => o.toLowerCase().includes(search.toLowerCase()));
-  const showAdd = search.length > 1 && !filtered.some(o => o.toLowerCase() === search.toLowerCase());
+// The steps of a community recorded by its settlements: its own terrain, people, disability and CDD steps give way to one for the settlements.
+const SETTLEMENT_WIZARD_SECTIONS = [
+  { id: "campaign", title: "Campaign & Year" },
+  { id: "admin", title: "Administrative Hierarchy" },
+  { id: "flhf", title: "Frontline Health Facility" },
+  { id: "community", title: "Community Information" },
+  { id: "settlement", title: "Settlements", icon: MapPin },
+  { id: "notes", title: "Additional Notes", icon: Info },
+];
 
-  const highlightMatch = (text: string, query: string) => {
-    if (!query) return <span>{text}</span>;
-    const idx = text.toLowerCase().indexOf(query.toLowerCase());
-    if (idx === -1) return <span>{text}</span>;
-    return (
-      <span>
-        {text.slice(0, idx)}
-        <span className="bg-primary/20 text-primary font-semibold rounded px-0.5">{text.slice(idx, idx + query.length)}</span>
-        {text.slice(idx + query.length)}
-      </span>
-    );
-  };
-
-  return (
-    <Field label={label} required={required}>
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <Button type="button" variant="outline" role="combobox" className={`h-8 w-full justify-between px-2 text-xs font-normal ${value ? "text-foreground" : "text-muted-foreground"}`}>
-            <span className="truncate text-left">{value || placeholder || `Search ${label.toLowerCase()}...`}</span>
-            <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-[360px] max-w-[calc(100vw-2rem)] p-0 z-[10000]" align="start">
-          <Command shouldFilter={false}>
-            <CommandInput placeholder={`Type to search or add new...`} value={search} onValueChange={setSearch} className="text-sm" />
-            <CommandList className="max-h-[280px]">
-              {filtered.length === 0 && !showAdd && <CommandEmpty className="py-4 text-center text-xs text-muted-foreground">No results. Type a name to add it.</CommandEmpty>}
-              {showAdd && (
-                <CommandGroup heading="Add new entry">
-                  <CommandItem onSelect={() => { onAddCustom(search); setOpen(false); setSearch(""); }} className="text-xs py-2 px-3 text-primary font-semibold">
-                    <Plus className="mr-2 h-4 w-4" />
-                    Add "{search}" (not in list)
-                  </CommandItem>
-                </CommandGroup>
-              )}
-              {filtered.length > 0 && (
-                <CommandGroup heading={`${filtered.length} result${filtered.length !== 1 ? "s" : ""}`}>
-                  {filtered.map(opt => (
-                    <CommandItem
-                      key={opt}
-                      value={opt}
-                      onSelect={() => { onSelect(opt); setOpen(false); setSearch(""); }}
-                      className={`text-xs py-2 px-3 cursor-pointer ${value === opt ? "bg-primary/10 font-semibold" : "hover:bg-accent"}`}
-                    >
-                      <Check className={`mr-2 h-4 w-4 shrink-0 ${value === opt ? "opacity-100 text-primary" : "opacity-0"}`} />
-                      <span className="truncate">{highlightMatch(opt, search)}</span>
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
-              )}
-            </CommandList>
-          </Command>
-        </PopoverContent>
-      </Popover>
-    </Field>
-  );
-});
-SearchableFieldCombobox.displayName = "SearchableFieldCombobox";
-
-const MicroplanEntryForm = ({ projectId, initialData, onSubmit, onCancel, isSubmitting, scopeOverride, accountFree = false }: MicroplanEntryFormProps) => {
+const MicroplanEntryForm = ({ projectId, initialData, onSubmit, onSubmitSettlements, onCancel, isSubmitting, scopeOverride, accountFree = false }: MicroplanEntryFormProps) => {
   const { user } = useAuth();
   const device = accountFree ? readDeviceSession() : null;
   const { banks, addBank } = useMicroplanBanks(projectId, accountFree ? undefined : user?.id, device?.deviceId);
@@ -252,6 +190,45 @@ const MicroplanEntryForm = ({ projectId, initialData, onSubmit, onCancel, isSubm
     const base = { ...defaultFormData, ...initialData } as MicroplanFormData;
     return { ...base, cdd_details: cddDetailsFromLegacy(base) };
   });
+  // A community with settlements under it is recorded settlement by settlement; a saved entry is edited as it is.
+  const canSettle = !!onSubmitSettlements && !(initialData as any)?.id;
+  const settlementDraftKey = `${draftKey}:settlements`;
+  const [settlementDraft] = useState<{ on: boolean; units: SettlementUnit[] }>(() => {
+    try {
+      const kept = JSON.parse(localStorage.getItem(settlementDraftKey) || "null");
+      if (kept && Array.isArray(kept.units)) return { on: kept.on === true, units: kept.units as SettlementUnit[] };
+    } catch { /* unavailable */ }
+    return { on: false, units: [] };
+  });
+  const [hasSettlements, setHasSettlements] = useState(settlementDraft.on);
+  const [units, setUnits] = useState<SettlementUnit[]>(settlementDraft.units);
+  const [countText, setCountText] = useState(settlementDraft.units.length ? String(settlementDraft.units.length) : "");
+  const [openUnit, setOpenUnit] = useState<string | null>(settlementDraft.units[0]?.key ?? null);
+  const settleMode = canSettle && hasSettlements;
+  // The id each entry is saved under, kept while the form is open so saving again after a failure adds nothing twice.
+  const entryIds = useRef(new Map<string, string>());
+  useEffect(() => {
+    if (!canSettle) return;
+    try { localStorage.setItem(settlementDraftKey, JSON.stringify({ on: hasSettlements, units })); } catch { /* unavailable */ }
+  }, [canSettle, settlementDraftKey, hasSettlements, units]);
+  useEffect(() => { if (units.length) setCountText(String(units.length)); }, [units.length]);
+  const settlementTotalsNow = useMemo(() => settlementTotals(units), [units]);
+  /** Sets how many settlements there are: blank ones are added at the end, the last ones are taken off after asking. */
+  const applySettlementCount = (text: string) => {
+    setCountText(text);
+    const asked = Number(text);
+    if (text.trim() === "" || !Number.isInteger(asked) || asked < 1) return;
+    const want = Math.min(asked, SETTLEMENT_MAX);
+    const dropped = units.slice(want).filter(settlementHasData);
+    if (dropped.length && !window.confirm(`This removes ${dropped.length} settlement${dropped.length === 1 ? "" : "s"} already filled in (${dropped.map(unit => unit.settlement_name.trim() || "unnamed").join(", ")}). Continue?`)) {
+      setCountText(String(units.length));
+      return;
+    }
+    const next = resizeSettlementUnits(units, want);
+    setUnits(next);
+    if (want !== asked) setCountText(String(want));
+    if (!next.some(unit => unit.key === openUnit)) setOpenUnit((next.find(unit => !unit.settlement_name.trim()) ?? next[0])?.key ?? null);
+  };
   const formScrollRef = useRef<HTMLFormElement | null>(null);
   const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
   useEffect(() => {
@@ -426,7 +403,28 @@ const MicroplanEntryForm = ({ projectId, initialData, onSubmit, onCancel, isSubm
       toast({ title: "Required fields missing", description: "State, LGA, Ward, FLHF, and Community are required.", variant: "destructive" });
       return;
     }
-    const banking = microplanBankingSchema.safeParse(form);
+    if (settleMode) {
+      const at = (selector: string) => formScrollRef.current?.querySelector(selector)?.scrollIntoView({ block: 'center' });
+      if (!units.length) {
+        toast({ title: "How many settlements?", description: "Enter how many settlements the community has, or turn the settlements switch off.", variant: "destructive" });
+        at('#section-community');
+        return;
+      }
+      if (form.community_latitude == null || form.community_longitude == null) {
+        toast({ title: "Community GPS needed", description: "A community with settlements needs its own GPS, so it and each settlement are drawn where they are.", variant: "destructive" });
+        at('#section-community');
+        return;
+      }
+      const problem = settlementProblem(units);
+      if (problem) {
+        const unit = units[problem.index];
+        toast({ title: "A settlement needs attention", description: problem.message, variant: "destructive" });
+        if (unit) { setOpenUnit(unit.key); window.setTimeout(() => at(`#settlement-card-${unit.key}`), 60); }
+        return;
+      }
+    }
+    // The community's own CDD and its bank are not asked when it is recorded by its settlements.
+    const banking = microplanBankingSchema.safeParse(settleMode ? { ...form, cdd_account_name: "", cdd_account_number: "", cdd_bank: "" } : form);
     if (!banking.success) {
       const issue = banking.error.issues[0];
       const kind = String(issue?.path[0]).startsWith('cdd_') ? 'CDD' : 'FLHF';
@@ -435,7 +433,7 @@ const MicroplanEntryForm = ({ projectId, initialData, onSubmit, onCancel, isSubm
       return;
     }
     let cdds: CddDetail[];
-    try { cdds = validatedCddDetails(form.cdd_details); }
+    try { cdds = settleMode ? [] : validatedCddDetails(form.cdd_details); }
     catch (err) {
       toast({ title: "Invalid CDD details", description: (err as Error).message, variant: "destructive" });
       formScrollRef.current?.querySelector('#section-cdd')?.scrollIntoView({ block: 'center' });
@@ -452,12 +450,16 @@ const MicroplanEntryForm = ({ projectId, initialData, onSubmit, onCancel, isSubm
       return;
     }
     try {
-      await onSubmit(submitData as MicroplanFormData);
+      if (settleMode && onSubmitSettlements) {
+        const idOf = (slot: string) => entryIds.current.get(slot) ?? (entryIds.current.set(slot, newEntryId()), entryIds.current.get(slot)!);
+        await onSubmitSettlements(settlementEntries(submitData as MicroplanFormData, units, idOf));
+      } else await onSubmit(submitData as MicroplanFormData);
       localStorage.removeItem(draftKey);
+      localStorage.removeItem(settlementDraftKey);
     } catch {
       // Caller reports the persistence error; the draft remains available.
     }
-  }, [form, onSubmit, showTrachoma, draftKey]);
+  }, [form, onSubmit, onSubmitSettlements, showTrachoma, draftKey, settlementDraftKey, settleMode, units]);
 
   const GPSRow = ({ latField, lngField, accField, latVal, lngVal }: { latField: keyof MicroplanFormData; lngField: keyof MicroplanFormData; accField?: keyof MicroplanFormData | undefined; latVal: number | null; lngVal: number | null }) => (
     <div className="col-span-1 sm:col-span-2 lg:col-span-3 grid grid-cols-[1fr_1fr_auto] gap-2 items-end">
@@ -485,7 +487,7 @@ const MicroplanEntryForm = ({ projectId, initialData, onSubmit, onCancel, isSubm
 
     <form onSubmit={handleSubmit} ref={formScrollRef} className="microplan-entry-scroll space-y-2 overflow-y-auto min-h-0 flex-1">
       <MicroplanWizardChrome
-        sections={MICROPLAN_WIZARD_SECTIONS as unknown as { id: string; title: string }[]}
+        sections={settleMode ? SETTLEMENT_WIZARD_SECTIONS : (MICROPLAN_WIZARD_SECTIONS as unknown as { id: string; title: string }[])}
         scrollContainerRef={formScrollRef as unknown as React.RefObject<HTMLDivElement>}
         lastSavedAt={lastSavedAt}
       />
@@ -634,6 +636,29 @@ const MicroplanEntryForm = ({ projectId, initialData, onSubmit, onCancel, isSubm
         <Field label="Community Name" required>
           <Input value={form.community_name} onChange={e => set("community_name", e.target.value)} className="h-8 text-xs" placeholder="Type community name..." />
         </Field>
+        {canSettle && (
+          <div className="microplan-settlement-ask" data-on={hasSettlements}>
+            <div className="flex min-h-[44px] items-center gap-3">
+              <Switch className="shrink-0" id="microplan-has-settlements" checked={hasSettlements} onCheckedChange={setHasSettlements} />
+              <div className="min-w-0">
+                <Label htmlFor="microplan-has-settlements" className="text-sm font-semibold text-foreground">Does this community have settlements under it?</Label>
+                <p className="text-[11px] leading-snug text-muted-foreground">{hasSettlements ? "Yes — population, disability, CDDs and terrain are recorded for each settlement, not for the community." : "No — its population, disability, CDDs and terrain are recorded for the community itself."}</p>
+              </div>
+            </div>
+            {hasSettlements && (
+              <div className="microplan-settlement-count">
+                <Label htmlFor="microplan-settlement-count" className="text-xs font-medium text-muted-foreground">How many settlements?<span className="text-destructive ml-0.5">*</span></Label>
+                <div className="flex items-center gap-2">
+                  <Button type="button" variant="outline" size="icon" aria-label="One settlement fewer" className="h-11 w-11 shrink-0" disabled={units.length <= 1} onClick={() => applySettlementCount(String(units.length - 1))}>−</Button>
+                  <Input id="microplan-settlement-count" value={countText} onChange={e => applySettlementCount(e.target.value)} type="number" inputMode="numeric" min={1} max={SETTLEMENT_MAX} step={1} placeholder="e.g. 3" className="h-8 w-24 text-center text-sm font-semibold" />
+                  <Button type="button" variant="outline" size="icon" aria-label="One settlement more" className="h-11 w-11 shrink-0" disabled={units.length >= SETTLEMENT_MAX} onClick={() => applySettlementCount(String(units.length + 1))}>+</Button>
+                  <span className="text-[11px] text-muted-foreground">{units.length ? `${units.length} settlement card${units.length === 1 ? "" : "s"} below` : `Up to ${SETTLEMENT_MAX}; a card appears for each`}</span>
+                </div>
+              </div>
+            )}
+            {hasSettlements && units.length > 0 && <SettlementSummary count={units.length} totals={settlementTotalsNow} />}
+          </div>
+        )}
         <Field label="Community Leader">
           <Input value={form.community_leader_name} onChange={e => set("community_leader_name", e.target.value)} className="h-8 text-xs" />
         </Field>
@@ -653,6 +678,20 @@ const MicroplanEntryForm = ({ projectId, initialData, onSubmit, onCancel, isSubm
         <GPSRow latField="community_latitude" lngField="community_longitude" accField="community_gps_accuracy" latVal={form.community_latitude} lngVal={form.community_longitude} />
       </Section>
 
+      {settleMode ? (
+        <section id="section-settlement" className="microplan-settlements microplan-tone-settlement">
+          <header className="microplan-settlements-head">
+            <span className="microplan-section-number">5</span>
+            <div className="min-w-0">
+              <h2>Settlements under {form.community_name.trim() || "this community"}</h2>
+              <p>{units.length ? "Open each settlement to record its details, terrain, population, disability and CDDs." : "Enter how many settlements the community has, above, and a card appears for each."}</p>
+            </div>
+          </header>
+          {units.length > 0 && (
+            <MicroplanSettlementCards units={units} onChange={setUnits} open={openUnit} onOpen={setOpenUnit} options={settlementOptionsWithCoords} flhfLat={form.flhf_latitude} flhfLng={form.flhf_longitude} banks={banks} onAddBank={addBank} />
+          )}
+        </section>
+      ) : (<>
       {/* Settlement Information */}
       <Section id="settlement" title="Settlement Information" icon={MapPin}>
         <SearchableFieldCombobox
@@ -860,8 +899,10 @@ const MicroplanEntryForm = ({ projectId, initialData, onSubmit, onCancel, isSubm
         </div>
       </Section>
 
+      </>)}
+
       {/* Notes */}
-      <Section id="notes" title="Additional Notes" icon={Info}>
+      <Section id="notes" title="Additional Notes" icon={Info} number={settleMode ? 6 : undefined}>
         <div className="col-span-1 sm:col-span-2 lg:col-span-3">
           <Field label="Notes">
             <Textarea value={form.notes} onChange={e => set("notes", e.target.value)} rows={2} className="text-xs" />
@@ -871,11 +912,11 @@ const MicroplanEntryForm = ({ projectId, initialData, onSubmit, onCancel, isSubm
 
       {/* Actions — appear after all fields, at the end of the form */}
       <div className="microplan-footer flex flex-wrap items-center justify-end gap-2">
-        <Button type="button" variant="outline" size="default" onClick={() => { try { localStorage.removeItem(draftKey); } catch { /* unavailable */ } onCancel(); }} disabled={isSubmitting} className="min-h-[44px] min-w-[90px]">
+        <Button type="button" variant="outline" size="default" onClick={() => { try { localStorage.removeItem(draftKey); localStorage.removeItem(settlementDraftKey); } catch { /* unavailable */ } onCancel(); }} disabled={isSubmitting} className="min-h-[44px] min-w-[90px]">
           <X className="h-4 w-4 mr-1" /> Cancel
         </Button>
         <Button type="submit" size="default" className="microplan-save min-h-[44px] min-w-[140px] font-semibold" disabled={isSubmitting}>
-          <Save className="h-4 w-4 mr-1" /> {isSubmitting ? "Saving..." : "Save Microplan Entry"}
+          <Save className="h-4 w-4 mr-1" /> {isSubmitting ? "Saving..." : settleMode && units.length ? `Save community and ${units.length} settlement${units.length === 1 ? "" : "s"}` : "Save Microplan Entry"}
         </Button>
       </div>
     </form>

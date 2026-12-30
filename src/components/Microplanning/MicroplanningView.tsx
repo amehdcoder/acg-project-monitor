@@ -29,6 +29,7 @@ import { offlineMutate } from "@/lib/programmeModule/offlineWrite";
 import { bindQueueAutoFlush, listQueued } from "@/lib/programmeModule/offlineQueue";
 import { cacheGet, cacheSet, cachedRead } from "@/lib/programmeModule/offlineReadCache";
 import MicroplanEntryForm, { MicroplanFormData } from "./MicroplanEntryForm";
+import type { SettlementEntry } from "@/lib/microplanning/settlementEntry";
 import MicroplanMap from "./MicroplanMap";
 import PopulationDisaggregationDialog from "./PopulationDisaggregationDialog";
 import CoverageView from "./CoverageView";
@@ -1255,6 +1256,54 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
       microplanEntriesCache.set(entriesKey, savedRows);
       setEntries(savedRows);
       await cacheSet(`microplan-entries:${entriesKey}`, savedRows);
+      setShowForm(false);
+      setEditingEntry(null);
+      fetchEntries();
+    } catch (err: any) {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+      throw err;
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // The ids of settlement entries already saved from the open form, so saving again after a failure adds none twice.
+  const savedSettlementIds = useRef(new Set<string>());
+  /** A community recorded by its settlements: its own entry without figures, then one per settlement. */
+  const handleSubmitSettlements = async (rows: SettlementEntry[]) => {
+    if (!user?.id) {
+      toast({ title: "Authentication required", description: "Please log in to save entries.", variant: "destructive" });
+      throw new Error("not signed in");
+    }
+    if (!selectedProjectId) {
+      toast({ title: "No project selected", description: "Please wait for projects to load or contact an admin.", variant: "destructive" });
+      throw new Error("no project");
+    }
+    const pending = rows.filter((row) => !savedSettlementIds.current.has(row.id));
+    const known = new Set(entries.map((entry) => duplicateKey(entry as any)));
+    const repeated = pending.filter((row) => row.settlement_name && known.has(duplicateKey(row)));
+    if (repeated.length && !window.confirm(`${repeated.length === 1 ? "This settlement is" : `${repeated.length} of these settlements are`} already on the dashboard under "${rows[0]?.community_name}": ${repeated.map((row) => row.settlement_name).join(", ")}.\n\nClick OK to add ${repeated.length === 1 ? "it" : "them"} again as separate rows, or Cancel to go back to the form.`)) {
+      throw new Error("cancelled");
+    }
+    setSubmitting(true);
+    try {
+      const saved: any[] = [];
+      let queued = false;
+      for (const { ame_microplan, ...row } of pending) {
+        const payload = { ...row, project_id: selectedProjectId, created_by: user.id, updated_by: user.id, geotagged: true, extra_metadata: { ame_microplan } };
+        const result = await offlineMutate({ table: "microplan_entries", action: "insert", values: payload });
+        queued = queued || result.queued;
+        savedSettlementIds.current.add(row.id);
+        saved.push(normalizeMicroplanEntry(payload));
+      }
+      const many = rows.length - 1;
+      toast({ title: queued ? "Saved on this device · pending sync" : "Community and settlements added", description: `${rows[0]?.community_name}: ${many} settlement${many === 1 ? "" : "s"}, each with its own figures.` });
+      const ids = new Set(saved.map((row) => row.id));
+      const savedRows = [...saved, ...entries.filter((row) => !ids.has(row.id))];
+      microplanEntriesCache.set(entriesKey, savedRows);
+      setEntries(savedRows);
+      await cacheSet(`microplan-entries:${entriesKey}`, savedRows);
+      savedSettlementIds.current.clear();
       setShowForm(false);
       setEditingEntry(null);
       fetchEntries();
@@ -3868,7 +3917,8 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
             projectId={selectedProjectId}
             initialData={editingEntry || undefined}
             onSubmit={handleSubmit}
-            onCancel={() => { setShowForm(false); setEditingEntry(null); setDialogFullscreen(false); }}
+            onSubmitSettlements={handleSubmitSettlements}
+            onCancel={() => { savedSettlementIds.current.clear(); setShowForm(false); setEditingEntry(null); setDialogFullscreen(false); }}
             isSubmitting={submitting}
           />
         </DialogContent>

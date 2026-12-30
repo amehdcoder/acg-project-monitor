@@ -15,5 +15,23 @@ export function validatedMicroplan(id: unknown, input: unknown, scope: {scope_st
  row["cdd_from_community"]=data["cdd_from_community"] === true;
  Object.assign(row, validatedMicroplanBanking(data));
  if (data["cdd_details"] != null) { const cdds = validatedCddDetails(data["cdd_details"]); row["cdd_details"] = cdds; if (cdds.length) Object.assign(row, cddLegacyColumns(cdds)); }
+ // A community recorded by its settlements: the mark the dashboard reads, never anything else the device sends.
+ const mark = data["ame_microplan"];
+ if (mark != null) {
+  if (typeof mark !== 'object' || Array.isArray(mark)) throw new Error('invalid_settlement_mark');
+  const m = mark as Record<string,unknown>; const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (typeof m["community_key"] !== 'string' || !uuid.test(m["community_key"])) throw new Error('invalid_settlement_mark');
+  if (m["kind"] === 'community' && m["measure_scope"] === 'settlement_rollup') {
+   if (row["community_latitude"] == null || row["community_longitude"] == null) throw new Error('community_gps_required');
+   row["extra_metadata"] = { ame_microplan: { kind: 'community', community_key: m["community_key"], measure_scope: 'settlement_rollup' } };
+  } else if (m["kind"] === 'settlement' && m["measure_scope"] === 'settlement') {
+   const index = m["settlement_index"];
+   if (typeof index !== 'number' || !Number.isInteger(index) || index < 0 || index > 199) throw new Error('invalid_settlement_mark');
+   if (!row["settlement_name"]) throw new Error('settlement_name_required');
+   if (row["settlement_latitude"] == null || row["settlement_longitude"] == null) throw new Error('settlement_gps_required');
+   row["extra_metadata"] = { ame_microplan: { kind: 'settlement', community_key: m["community_key"], measure_scope: 'settlement', settlement_index: index } };
+  } else throw new Error('invalid_settlement_mark');
+  row["geotagged"] = true;
+ }
  return row;
 }

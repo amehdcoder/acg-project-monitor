@@ -23,6 +23,16 @@ describe('account-free microplan validation',()=>{
  it('rejects negative or fractional child sex counts',()=>{
   for(const field of ['trachoma_1_9_male','trachoma_1_9_female']) for(const value of [-1,1.5]) expect(()=>validatedMicroplan(id,{...entry,[field]:value},{})).toThrow('invalid_population');
  });
+ it('keeps only the settlement mark the dashboard reads, and needs the GPS it draws from',()=>{
+  const key='22345678-1234-1234-1234-123456789abc';
+  const own=validatedMicroplan(id,{...entry,community_latitude:12,community_longitude:8,ame_microplan:{kind:'community',community_key:key,measure_scope:'settlement_rollup',extra:'x'},extra_metadata:{spoof:true}},{});
+  expect(own["extra_metadata"]).toEqual({ame_microplan:{kind:'community',community_key:key,measure_scope:'settlement_rollup'}});
+  const child={...entry,settlement_name:'East',settlement_latitude:12.1,settlement_longitude:8.1,ame_microplan:{kind:'settlement',community_key:key,measure_scope:'settlement',settlement_index:0}};
+  expect(validatedMicroplan(id,child,{})).toMatchObject({geotagged:true,extra_metadata:{ame_microplan:{kind:'settlement',settlement_index:0}}});
+  expect(()=>validatedMicroplan(id,{...child,settlement_latitude:null},{})).toThrow('settlement_gps_required');
+  expect(()=>validatedMicroplan(id,{...child,ame_microplan:{kind:'settlement',community_key:'nope',measure_scope:'settlement',settlement_index:0}},{})).toThrow('invalid_settlement_mark');
+  expect(validatedMicroplan(id,entry,{})).not.toHaveProperty('extra_metadata');
+ });
  it('accepts a complete project-scoped entry',()=>expect(validatedMicroplan(id,entry,{})["community_name"]).toBe('Village'));
  it('never trusts ownership or project supplied by a collector',()=>expect(validatedMicroplan(id,{...entry,project_id:'other',created_by:'admin',device_id:'spoof'},{})).not.toHaveProperty('project_id'));
  it('rejects records outside the configured ward',()=>expect(()=>validatedMicroplan(id,entry,{scope_wards:['Kano|Dala|Other']})).toThrow('geography_outside_project'));

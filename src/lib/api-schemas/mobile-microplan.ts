@@ -11,7 +11,7 @@ import { cddLegacyColumns, validatedCddDetails, validatedMicroplanBanking } from
 import { MobileFormDesign, MobileFormTheme, MobileGroup, type MobileGroupShape, type MobileQuestionShape } from "./mobile";
 
 /** Raised whenever the questions below change, so phones holding the form are offered the update. */
-export const MICROPLAN_FORM_VERSION = "2027-01-07T00:00:00.000Z";
+export const MICROPLAN_FORM_VERSION = "2027-01-08T00:00:00.000Z";
 export const MICROPLAN_FORM_NAME = "Geospatial Microplanning form";
 
 /** State → LGA → wards the project works in. */
@@ -172,8 +172,14 @@ const CHOICES = {
 export const MICROPLAN_CDD_SLOTS = 3;
 /** The most CDDs one entry carries. */
 export const MICROPLAN_CDD_MAX = 50;
-/** Stands for a CDD's number in the section the phone repeats. */
+/** Stands for an item's number (a CDD, a settlement) in the section the phone repeats. */
 const N = "{n}";
+/** The most settlements one community's entry carries, and the most CDDs each of them names. */
+export const MICROPLAN_SETTLEMENT_MAX = 50;
+export const MICROPLAN_SETTLEMENT_CDD_MAX = 10;
+// A community with settlements records its terrain, people and CDDs settlement by settlement, never for itself.
+const HAS_SETTLEMENTS = "${has_settlements} = 'yes'";
+const NO_SETTLEMENTS = "${has_settlements} != 'yes'";
 
 const ACCOUNT = { pattern: "^[0-9]{10}$", constraintMessage: "Enter exactly 10 digits for a Nigerian account number." } as const;
 /** The three banking boxes under their heading, as the web's MicroplanBankingFields. */
@@ -191,18 +197,91 @@ function cddSection(n: string): MobileGroupShape {
   return {
     id: `cdd_${n}`,
     label: `CDD ${n}`,
-    relevant: `\${cdd_count} >= ${n}`,
+    relevant: `${NO_SETTLEMENTS} and \${cdd_count} >= ${n}`,
     repeat: false,
     design: { style: "panel", color: "#8a6500", icon: ICON.person, subtitle: "Name, phone number and account details" },
     questions: [q(`cdd${n}_name`, "text", "CDD Name"), q(`cdd${n}_phone`, "text", "Phone Number"), ...banking(`cdd${n}_`, "CDD")],
   };
 }
 
+const AGE_IDS = ["estimated_children_0_4", "estimated_children_5_14", "estimated_adults_15_plus"];
+const TRACHOMA_AGE_IDS = ["trachoma_0_5_months", "trachoma_6m_6y", "trachoma_7_14y", "trachoma_15_plus"];
+const DISABILITY_IDS = ["pwd_visual", "pwd_hearing", "pwd_physical", "pwd_intellectual", "pwd_communication", "pwd_selfcare", "pwd_albinism"];
+
+/**
+ * One settlement of a community: its own details, terrain, people, disability and CDDs on one screen, every
+ * question named "s<number>_" and the community form's own name. `n` is the settlement's number, or the mark the
+ * phone replaces.
+ */
+function settlementSection(n: string): MobileGroupShape {
+  const p = `s${n}_`;
+  const trachoma = `\${${p}trachoma_enabled} = 'yes'`;
+  const hasCdd = `\${${p}has_cdd} = 'yes'`;
+  const cdds = Array.from({ length: MICROPLAN_SETTLEMENT_CDD_MAX }, (_, at) => {
+    const k = at + 1;
+    const shown = `${hasCdd} and \${${p}cdd_count} >= ${k}`;
+    return [
+      subheading(`${p}cdd${k}`, `CDD ${k}`, ICON.person, shown),
+      q(`${p}cdd${k}_name`, "text", "CDD Name", { relevant: shown, required: true }),
+      q(`${p}cdd${k}_phone`, "text", "Phone Number", { relevant: shown }),
+      ...banking(`${p}cdd${k}_`, "CDD", shown),
+    ];
+  }).flat();
+  return {
+    id: `su_${n}`,
+    label: `Settlement ${n}`,
+    relevant: `${HAS_SETTLEMENTS} and \${settlement_count} >= ${n}`,
+    repeat: false,
+    design: { style: "panel", color: GOLD, icon: ICON.pin, subtitle: "Its details, terrain, population, disability and CDDs", image: "microplan-settlement" },
+    questions: [
+      subheading(`${p}about`, "Settlement information", ICON.pin),
+      q(`${p}settlement_name`, "text", "Settlement Name", { required: true, appearance: "combo", suggest: "settlement", fills: `${p}settlement_gps`, clears: [`${p}settlement_gps`, `${p}settlement_distance_to_flhf_km`], hint: "Search the ward's settlements, or type a new name" }),
+      q(`${p}settlement_mai_unguwa`, "text", "Mai Unguwa"),
+      q(`${p}settlement_distance_to_flhf_km`, "number", "Distance to FLHF (KM)", { min: 0, max: 2000, unit: "km", hint: "Worked out from the two GPS points once both are captured", derive: { kind: "distance", points: [`${p}settlement_gps`, "flhf_gps"], note: "Haversine distance from GPS coordinates" } }),
+      q(`${p}settlement_gps`, "geopoint", "Settlement GPS", { required: true, appearance: "manual", hint: "Capture this while you are in the settlement, or type the latitude and longitude" }),
+      subheading(`${p}terrain`, "Terrain & accessibility", ICON.pin),
+      choice(`${p}terrain_type`, "Type of Terrain", CHOICES.terrain_type),
+      choice(`${p}accessibility`, "Accessibility", CHOICES.accessibility),
+      choice(`${p}security_clearance`, "Security Clearance", CHOICES.security_clearance),
+      subheading(`${p}population`, "Estimated population", ICON.people),
+      count(`${p}estimated_total_population`, "Total Population", { hint: "Worked out from the age groups, or enter it yourself", derive: { kind: "sum", sums: [TRACHOMA_AGE_IDS.map((id) => p + id), AGE_IDS.map((id) => p + id)], note: "Sum of age groups" } }),
+      count(`${p}estimated_children_0_4`, "Children 0-4 yrs"),
+      count(`${p}estimated_children_5_14`, "Children 5-14 yrs"),
+      count(`${p}estimated_adults_15_plus`, "Adults 15+ yrs"),
+      count(`${p}number_of_households`, "Number of Households"),
+      toggle(`${p}trachoma_enabled`, "Enable trachoma age disaggregation"),
+      count(`${p}trachoma_0_5_months`, "0 - 5 Months", { relevant: trachoma }),
+      count(`${p}trachoma_6m_6y`, "6 Months - 6 Years", { relevant: trachoma }),
+      count(`${p}trachoma_7_14y`, "7 - 14 Years", { relevant: trachoma }),
+      count(`${p}trachoma_15_plus`, "15+ Years", { relevant: trachoma }),
+      count(`${p}trachoma_1_9_male`, "Male · 5–9 years", { relevant: trachoma }),
+      count(`${p}trachoma_1_9_female`, "Female · 5–9 years", { relevant: trachoma }),
+      subheading(`${p}disability`, "Disability disaggregation (by type)", ICON.access),
+      count(`${p}pwd_total`, "Total Persons with Disability", { hint: "Worked out from the types below, or enter it yourself", derive: { kind: "sum", sums: [DISABILITY_IDS.map((id) => p + id)], note: "Sum of disability types" } }),
+      count(`${p}pwd_visual`, "Visual / Seeing"),
+      count(`${p}pwd_hearing`, "Hearing"),
+      count(`${p}pwd_physical`, "Physical / Mobility"),
+      count(`${p}pwd_intellectual`, "Intellectual / Cognitive"),
+      count(`${p}pwd_communication`, "Communication / Speech"),
+      count(`${p}pwd_selfcare`, "Self-care"),
+      count(`${p}pwd_albinism`, "Albinism"),
+      subheading(`${p}cdds`, "CDD information", ICON.clip),
+      toggle(`${p}has_cdd`, "Does this settlement have a CDD?"),
+      count(`${p}cdd_count`, "How many CDDs?", { relevant: hasCdd, required: true, min: 1, max: MICROPLAN_SETTLEMENT_CDD_MAX, hint: "Each CDD is asked for below with their phone and account details" }),
+      ...cdds,
+      toggle(`${p}cdd_from_community`, "CDD(s) from Community/Settlement", { relevant: hasCdd }),
+    ],
+  };
+}
+
+/** Every settlement's name, GPS and distance: emptied with the place they were picked for. */
+const SETTLEMENT_PLACE_CLEARS = Array.from({ length: MICROPLAN_SETTLEMENT_MAX }, (_, at) => [`s${at + 1}_settlement_name`, `s${at + 1}_settlement_gps`, `s${at + 1}_settlement_distance_to_flhf_km`]).flat();
+
 // What the web empties when the place changes: everything picked for the old place.
-const PLACE_CLEARS = ["flhf_name", "flhf_account_name", "flhf_account_number", "flhf_bank", "community_name", "settlement_name", "flhf_gps", "settlement_gps", "community_distance_to_flhf_km", "settlement_distance_to_flhf_km"];
-const AGES = ["estimated_children_0_4", "estimated_children_5_14", "estimated_adults_15_plus"];
-const TRACHOMA_AGES = ["trachoma_0_5_months", "trachoma_6m_6y", "trachoma_7_14y", "trachoma_15_plus"];
-const DISABILITIES = ["pwd_visual", "pwd_hearing", "pwd_physical", "pwd_intellectual", "pwd_communication", "pwd_selfcare", "pwd_albinism"];
+const PLACE_CLEARS = ["flhf_name", "flhf_account_name", "flhf_account_number", "flhf_bank", "community_name", "settlement_name", "flhf_gps", "settlement_gps", "community_distance_to_flhf_km", "settlement_distance_to_flhf_km", ...SETTLEMENT_PLACE_CLEARS];
+const AGES = AGE_IDS;
+const TRACHOMA_AGES = TRACHOMA_AGE_IDS;
+const DISABILITIES = DISABILITY_IDS;
 
 // The web's eleven illustrated sections (microplanArtwork): picture, number, description and tone.
 const SECTIONS: { id: string; label: string; description: string; tone: string; icon: string }[] = [
@@ -218,6 +297,9 @@ const SECTIONS: { id: string; label: string; description: string; tone: string; 
   { id: "cdd", label: "CDD Information", description: "Community Directed Distributor details", tone: GOLD, icon: ICON.clip },
   { id: "notes", label: "Additional Notes", description: "Any other relevant information", tone: EARTH, icon: ICON.leaf },
 ];
+
+/** The sections answered for the community itself only when it has no settlements under it. */
+const WHOLE_COMMUNITY = new Set(["settlement", "terrain", "population", "disability", "trachoma", "cdd"]);
 
 /** The eleven sections of the web form, in its order, then a card per CDD. State, LGA and Ward get their choices on the phone. */
 export function microplanGroups(): MobileGroupShape[] {
@@ -242,6 +324,8 @@ export function microplanGroups(): MobileGroupShape[] {
     ],
     community: [
       q("community_name", "text", "Community Name", { required: true }),
+      toggle("has_settlements", "Does this community have settlements under it?", { hint: "Turn this on to record the population, disability, CDDs and terrain settlement by settlement instead of for the community" }),
+      count("settlement_count", "How many settlements?", { relevant: HAS_SETTLEMENTS, required: true, min: 1, max: MICROPLAN_SETTLEMENT_MAX, hint: "Each settlement gets a screen of its own after this one; more can be added there" }),
       q("community_leader_name", "text", "Community Leader"),
       q("community_leader_phone", "text", "Leader Phone"),
       q("community_distance_to_flhf_km", "number", "Distance to FLHF (KM)", { min: 0, max: 2000, unit: "km", hint: "Worked out from the two GPS points once both are captured", derive: { kind: "distance", points: ["community_gps", "flhf_gps"], note: "Haversine distance from GPS coordinates" } }),
@@ -293,16 +377,18 @@ export function microplanGroups(): MobileGroupShape[] {
     (section, at): MobileGroupShape => ({
       id: section.id,
       label: section.label,
-      relevant: null,
+      relevant: WHOLE_COMMUNITY.has(section.id) ? NO_SETTLEMENTS : null,
       repeat: false,
       questions: questions[section.id] ?? [],
       design: { style: "panel", badge: String(at + 1), color: section.tone, subtitle: section.description, image: `microplan-${section.id}` },
     }),
   );
-  const cddAt = sections.findIndex((section) => section.id === "cdd");
   const cards = Array.from({ length: MICROPLAN_CDD_SLOTS }, (_, at) => cddSection(String(at + 1)));
-  return [...sections.slice(0, cddAt + 1), ...cards, ...sections.slice(cddAt + 1)];
+  // The first settlement follows the community's own settlement section; the phone makes the rest.
+  return sections.flatMap((section) => (section.id === "cdd" ? [section, ...cards] : section.id === "settlement" ? [section, settlementSection("1")] : [section]));
 }
+
+const everySettlement = (id: string): string[] => Array.from({ length: MICROPLAN_SETTLEMENT_MAX }, (_, at) => `s${at + 1}_${id}`);
 
 /** The web form's page on the phone: its title, the eleven steps with their icons, and the screen once it is saved. */
 export function microplanDesign(): z.input<typeof MobileFormDesign> {
@@ -311,10 +397,13 @@ export function microplanDesign(): z.input<typeof MobileFormDesign> {
     header: { from: "#ffffff", to: "#ffffff", ink: INK, accent: "#5b6b82", title: "New Microplan Entry", subtitle: "Plan, target and track frontline implementation", icon: ICON.clip },
     stepper: { kind: "chips", shape: "icons", done: "#d9efe3", doneInk: GREEN, active: GREEN, activeInk: "#ffffff", idle: "#e9eef3", idleInk: "#64748b" },
     // Named as the web's step track: the section's first word.
-    steps: SECTIONS.map((section) => ({ label: section.label.split(" ")[0] ?? section.label, icon: section.icon, groups: section.id === "cdd" ? ["cdd", ...cards] : [section.id] })),
+    steps: SECTIONS.map((section) => ({ label: section.label.split(" ")[0] ?? section.label, icon: section.icon, groups: section.id === "cdd" ? ["cdd", ...cards] : section.id === "settlement" ? ["settlement", "su_1"] : [section.id] })),
     nextColor: GREEN,
     finishColor: GREEN,
-    repeats: [{ count: "cdd_count", template: cddSection(N), slots: MICROPLAN_CDD_SLOTS, max: MICROPLAN_CDD_MAX, min: 0, add: "Add CDD", remove: `Remove CDD ${N}` }],
+    repeats: [
+      { count: "cdd_count", template: cddSection(N), slots: MICROPLAN_CDD_SLOTS, max: MICROPLAN_CDD_MAX, min: 0, add: "Add CDD", remove: `Remove CDD ${N}` },
+      { count: "settlement_count", template: settlementSection(N), slots: 1, max: MICROPLAN_SETTLEMENT_MAX, min: 1, add: "Add another settlement", remove: `Remove settlement ${N}` },
+    ],
     done: {
       title: "Entry added",
       message: "It is now on the Geo Microplanning dashboard.",
@@ -323,9 +412,10 @@ export function microplanDesign(): z.input<typeof MobileFormDesign> {
       tint: "#dcf1e5",
       facts: ["state", "lga", "ward", "flhf_name", "community_name"],
       items: [
-        { label: "Total population", color: GREEN, measure: { kind: "sum", ids: ["estimated_total_population"] } },
-        { label: "Households", color: EARTH, measure: { kind: "sum", ids: ["number_of_households"] } },
-        { label: "CDDs", color: "#b88a00", measure: { kind: "sum", ids: ["cdd_count"] } },
+        { label: "Settlements", color: INK, measure: { kind: "sum", ids: ["settlement_count"] } },
+        { label: "Total population", color: GREEN, measure: { kind: "sum", ids: ["estimated_total_population", ...everySettlement("estimated_total_population")] } },
+        { label: "Households", color: EARTH, measure: { kind: "sum", ids: ["number_of_households", ...everySettlement("number_of_households")] } },
+        { label: "CDDs", color: "#b88a00", measure: { kind: "sum", ids: ["cdd_count", ...everySettlement("cdd_count")] } },
       ],
     },
   };
@@ -525,6 +615,103 @@ export function toMicroplanRow(answers: Answers, year = new Date().getFullYear()
     year_of_microplanning: numberOf(answers, "year_of_microplanning", 2000, 2100, true) ?? year,
     notes: textOf(answers, "notes", 5000),
   };
+}
+
+/** Answers the community form asks only when the community has no settlements; a settlement gives its own. */
+const UNIT_KEYS = new Set([
+  "settlement_name", "settlement_mai_unguwa", "settlement_gps", "settlement_distance_to_flhf_km", "terrain_type", "accessibility", "security_clearance",
+  "estimated_total_population", ...AGE_IDS, "number_of_households", "pwd_total", ...DISABILITY_IDS, "trachoma_enabled", ...TRACHOMA_AGE_IDS, "trachoma_1_9_male", "trachoma_1_9_female",
+  "cdd_count", "cdd_more", "cdd_more2", "cdd_from_community",
+]);
+
+/** How many settlements the entry says its community has; 0 for a community recorded as a whole. */
+export function settlementCount(answers: Answers): number {
+  if (answers["has_settlements"] !== "yes") return 0;
+  const many = numberOf(answers, "settlement_count", 1, MICROPLAN_SETTLEMENT_MAX, true);
+  if (many === null) throw new MicroplanProblem("Say how many settlements the community has.");
+  return many;
+}
+
+/** The answers of one settlement as the community form names them, on top of what every settlement shares. */
+function settlementAnswers(shared: Answers, answers: Answers, n: number): Answers {
+  const out: Answers = { ...shared };
+  const prefix = `s${n}_`;
+  for (const [key, value] of Object.entries(answers)) if (key.startsWith(prefix)) out[key.slice(prefix.length)] = value;
+  const hasCdd = out["has_cdd"] === "yes";
+  delete out["has_cdd"];
+  if (hasCdd && numberOf(out, "cdd_count", 1, MICROPLAN_SETTLEMENT_CDD_MAX, true) === null) throw new MicroplanProblem("Say how many CDDs it has, or turn the CDD switch off.");
+  if (!hasCdd) {
+    out["cdd_count"] = 0;
+    delete out["cdd_from_community"];
+  }
+  return out;
+}
+
+/** How the dashboard tells a community recorded by its settlements from its settlements (as the Kobo form's entries). */
+export interface MicroplanMark {
+  kind: "community" | "settlement";
+  /** The id of the community's own entry, shared by its settlements. */
+  community_key: string;
+  measure_scope: "settlement_rollup" | "settlement";
+  settlement_index?: number;
+}
+
+/** The mark of each entry `toMicroplanRows` gives, in its order; none for a community recorded as a whole. */
+export function microplanMarks(ids: string[]): (MicroplanMark | null)[] {
+  const key = ids[0] ?? "";
+  if (ids.length < 2) return ids.map(() => null);
+  return ids.map((_, at) => (at === 0 ? { kind: "community", community_key: key, measure_scope: "settlement_rollup" } : { kind: "settlement", community_key: key, measure_scope: "settlement", settlement_index: at - 1 }));
+}
+
+/**
+ * The entries one finished form makes. A community recorded as a whole makes one. A community with settlements
+ * makes its own entry, holding who and where it is and no figures, then one per settlement with that settlement's
+ * terrain, people, disability and CDDs: the shape the dashboard already reads for the Kobo form, so nobody is
+ * counted twice and each settlement is drawn at its own GPS.
+ */
+export function toMicroplanRows(answers: Answers, year = new Date().getFullYear()): ReturnType<typeof toMicroplanRow>[] {
+  const many = settlementCount(answers);
+  if (many === 0) return [toMicroplanRow(answers, year)];
+  const shared: Answers = {};
+  for (const [key, value] of Object.entries(answers)) if (!UNIT_KEYS.has(key) && !/^cdd\d+_/.test(key) && !/^s\d+_/.test(key)) shared[key] = value;
+  const community = toMicroplanRow({ ...shared, cdd_count: 0 }, year);
+  if (community.community_latitude === null) throw new MicroplanProblem("Capture the community's GPS: a community with settlements needs its own position.");
+  const seen = new Map<string, number>();
+  const settlements = Array.from({ length: many }, (_, at) => {
+    const n = at + 1;
+    const name = textOf(answers, `s${n}_settlement_name`, 200);
+    const label = `Settlement ${n}${name ? ` (${name})` : ""}`;
+    if (!name) throw new MicroplanProblem(`${label}: enter the settlement's name.`);
+    const earlier = seen.get(name.toLowerCase());
+    if (earlier) throw new MicroplanProblem(`${label} has the same name as settlement ${earlier}. Each settlement of a community needs its own name.`);
+    seen.set(name.toLowerCase(), n);
+    try {
+      const row = toMicroplanRow(settlementAnswers(shared, answers, n), year);
+      if (row.settlement_latitude === null) throw new MicroplanProblem("capture its GPS, so it is drawn where it is and not at the community.");
+      // As the Kobo form's settlements: the distance that counts is the settlement's own.
+      return { ...row, community_distance_to_flhf_km: row.settlement_distance_to_flhf_km };
+    } catch (error) {
+      if (error instanceof MicroplanProblem) throw new MicroplanProblem(`${label}: ${error.message}`);
+      throw error;
+    }
+  });
+  return [community, ...settlements];
+}
+
+/**
+ * The id of each entry a form makes: the form's own for the first, and for every further one (its settlements) one
+ * worked out from it, the same each time, so sending a form again never adds a settlement twice.
+ */
+export async function microplanRowIds(entryId: string, many: number): Promise<string[]> {
+  const ids = [entryId];
+  for (let n = 2; n <= many; n++) {
+    const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${entryId.toLowerCase()}:settlement:${n}`))).slice(0, 16);
+    bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x50;
+    bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80;
+    const hex = [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    ids.push(`${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`);
+  }
+  return ids;
 }
 
 export function countMicroplanQuestions(): number {

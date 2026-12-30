@@ -77,13 +77,45 @@ function accountProblem(value: unknown): string | null {
 export function microplanProblem(answers: Record<string, unknown>): string | null {
   const flhf = accountProblem(answers["flhf_account_number"]);
   if (flhf) return `FLHF account number: ${flhf}`;
-  for (const slot of cddSlots(answers)) {
-    const name = text(answers[`cdd${slot}_name`]);
-    const others = ["phone", "account_name", "account_number", "bank"].some((field) => text(answers[`cdd${slot}_${field}`]));
-    const label = `CDD ${slot}`;
+  const settlements = settlementCount(answers);
+  if (settlements) return settlementsProblem(answers, settlements);
+  return cddsProblem(answers, cddSlots(answers), "", "");
+}
+
+function cddsProblem(answers: Record<string, unknown>, slots: number[], prefix: string, where: string): string | null {
+  for (const slot of slots) {
+    const name = text(answers[`${prefix}cdd${slot}_name`]);
+    const others = ["phone", "account_name", "account_number", "bank"].some((field) => text(answers[`${prefix}cdd${slot}_${field}`]));
+    const label = `${where}CDD ${slot}`;
     if (!name && others) return `${label}: enter the CDD's name.`;
-    const account = accountProblem(answers[`cdd${slot}_account_number`]);
+    const account = accountProblem(answers[`${prefix}cdd${slot}_account_number`]);
     if (account) return `${label} account number: ${account}`;
+  }
+  return null;
+}
+
+/** How many settlements the community is recorded by; 0 when it is recorded as a whole. */
+export function settlementCount(answers: Record<string, unknown>): number {
+  if (answers["has_settlements"] !== "yes") return 0;
+  const many = Number(answers["settlement_count"]);
+  return Number.isInteger(many) && many > 0 ? many : 0;
+}
+
+/** Each settlement of a community needs a name of its own, and its CDDs the same checks as a community's. */
+function settlementsProblem(answers: Record<string, unknown>, many: number): string | null {
+  const seen = new Map<string, number>();
+  for (let n = 1; n <= many; n++) {
+    const name = text(answers[`s${n}_settlement_name`]);
+    const label = `Settlement ${n}${name ? ` (${name})` : ""}`;
+    if (!name) return `${label}: enter the settlement's name.`;
+    const earlier = seen.get(name.toLowerCase());
+    if (earlier) return `${label} has the same name as settlement ${earlier}. Each settlement of a community needs its own name.`;
+    seen.set(name.toLowerCase(), n);
+    if (answers[`s${n}_has_cdd`] !== "yes") continue;
+    const cdds = Number(answers[`s${n}_cdd_count`]);
+    const slots = Number.isInteger(cdds) && cdds > 0 ? Array.from({ length: cdds }, (_, at) => at + 1) : [];
+    const problem = cddsProblem(answers, slots, `s${n}_`, `${label}, `);
+    if (problem) return problem;
   }
   return null;
 }

@@ -21,6 +21,6 @@ export default function MicroplanWizardChrome({sections,scrollContainerRef,lastS
    <div className="flex items-center gap-3 min-w-0"><span className="microplan-section-number"><ClipboardCheck className="h-5 w-5"/></span><div><h1 className="text-lg font-bold text-foreground">New Microplan Entry</h1><p className="text-xs text-muted-foreground">Plan, target and track frontline implementation</p></div></div>
    <Badge variant="outline" className="shrink-0 gap-1 text-xs">{online?<Wifi className="h-3 w-3"/>:<WifiOff className="h-3 w-3"/>}{online?'Online':'Offline'}{lastSavedAt?' · Draft saved':''}</Badge>
   </div>
-  <nav className="microplan-step-track" aria-label="Microplan sections">{sections.map((section,idx)=>{const Icon=icons[idx] || ClipboardCheck;return <Button key={section.id} variant="ghost" type="button" className="microplan-step" aria-current={idx===activeIdx?'step':undefined} onClick={()=>scrollTo(idx)}><span className="microplan-step-icon"><Icon className="h-4 w-4"/></span><span>{idx+1} {section.title.split(' ')[0]}</span></Button>;})}</nav>
+  <nav className="microplan-step-track" aria-label="Microplan sections">{sections.map((section,idx)=>{const Icon=section.icon || icons[idx] || ClipboardCheck;return <Button key={section.id} variant="ghost" type="button" className="microplan-step" aria-current={idx===activeIdx?'step':undefined} onClick={()=>scrollTo(idx)}><span className="microplan-step-icon"><Icon className="h-4 w-4"/></span><span>{idx+1} {section.title.split(' ')[0]}</span></Button>;})}</nav>
  </div>;
 }

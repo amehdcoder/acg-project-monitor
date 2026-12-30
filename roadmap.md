@@ -547,3 +547,9 @@
 - [ ] Not seen: downloading and sending from a signed-in account on an installed phone (signed-in checks are not available here; needs a new app version), a picture travelling with an entry, and the dashboard refreshing on screen.
 - [ ] Of the three connected forms, the oldest ("integrated MDA Supervisory Checklist", 11,220 entries) is archived in KoboToolbox and cannot take entries until redeployed. The web dashboard's shared feed reads the first connection, which is that archived one.
 - [ ] Not on the phone: other languages of a Kobo form (its default is shown), audio/video/barcode/file questions (a form with any is listed as not available), editing a sent entry.
+
+## Settlements under a community in the Geospatial Microplanning form (2026-12-30)
+- [x] Web and phone form ask whether the community has settlements and how many; each settlement has its own details, terrain, population, disability and CDDs; the community's own figures are not asked. Saved as the dashboard already reads Kobo entries (community entry without figures + one per settlement). Web tried on screen through a project-code device (stand-in intake, nothing sent live); phone tried in Quick view start to send with stand-in replies; rules tested on both.
+- [x] Account-free intake (`project-collect`) deployed with the settlement mark; account-free microplanning entries on the web are now sent when saved and by the Sync button (they stayed pending before).
+- [ ] Reaches the live site and phones (as a form update in Download form) only when published. Publishing is held while web offline opening is half rebuilt.
+- [ ] Not seen: a signed-in save on the web dashboard and a real phone submission (no account here); editing an existing entry stays one row at a time.

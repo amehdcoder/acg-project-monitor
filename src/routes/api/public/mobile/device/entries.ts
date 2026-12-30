@@ -5,7 +5,7 @@ import { apiError, apiHandlers, apiPost } from "@/lib/api-route";
 import { isDashboardForm, isFillable } from "@/lib/api-schemas/mobile";
 import { ACCESS_ENDED, collectProblem, DeviceToken } from "@/lib/api-schemas/mobile-device";
 import { deviceContext, edge, type DeviceContext } from "@/lib/api-schemas/mobile-device.server";
-import { MicroplanProblem, toMicroplanRow } from "@/lib/api-schemas/mobile-microplan";
+import { MicroplanProblem, microplanMarks, microplanRowIds, toMicroplanRows } from "@/lib/api-schemas/mobile-microplan";
 import { PHOTO_BUCKET } from "@/lib/api-schemas/mobile-photos";
 import { pictureIds, withImages } from "@/lib/api-schemas/mobile-pictures";
 import {
@@ -170,14 +170,20 @@ export const Route = createFileRoute("/api/public/mobile/device/entries")({
 
           if (input.kind === "microplan") {
             if (!device.allowMicroplanning) throw apiError(403, collectProblem("microplanning_not_allowed"));
-            let row: ReturnType<typeof toMicroplanRow>;
+            let rows: ReturnType<typeof toMicroplanRows>;
             try {
-              row = toMicroplanRow(input.answers);
+              rows = toMicroplanRows(input.answers);
             } catch (error) {
               if (error instanceof MicroplanProblem) throw apiError(400, error.message);
               throw error;
             }
-            await collect(input.token, { id: entryId, kind: "microplan", formId: "microplan", ...stamps, data: row as unknown as Record<string, unknown> });
+            // The community and each settlement go under ids worked out from the form's, so a form sent again adds nothing twice.
+            const ids = await microplanRowIds(entryId, rows.length);
+            const marks = microplanMarks(ids);
+            for (const [at, row] of rows.entries()) {
+              const mark = marks[at] ?? null;
+              await collect(input.token, { id: ids[at] ?? entryId, kind: "microplan", formId: "microplan", ...stamps, data: { ...row, ...(mark ? { ame_microplan: mark } : {}) } as unknown as Record<string, unknown> });
+            }
             return sent;
           }
 
