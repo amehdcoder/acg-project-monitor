@@ -1,6 +1,7 @@
 import { Host } from "@expo/ui";
 import type { ComponentProps } from "react";
 
+import { useFormScheme } from "@/lib/form-scheme";
 import { useAppColorScheme, useThemeColors } from "@/lib/theme";
 
 type NativeHostProps = ComponentProps<typeof Host>;
@@ -12,7 +13,9 @@ export function NativeHost({
   ...props
 }: NativeHostProps) {
   const colors = useThemeColors();
-  const scheme = useAppColorScheme();
+  const app = useAppColorScheme();
+  // Inside a form with its own look, the controls follow that look rather than the phone's setting.
+  const scheme = useFormScheme() ?? app;
   return (
     <Host
       seedColor={seedColor ?? colors.primary}

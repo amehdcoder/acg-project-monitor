@@ -77,6 +77,7 @@ function fillable(saved: GetMicroplanFormOutput): GetFormOutput {
     fillable: true,
     requireLocation: false,
     theme: null,
+    design: null,
     updatedAt: saved.updatedAt,
     groups: withPlaces(saved.groups, saved.places),
   };
@@ -147,6 +148,7 @@ async function fetchBlank(id: string): Promise<Omit<BlankForm, "downloadedAt"> |
       fillable: true,
       requireLocation: special.requireLocation,
       theme: special.theme,
+      design: special.design,
       updatedAt: special.updatedAt,
       groups: special.groups,
     };

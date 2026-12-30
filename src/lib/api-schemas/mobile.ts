@@ -9,6 +9,69 @@ export const MobileOption = z.object({
   value: z.string(),
   /** Set on cascading choices: the option is offered only while the parent question holds this value. */
   parentValue: z.string().nullable(),
+  /** The colour of this choice's button once picked, where the web form colours its choices. */
+  tone: z.string().nullable().default(null),
+});
+
+// ---------- A form's own design (the purpose-built web forms) ----------
+// Added later than the questions: every field is optional with a default, so a phone holding an older copy of a
+// form, or an older app version, reads the form as it always did.
+
+/** A figure worked out from the answers, shown as the person types (a total, a score, a rate). */
+export const MobileMeasure = z.object({
+  /** sum: the numbers in `ids` added up. ratio: sum of `ids` over sum of `over`, as a percentage.
+   *  share: of the answered questions in `ids`, the percentage answered `value`. points: `terms` scored. */
+  kind: z.enum(["sum", "ratio", "share", "points"]),
+  ids: z.array(z.string()).default([]),
+  over: z.array(z.string()).default([]),
+  value: z.string().nullable().default(null),
+  terms: z
+    .array(
+      z.object({
+        id: z.string(),
+        /** Points by answer. */
+        points: z.record(z.string(), z.number()).default({}),
+        /** For a multiple choice: points by how many were ticked, highest `from` reached wins. */
+        steps: z.array(z.object({ from: z.number(), points: z.number() })).default([]),
+        max: z.number(),
+        /** Answers that take the question out of the score altogether (not applicable, or not answered: ""). */
+        skip: z.array(z.string()).default([]),
+      }),
+    )
+    .default([]),
+});
+
+/** Something a section shows besides its questions, as the web form does: a table of boxes, totals, a score. */
+export const MobileWidget = z.object({
+  /** table: number boxes in rows and columns with totals. stats: coloured total tiles. meter: one score with its
+   *  band. bars: rates against their targets. banner: an information strip. heading: a coloured sub-heading. */
+  kind: z.enum(["table", "stats", "meter", "bars", "banner", "heading"]),
+  title: z.string().nullable().default(null),
+  note: z.string().nullable().default(null),
+  color: z.string().nullable().default(null),
+  tint: z.string().nullable().default(null),
+  icon: z.string().nullable().default(null),
+  columns: z.array(z.object({ label: z.string(), color: z.string().nullable().default(null) })).default([]),
+  /** Each row names the questions its boxes answer, one per column. */
+  rows: z.array(z.object({ label: z.string(), cells: z.array(z.string()) })).default([]),
+  items: z.array(z.object({ label: z.string(), color: z.string().nullable().default(null), target: z.number().nullable().default(null), measure: MobileMeasure })).default([]),
+  measure: MobileMeasure.nullable().default(null),
+  bands: z.array(z.object({ from: z.number(), label: z.string(), color: z.string() })).default([]),
+});
+
+/** How a section is headed on the web form. */
+export const MobileSectionDesign = z.object({
+  icon: z.string().nullable().default(null),
+  color: z.string().nullable().default(null),
+  tint: z.string().nullable().default(null),
+  /** The letter or number in the section's badge. */
+  badge: z.string().nullable().default(null),
+  subtitle: z.string().nullable().default(null),
+  /** card: a white card with an icon and a capital title. badge: a tinted strip with a round badge.
+   *  panel: a card with an icon tile, a numbered title and a subtitle. */
+  style: z.enum(["card", "badge", "panel"]).default("card"),
+  /** Shown as "score / most" beside the title. */
+  score: MobileMeasure.nullable().default(null),
 });
 
 export const MobileQuestion = z.object({
@@ -42,6 +105,14 @@ export const MobileQuestion = z.object({
   message: z.string().nullable().default(null),
   /** The form's own wording when the answer is missing or in the wrong format. */
   constraintMessage: z.string().nullable().default(null),
+  /** How the web form draws the answer: buttons, chips, switch, kpi, or cell (a box inside a table widget). */
+  appearance: z.string().nullable().default(null),
+  /** Buttons per row for a choice drawn as buttons. */
+  columns: z.number().nullable().default(null),
+  tone: z.string().nullable().default(null),
+  icon: z.string().nullable().default(null),
+  /** Set on a note that stands for something drawn: older app versions show the note's words instead. */
+  widget: MobileWidget.nullable().default(null),
 });
 
 export const MobileGroup = z.object({
@@ -50,6 +121,7 @@ export const MobileGroup = z.object({
   relevant: z.string().nullable(),
   repeat: z.boolean(),
   questions: z.array(MobileQuestion),
+  design: MobileSectionDesign.nullable().default(null),
 });
 
 export type MobileQuestionShape = z.input<typeof MobileQuestion>;
@@ -227,7 +299,47 @@ export function toMobileTheme(settings: unknown): z.input<typeof MobileFormTheme
   };
 }
 
-export const MobileForm = MobileFormSummary.extend({ groups: z.array(MobileGroup), theme: MobileFormTheme.nullable().default(null) });
+/** The web filler's own page: its header band, its steps and how its sections are drawn. */
+export const MobileFormDesign = z.object({
+  header: z.object({
+    /** The band's gradient, and the colour of the words on it. */
+    from: z.string(),
+    to: z.string(),
+    ink: z.string(),
+    accent: z.string(),
+    eyebrow: z.string().nullable().default(null),
+    title: z.string(),
+    subtitle: z.string().nullable().default(null),
+    caption: z.string().nullable().default(null),
+    /** Pictures by name: the phone app carries them (expo/assets/special). */
+    image: z.string().nullable().default(null),
+    /** backdrop: behind the words. card: a framed picture above them. */
+    imageMode: z.enum(["backdrop", "card"]).default("backdrop"),
+    leftLogo: z.string().nullable().default(null),
+    rightLogo: z.string().nullable().default(null),
+    icon: z.string().nullable().default(null),
+  }),
+  stepper: z.object({
+    /** numbered: circles joined by a line. segments: one bar per step. chips: named pills. */
+    kind: z.enum(["numbered", "segments", "chips"]),
+    done: z.string(),
+    doneInk: z.string(),
+    active: z.string(),
+    activeInk: z.string(),
+    idle: z.string(),
+    idleInk: z.string(),
+  }),
+  /** The web form's steps, each showing one or more sections. A section named in no step gets a step of its own. */
+  steps: z.array(z.object({ label: z.string(), icon: z.string().nullable().default(null), groups: z.array(z.string()) })),
+  /** A faint picture behind the whole form. */
+  watermark: z.string().nullable().default(null),
+  nextLabel: z.string().default("Next"),
+  /** The colour of the Next button, and of the last button. */
+  nextColor: z.string().nullable().default(null),
+  finishColor: z.string().nullable().default(null),
+});
+
+export const MobileForm = MobileFormSummary.extend({ groups: z.array(MobileGroup), theme: MobileFormTheme.nullable().default(null), design: MobileFormDesign.nullable().default(null) });
 
 export const MobileStatusOption = z.object({ value: z.string(), label: z.string(), tone: z.string() });
 

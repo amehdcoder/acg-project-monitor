@@ -29,8 +29,10 @@ import {
   visibleQuestions,
   type FormGroup,
   type FormQuestion,
+  plainText,
   type KeyBy,
 } from "@/lib/forms/logic";
+import { cellOwners, pageOfGroup, pagesOf, type FormDesign } from "@/lib/forms/design";
 import type { FormTheme } from "@/lib/forms/look";
 import { errorsIn, overviewOf } from "@/lib/forms/overview";
 import { usePlaces } from "@/lib/places";
@@ -39,9 +41,20 @@ import type { Responses } from "@/lib/forms/skipLogic";
 import { symbolProps } from "@/lib/symbols";
 import { readStored, removeKey, writeJson } from "@/lib/storage";
 import { useThemeColors } from "@/lib/theme";
+import { Image } from "expo-image";
 
+import { FormBand, pictureOf, SectionHead, type WidgetContext } from "./design";
 import { FormLookProvider, useLookFor } from "./look";
 import { QuestionField } from "./QuestionField";
+
+/** One line of the screen: a section's heading (no question), or a question of that section. */
+interface Row {
+  key: string;
+  group: FormGroup;
+  question: FormQuestion | null;
+  first: boolean;
+  last: boolean;
+}
 
 export interface Draft {
   answers: Responses;
@@ -88,6 +101,8 @@ interface Props {
   submitLabel: string;
   /** The form's own look from the web Form Builder; without one the app's look is used. */
   theme?: FormTheme | null | undefined;
+  /** The form's own page from its web filler: header band, steps, section headings. Without one, a section a screen. */
+  design?: FormDesign | null | undefined;
   /** Filled with the form's tools, for the header of the screen around it. */
   tools?: RefObject<StepFormTools | null>;
   /** A rule beyond the questions' own, run by a check for errors once they all pass. */
@@ -108,6 +123,7 @@ export function StepForm({
   store: givenStore,
   submitLabel,
   theme,
+  design,
   tools,
   extraCheck,
   onTouch,
@@ -133,7 +149,7 @@ export function StepForm({
   const [sendProblem, setSendProblem] = useState<string | null>(null);
   const [overview, setOverview] = useState(false);
   const toast = useToast();
-  const list = useRef<FlatList<FormQuestion>>(null);
+  const list = useRef<FlatList<Row>>(null);
   const touched = useRef(false);
   // The question to bring into view once its section is on screen.
   const pending = useRef<string | null>(null);
@@ -193,17 +209,36 @@ export function StepForm({
     () => visibleGroups(groups, answers, map),
     [groups, answers, map],
   );
-  const index = Math.min(step, Math.max(0, shownGroups.length - 1));
-  const group = shownGroups[index];
-  const questions = useMemo(
-    () => (group ? visibleQuestions(group, answers, map) : []),
-    [group, answers, map],
-  );
-  const problems = useMemo(
-    () => (group ? problemsIn(group, answers, map, keyBy) : {}),
-    [group, answers, map, keyBy],
-  );
-  const last = index >= shownGroups.length - 1;
+  // A form drawn as its web version shows the web's steps, each with one or more sections.
+  const pages = useMemo(() => pagesOf(shownGroups, design), [shownGroups, design]);
+  const index = Math.min(step, Math.max(0, pages.length - 1));
+  const page = pages[index];
+  const owners = useMemo(() => cellOwners(groups), [groups]);
+  const rows = useMemo(() => {
+    const out: Row[] = [];
+    for (const group of page?.groups ?? []) {
+      // Boxes drawn inside a table are not listed again below it.
+      const shown = visibleQuestions(group, answers, map).filter((question) => !design || !owners.has(question.id));
+      if (design) out.push({ key: `section:${group.id}`, group, question: null, first: false, last: shown.length === 0 });
+      shown.forEach((question, at) => out.push({ key: question.id, group, question, first: at === 0, last: at === shown.length - 1 }));
+    }
+    return out;
+  }, [page, answers, map, design, owners]);
+  const questions = useMemo(() => rows.flatMap((row) => (row.question ? [row.question] : [])), [rows]);
+  const problems = useMemo(() => {
+    const all: Record<string, string> = {};
+    for (const group of page?.groups ?? []) Object.assign(all, problemsIn(group, answers, map, keyBy));
+    return all;
+  }, [page, answers, map, keyBy]);
+  const last = index >= pages.length - 1;
+  // Every question that shows on this screen, boxes included, by id.
+  const onScreen = useMemo(() => {
+    const all = new Map<string, FormQuestion>();
+    for (const group of page?.groups ?? []) for (const question of visibleQuestions(group, answers, map)) all.set(question.id, question);
+    return all;
+  }, [page, answers, map]);
+  /** The row a question is drawn in: its own, or the table that holds its box. */
+  const rowOf = useCallback((questionId: string) => rows.findIndex((row) => row.question?.id === (design ? (owners.get(questionId) ?? questionId) : questionId)), [rows, owners, design]);
 
   const setAnswer = useCallback(
     (question: FormQuestion, value: unknown) => {
@@ -241,9 +276,8 @@ export function StepForm({
 
   // Brings the first answer with a problem into view, as the web form does.
   const showFirstProblem = () => {
-    const first = questions.findIndex(
-      (question) => problems[answerKey(question, keyBy)],
-    );
+    const bad = [...onScreen.values()].find((question) => problems[answerKey(question, keyBy)]);
+    const first = bad ? rowOf(bad.id) : -1;
     if (first >= 0)
       list.current?.scrollToIndex({
         index: first,
@@ -259,6 +293,8 @@ export function StepForm({
     [overview, groups, answers, keyBy],
   );
 
+  /** The screen a section of the overview is on. */
+  const pageAt = (section: number) => pageOfGroup(pages, shownGroups[section]?.id ?? "");
   const jump = (to: number, questionId: string | null) => {
     pending.current = questionId;
     setOverview(false);
@@ -268,7 +304,7 @@ export function StepForm({
 
   useEffect(() => {
     if (overview || !pending.current) return;
-    const at = questions.findIndex((question) => question.id === pending.current);
+    const at = rowOf(pending.current);
     pending.current = null;
     if (at < 0) return;
     const timer = setTimeout(
@@ -276,7 +312,7 @@ export function StepForm({
       80,
     );
     return () => clearTimeout(timer);
-  }, [overview, questions]);
+  }, [overview, rowOf]);
 
   // The phone's own back button closes the overview instead of leaving the form.
   useEffect(() => {
@@ -293,7 +329,7 @@ export function StepForm({
     const found = errorsIn(overviewOf(groups, answers, keyBy));
     if (found.first) {
       setShowProblems(true);
-      jump(found.first.section, found.first.question);
+      jump(pageAt(found.first.section), found.first.question);
       toast.show({ message: found.count === 1 ? "1 field needs attention" : `${found.count} fields need attention` });
       return;
     }
@@ -317,9 +353,7 @@ export function StepForm({
       return;
     }
     // Before sending, an earlier section with something missing is opened rather than sent incomplete.
-    const firstBad = shownGroups.findIndex(
-      (g) => Object.keys(problemsIn(g, answers, map, keyBy)).length > 0,
-    );
+    const firstBad = pages.findIndex((p) => p.groups.some((g) => Object.keys(problemsIn(g, answers, map, keyBy)).length > 0));
     if (firstBad >= 0) {
       setStep(firstBad);
       setShowProblems(true);
@@ -362,7 +396,7 @@ export function StepForm({
     );
   }
 
-  if (!ready || !group) {
+  if (!ready || !page) {
     return (
       <View className="flex-1 items-center justify-center bg-background">
         <ActivityIndicator />
@@ -412,7 +446,7 @@ export function StepForm({
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`${section.label}, ${section.answered} of ${section.rows.length} answered, open section`}
-                onPress={() => jump(section.index, null)}
+                onPress={() => jump(pageAt(section.index), null)}
                 className="min-h-[44px] flex-row items-center gap-item bg-muted px-margin py-stack active:opacity-70"
               >
                 <Text className="flex-1 text-[15px] font-semibold">
@@ -434,7 +468,7 @@ export function StepForm({
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`${item.label}, ${flagged ? item.problem : (item.answer ?? "not answered")}, go to question`}
-                  onPress={() => jump(section.index, item.id)}
+                  onPress={() => jump(pageAt(section.index), item.id)}
                   className="min-h-[56px] flex-row items-center gap-item pl-margin active:bg-muted"
                 >
                   <View
@@ -470,7 +504,7 @@ export function StepForm({
             <Button variant="tinted" className="flex-1" onPress={() => jump(0, null)}>
               Go to start
             </Button>
-            <Button className="flex-1" onPress={() => jump(Math.max(0, shownGroups.length - 1), null)}>
+            <Button className="flex-1" onPress={() => jump(Math.max(0, pages.length - 1), null)}>
               Go to end
             </Button>
           </View>
@@ -492,6 +526,16 @@ export function StepForm({
   const numbers = new Map<string, number>();
   for (const question of questions)
     if (question.type !== "note") numbers.set(question.id, numbers.size + 1);
+  const widgets: WidgetContext = {
+    answers,
+    keyOf: keyOfId,
+    cell: (id) => onScreen.get(id),
+    onCell: setAnswer,
+    problem: (id) => (showProblems ? problems[keyOfId(id)] : undefined),
+  };
+  const watermark = pictureOf(design?.watermark);
+  const nextColor = last ? design?.finishColor : design?.nextColor;
+  const nextStyle = nextColor ? { backgroundColor: nextColor } : undefined;
 
   return (
     <FormLookProvider look={look}>
@@ -501,10 +545,11 @@ export function StepForm({
         keyboardVerticalOffset={Platform.OS === "ios" ? 96 : 0}
       >
         <View className="flex-1 bg-background">
+          {watermark ? <Image source={watermark} contentFit="cover" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: 0.08 }} accessible={false} /> : null}
           <FlatList
             ref={list}
-            data={questions}
-            keyExtractor={(question) => question.id}
+            data={rows}
+            keyExtractor={(row) => row.key}
             keyboardShouldPersistTaps="handled"
             removeClippedSubviews={false}
             initialNumToRender={30}
@@ -515,22 +560,25 @@ export function StepForm({
               })
             }
             contentContainerStyle={{
-              paddingHorizontal: 20,
-              paddingTop: 16,
+              paddingHorizontal: design ? 0 : 20,
+              paddingTop: design ? 0 : 16,
               paddingBottom: barHeight + 32,
-              gap: look.gap,
+              gap: design ? 0 : look.gap,
               width: "100%",
-              maxWidth: 640,
+              maxWidth: design ? undefined : 640,
               alignSelf: "center",
             }}
             ListHeaderComponent={
+              design ? (
+                <FormBand design={design} pages={pages} index={index} onGo={go} />
+              ) : (
               <View className="gap-stack pb-stack">
                 <View className="flex-row items-center gap-item">
                   <View className="h-[6px] flex-1 overflow-hidden rounded-control bg-muted">
                     <View
                       className="h-[6px] rounded-control bg-primary"
                       style={{
-                        width: `${((index + 1) / shownGroups.length) * 100}%`,
+                        width: `${((index + 1) / pages.length) * 100}%`,
                       }}
                     />
                   </View>
@@ -538,26 +586,56 @@ export function StepForm({
                     className="text-[13px] text-muted-foreground"
                     style={{ fontVariant: ["tabular-nums"] }}
                   >
-                    {index + 1} of {shownGroups.length}
+                    {index + 1} of {pages.length}
                   </Text>
                 </View>
                 <Text
                   accessibilityRole="header"
                   className="text-[22px] font-bold leading-[28px]"
                 >
-                  {group.label}
+                  {page.label}
                 </Text>
               </View>
+              )
             }
             ListEmptyComponent={
               <Text className="text-[15px] text-muted-foreground">
                 Nothing to answer in this section.
               </Text>
             }
-            renderItem={({ item }) => {
+            renderItem={({ item: row }) => {
+              const item = row.question;
+              const section = row.group.design;
+              // A section the web draws as one card: its heading and its questions share one surface.
+              const carded = !!design && !!section;
+              const strip = section?.style === "badge";
+              const frame = { width: "100%" as const, maxWidth: 640, alignSelf: "center" as const, paddingHorizontal: 16 };
+              const radius = look.radius ?? 16;
+              const edge = { borderColor: look.colors?.border ?? c.border, borderLeftWidth: 1, borderRightWidth: 1, paddingHorizontal: 16 };
+              const top = { borderTopWidth: 1, borderTopLeftRadius: radius, borderTopRightRadius: radius, paddingTop: 16 };
+              const bottom = { borderBottomWidth: 1, borderBottomLeftRadius: radius, borderBottomRightRadius: radius, paddingBottom: 16 };
+              if (!item) {
+                if (!design) return null;
+                return (
+                  <View style={[frame, { paddingTop: 16 }]}>
+                    {carded && !strip ? (
+                      <View className="bg-card" style={[edge, top, row.last ? bottom : { paddingBottom: 4 }]}>
+                        <SectionHead group={row.group} design={section} answers={answers} keyOf={keyOfId} />
+                        {row.last ? <Text className="pt-item text-[14px] text-muted-foreground">Nothing to answer in this section.</Text> : null}
+                      </View>
+                    ) : carded ? (
+                      <SectionHead group={row.group} design={section} answers={answers} keyOf={keyOfId} />
+                    ) : (page.groups.length > 1 || plainText(row.group.label) !== page.label) ? (
+                      <Text accessibilityRole="header" className="text-[13px] font-bold uppercase text-muted-foreground" style={{ letterSpacing: 0.5 }}>
+                        {plainText(row.group.label)}
+                      </Text>
+                    ) : null}
+                  </View>
+                );
+              }
               const key = answerKey(item, keyBy);
               const place = placeFor(item, answers, keyOfId, places);
-              return (
+              const field = (
                 <QuestionField
                   question={item}
                   options={place ? place.options : optionsFor(item, answers, keyOfId)}
@@ -565,8 +643,26 @@ export function StepForm({
                   value={answers[key]}
                   onChange={(value) => setAnswer(item, value)}
                   problem={showProblems ? problems[key] : undefined}
-                  number={numbers.get(item.id)}
+                  number={design ? undefined : numbers.get(item.id)}
+                  designed={!!design}
+                  widgets={design ? widgets : undefined}
                 />
+              );
+              if (!design) return field;
+              if (carded) {
+                return (
+                  <View style={[frame, strip && row.first ? { paddingTop: 12 } : null]}>
+                    <View className="bg-card" style={[edge, { paddingTop: 12 }, strip && row.first ? top : null, row.last ? bottom : { paddingBottom: 4 }]}>
+                      {field}
+                    </View>
+                  </View>
+                );
+              }
+              // A section the web leaves open: tables and totals stand alone, a plain question gets its own card.
+              return (
+                <View style={[frame, { paddingTop: 12 }]}>
+                  {item.widget || item.type === "note" ? field : <View className="rounded-[16px] border border-border bg-card p-inset">{field}</View>}
+                </View>
               );
             }}
           />
@@ -632,7 +728,7 @@ export function StepForm({
                   >
                     Save as draft
                   </Button>
-                  <Button className="flex-1" disabled={sending} onPress={next}>
+                  <Button className="flex-1" disabled={sending} onPress={next} style={nextStyle}>
                     {sending ? "Saving…" : submitLabel}
                   </Button>
                 </View>
@@ -649,8 +745,8 @@ export function StepForm({
                     Back
                   </Button>
                 ) : null}
-                <Button className="flex-[2]" disabled={sending} onPress={next}>
-                  {sending ? "Saving…" : last ? submitLabel : "Next"}
+                <Button className="flex-[2]" disabled={sending} onPress={next} style={nextStyle}>
+                  {sending ? "Saving…" : last ? submitLabel : (design?.nextLabel ?? "Next")}
                 </Button>
               </View>
             )}

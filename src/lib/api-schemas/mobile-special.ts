@@ -97,7 +97,8 @@ import {
 } from "@/lib/sarmaan/acsmChecklist";
 import { buildNameToIdMap, evaluateRelevant } from "@/lib/skipLogic";
 
-import { MobileFormTheme, MobileGroup, type MobileGroupShape, type MobileQuestionShape } from "./mobile";
+import { awareness, AWARENESS_TARGETS, banner, BMZ_BANDS, BMZ_COMPLIANCE, decorate, heading, SEX_COLUMNS, specialDesign as designOf, specialPalette, stats, sum, table } from "./mobile-special-design";
+import { MobileFormDesign, MobileFormTheme, MobileGroup, type MobileGroupShape, type MobileQuestionShape } from "./mobile";
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const SPECIAL_ID = new RegExp(`^special-([a-z0-9_]+)-(${UUID})$`);
@@ -129,6 +130,8 @@ export const SpecialForm = SpecialFormSummary.extend({
   requireLocation: z.boolean(),
   theme: MobileFormTheme.nullable(),
   groups: z.array(MobileGroup),
+  /** The web filler's own page. Null on a form with none; absent from phones that kept the form before it was sent. */
+  design: MobileFormDesign.nullable().default(null),
 });
 
 export interface SchoolRow {
@@ -277,12 +280,28 @@ function bloombergGroups(schools: SchoolRow[]): MobileGroupShape[] {
       id,
       label,
       [
-        q(`${id}_note`, "note", "Enter the actual number of pupils/students by class and sex. Do not estimate — use the school register or verified head count."),
-        ...classes.flatMap((item) => [count(`${item.key}_male`, `${item.label} — Male`, { required: true }), count(`${item.key}_female`, `${item.label} — Female`, { required: true })]),
+        banner(`${id}_note`, "Enter the actual number of pupils/students by class and sex. Do not estimate — use the school register or verified head count.", "#1f6feb", "#eef4ff"),
+        ...table(
+          `${id}_table`,
+          label,
+          [...SEX_COLUMNS],
+          classes.map((item) => ({ label: item.label, cells: [count(`${item.key}_male`, `${item.label} — Male`, { required: true }), count(`${item.key}_female`, `${item.label} — Female`, { required: true })] })),
+          { color: "#1f6feb", tint: "#eef4ff" },
+        ),
+        ...(id === "sss"
+          ? [
+              stats("enrolment_totals", "Totals", [
+                { label: "Total Male", color: "#2563eb", measure: sum(ALL_CLASSES.map((item) => `${item.key}_male`)) },
+                { label: "Total Female", color: "#db2777", measure: sum(ALL_CLASSES.map((item) => `${item.key}_female`)) },
+                { label: "Grand Total", color: "#16a34a", measure: sum(ALL_CLASSES.flatMap((item) => [`${item.key}_male`, `${item.key}_female`])) },
+              ]),
+            ]
+          : []),
       ],
     );
   return [
     group("school", "School Information", [
+      banner("school_note", "Select the assigned school. LEA baseline enrolment figures are hidden from validators.", "#1f6feb", "#eef4ff"),
       q("school_state", "select_one", "State", { required: true, options: options.state }),
       ...specify("state"),
       q("school_lga", "select_one", "LGA", { required: true, options: options.lga, cascadeParentId: "school_state" }),
@@ -329,10 +348,12 @@ function bmzGroups(lgas: string[]): MobileGroupShape[] {
       q("state_supervisor", "text", "State Supervisor", { required: true }),
       q("gps", "geopoint", "GPS Location"),
     ]),
-    group("service", "B · Training & Service Delivery", [
+    group("training", "B · Training & Capacity", [
       choice("trained_eye_care", "5. Trained on primary eye care?", YES_NO, { required: true }),
       q("last_training_date", "date", "Date of last training", { required: true, relevant: is("trained_eye_care", "yes") }),
       choice("refresher_status", "6. Refresher / on-job training received this quarter?", pairs(REFRESHER_OPTIONS), { required: true }),
+    ]),
+    group("service", "C · Service Delivery", [
       many(
         "activities",
         "7. Primary activity this quarter (tick all that apply)",
@@ -350,8 +371,8 @@ function bmzGroups(lgas: string[]): MobileGroupShape[] {
       count("num_referrals", "Number of referrals", { required: true, relevant: is("referrals_made", "yes") }),
       count("total_screened", "Total number screened"),
     ]),
-    group("output", "D · Output, E · Challenges & Support", [
-      count("gatherings", "12. Number of community gatherings where eye health was disseminated this quarter", { required: true }),
+    group("output", "D · Output", [count("gatherings", "12. Number of community gatherings where eye health was disseminated this quarter", { required: true })]),
+    group("challenges", "E · Challenges & Support", [
       many(
         "challenges",
         "13. Challenges faced (tick all + explain)",
@@ -363,9 +384,15 @@ function bmzGroups(lgas: string[]): MobileGroupShape[] {
       q("suggestion_b", "text", "Suggestion b"),
       q("suggestion_c", "text", "Suggestion c"),
     ]),
-    group("signoff", "F · Supervisor Comment & Sign-off", [
+    group("comment", "F · Supervisor Comment", [
+      {
+        ...banner("compliance", "Monitoring compliance index", "#0f6b52", "#0b3d2e"),
+        widget: { kind: "meter", title: "Monitoring compliance index", color: "#0f6b52", tint: "#0b3d2e", measure: BMZ_COMPLIANCE, bands: BMZ_BANDS },
+      },
       q("comments", "textarea", "15. Comments / Feedback"),
       q("action_points", "textarea", "16. Action points for next monitoring"),
+    ]),
+    group("signoff", "Sign-off", [
       q("respondent_name", "text", "Name of respondent", { required: true }),
       q("respondent_sig_date", "date", "Respondent signature date", { required: true, defaultToday: true }),
       q("supervisor_name", "text", "Name of supervisor", { required: true }),
@@ -381,9 +408,10 @@ const YN = same(["Yes", "No"]);
 const YNA = same(["Yes", "No", "N/A"]);
 
 function sarmaanGroups(): MobileGroupShape[] {
-  const awareness = Array.from({ length: AWARENESS_SAMPLE_SIZE }).flatMap((_, index) =>
-    AWARENESS_COLUMNS.map((column) => choice(`aw_${index + 1}_${column.name}`, `Caregiver ${index + 1} — ${column.label}`, column.kind === "select" ? same(column.options ?? []) : YN)),
-  );
+  const caregivers = Array.from({ length: AWARENESS_SAMPLE_SIZE }).flatMap((_, index) => [
+    heading(`aw_${index + 1}_heading`, `Caregiver ${index + 1}`, "#7C5CFF", "#EFEBFE", "person|person"),
+    ...AWARENESS_COLUMNS.map((column) => choice(`aw_${index + 1}_${column.name}`, `Caregiver ${index + 1} — ${column.label}`, column.kind === "select" ? same(column.options ?? []) : YN)),
+  ]);
   return [
     group("acsm_location_teams", "A. Location & Teams", [
       // State, LGA and Ward carry no list of their own: the phone fills them from the national registry.
@@ -395,8 +423,12 @@ function sarmaanGroups(): MobileGroupShape[] {
       q(ACSM_FIELD.gps, "geopoint", "Supervision Location (GPS)", { hint: "Pins this visit on the supervision map." }),
       q(ACSM_FIELD.supervisionDate, "date", "Date", { required: true, defaultToday: true }),
       q(ACSM_FIELD.teamSupervised, "text", "Team(s) Supervised"),
-      count(ACSM_FIELD.teamsPlanned, "Teams Planned", { required: true, min: 1 }),
-      count(ACSM_FIELD.teamsWentOut, "Teams That Went Out", { required: true }),
+      count(ACSM_FIELD.teamsPlanned, "Teams Planned", { required: true, min: 1, appearance: "kpi", tone: "#2F6FE6" }),
+      count(ACSM_FIELD.teamsWentOut, "Teams That Went Out", { required: true, appearance: "kpi", tone: "#22A55A" }),
+      {
+        ...banner("deployment", "Deployment rate", "#2F6FE6", "#EAF1FE"),
+        widget: { kind: "bars", items: [{ label: "Deployment Rate", color: "#2F6FE6", measure: { kind: "ratio", ids: [ACSM_FIELD.teamsWentOut], over: [ACSM_FIELD.teamsPlanned] } }] },
+      },
       q(ACSM_FIELD.teamReason, "text", "Reason any team did not go out", { hint: "Needed when fewer teams went out than were planned." }),
     ]),
     group(
@@ -410,7 +442,24 @@ function sarmaanGroups(): MobileGroupShape[] {
       ...ANNOUNCEMENT_CONTENT_ITEMS.map((item) => choice(item.name, item.label, YN)),
       many(ACSM_FIELD.medicinePrevents, "What caregivers think the medicine prevents", same(MEDICINE_PREVENTS_OPTIONS)),
     ]),
-    group("acsm_awareness", "D. Community Awareness Validation", [q("acsm_awareness_note", "note", "Ask a sample of 5 caregivers. The awareness rates are worked out when the checklist is sent."), ...awareness]),
+    group("acsm_awareness", "D. Community Awareness Validation", [q("acsm_awareness_note", "note", "Ask a sample of 5 caregivers. The awareness rates are worked out from their answers."),
+      ...caregivers,
+      {
+        ...banner("awareness_summary", "Awareness Summary", "#5B3FD6", "#F7F5FF"),
+        widget: {
+          kind: "bars",
+          title: "Awareness Summary",
+          color: "#5B3FD6",
+          tint: "#F7F5FF",
+          note: `Targets: Awareness ≥${AWARENESS_TARGETS.awareness}% · Age Knowledge ≥${AWARENESS_TARGETS.ageKnowledge}% · Free Medicine ≥${AWARENESS_TARGETS.freeMedicine}%`,
+          items: [
+            { label: "Awareness Rate", color: "#22A55A", target: AWARENESS_TARGETS.awareness, measure: awareness("heard") },
+            { label: "Correct Age Knowledge", color: "#F0A020", target: AWARENESS_TARGETS.ageKnowledge, measure: awareness("knows_age") },
+            { label: "Free Medicine Knowledge", color: "#7C5CFF", target: AWARENESS_TARGETS.freeMedicine, measure: awareness("knows_free") },
+          ],
+        },
+      },
+    ]),
     group(
       "acsm_drug",
       "E. Drug Management & Administration",
@@ -510,9 +559,23 @@ const VA_BANDS = [
   ["borderline", "Borderline"],
   ["poor", "Poor"],
 ] as const;
-const byAgeAndSex = (prefix: string, label: string) => AGE_BANDS.flatMap((band) => SEXES.map(([sex, word]) => count(`${prefix}_${band.key}_${sex}`, `${label} — ${band.label}, ${word}`, { max: 5000 })));
-const bySex = (prefix: string, label: string) => SEXES.map(([sex, word]) => count(`${prefix}_${sex}`, `${label} — ${word}`, { max: 5000 }));
-const bands = (prefix: string, label: string) => VA_BANDS.map(([band, word]) => count(`${prefix}_${band}`, `${label} — ${word}`, { max: 5000, relevant: is("csom", "yes") }));
+const EYE_TABLE = { color: "#0a628f", tint: "#d6e9f5" };
+/** One figure by age band and sex, in the web's own table: a row per age band, Male and Female side by side. */
+const byAgeAndSex = (prefix: string, label: string, relevant: string | null = null) =>
+  table(
+    `${prefix}_table`,
+    label,
+    [...SEX_COLUMNS],
+    AGE_BANDS.map((band) => ({ label: band.label, cells: SEXES.map(([sex, word]) => count(`${prefix}_${band.key}_${sex}`, `${label} — ${band.label}, ${word}`, { max: 5000 })) })),
+    { ...EYE_TABLE, relevant },
+  );
+const bySexRow = (prefix: string, label: string) => ({ label, cells: SEXES.map(([sex, word]) => count(`${prefix}_${sex}`, `${label} — ${word}`, { max: 5000 })) });
+const bandsRow = (prefix: string, label: string, short: string) => ({ label: short, cells: VA_BANDS.map(([band, word]) => count(`${prefix}_${band}`, `${label} — ${word}`, { max: 5000 })) });
+const VA_COLUMNS = [
+  { label: "Good", color: "#16a34a" },
+  { label: "Borderline", color: "#f59e0b" },
+  { label: "Poor", color: "#dc2626" },
+];
 
 /** Which facility and day an eye report or screening is for. A project with no facility list has the name typed. */
 function eyeWho(facilities: FacilityRow[]): MobileQuestionShape[] {
@@ -598,7 +661,7 @@ function eyeArmGroups(prefix: "" | typeof OUTREACH): MobileGroupShape[] {
           ? []
           : [
               q("pwd_from_wg", "note", "Persons with disability are counted from the WG-SS screenings entered in this report.", { relevant: SCREENED }),
-              ...byAgeAndSex("pwd", "Persons with disability").map((item) => ({ ...item, relevant: NOT_SCREENED })),
+              ...byAgeAndSex("pwd", "Persons with disability", NOT_SCREENED),
             ]),
       ],
       shown,
@@ -617,8 +680,8 @@ function eyeArmGroups(prefix: "" | typeof OUTREACH): MobileGroupShape[] {
     ...SURGERY_ITEMS.map((item) => group(`${prefix}surgery_${item.key}`, title(`Surgery — ${item.label}`), byAgeAndSex(`${prefix}surgery_${item.key}`, item.label), shown)),
     ...LENS_TYPES.map((item) => group(`${prefix}lenses_${item.key}`, title(`Lenses prescribed — ${item.label}`), byAgeAndSex(`${prefix}lenses_${item.key}`, "Lenses prescribed"), shown)),
     ...LENS_TYPES.map((item) => group(`${prefix}glasses_${item.key}`, title(`Glasses dispensed — ${item.label}`), byAgeAndSex(`${prefix}glasses_${item.key}`, "Glasses dispensed"), shown)),
-    group(`${prefix}refer_in`, title("Referrals received"), REFER_IN.flatMap((item) => bySex(`${prefix}referin_${item.key}`, item.label)), shown),
-    group(`${prefix}refer_out`, title("Referrals sent out"), REFER_OUT.flatMap((item) => bySex(`${prefix}referout_${item.key}`, item.label)), shown),
+    group(`${prefix}refer_in`, title("Referrals received"), table(`${prefix}referin_table`, "Referrals received", [...SEX_COLUMNS], REFER_IN.map((item) => bySexRow(`${prefix}referin_${item.key}`, item.label)), { color: "#e9590c", tint: "#fde9dc" }), shown),
+    group(`${prefix}refer_out`, title("Referrals sent out"), table(`${prefix}referout_table`, "Referrals sent out", [...SEX_COLUMNS], REFER_OUT.map((item) => bySexRow(`${prefix}referout_${item.key}`, item.label)), { color: "#e9590c", tint: "#fde9dc" }), shown),
   ];
 }
 
@@ -648,11 +711,9 @@ function eyeDailyGroups(facilities: FacilityRow[]): MobileGroupShape[] {
       count("csom_biometry", "Surgeries done after biometry", { max: 5000, relevant: is("csom", "yes") }),
       count("csom_iol", "Surgeries with IOL", { max: 5000, relevant: is("csom", "yes") }),
       count("csom_discharge_surgeries", "Surgeries assessed at discharge", { max: 5000, relevant: is("csom", "yes"), hint: "Leave empty to use the episode's surgeries." }),
-      ...bands("csom_discharge_presenting", "At discharge, presenting vision"),
-      ...bands("csom_discharge_pinhole", "At discharge, pinhole vision"),
+      ...table("csom_discharge_table", "Visual acuity at discharge", VA_COLUMNS, [bandsRow("csom_discharge_presenting", "At discharge, presenting vision", "Presenting vision"), bandsRow("csom_discharge_pinhole", "At discharge, pinhole vision", "Pinhole vision")], { color: "#0f756d", tint: "#d9f1ee", relevant: is("csom", "yes") }),
       count("csom_followup_surgeries", "Surgeries assessed at follow-up (4 weeks or more)", { max: 5000, relevant: is("csom", "yes"), hint: "Leave empty to use the episode's surgeries." }),
-      ...bands("csom_followup_presenting", "At follow-up, presenting vision"),
-      ...bands("csom_followup_bcva", "At follow-up, pinhole / best corrected vision"),
+      ...table("csom_followup_table", "Visual acuity at follow-up", VA_COLUMNS, [bandsRow("csom_followup_presenting", "At follow-up, presenting vision", "Presenting vision"), bandsRow("csom_followup_bcva", "At follow-up, pinhole / best corrected vision", "Pinhole / best corrected")], { color: "#0f756d", tint: "#d9f1ee", relevant: is("csom", "yes") }),
     ]),
     group("signoff", "Source documents & sign-off", [
       ...EYE_DOCUMENT_SLOTS.flatMap((slot) => [
@@ -795,19 +856,25 @@ const yesNoBlock = (prefix: string, questions: YesNoQ[]) => questions.map((item)
 
 function seeclearGroups(): MobileGroupShape[] {
   return [
-    group("profile", "Facility Profile", [
+    group("profile", "Visit Details", [
       q("date_of_visit", "date", "Date of Visit", { required: true, defaultToday: true }),
       q("state", "select_one", "State", { required: true }),
       q("lga", "select_one", "LGA", { required: true }),
       q("ward", "select_one", "Ward", { required: true }),
       q("community", "text", "Community / Location", { required: true }),
+    ]),
+    group("facility", "Facility Information", [
       q("facility_name", "text", "Facility Name", { required: true }),
       choice("facility_level", "Facility Level", pairs(FACILITY_LEVELS), { required: true }),
       choice("ownership", "Ownership", pairs(OWNERSHIP_TYPES), { required: true }),
       choice("functional_status", "Facility Functional Status", pairs(FUNCTIONAL_STATUS), { required: true }),
+    ]),
+    group("focal", "Focal Person / PIEC", [
       q("focal_name", "text", "Facility focal person — Name", { required: true }),
       q("focal_designation", "text", "Facility focal person — Designation", { required: true, hint: "e.g. Community Health Officer" }),
       q("focal_phone", "text", "Facility focal person — Phone Number", { required: true }),
+    ]),
+    group("team", "Monitoring Team Members", [
       ...SEECLEAR_TEAM_SLOTS.flatMap((slot) => [
         q(`team_${slot}_name`, "text", `Monitoring team member ${slot} — Name`, slot === 1 ? {} : { relevant: `\${team_${slot - 1}_name}` }),
         q(`team_${slot}_role`, "text", `Monitoring team member ${slot} — Role`, { relevant: `\${team_${slot}_name}` }),
@@ -822,11 +889,13 @@ function seeclearGroups(): MobileGroupShape[] {
       "4. Equipment & Medical Supplies",
       EQUIPMENT_ITEMS.map((item) => choice(`eq_${item.key}`, item.label, EQUIP_STATUSES, { required: true })),
     ),
-    group("review", "Evidence & Review", [
-      ...SEECLEAR_EVIDENCE.map((item) => q(`evidence_${item.slot}`, "photo", item.label, { required: item.required })),
+    group("review", "Photo Evidence", SEECLEAR_EVIDENCE.map((item) => q(`evidence_${item.slot}`, "photo", item.label, { required: item.required }))),
+    group("findings", "Challenges & Recommendations", [
       many("challenge_list", "Key challenges", same(SEECLEAR_CHALLENGES), { required: true }),
       many("recommendation_list", "Recommendations", same(RECOMMENDATION_OPTIONS), { required: true }),
       q("remarks", "textarea", "Remarks", { required: true }),
+    ]),
+    group("signoff", "Sign-off", [
       q("officer_signature", "text", "Monitoring Officer Signature (name)", { required: true }),
       q("incharge_signature", "text", "Facility In-Charge Signature (name)", { required: true }),
     ]),
@@ -848,11 +917,11 @@ interface Meta {
 }
 
 /** When these definitions last changed: phones holding an older copy are offered the form as updated. */
-const FORMS_VERSION = "2026-12-31T00:00:00.000Z";
+const FORMS_VERSION = "2027-01-02T00:00:00.000Z";
 
 export function specialMeta(code: string): Meta | null {
-  if (code === "bloomberg") return { name: BLOOMBERG_FORM_NAME, description: BLOOMBERG_FORM_DESC, version: "2026-12-29T00:00:00.000Z", colors: ["#0c2340", "#1f6feb"], requireLocation: false, bucket: "bloomberg-evidence" };
-  if (code === "bmz") return { name: BMZ_FORM_NAME, description: BMZ_FORM_DESC, version: "2026-12-29T00:00:00.000Z", colors: ["#0b3d2e", "#0f6b52"], requireLocation: false, bucket: null };
+  if (code === "bloomberg") return { name: BLOOMBERG_FORM_NAME, description: BLOOMBERG_FORM_DESC, version: FORMS_VERSION, colors: ["#0c2340", "#1f6feb"], requireLocation: false, bucket: "bloomberg-evidence" };
+  if (code === "bmz") return { name: BMZ_FORM_NAME, description: BMZ_FORM_DESC, version: FORMS_VERSION, colors: ["#0b3d2e", "#0f6b52"], requireLocation: false, bucket: null };
   if (code === "eye_daily") return { name: EYE_REPORT_NAME, description: "State Ministry of Health primary eye care: one report per facility per day, with cataract surgery outcomes.", version: FORMS_VERSION, colors: ["#0c4a6e", "#0284c7"], requireLocation: false, bucket: "beneficiary-media" };
   if (code === "eye_wg") return { name: EYE_WG_NAME, description: "Washington Group Short Set: six questions per patient, one entry per patient screened.", version: FORMS_VERSION, colors: ["#3b1d6e", "#7c3aed"], requireLocation: false, bucket: null };
   if (code === "acsm" || code === "sbc") {
@@ -863,17 +932,17 @@ export function specialMeta(code: string): Meta | null {
       ? { name: ACSM_FORM_NAME, description: ACSM_FORM_DESC, version, colors: ["#062330", "#0e7490"], requireLocation: false, bucket: null }
       : { name: SBC_FORM_NAME, description: SBC_FORM_DESC, version, colors: ["#3b0a45", "#a21caf"], requireLocation: false, bucket: null };
   }
-  if (code === "seeclear") return { name: SEECLEAR_FORM_NAME, description: SEECLEAR_FORM_DESC, version: "2026-12-29T00:00:00.000Z", colors: ["#0b3b6f", "#0d9488"], requireLocation: false, bucket: "seeclear-evidence" };
-  if (code === "sarmaan") return { name: SARMAAN_ACSM_FORM_NAME, description: SARMAAN_ACSM_DESC, version: "2026-12-29T00:00:00.000Z", colors: ["#12325b", "#2f6fe6"], requireLocation: true, bucket: null };
+  if (code === "seeclear") return { name: SEECLEAR_FORM_NAME, description: SEECLEAR_FORM_DESC, version: FORMS_VERSION, colors: ["#0b3b6f", "#0d9488"], requireLocation: false, bucket: "seeclear-evidence" };
+  if (code === "sarmaan") return { name: SARMAAN_ACSM_FORM_NAME, description: SARMAAN_ACSM_DESC, version: FORMS_VERSION, colors: ["#12325b", "#2f6fe6"], requireLocation: true, bucket: null };
   const form = irfForm(code);
   if (!form) return null;
   // The reporting months move on every month, so the form is offered again as updated then.
   const month = `${new Date().toISOString().slice(0, 7)}-01T00:00:00.000Z`;
-  const version = "2026-12-29T00:00:00.000Z";
+  const version = FORMS_VERSION;
   return { name: form.name, description: form.description, version: month > version ? month : version, colors: ["#12325b", form.color], requireLocation: false, bucket: "irf-evidence" };
 }
 
-export function specialGroups(code: string, choices: SpecialChoices = NO_CHOICES): MobileGroupShape[] {
+function plainGroups(code: string, choices: SpecialChoices): MobileGroupShape[] {
   if (code === "bloomberg") return bloombergGroups(choices.schools);
   if (code === "bmz") return bmzGroups(choices.lgas);
   if (code === "eye_daily") return eyeDailyGroups(choices.facilities);
@@ -886,6 +955,16 @@ export function specialGroups(code: string, choices: SpecialChoices = NO_CHOICES
   return form ? irfGroups(form) : [];
 }
 
+/** A form's sections and questions, drawn as its web filler draws them. */
+export function specialGroups(code: string, choices: SpecialChoices = NO_CHOICES): MobileGroupShape[] {
+  return decorate(code, plainGroups(code, choices));
+}
+
+/** The web filler's page for a form: header band, steps and buttons. */
+export function specialDesign(code: string, groups: MobileGroupShape[]): z.input<typeof MobileFormDesign> | null {
+  return designOf(code, groups.map((item) => ({ id: item.id, label: item.label })));
+}
+
 export function countSpecialQuestions(code: string): number {
   return specialGroups(code).reduce((sum, item) => sum + item.questions.filter((question) => question.type !== "note").length, 0);
 }
@@ -895,6 +974,9 @@ export function specialTheme(code: string): z.input<typeof MobileFormTheme> | nu
   if (!meta) return null;
   const defaults = normalizeFormTheme(null);
   const [headerBg, primary] = meta.colors;
+  // The web fillers each have one look, whatever the device is set to: the phone draws that look in light and dark.
+  const palette = specialPalette(code);
+  if (palette) return { density: "comfortable", radius: 16, light: palette, dark: palette };
   return {
     density: "comfortable",
     radius: 14,

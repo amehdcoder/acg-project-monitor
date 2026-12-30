@@ -3,7 +3,7 @@ import { z } from "zod/v4";
 
 import { apiError, apiGet, apiHandlers } from "@/lib/api-route";
 import { requireActiveAccount } from "@/lib/api-schemas/mobile-access.server";
-import { SpecialForm, specialGroups, specialMeta, specialTheme } from "@/lib/api-schemas/mobile-special";
+import { SpecialForm, specialDesign, specialGroups, specialMeta, specialTheme } from "@/lib/api-schemas/mobile-special";
 import { offeredSpecialForms, specialChoices } from "@/lib/api-schemas/mobile-special.server";
 
 export const Route = createFileRoute("/api/public/mobile/special/$id")({
@@ -32,6 +32,7 @@ export const Route = createFileRoute("/api/public/mobile/special/$id")({
             requireLocation: meta.requireLocation,
             theme: specialTheme(form.code),
             groups,
+            design: specialDesign(form.code, groups),
           };
         },
       }),

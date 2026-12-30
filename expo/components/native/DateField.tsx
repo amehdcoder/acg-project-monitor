@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { Platform, View } from "react-native";
 
 import { Text } from "@/components/ui/Text";
+import { useFormScheme } from "@/lib/form-scheme";
 import { useAppColorScheme, useThemeColors } from "@/lib/theme";
 
 import type { DateFieldProps } from "./types";
@@ -11,7 +12,9 @@ const two = (n: number) => String(n).padStart(2, "0");
 /** Web: the browser's own date or time input. The day changes in date mode and the time of day in time mode. */
 export function DateField({ label, value, onChange, mode = "date" }: DateFieldProps) {
   const c = useThemeColors();
-  const scheme = useAppColorScheme();
+  const app = useAppColorScheme();
+  const form = useFormScheme();
+  const scheme = form ?? app;
   const time = mode === "time";
   const shown = time
     ? value.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
@@ -37,7 +40,7 @@ export function DateField({ label, value, onChange, mode = "date" }: DateFieldPr
             value: field,
             "aria-label": label,
             onChange: (e: { target: { value: string } }) => pick(e.target.value),
-            style: { font: "inherit", fontSize: 15, color: c.foreground, background: "transparent", border: 0, padding: 0, colorScheme: scheme },
+            style: { font: "inherit", fontSize: 15, color: form ? (form === "dark" ? "#e6eefb" : "#0f172a") : c.foreground, background: "transparent", border: 0, padding: 0, colorScheme: scheme },
           })
         ) : (
           <Text className="text-[15px]">{shown}</Text>

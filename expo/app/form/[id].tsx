@@ -182,7 +182,8 @@ export default function FormScreen() {
     <View className="flex-1 bg-background">
       <Stack.Screen
         options={{
-          title: form?.name ?? "Form",
+          // A form drawn as its web version names itself in its own header band.
+          title: form?.design ? "" : (form?.name ?? "Form"),
           ...(header
             ? {
                 headerStyle: { backgroundColor: header.headerBg },
@@ -216,7 +217,7 @@ export default function FormScreen() {
               },
             ]}
           />
-          <StepForm key={entryId} groups={form.groups} keyBy="id" draftKey={`form:${form.id}`} store={store} submitLabel="Finalize" theme={form.theme} tools={tools} extraCheck={extraCheck} onTouch={markTyped} onSubmit={finish} onSaveDraft={keptAsDraft} />
+          <StepForm key={entryId} groups={form.groups} keyBy="id" draftKey={`form:${form.id}`} store={store} submitLabel="Finalize" theme={form.theme} design={form.design} tools={tools} extraCheck={extraCheck} onTouch={markTyped} onSubmit={finish} onSaveDraft={keptAsDraft} />
         </>
       )}
     </View>

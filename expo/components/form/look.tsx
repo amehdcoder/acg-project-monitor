@@ -2,7 +2,8 @@ import { vars } from "nativewind";
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { View } from "react-native";
 
-import { channels, formLook, STANDARD_LOOK, type FormLook, type FormTheme } from "@/lib/forms/look";
+import { FormSchemeContext } from "@/lib/form-scheme";
+import { channels, formLook, isLight, STANDARD_LOOK, type FormLook, type FormTheme } from "@/lib/forms/look";
 import { useAppColorScheme, useThemeColors } from "@/lib/theme";
 
 const LookContext = createContext<FormLook>(STANDARD_LOOK);
@@ -45,7 +46,9 @@ export function FormLookProvider({ look, children }: { look: FormLook; children:
   }, [look.colors]);
   return (
     <LookContext.Provider value={look}>
-      <View style={[{ flex: 1 }, style]}>{children}</View>
+      <FormSchemeContext.Provider value={look.colors ? (isLight(look.colors.background) ? "light" : "dark") : null}>
+        <View style={[{ flex: 1 }, style]}>{children}</View>
+      </FormSchemeContext.Provider>
     </LookContext.Provider>
   );
 }

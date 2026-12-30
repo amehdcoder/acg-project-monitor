@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { isSupported, type FormOption, type FormQuestion, plainText } from "@/lib/forms/logic";
-import { noteColors } from "@/lib/forms/look";
+import { isLight, noteColors } from "@/lib/forms/look";
 import { PhotoField } from "@/components/photo-field";
 import { SignatureField } from "@/components/signature-field";
 import { isLocalPhoto } from "@/lib/photos-core";
@@ -17,6 +17,7 @@ import { useAppColorScheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 import { ChoiceField } from "./ChoiceField";
+import { ButtonsChoice, ChipsChoice, KpiInput, SwitchChoice, TickLine, WidgetView, type WidgetContext } from "./design";
 import { useFormColors, useFormLook } from "./look";
 
 interface Props {
@@ -30,7 +31,14 @@ interface Props {
   number?: number | undefined;
   /** True for a State, LGA or Ward question whose list waits on the question above it. */
   placeWaiting?: boolean | undefined;
+  /** Set for a form drawn as its web version: the question sits in its section's card and takes the web's controls. */
+  designed?: boolean | undefined;
+  /** What a table, a total or a score among the questions is worked out from. */
+  widgets?: WidgetContext | undefined;
 }
+
+// A drawing this version does not know is shown as the note it stands for.
+const KNOWN_WIDGETS = new Set(["table", "stats", "meter", "bars", "banner", "heading"]);
 
 // A box with a problem is outlined in red, as on the web form.
 const INVALID = "border border-destructive";
@@ -81,7 +89,7 @@ function LocationInput({ value, onChange }: { value: unknown; onChange: (value: 
   );
 }
 
-function Answer({ question, options, value, onChange, problem, placeWaiting }: Props) {
+function Answer({ question, options, value, onChange, problem, placeWaiting, designed }: Props) {
   const invalid = problem ? INVALID : undefined;
   if (!isSupported(question)) {
     return (
@@ -103,6 +111,8 @@ function Answer({ question, options, value, onChange, problem, placeWaiting }: P
       if (question.options.length === 0) {
         return <Input value={typeof value === "string" ? value : ""} onChangeText={onChange} className={invalid} placeholder="Type the name" autoCorrect={false} accessibilityLabel={question.label} />;
       }
+      if (designed && question.appearance === "buttons") return <ButtonsChoice question={question} options={options} value={value} onChange={onChange} />;
+      if (designed && question.appearance === "chips") return <ChipsChoice question={question} options={options} value={value} onChange={onChange} />;
       return <ChoiceField label={question.label} options={options} multiple={question.type === "select_multiple"} value={value} onChange={onChange} />;
     case "number":
     case "range": {
@@ -202,7 +212,9 @@ function Answer({ question, options, value, onChange, problem, placeWaiting }: P
 /** A note: one of the web form's soft coloured cards, with its accent bar and spark. */
 function Note({ question }: { question: FormQuestion }) {
   const look = useFormLook();
-  const colors = noteColors(question.id, useAppColorScheme() === "dark");
+  const app = useAppColorScheme() === "dark";
+  // On a form with its own look the note follows the form's surface, not the phone's setting.
+  const colors = noteColors(question.id, look.colors ? !isLight(look.colors.background) : app);
   return (
     <View
       className="flex-row overflow-hidden rounded-control border"
@@ -233,7 +245,48 @@ export function QuestionField(props: Props) {
   const { question, problem, number } = props;
   const look = useFormLook();
   const c = useFormColors();
+  if (props.designed && question.widget && props.widgets && KNOWN_WIDGETS.has(question.widget.kind)) return <WidgetView question={question} context={props.widgets} />;
   if (question.type === "note") return <Note question={question} />;
+  const trouble = problem ? (
+    <View accessibilityLiveRegion="polite" className="flex-row items-start gap-inline">
+      <View className="pt-[2px]">
+        <SymbolView {...symbolProps("exclamationmark.circle", { android: "error" })} size={14} tintColor={c.destructive} />
+      </View>
+      <Text className="flex-1 text-[14px] text-destructive">{problem}</Text>
+    </View>
+  ) : null;
+  if (props.designed) {
+    // Controls that carry their own label, as on the web form.
+    const own =
+      question.type === "acknowledge" ? (
+        <TickLine question={question} value={props.value} onChange={props.onChange} invalid={!!problem} />
+      ) : question.appearance === "switch" && question.type === "select_one" ? (
+        <SwitchChoice question={question} value={props.value} onChange={props.onChange} />
+      ) : question.appearance === "kpi" && question.type === "number" ? (
+        <KpiInput question={question} value={props.value} onChange={props.onChange} invalid={!!problem} />
+      ) : null;
+    if (own) {
+      return (
+        <View className="gap-inline">
+          {own}
+          {trouble}
+        </View>
+      );
+    }
+    return (
+      <View className="gap-stack">
+        <View className="gap-[2px]">
+          <Text className="text-[15px] font-semibold leading-[21px]">
+            {plainText(question.label)}
+            {question.required ? <Text className="text-[15px] font-semibold text-destructive"> *</Text> : null}
+          </Text>
+          {question.hint ? <Text className="text-[13px] leading-[18px] text-muted-foreground">{plainText(question.hint)}</Text> : null}
+        </View>
+        <Answer {...props} />
+        {trouble}
+      </View>
+    );
+  }
   return (
     <View
       className={cn("gap-item rounded-control border bg-card p-inset", problem ? "border-destructive" : "border-border")}
@@ -256,14 +309,7 @@ export function QuestionField(props: Props) {
         </View>
       </View>
       <Answer {...props} />
-      {problem ? (
-        <View accessibilityLiveRegion="polite" className="flex-row items-start gap-inline">
-          <View className="pt-[2px]">
-            <SymbolView {...symbolProps("exclamationmark.circle", { android: "error" })} size={14} tintColor={c.destructive} />
-          </View>
-          <Text className="flex-1 text-[14px] text-destructive">{problem}</Text>
-        </View>
-      ) : null}
+      {trouble}
     </View>
   );
 }

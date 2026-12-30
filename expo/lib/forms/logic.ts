@@ -1,11 +1,14 @@
 // Pure rules for filling in a form on the phone: which questions show, what is still missing, calculated values.
 import { buildNameToIdMap, evaluateRelevant, type NameToIdMap, type Responses } from "./skipLogic";
 import { placeChoices, type PlaceLink, type Places } from "../places-core";
+import type { SectionDesign, Widget } from "./design";
 
 export interface FormOption {
   label: string;
   value: string;
   parentValue: string | null;
+  /** The colour of this choice's button once picked, on a form drawn as its web version. */
+  tone?: string | null | undefined;
 }
 
 export interface FormQuestion {
@@ -32,6 +35,12 @@ export interface FormQuestion {
   pattern?: string | null | undefined;
   message?: string | null | undefined;
   constraintMessage?: string | null | undefined;
+  // How the web form draws the answer. Optional: older saved copies have none.
+  appearance?: string | null | undefined;
+  columns?: number | null | undefined;
+  tone?: string | null | undefined;
+  icon?: string | null | undefined;
+  widget?: Widget | null | undefined;
   /** Set on this phone for a State, LGA or Ward question: its choices come from the national registry. */
   place?: PlaceLink | undefined;
 }
@@ -41,6 +50,7 @@ export interface FormGroup {
   label: string;
   relevant: string | null;
   questions: FormQuestion[];
+  design?: SectionDesign | null | undefined;
 }
 
 /** Forms key answers by question id; beneficiary records key them by the question's name. */

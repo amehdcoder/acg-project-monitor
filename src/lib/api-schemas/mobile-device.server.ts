@@ -7,7 +7,7 @@ import { NIGERIA_ADMIN_DATA } from "@/lib/nigeriaAdminData";
 import { countQuestions, isDashboardForm, isFillable, toIso, toMobileGroups, toMobileTheme } from "./mobile";
 import { ACCESS_ENDED, type DeviceWorkspaceShape } from "./mobile-device";
 import { countMicroplanQuestions, MICROPLAN_FORM_NAME, MICROPLAN_FORM_VERSION, microplanGroups, scopedPlaces } from "./mobile-microplan";
-import { NO_CHOICES, specialGroups, specialId, specialMeta, specialTheme, type FacilityRow } from "./mobile-special";
+import { NO_CHOICES, specialDesign, specialGroups, specialId, specialMeta, specialTheme, type FacilityRow } from "./mobile-special";
 import { storedSpecialCode } from "./mobile-special.server";
 
 export interface EdgeReply {
@@ -107,6 +107,7 @@ function special(code: string, project: { id: string; name: string }, facilities
     updatedAt: meta.version,
     theme: specialTheme(code),
     groups,
+    design: specialDesign(code, groups),
   };
 }
 
