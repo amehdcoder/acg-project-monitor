@@ -1,6 +1,7 @@
 // Server-only: which quizzes an account may take on the phone, what it has already taken, and sending an attempt on
 // a KoboToolbox-linked quiz to the Kobo form.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { toTrainingIndicators } from "@/lib/quizAssessments/trainingIndicator";
 
 import type { Database } from "@/integrations/supabase/types";
 import type { QuizKoboIdentityFields, QuizKoboQuestion } from "@/lib/quizKobo/scoring";
@@ -14,20 +15,22 @@ import {
   koboSubmissionUrl,
   koboSubmissionXml,
   quizStanding,
+  toQuizTraining,
   type KoboQuizConfig,
   type QuizAttempt,
   type QuizMessages,
   type QuizSummary,
   type QuizTest,
+  type QuizTraining,
 } from "./mobile-quiz";
 
 type Client = SupabaseClient<Database>;
 
 const QUIZ_COLUMNS =
-  "id, title, description, project_id, time_limit_minutes, passing_score, open_test_type, pass_message, fail_message, pre_pass_message, pre_fail_message, post_pass_message, post_fail_message";
+  "id, title, description, project_id, logframe_activity_code, time_limit_minutes, passing_score, open_test_type, pass_message, fail_message, pre_pass_message, pre_fail_message, post_pass_message, post_fail_message";
 
 export interface LoadedQuiz {
-  row: QuizMessages & { id: string; title: string; description: string | null; project_id: string | null; time_limit_minutes: number | null; open_test_type: string | null };
+  row: QuizMessages & { id: string; title: string; description: string | null; project_id: string | null; logframe_activity_code: string | null; time_limit_minutes: number | null; open_test_type: string | null };
   projectName: string;
   admin: boolean;
   /** The Kobo form behind the quiz, with the access kept for it; null for a quiz written in Amehnities. */
@@ -340,3 +343,25 @@ export async function scoreForDevice(
 
 /** A test that is not open to the phone asking for it. */
 export class QuizClosed extends Error {}
+
+/**
+ * The logframe training a quiz is linked to, with its indicator as it stands after this attempt. A quiz with no
+ * link has none, and a failure to read it never costs the person their result: the score is already kept.
+ */
+export async function quizTraining(
+  supabase: Client,
+  row: LoadedQuiz["row"],
+  test: QuizTest,
+  attempt: Pick<QuizAttempt, "percentage">,
+  pre: QuizAttempt | null,
+): Promise<QuizTraining | null> {
+  if (!row.logframe_activity_code || !row.project_id) return null;
+  try {
+    const { data, error } = await supabase.rpc("programme_training_indicators", { _project_id: row.project_id });
+    if (error) return null;
+    const indicator = toTrainingIndicators(data).find((item) => item.code === row.logframe_activity_code);
+    return indicator ? toQuizTraining(indicator, test, attempt.percentage, pre?.percentage ?? null) : null;
+  } catch {
+    return null;
+  }
+}

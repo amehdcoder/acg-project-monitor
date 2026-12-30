@@ -18,6 +18,7 @@ import type { BeneficiaryReferralRow, BeneficiaryRow, ProgrammeModuleConfig } fr
 import NigeriaChoropleth, { type ChoroCell } from "@/components/Dashboard/ops/NigeriaChoropleth";
 import { lgaKey } from "@/components/Dashboard/ops/lgaGeo";
 import Dhis2LgaExchangeDialog from "./Dhis2LgaExchangeDialog";
+import TrainingIndicatorsPanel from "./TrainingIndicatorsPanel";
 import { cn } from "@/lib/utils";
 
 type Destination = "records" | "journey" | "facility" | "followups" | "clusters" | "safeguarding";
@@ -291,6 +292,8 @@ const GeneralDashboard = ({
           return <div key={item.label} className={cn("records-kpi rounded-md border bg-card p-3 shadow-soft", `records-kpi-${item.tone}`)}><div className="flex items-start gap-3"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-primary-foreground shadow-card"><item.icon className="h-6 w-6" /></span><div className="min-w-0"><p className="text-[10px] font-bold text-health-ink">{item.label}</p><p className="font-report-display text-2xl font-bold tabular-nums text-health-ink">{item.value.toLocaleString()}</p><p className={cn("flex items-center gap-0.5 text-[9px] font-semibold", improving ? "text-records-green" : "text-destructive")} title={`${item.trend.current} in the latest 30 days; ${item.trend.previous} in the preceding 30 days`}><TrendIcon className="h-3 w-3 shrink-0" /><span>{item.trend.delta > 0 ? "+" : ""}{item.trend.delta}%</span><span className="truncate font-normal text-muted-foreground">vs prior 30 days</span></p></div></div></div>;
         })}
       </div>
+
+      <TrainingIndicatorsPanel projectId={projectId} />
 
       <div className="grid gap-2 xl:grid-cols-[2fr_1fr]">
         <Panel icon={Activity} tone="teal" title="Beneficiary Journey" subtitle="From enrolment to better health and inclusion" action={<Button variant="ghost" size="sm" onClick={() => onNavigate("journey")}>View report</Button>}>

@@ -118,3 +118,23 @@ export const RESULT_TONES = {
     dark: { ground: "#33270a", tile: "#4d3b10", ink: "#fbecc4", accent: "#f2c14e", confetti: ["#f2c14e"] },
   },
 } as const;
+
+/** The indicator's value while it counts up to where it stands: whole numbers climb, anything else waits for the end. */
+export function trainingValue(
+  training: { kind: string; value: number | null; valueText: string },
+  share: number,
+  climb: (target: number, share: number) => number,
+): string {
+  const { kind, value, valueText } = training;
+  if (kind === "narrative") return "";
+  // Only plain counts and whole percentages climb; a kind this version does not know shows the server's own text.
+  if (value === null || share >= 1 || (kind !== "count" && kind !== "percent") || !Number.isInteger(value) || value < 0) return valueText;
+  const now = climb(value, share);
+  return kind === "percent" ? `${now}%` : now.toLocaleString("en");
+}
+
+/** The line under a training's indicator: how many people it rests on and when it last changed. */
+export function trainingFooter(people: number, when: string | null): string {
+  const base = people === 1 ? "Based on 1 person so far" : `Based on ${people.toLocaleString("en")} people so far`;
+  return when ? `${base} · Last result ${when}` : base;
+}

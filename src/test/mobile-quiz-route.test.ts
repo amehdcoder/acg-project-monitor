@@ -15,6 +15,7 @@ vi.mock("@/lib/api-route", () => ({
 vi.mock("@/lib/api-schemas/mobile-access.server", () => ({ requireActiveAccount: mocks.active }));
 vi.mock("@/lib/api-schemas/mobile-quiz.server", () => ({
   loadQuizzes: mocks.load,
+  quizTraining: async () => null,
   forwardKoboRow: mocks.forward,
   nameTaken: mocks.taken,
   dropKoboRow: mocks.drop,

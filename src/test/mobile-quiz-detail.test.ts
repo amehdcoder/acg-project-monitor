@@ -10,7 +10,7 @@ vi.mock("@/lib/api-route", () => ({
 }));
 vi.mock("@/lib/api-schemas/mobile-device.server", () => ({ deviceActor: () => Promise.resolve(null) }));
 vi.mock("@/lib/api-schemas/mobile-access.server", () => ({ requireActiveAccount: mocks.active }));
-vi.mock("@/lib/api-schemas/mobile-quiz.server", () => ({ loadQuizzes: mocks.load, forwardKoboRow: mocks.forward, takenKeys: vi.fn() }));
+vi.mock("@/lib/api-schemas/mobile-quiz.server", () => ({ loadQuizzes: mocks.load, forwardKoboRow: mocks.forward, takenKeys: vi.fn(), quizTraining: async () => null }));
 import "@/routes/api/public/mobile/quizzes/$id";
 
 const id = "22222222-2222-4222-8222-222222222222";

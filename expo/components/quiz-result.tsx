@@ -4,6 +4,7 @@ import { View, type LayoutChangeEvent } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { ProgressRing } from "@/components/native";
+import { QuizTrainingCard } from "@/components/quiz-training";
 import { Burst } from "@/components/ui/Burst";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
@@ -171,7 +172,13 @@ export function QuizResultView({
         ) : null}
       </Animated.View>
 
-      <Animated.View entering={rise(4)}>
+      {result.training ? (
+        <Animated.View entering={rise(4)}>
+          <QuizTrainingCard training={result.training} animate={animate} />
+        </Animated.View>
+      ) : null}
+
+      <Animated.View entering={rise(5)}>
         <Button className="min-h-[52px]" onPress={onDone}>
           Back to quizzes
         </Button>

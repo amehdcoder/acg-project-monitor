@@ -644,12 +644,29 @@ export interface GetQuizOutput {
     } | null;
     kobo: "sent" | "waiting" | "__unknown__" | null;
     koboNote: string | null;
+    training: {
+      code: string;
+      title: string;
+      indicator: string;
+      result: string | null;
+      kind: "count" | "percent" | "points" | "narrative" | "__unknown__";
+      value: number | null;
+      valueText: string;
+      label: string;
+      targetText: string | null;
+      progress: number | null;
+      reached: boolean;
+      story: string;
+      yours: string;
+      people: number;
+      updatedAt: string | null;
+    } | null;
   } | null;
 }
 /** One quiz with its questions and choices, never the correct answers, and the caller's own result when there is one */
 export function getQuiz(input: GetQuizInput): Promise<GetQuizOutput> {
   const { id, ...rest } = input;
-  return api.get<GetQuizOutput>(`/api/public/mobile/quizzes/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"kind":{"enum":["app","kobo"]},"test":{"enum":["pre_test","post_test"]},"state":{"enum":["open","done","closed","unavailable"]},"questions":{"items":{"props":{"kind":{"enum":["one","many","number"]}}}},"delivery":{"props":{"pre_test":{"anyOf":{"object":{"props":{"kobo":{"enum":["sent","waiting"]}}}}},"post_test":{"anyOf":{"object":{"props":{"kobo":{"enum":["sent","waiting"]}}}}}}},"result":{"anyOf":{"object":{"props":{"test":{"enum":["pre_test","post_test"]},"kobo":{"anyOf":{"string":{"enum":["sent","waiting"]}}}}}}}}}) as GetQuizOutput);
+  return api.get<GetQuizOutput>(`/api/public/mobile/quizzes/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"kind":{"enum":["app","kobo"]},"test":{"enum":["pre_test","post_test"]},"state":{"enum":["open","done","closed","unavailable"]},"questions":{"items":{"props":{"kind":{"enum":["one","many","number"]}}}},"delivery":{"props":{"pre_test":{"anyOf":{"object":{"props":{"kobo":{"enum":["sent","waiting"]}}}}},"post_test":{"anyOf":{"object":{"props":{"kobo":{"enum":["sent","waiting"]}}}}}}},"result":{"anyOf":{"object":{"props":{"test":{"enum":["pre_test","post_test"]},"kobo":{"anyOf":{"string":{"enum":["sent","waiting"]}}},"training":{"anyOf":{"object":{"props":{"kind":{"enum":["count","percent","points","narrative"]}}}}}}}}}}}) as GetQuizOutput);
 }
 
 export interface GetRecordsSetupInput {
@@ -1641,10 +1658,27 @@ export interface SubmitQuizOutput {
   } | null;
   kobo: "sent" | "waiting" | "__unknown__" | null;
   koboNote: string | null;
+  training: {
+    code: string;
+    title: string;
+    indicator: string;
+    result: string | null;
+    kind: "count" | "percent" | "points" | "narrative" | "__unknown__";
+    value: number | null;
+    valueText: string;
+    label: string;
+    targetText: string | null;
+    progress: number | null;
+    reached: boolean;
+    story: string;
+    yours: string;
+    people: number;
+    updatedAt: string | null;
+  } | null;
 }
 /** Score one quiz attempt on the server and keep it; sending the same attempt again returns the result already held */
 export function submitQuiz(input: SubmitQuizInput): Promise<SubmitQuizOutput> {
-  return api.post<SubmitQuizOutput>(`/api/public/mobile/quizzes`, input).then((data) => _knownEnums(data, {"props":{"test":{"enum":["pre_test","post_test"]},"kobo":{"anyOf":{"string":{"enum":["sent","waiting"]}}}}}) as SubmitQuizOutput);
+  return api.post<SubmitQuizOutput>(`/api/public/mobile/quizzes`, input).then((data) => _knownEnums(data, {"props":{"test":{"enum":["pre_test","post_test"]},"kobo":{"anyOf":{"string":{"enum":["sent","waiting"]}}},"training":{"anyOf":{"object":{"props":{"kind":{"enum":["count","percent","points","narrative"]}}}}}}}) as SubmitQuizOutput);
 }
 
 export interface SubmitSpecialEntryInput {

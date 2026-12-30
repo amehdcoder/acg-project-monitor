@@ -6,7 +6,7 @@ import { requireActiveAccount } from "@/lib/api-schemas/mobile-access.server";
 import { koboParticipants, koboQuestions, koboQuestionsFor, koboSections, QuizDetail, resultMessage, toQuizQuestion, type QuizQuestion } from "@/lib/api-schemas/mobile-quiz";
 import { DeviceToken } from "@/lib/api-schemas/mobile-device";
 import { deviceActor } from "@/lib/api-schemas/mobile-device.server";
-import { forwardKoboRow, loadQuizzes, takenKeys, type KoboDelivery } from "@/lib/api-schemas/mobile-quiz.server";
+import { forwardKoboRow, loadQuizzes, takenKeys, type KoboDelivery, quizTraining } from "@/lib/api-schemas/mobile-quiz.server";
 import { normalizeKey } from "@/lib/quizKobo/scoring";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -100,6 +100,7 @@ export const Route = createFileRoute("/api/public/mobile/quizzes/$id")({
                     post: quiz.post,
                     kobo: kobo?.kobo ?? null,
                     koboNote: kobo?.note ?? null,
+                    training: await quizTraining(supabase, quiz.row, shown, attempt, quiz.pre),
                   }
                 : null,
           };

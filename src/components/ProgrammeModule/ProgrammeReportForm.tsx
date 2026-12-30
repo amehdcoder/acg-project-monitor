@@ -27,7 +27,8 @@ import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { defaultLogframe, resultLevel, flatIndicators, type ProjectLogframe, numericTarget, type AutoKey, type FlatIndicator } from "@/lib/programmeModule/logframe";
 import { aggregateIndicators } from "@/lib/programmeModule/programmeReport";
-import {loadKnowledgeMetrics,type KnowledgeMetric} from '@/lib/quizAssessments/knowledge';
+import {loadPeriodTraining,type PeriodTraining} from '@/lib/quizAssessments/trainingData';
+import {reportValue,trainingStatus,type TrainingActivity} from '@/lib/quizAssessments/trainingIndicator';
 import DisaggregationEditor from "./DisaggregationEditor";
 import LogframeEditor from "./LogframeEditor";
 import { loadProjectLogframe, saveProjectLogframe } from "@/lib/programmeModule/logframeStore";
@@ -91,6 +92,12 @@ interface Props {
   projectId: string;
   canManage: boolean; // owner / super admin — designates Programme Officers
 }
+/** A flattened activity row back as the activity the training rules read: its indicator is the text after the title. */
+const trainingActivityOf = (ind: FlatIndicator): TrainingActivity => ({
+  code: ind.code, title: ind.title.split(" — ")[0] ?? ind.title, indicator: ind.title.split(" — ").slice(1).join(" — "),
+  targets: ind.targets, totalTarget: ind.totalTarget, isPercent: ind.isPercent,
+});
+
 
 const ProgrammeReportForm = ({ projectId, canManage }: Props) => {
   const { toast } = useToast();
@@ -101,7 +108,7 @@ const ProgrammeReportForm = ({ projectId, canManage }: Props) => {
   const [drafts, setDrafts] = useState<Record<string, EntryDraft>>({});
   const [autoValues, setAutoValues] = useState<Partial<Record<AutoKey, number>>>({});
   const [autoLoading, setAutoLoading] = useState(false);
-  const [knowledgeMetrics,setKnowledgeMetrics] = useState<Record<string,KnowledgeMetric>>({});
+  const [knowledgeMetrics,setKnowledgeMetrics] = useState<Record<string,PeriodTraining>>({});
   const [knowledgeError,setKnowledgeError] = useState('');
   const [saving, setSaving] = useState(false);
   const [reports, setReports] = useState<ReportRow[]>([]);
@@ -228,16 +235,18 @@ const ProgrammeReportForm = ({ projectId, canManage }: Props) => {
     setAutoLoading(true);
     try {
       const values = await aggregateIndicators(projectId);
-      let knowledge:Record<string,KnowledgeMetric> = {};
-      try {knowledge = await loadKnowledgeMetrics(projectId,period);setKnowledgeMetrics(knowledge);setKnowledgeError('');}
-      catch {setKnowledgeMetrics({});setKnowledgeError('Knowledge-change totals could not be refreshed. Existing entries remain available for review.');}
+      let knowledge:Record<string,PeriodTraining> = {};
+      try {knowledge = await loadPeriodTraining(projectId,period);setKnowledgeMetrics(knowledge);setKnowledgeError('');}
+      catch {setKnowledgeMetrics({});setKnowledgeError('Training assessment totals could not be refreshed. Existing entries remain available for review.');}
       setAutoValues(values);
       setDrafts((prev) => {
         const next = { ...prev };
         for (const ind of indicators) {
-          const isKnowledge = /change.*knowledge/i.test(ind.title);
-          const metric = isKnowledge ? knowledge[ind.code] : undefined;
-          const v = isKnowledge ? (metric ? Number((ind.isPercent ? metric.mean_gain : metric.improved).toFixed(2)) : undefined) : ind.autoKey ? values[ind.autoKey] : undefined;
+          // An activity with a linked assessment reports from its results, however its indicator is worded.
+          const metric = ind.kind === "activity" ? knowledge[ind.code] : undefined;
+          const isKnowledge = Boolean(metric) || /change.*knowledge/i.test(ind.title);
+          const linkedValue = metric ? reportValue(trainingActivityOf(ind), metric.figures, metric.chosen) : null;
+          const v = isKnowledge ? (linkedValue === null ? undefined : linkedValue) : ind.autoKey ? values[ind.autoKey] : undefined;
           const existing = next[ind.code];
           if (v === undefined) {
             if(isKnowledge && existing?.auto) next[ind.code] = {...existing,value:'',auto:true};
@@ -450,7 +459,9 @@ const ProgrammeReportForm = ({ projectId, canManage }: Props) => {
     const yearTarget = numericTarget(ind.targets[yearIdx]);
     const totalTarget = numericTarget(ind.totalTarget);
     // A completion rate is a point-in-time ratio, not a sum across reports.
-    const cumulative = ind.autoKey === "referral_completion" || (/change.*knowledge/i.test(ind.title) && ind.isPercent) ? Number(draft?.value || 0) : cumulativeFor(ind.code);
+    const linked = ind.kind === "activity" ? knowledgeMetrics[ind.code] : undefined;
+    const linkedStatus = linked ? trainingStatus(trainingActivityOf(ind), linked.figures, linked.chosen) : null;
+    const cumulative = ind.autoKey === "referral_completion" || (linkedStatus ? linkedStatus.kind !== "count" : /change.*knowledge/i.test(ind.title) && ind.isPercent) ? Number(draft?.value || 0) : cumulativeFor(ind.code);
     const pct = yearTarget && yearTarget > 0 ? Math.min(100, Math.round((cumulative / yearTarget) * 100)) : null;
     const t = TONES[tone];
     const valueNum = Number(draft?.value);
@@ -476,7 +487,7 @@ const ProgrammeReportForm = ({ projectId, canManage }: Props) => {
             </div>
             <p className="mt-2 text-base font-semibold leading-relaxed text-foreground">{ind.title}</p>
             {ind.mov && <p className="mt-0.5 text-xs text-muted-foreground">MoV: {ind.mov}</p>}
-            {/change.*knowledge/i.test(ind.title) && <div className="mt-2 border-l-2 border-health-teal pl-3 text-sm text-health-teal">{knowledgeMetrics[ind.code] ? <><span className="font-semibold">{knowledgeMetrics[ind.code]!.improved} improved · {knowledgeMetrics[ind.code]!.paired} matched participants</span><p>Mean gain {Number(knowledgeMetrics[ind.code]!.mean_gain).toFixed(1)} pp · {knowledgeMetrics[ind.code]!.quiz_count} linked assessments · {period}</p><p>{ind.isPercent ? 'Value: mean knowledge gain (percentage points).' : 'Value: number of participants whose knowledge score improved.'}</p></> : <span>No matched results for this activity and reporting period. Link its assessment under Quizzes & assessments.</span>}</div>}
+            {(linkedStatus || /change.*knowledge/i.test(ind.title)) && <div className="mt-2 border-l-2 border-health-teal pl-3 text-sm text-health-teal">{linked && linkedStatus ? <><span className="font-semibold">{linkedStatus.kind === "narrative" ? "Narrative result from the linked assessment" : `${linkedStatus.valueText} ${linkedStatus.label}`} · {period}</span><p>{linkedStatus.narrative}</p><p>{linked.figures.quizCount} linked {linked.figures.quizCount === 1 ? "assessment" : "assessments"} · people count in the month they first took part, results in the month of their Post-test.</p></> : <span>No results for this activity and reporting period. Link its assessment under Quizzes & assessments.</span>}</div>}
           </div>
           <div className="flex w-full flex-col gap-2 border-t border-border/60 pt-3 xl:w-auto xl:items-end xl:border-0 xl:pt-0">
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">

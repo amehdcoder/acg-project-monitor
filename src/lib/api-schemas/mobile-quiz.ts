@@ -1,6 +1,7 @@
 // Quizzes on the phone: what is listed, which questions are sent (never their answers), and how an attempt on a
 // KoboToolbox-linked quiz becomes the same scored result the Kobo webhook stores.
 import { z } from "zod/v4";
+import { ownContribution, type TrainingIndicator } from "@/lib/quizAssessments/trainingIndicator";
 
 import { interpolateTokens } from "@/lib/quizTokens";
 import {
@@ -57,6 +58,58 @@ export const QuizQuestion = z.object({
 });
 export type QuizQuestion = z.infer<typeof QuizQuestion>;
 
+/**
+ * The training a quiz belongs to in the project's logframe and where its indicator stands now, shown to the person
+ * at the end of their test. Totals only: never another person's score.
+ */
+export const QuizTraining = z.object({
+  code: z.string(),
+  /** The training activity, as the logframe names it. */
+  title: z.string(),
+  indicator: z.string(),
+  /** The logframe result the activity sits under. */
+  result: z.string().nullable(),
+  /** "narrative" is a qualitative indicator: it has a story and no number. */
+  kind: z.enum(["count", "percent", "points", "narrative"]),
+  value: z.number().nullable(),
+  valueText: z.string(),
+  /** What the value counts, in words. */
+  label: z.string(),
+  targetText: z.string().nullable(),
+  /** 0..1 towards the target; null without a target or a value. */
+  progress: z.number().nullable(),
+  reached: z.boolean(),
+  /** The result so far, in sentences. */
+  story: z.string(),
+  /** The person's own part in it: their score and what it did. */
+  yours: z.string(),
+  people: z.number(),
+  updatedAt: z.string().nullable(),
+});
+export type QuizTraining = z.infer<typeof QuizTraining>;
+
+/** One linked activity, as the database returns it, in the words the phone shows. */
+export function toQuizTraining(indicator: TrainingIndicator, test: QuizTest, percentage: number, pre: number | null): QuizTraining {
+  const { status, activity, figures } = indicator;
+  return {
+    code: indicator.code,
+    title: activity.title,
+    indicator: activity.indicator,
+    result: indicator.result,
+    kind: status.kind,
+    value: status.value,
+    valueText: status.valueText,
+    label: status.label,
+    targetText: status.targetText,
+    progress: status.progress,
+    reached: status.reached,
+    story: status.narrative,
+    yours: ownContribution(test, percentage, test === "post_test" ? pre : null),
+    people: figures.participants,
+    updatedAt: figures.lastAt,
+  };
+}
+
 export const QuizResult = z.object({
   attemptId: z.string(),
   test: QuizTest,
@@ -76,6 +129,8 @@ export const QuizResult = z.object({
   kobo: z.enum(["sent", "waiting"]).nullable(),
   /** Why the copy for KoboToolbox is still waiting, in plain words; null when it is sent or the reason is not known. */
   koboNote: z.string().nullable().default(null),
+  /** The logframe training this quiz is linked to and its indicator now; null for a quiz with no link. */
+  training: QuizTraining.nullable().default(null),
 });
 export type QuizResult = z.infer<typeof QuizResult>;
 

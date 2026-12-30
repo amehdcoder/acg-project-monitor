@@ -3435,6 +3435,123 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "training": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "indicator": {
+                            "type": "string"
+                          },
+                          "result": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "count",
+                              "percent",
+                              "points",
+                              "narrative"
+                            ]
+                          },
+                          "value": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "valueText": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "targetText": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "progress": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "reached": {
+                            "type": "boolean"
+                          },
+                          "story": {
+                            "type": "string"
+                          },
+                          "yours": {
+                            "type": "string"
+                          },
+                          "people": {
+                            "type": "number"
+                          },
+                          "updatedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "title",
+                          "indicator",
+                          "result",
+                          "kind",
+                          "value",
+                          "valueText",
+                          "label",
+                          "targetText",
+                          "progress",
+                          "reached",
+                          "story",
+                          "yours",
+                          "people",
+                          "updatedAt"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -3451,7 +3568,8 @@
                   "pre",
                   "post",
                   "kobo",
-                  "koboNote"
+                  "koboNote",
+                  "training"
                 ],
                 "additionalProperties": false
               },
@@ -8907,6 +9025,123 @@
                 "type": "null"
               }
             ]
+          },
+          "training": {
+            "default": null,
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "indicator": {
+                    "type": "string"
+                  },
+                  "result": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "count",
+                      "percent",
+                      "points",
+                      "narrative"
+                    ]
+                  },
+                  "value": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "valueText": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "targetText": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "progress": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "reached": {
+                    "type": "boolean"
+                  },
+                  "story": {
+                    "type": "string"
+                  },
+                  "yours": {
+                    "type": "string"
+                  },
+                  "people": {
+                    "type": "number"
+                  },
+                  "updatedAt": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "code",
+                  "title",
+                  "indicator",
+                  "result",
+                  "kind",
+                  "value",
+                  "valueText",
+                  "label",
+                  "targetText",
+                  "progress",
+                  "reached",
+                  "story",
+                  "yours",
+                  "people",
+                  "updatedAt"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -8923,7 +9158,8 @@
           "pre",
           "post",
           "kobo",
-          "koboNote"
+          "koboNote",
+          "training"
         ],
         "additionalProperties": false
       }
@@ -9251,8 +9487,8 @@
     "src/lib/api-schemas/mobile-photos.ts": "sha256:4094789f8d6bed1b22586c04c3ddcad03e6ce8b4733082a53b4725e917d21768",
     "src/lib/api-schemas/mobile-pictures.server.ts": "sha256:578565d3dc799e0b5663017ccb75d1559d0c394da3a531e4e2b260596ba6496b",
     "src/lib/api-schemas/mobile-pictures.ts": "sha256:d368f20dfd8f235ce4fbd16cb8c2837772bbb2fb99d53b344866ceda9fbefb48",
-    "src/lib/api-schemas/mobile-quiz.server.ts": "sha256:4fa01c1aa35a689d8edf059451f302668f60e4bffbc12894637cb42345b57a9c",
-    "src/lib/api-schemas/mobile-quiz.ts": "sha256:be6a38cbe4ab187c0624fa499969935688f048bf5b9aab88b4a220068ca9a3a5",
+    "src/lib/api-schemas/mobile-quiz.server.ts": "sha256:d2ad74b3831e9ff81b63c2149e275c012022f23fdd36db093ad4fbd048279f78",
+    "src/lib/api-schemas/mobile-quiz.ts": "sha256:dc49984e74489d9e120dc2729e593a4aefd264564b882f1983c518433fa480cd",
     "src/lib/api-schemas/mobile-records.server.ts": "sha256:36faa207934f67d13e6e30e95cceb8a17d845bacac1510e6175409068294a24c",
     "src/lib/api-schemas/mobile-records.ts": "sha256:db8489bf0b90e3681355ba925d1f9cf29fb89bcb4132b0820d5ce9c1188ab063",
     "src/lib/api-schemas/mobile-special.server.ts": "sha256:aac2da96972c90302ad0853173dd6a41b58e6f981d1244bc3e3a1dcfc3bfb863",
@@ -9273,6 +9509,7 @@
     "src/lib/programmeModule/livelihoodObservation.ts": "sha256:bc76661f82121476af2335ee8761403ef59a222dfcdaba8d020f262718620476",
     "src/lib/programmeModule/livelihoodScoring.ts": "sha256:6c60225a37afcdb9dd6d37b858dd7b9e329b863534a34033641e6e53ed3c66ab",
     "src/lib/programmeModule/washingtonGroup.ts": "sha256:c6f52d6cc7a9b795842176933cce20cacb7fa1caaeed5988c93e160d5234c87a",
+    "src/lib/quizAssessments/trainingIndicator.ts": "sha256:b0b445823a673b4e66030a945a993143e9b1488c0b0408c93706ff32921d7b91",
     "src/lib/quizKobo/scoring.ts": "sha256:f455df7376e6235308da6f2c4e7ef925f8181b614c489770913bedfd7dbe999a",
     "src/lib/quizTokens.ts": "sha256:14dfab34f4f6a33b46d6325dfed1726d9da44733ed5f94bf58f82bcb1f16b78d",
     "src/lib/sarmaan/acsmChecklist.ts": "sha256:67c425084343a1a652cca284e5a6b82f203a9ad6c47ccd83423d8cc6db9d3327",
@@ -9307,8 +9544,8 @@
     "src/routes/api/public/mobile/photos/attach.ts": "sha256:411363f1fe47528cc8893a188bf8cd9fda927715107adb5020f4aa74aabb5ed7",
     "src/routes/api/public/mobile/photos/index.ts": "sha256:2d4e312c8f83098b1d0a09e8abe8eaaced6179cdb04b9da240e4f89120313ddb",
     "src/routes/api/public/mobile/places.ts": "sha256:562f3477256e9a17033f2d2bd0211d8828df4dd55e28f7afae2d8e101817931f",
-    "src/routes/api/public/mobile/quizzes/$id.ts": "sha256:d5d08aea9e789d2bfdb5341bb4a3745b785a4b0aa7d5e774976033e202db1fd4",
-    "src/routes/api/public/mobile/quizzes/index.ts": "sha256:23d778fe3f58f879b4ed84e9cc760fa83ad07757664d12d350d8435edf5663e6",
+    "src/routes/api/public/mobile/quizzes/$id.ts": "sha256:f9f3b4fa22de4834e7b23949f3b0c3b16fccd13f1a0f8345c6f3940530466965",
+    "src/routes/api/public/mobile/quizzes/index.ts": "sha256:96eaa641b4844b181746d775bafdf2eb55e216a8c8ecbd98fb9425154dc01ce9",
     "src/routes/api/public/mobile/record-setup.ts": "sha256:3fbdda6c8c947694e3b1b9cf3f4dd612571531fb181b1a61445e17913fd846cb",
     "src/routes/api/public/mobile/records/$id.ts": "sha256:8873cc46005a4fdeef6a117c14277b9373353b4547cd00818fdafbb6b505e62a",
     "src/routes/api/public/mobile/records/index.ts": "sha256:c8292ff02bdbc6c8552ae5c00247876fe8bf7ba5a824a02c6a00287816d5478f",

@@ -92,3 +92,25 @@ describe("the result", () => {
     expect(standing({ ...base, kind: "kobo", state: "unavailable", test: "pre_test" }).label).toBe("In KoboToolbox only");
   });
 });
+
+describe("the training shown at the end of a test", () => {
+  test("counts whole numbers up and ends on the server's own text", async () => {
+    const { countUp, trainingValue } = await import("./quiz-core");
+    expect(trainingValue({ kind: "count", value: 1200, valueText: "1,200" }, 0, countUp)).toBe("0");
+    expect(trainingValue({ kind: "count", value: 1200, valueText: "1,200" }, 1, countUp)).toBe("1,200");
+    expect(trainingValue({ kind: "percent", value: 80, valueText: "80%" }, 0.5, countUp)).toMatch(/^\d+%$/);
+  });
+  test("never invents a number for points, part values, missing values or a qualitative indicator", async () => {
+    const { countUp, trainingValue } = await import("./quiz-core");
+    expect(trainingValue({ kind: "points", value: 24, valueText: "+24 pts" }, 0.3, countUp)).toBe("+24 pts");
+    expect(trainingValue({ kind: "percent", value: 66.7, valueText: "66.7%" }, 0.3, countUp)).toBe("66.7%");
+    expect(trainingValue({ kind: "percent", value: null, valueText: "—" }, 0.3, countUp)).toBe("—");
+    expect(trainingValue({ kind: "narrative", value: null, valueText: "" }, 0.3, countUp)).toBe("");
+    expect(trainingValue({ kind: "__unknown__", value: 5, valueText: "5 of 9" }, 0.3, countUp)).toBe("5 of 9");
+  });
+  test("says how many people the result rests on", async () => {
+    const { trainingFooter } = await import("./quiz-core");
+    expect(trainingFooter(1, null)).toBe("Based on 1 person so far");
+    expect(trainingFooter(1500, "today at 9:14")).toBe("Based on 1,500 people so far · Last result today at 9:14");
+  });
+});
