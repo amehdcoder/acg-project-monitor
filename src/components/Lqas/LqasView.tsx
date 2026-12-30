@@ -1,3 +1,4 @@
+import { BACKEND_URL } from "@/integrations/backendConfig";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -113,7 +114,7 @@ export default function LqasView() {
   const frameMissing = plans.reduce((s, p) => s + p.frameMissing, 0);
   const download = (make: () => Blob, name: string) => { try { downloadBlob(make(), name); } catch (e) { toast.error((e as Error).message); } };
 
-  const webhook = `${import.meta.env["VITE_SUPABASE_URL"]}/functions/v1/kobo-webhook?form_type=lqas&project_id=${projectId}${user ? `&submitted_by=${user.id}` : ""}`;
+  const webhook = `${BACKEND_URL}/functions/v1/kobo-webhook?form_type=lqas&project_id=${projectId}${user ? `&submitted_by=${user.id}` : ""}`;
 
   return (
     <div className="geo-workspace space-y-5 p-4 md:p-6">

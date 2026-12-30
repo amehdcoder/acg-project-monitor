@@ -15,6 +15,7 @@
 //
 // Every media capture in the app should route through `queueOrUploadMedia`.
 
+import { BACKEND_PUBLISHABLE_KEY, BACKEND_URL } from "@/integrations/backendConfig";
 import { supabase } from "@/integrations/supabase/client";
 import { encryptBlob, decryptBlob } from "@/lib/deviceCrypto";
 import { compressImageFile } from "@/lib/net/resilientUpload";
@@ -28,8 +29,8 @@ const IMAGE_MAX_DIMENSION = 1280;
 const IMAGE_JPEG_QUALITY = 0.7;
 
 // ---- Resumable (TUS) upload constants -------------------------------------
-const SUPABASE_URL = import.meta.env["VITE_SUPABASE_URL"] as string;
-const SUPABASE_ANON = import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] as string;
+const SUPABASE_URL = BACKEND_URL as string;
+const SUPABASE_ANON = BACKEND_PUBLISHABLE_KEY as string;
 const RESUMABLE_ENDPOINT = `${SUPABASE_URL}/storage/v1/upload/resumable`;
 const TUS_VERSION = "1.0.0";
 // Supabase's resumable endpoint requires 6MB chunks (except the final chunk).

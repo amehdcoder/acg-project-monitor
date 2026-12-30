@@ -1,3 +1,4 @@
+import { BACKEND_PROJECT_REF, BACKEND_URL } from "@/integrations/backendConfig";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -47,7 +48,7 @@ export function GoogleAccountConnect() {
     refresh();
     const onMsg = (ev: MessageEvent) => {
       let fnOrigin = "";
-      try { fnOrigin = new URL(import.meta.env["VITE_SUPABASE_URL"]).origin; } catch { /* ignore */ }
+      try { fnOrigin = new URL(BACKEND_URL).origin; } catch { /* ignore */ }
       if (ev.origin !== fnOrigin && ev.origin !== window.location.origin) return;
       if (ev?.data?.type === "google-oauth") refresh();
     };
@@ -186,12 +187,12 @@ export function GoogleAccountConnect() {
                 Authorized redirect URIs for the Google OAuth client:
               </p>
               <div className="mt-1 flex items-center gap-2">
-                <code className="break-all">{`https://${import.meta.env["VITE_SUPABASE_PROJECT_ID"]}.supabase.co/functions/v1/google-oauth-callback`}</code>
+                <code className="break-all">{`https://${BACKEND_PROJECT_REF}.supabase.co/functions/v1/google-oauth-callback`}</code>
                 <Button
                   size="sm"
                   variant="ghost"
                   onClick={() => {
-                    navigator.clipboard?.writeText(`https://${import.meta.env["VITE_SUPABASE_PROJECT_ID"]}.supabase.co/functions/v1/google-oauth-callback`);
+                    navigator.clipboard?.writeText(`https://${BACKEND_PROJECT_REF}.supabase.co/functions/v1/google-oauth-callback`);
                     toast({ title: "Address copied" });
                   }}
                 >

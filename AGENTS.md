@@ -55,3 +55,4 @@
 - Eye lists omit `attachments` (load on edit) — why: photos timed out reads.
 - `microplan_entries` RLS uses `mp_rls_*` initplans mirroring `microplan_row_role_allowed` — why: per-row checks were slow.
 - Definer helpers with `_user_id` answer only for caller/admins/server — why: no role disclosure.
+- Browser code takes the backend address, publishable key and project reference only from `src/integrations/backendConfig.ts`, never from `import.meta.env.VITE_SUPABASE_*` — why: the published build is not given those values, and a missing or mismatched key fails every sign-in with "Invalid API key".

@@ -1,3 +1,4 @@
+import { BACKEND_PROJECT_REF, BACKEND_URL } from "@/integrations/backendConfig";
 import { useEffect, useMemo, useState } from "react";
 import {
   Plug, Plus, Search, FileText, Users, ArrowRight, ArrowLeft, ArrowLeftRight, Upload, Download,
@@ -90,7 +91,7 @@ function formFields(questions: unknown): MapField[] {
 }
 function recordFields(config: unknown, name: string): MapField[] {
   try {
-    const spec = buildLbrApiSpec({ config: config as ProgrammeModuleConfig, moduleName: name, projectName: "", supabaseUrl: import.meta.env["VITE_SUPABASE_URL"] || "" });
+    const spec = buildLbrApiSpec({ config: config as ProgrammeModuleConfig, moduleName: name, projectName: "", supabaseUrl: BACKEND_URL || "" });
     const f = (x: { key: string; label: string; type: string }, group: string, prefix = "") => ({ key: prefix + x.key, label: x.label, type: x.type, group });
     return [
       ...spec.coreFields.filter((x) => !["id", "version", "created_at", "updated_at", "profile"].includes(x.key)).map((x) => f(x, "Person")),
@@ -438,7 +439,7 @@ function ConnectionWizard({ projects, onClose, onSaved }: { projects: Project[];
                 {issued.key && <Secret label="Access key (lets their app send and read data)" value={issued.key} tag="k" copied={copied} copy={copy} />}
                 {issued.secret && <Secret label="Signing secret (lets their app confirm data came from Amehnities)" value={issued.secret} tag="s" copied={copied} copy={copy} />}
                 {issued.key && target?.type === "records" && (
-                  <Secret label="Their app sends and reads entries here, using its own field names" value={`https://${import.meta.env["VITE_SUPABASE_PROJECT_ID"]}.supabase.co/functions/v1/external-api/v1/connection/records`} tag="u" copied={copied} copy={copy} />
+                  <Secret label="Their app sends and reads entries here, using its own field names" value={`https://${BACKEND_PROJECT_REF}.supabase.co/functions/v1/external-api/v1/connection/records`} tag="u" copied={copied} copy={copy} />
                 )}
                 {issued.secret && <p className="text-xs text-muted-foreground">New and updated records in “{target?.name}” are sent to {baseUrl} using their field names.</p>}
                 {!issued.key && !issued.secret && <p className="text-sm text-muted-foreground">The field matching is saved.</p>}

@@ -1,3 +1,4 @@
+import { BACKEND_PROJECT_REF } from "@/integrations/backendConfig";
 import { useEffect, useMemo, useState } from "react";
 import {
   KeyRound, Webhook, Plus, Trash2, Copy, Check, Loader2, Play, Pause,
@@ -185,7 +186,7 @@ const ApiWebhooksPanel = ({ projects }: { projects: { id: string; name: string }
   const toggleIn = (list: string[], v: string, set: (x: string[]) => void) =>
     set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
-  const apiBase = `https://${import.meta.env["VITE_SUPABASE_PROJECT_ID"]}.supabase.co/functions/v1/external-api/v1`;
+  const apiBase = `https://${BACKEND_PROJECT_REF}.supabase.co/functions/v1/external-api/v1`;
 
   return (
     <Card className="border-0 shadow-card overflow-hidden">

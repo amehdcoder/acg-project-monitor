@@ -1,3 +1,4 @@
+import { BACKEND_PROJECT_REF } from "@/integrations/backendConfig";
 import { useState, useEffect, useRef, createContext, useContext, ReactNode } from "react";
 import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
@@ -1114,7 +1115,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setRole(null);
     setLoading(false);
     setProfileLoading(false);
-    const projectRef = import.meta.env["VITE_SUPABASE_PROJECT_ID"];
+    const projectRef = BACKEND_PROJECT_REF;
     if (projectRef) localStorage.removeItem(`sb-${projectRef}-auth-token`);
     try {
       await withTimeout(supabase.auth.signOut({ scope: navigator.onLine ? "global" : "local" }), 3000, "sign_out_timeout");

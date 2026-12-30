@@ -11,7 +11,7 @@ import { cddLegacyColumns, validatedCddDetails, validatedMicroplanBanking } from
 import { MobileFormDesign, MobileFormTheme, MobileGroup, type MobileGroupShape, type MobileQuestionShape } from "./mobile";
 
 /** Raised whenever the questions below change, so phones holding the form are offered the update. */
-export const MICROPLAN_FORM_VERSION = "2027-01-06T00:00:00.000Z";
+export const MICROPLAN_FORM_VERSION = "2027-01-07T00:00:00.000Z";
 export const MICROPLAN_FORM_NAME = "Geospatial Microplanning form";
 
 /** State → LGA → wards the project works in. */
@@ -238,20 +238,20 @@ export function microplanGroups(): MobileGroupShape[] {
       q("flhf_incharge_name", "text", "FLHF In-charge Name"),
       q("flhf_incharge_phone", "text", "FLHF In-charge Phone"),
       ...banking("flhf_", "FLHF"),
-      q("flhf_gps", "geopoint", "FLHF GPS", { required: true, hint: "Capture this while you are at the facility" }),
+      q("flhf_gps", "geopoint", "FLHF GPS", { required: true, appearance: "manual", hint: "Capture this while you are at the facility, or type the latitude and longitude" }),
     ],
     community: [
       q("community_name", "text", "Community Name", { required: true }),
       q("community_leader_name", "text", "Community Leader"),
       q("community_leader_phone", "text", "Leader Phone"),
       q("community_distance_to_flhf_km", "number", "Distance to FLHF (KM)", { min: 0, max: 2000, unit: "km", hint: "Worked out from the two GPS points once both are captured", derive: { kind: "distance", points: ["community_gps", "flhf_gps"], note: "Haversine distance from GPS coordinates" } }),
-      q("community_gps", "geopoint", "Community GPS", { required: true, hint: "Capture this while you are in the community" }),
+      q("community_gps", "geopoint", "Community GPS", { required: true, appearance: "manual", hint: "Capture this while you are in the community, or type the latitude and longitude" }),
     ],
     settlement: [
       q("settlement_name", "text", "Settlement Name", { appearance: "combo", suggest: "settlement", fills: "settlement_gps", clears: ["settlement_gps", "settlement_distance_to_flhf_km"], hint: "Search the ward's settlements, or type a new name" }),
       q("settlement_mai_unguwa", "text", "Mai Unguwa"),
       q("settlement_distance_to_flhf_km", "number", "Distance to FLHF (KM)", { min: 0, max: 2000, unit: "km", hint: "Worked out from the two GPS points once both are captured", derive: { kind: "distance", points: ["settlement_gps", "flhf_gps"], note: "Haversine distance from GPS coordinates" } }),
-      q("settlement_gps", "geopoint", "Settlement GPS", { required: true, relevant: "${settlement_name}", hint: "Capture this while you are in the settlement" }),
+      q("settlement_gps", "geopoint", "Settlement GPS", { required: true, appearance: "manual", relevant: "${settlement_name}", hint: "Capture this while you are in the settlement, or type the latitude and longitude" }),
     ],
     terrain: [choice("terrain_type", "Type of Terrain", CHOICES.terrain_type), choice("accessibility", "Accessibility", CHOICES.accessibility), choice("security_clearance", "Security Clearance", CHOICES.security_clearance)],
     population: [

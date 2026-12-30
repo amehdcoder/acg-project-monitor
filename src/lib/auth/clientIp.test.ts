@@ -1,3 +1,4 @@
+import { BACKEND_PUBLISHABLE_KEY, BACKEND_URL } from "@/integrations/backendConfig";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { lookupClientIp } from "./clientIp";
 
@@ -8,8 +9,8 @@ describe("public client IP lookup", () => {
     const request = vi.fn().mockResolvedValue(new Response(JSON.stringify({ ip: "203.0.113.10" })));
     vi.stubGlobal("fetch", request);
     expect(await lookupClientIp()).toBe("203.0.113.10");
-    expect(request).toHaveBeenCalledWith(`${String(import.meta.env["VITE_SUPABASE_URL"]).replace(/\/+$/, "")}/functions/v1/get-client-ip`, expect.objectContaining({
-      headers: expect.objectContaining({ Authorization: `Bearer ${import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"]}` }),
+    expect(request).toHaveBeenCalledWith(`${String(BACKEND_URL).replace(/\/+$/, "")}/functions/v1/get-client-ip`, expect.objectContaining({
+      headers: expect.objectContaining({ Authorization: `Bearer ${BACKEND_PUBLISHABLE_KEY}` }),
       signal: expect.any(AbortSignal),
     }));
   });

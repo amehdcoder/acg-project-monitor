@@ -7,6 +7,7 @@
  * optional XLSForm download and the most recent sync events written by the
  * `kobo-webhook` edge function.
  */
+import { BACKEND_PROJECT_REF } from "@/integrations/backendConfig";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -42,7 +43,7 @@ interface EventRow {
   created_at: string;
 }
 
-const projectRef = (import.meta as any).env?.VITE_SUPABASE_PROJECT_ID as string | undefined;
+const projectRef = BACKEND_PROJECT_REF as string | undefined;
 
 const copy = async (text: string, label: string) => {
   try { await navigator.clipboard.writeText(text); toast.success(`${label} copied`); }

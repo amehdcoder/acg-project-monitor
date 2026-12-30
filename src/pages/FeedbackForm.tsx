@@ -1,3 +1,4 @@
+import { BACKEND_PUBLISHABLE_KEY, BACKEND_URL } from "@/integrations/backendConfig";
 import { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle, CheckCircle2, HeartHandshake, Loader2, Lock,
@@ -69,8 +70,8 @@ const FeedbackForm = ({ projectId }: { projectId?: string | undefined }) => {
       if (!projectId) { setProjectState("missing"); return; }
       // The project name is served by the public function — anonymous visitors
       // cannot read the projects table directly.
-      const base = import.meta.env["VITE_SUPABASE_URL"] as string;
-      const key = import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] as string;
+      const base = BACKEND_URL as string;
+      const key = BACKEND_PUBLISHABLE_KEY as string;
       try {
         const res = await fetch(
           `${base}/functions/v1/submit-feedback?project_id=${encodeURIComponent(projectId)}`,
@@ -100,10 +101,10 @@ const FeedbackForm = ({ projectId }: { projectId?: string | undefined }) => {
     setError(null);
     try {
       // Always anonymous: never attach a workspace user's saved access token.
-      const response = await fetch(`${import.meta.env["VITE_SUPABASE_URL"]}/functions/v1/submit-feedback`, {
+      const response = await fetch(`${BACKEND_URL}/functions/v1/submit-feedback`, {
         method: "POST",
         credentials: "omit",
-        headers: { apikey: import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"], "Content-Type": "application/json" },
+        headers: { apikey: BACKEND_PUBLISHABLE_KEY, "Content-Type": "application/json" },
         body: JSON.stringify({
           project_id: projectId,
           category,

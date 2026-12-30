@@ -8,6 +8,7 @@
  * conversation is saved to the backend, and the assistant proposes follow-up
  * questions based on what it actually found.
  */
+import { BACKEND_PUBLISHABLE_KEY, BACKEND_URL } from "@/integrations/backendConfig";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "@/lib/router-compat";
 import ReactMarkdown from "react-markdown";
@@ -184,12 +185,12 @@ export default function AmehnitiesChatBox({
     let route: RouteInfo | undefined;
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      const res = await fetch(`${import.meta.env["VITE_SUPABASE_URL"]}/functions/v1/chat-app-data`, {
+      const res = await fetch(`${BACKEND_URL}/functions/v1/chat-app-data`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          apikey: import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"],
-          Authorization: `Bearer ${session?.access_token ?? import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"]}`,
+          apikey: BACKEND_PUBLISHABLE_KEY,
+          Authorization: `Bearer ${session?.access_token ?? BACKEND_PUBLISHABLE_KEY}`,
         },
         body: JSON.stringify({
           messages: history.map((m) => ({ role: m.role, content: m.content })),

@@ -1,3 +1,4 @@
+import { BACKEND_PROJECT_REF } from "@/integrations/backendConfig";
 import { MdaExportGate } from "@/components/IntegratedSupervisory/MdaLensBoundary";
 // KoboToolbox Sync Settings panel — Super Admin only.
 //
@@ -46,7 +47,7 @@ interface EventRow {
 
 const WEBHOOK_SECRET_HINT = "•".repeat(32);
 
-const projectRef = (import.meta as any).env?.VITE_SUPABASE_PROJECT_ID as string | undefined;
+const projectRef = BACKEND_PROJECT_REF as string | undefined;
 const webhookUrl = projectRef
   ? `https://${projectRef}.supabase.co/functions/v1/kobo-microplan-webhook`
   : "https://<project-ref>.supabase.co/functions/v1/kobo-microplan-webhook";

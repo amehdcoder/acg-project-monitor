@@ -8,6 +8,7 @@
  *   3. Realtime REST Service webhook registration (instant analytics updates)
  *   4. Manual backfill pull for submissions received before setup
  */
+import { BACKEND_URL } from "@/integrations/backendConfig";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -39,7 +40,7 @@ import {
 import type { QuizKoboConfig } from "@/hooks/useQuizKobo";
 import { saveQuizKoboConfig } from "@/lib/quizKobo/configSave";
 
-const SUPABASE_URL = (import.meta as any).env?.VITE_SUPABASE_URL as string;
+const SUPABASE_URL = BACKEND_URL as string;
 
 interface Props {
   open: boolean;

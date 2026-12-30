@@ -1,3 +1,4 @@
+import { BACKEND_URL } from "@/integrations/backendConfig";
 // Stops signed-in screens from silently querying the backend as a signed-out
 // visitor. When the live session is lost (spurious sign-out, expired refresh)
 // while the app still shows the user as signed in, row-level security answers
@@ -15,7 +16,7 @@ let expectedUserId: string | null = null;
 /** Set by the auth provider: the account the app currently shows as signed in. */
 export function setExpectedUser(id: string | null) { expectedUserId = id; }
 
-const BACKEND = String(import.meta.env["VITE_SUPABASE_URL"] || "").replace(/\/+$/, "");
+const BACKEND = String(BACKEND_URL || "").replace(/\/+$/, "");
 // Endpoints that legitimately run without an account session.
 const PUBLIC_FUNCTIONS = /\/functions\/v1\/(auth-precheck|project-collect|public-|ccff|community-feedback)/;
 const PUBLIC_IP_FUNCTION = /^\/functions\/v1\/get-client-ip\/?(?:\?.*)?$/;

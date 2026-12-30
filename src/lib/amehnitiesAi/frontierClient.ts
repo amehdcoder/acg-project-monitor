@@ -8,16 +8,17 @@
  *
  * Everything is authenticated with the signed-in user's session token.
  */
+import { BACKEND_PUBLISHABLE_KEY, BACKEND_URL } from "@/integrations/backendConfig";
 import { supabase } from "@/integrations/supabase/client";
 
-const FUNCTIONS = `${import.meta.env["VITE_SUPABASE_URL"]}/functions/v1`;
+const FUNCTIONS = `${BACKEND_URL}/functions/v1`;
 
 async function authHeaders(): Promise<Record<string, string>> {
   const { data: { session } } = await supabase.auth.getSession();
   return {
     "Content-Type": "application/json",
-    apikey: import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"],
-    Authorization: `Bearer ${session?.access_token ?? import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"]}`,
+    apikey: BACKEND_PUBLISHABLE_KEY,
+    Authorization: `Bearer ${session?.access_token ?? BACKEND_PUBLISHABLE_KEY}`,
   };
 }
 

@@ -11,6 +11,7 @@
  * The unified `tts.speak()` in ./index.ts calls speakCloud first when enabled
  * and falls back through Piper / native speech on any error.
  */
+import { BACKEND_PUBLISHABLE_KEY, BACKEND_URL } from "@/integrations/backendConfig";
 import { supabase } from "@/integrations/supabase/client";
 import { getCachedAudio, hashKey, putCachedAudio } from "./ttsCache";
 
@@ -101,7 +102,7 @@ function mediaSourceSupports(format: string): boolean {
 
 /** Build the public edge-function URL for direct fetch (needed for streaming). */
 function edgeFunctionURL(): string | null {
-  const base = (import.meta as any).env?.VITE_SUPABASE_URL as string | undefined;
+  const base = BACKEND_URL as string | undefined;
   if (!base) return null;
   return `${base.replace(/\/$/, "")}/functions/v1/tts-elevenlabs`;
 }
@@ -110,7 +111,7 @@ async function getAuthHeader(): Promise<Record<string, string>> {
   try {
     const { data } = await supabase.auth.getSession();
     const token = data.session?.access_token;
-    const anon = (import.meta as any).env?.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
+    const anon = BACKEND_PUBLISHABLE_KEY as string | undefined;
     const headers: Record<string, string> = {};
     if (anon) headers["apikey"] = anon;
     headers["Authorization"] = token ? `Bearer ${token}` : (anon ? `Bearer ${anon}` : "");

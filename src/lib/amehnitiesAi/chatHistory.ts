@@ -6,6 +6,7 @@
  * with their source citations and suggested follow-ups — can be reopened later
  * from any device.
  */
+import { BACKEND_PUBLISHABLE_KEY, BACKEND_URL } from "@/integrations/backendConfig";
 import { supabase } from "@/integrations/supabase/client";
 
 export interface Citation {
@@ -204,12 +205,12 @@ export async function sendFeedback(
   queued?: { reason: string; severity: number } | null | undefined;
 }> {
   const { data: { session } } = await supabase.auth.getSession();
-  const res = await fetch(`${import.meta.env["VITE_SUPABASE_URL"]}/functions/v1/chat-feedback`, {
+  const res = await fetch(`${BACKEND_URL}/functions/v1/chat-feedback`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      apikey: import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"],
-      Authorization: `Bearer ${session?.access_token ?? import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"]}`,
+      apikey: BACKEND_PUBLISHABLE_KEY,
+      Authorization: `Bearer ${session?.access_token ?? BACKEND_PUBLISHABLE_KEY}`,
     },
     body: JSON.stringify(payload),
   });

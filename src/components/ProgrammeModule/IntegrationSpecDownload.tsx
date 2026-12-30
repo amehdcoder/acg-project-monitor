@@ -1,3 +1,4 @@
+import { BACKEND_URL } from "@/integrations/backendConfig";
 import { useEffect, useRef, useState } from "react";
 import { FileCode2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -84,7 +85,7 @@ export default function IntegrationSpecDownload({ config: initialConfig, moduleN
       })();
       const [fetchedName, { buildLbrApiSpec }, { buildSpecFile }] = await Promise.all([projectNameRef.current, import("@/lib/integrations/lbrApiSpec"), import("@/lib/integrations/lbrApiExport")]);
       const projectName = projectLive || fetchedName;
-      const spec = buildLbrApiSpec({ config, moduleName, projectName, supabaseUrl: import.meta.env["VITE_SUPABASE_URL"], components: allOn ? [] : picked, moduleId: moduleId || undefined, lastChanged: liveSetup.changedAt });
+      const spec = buildLbrApiSpec({ config, moduleName, projectName, supabaseUrl: BACKEND_URL, components: allOn ? [] : picked, moduleId: moduleId || undefined, lastChanged: liveSetup.changedAt });
       setRevision(spec.revision);
       const file = await buildSpecFile(spec, format);
       if (!live) return;

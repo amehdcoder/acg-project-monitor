@@ -1,3 +1,4 @@
+import { BACKEND_PUBLISHABLE_KEY, BACKEND_URL } from "@/integrations/backendConfig";
 // Account-free "device session" for project-scoped data collection.
 //
 // A collector who joins a project by QR code has no Supabase account. Instead
@@ -132,9 +133,9 @@ export const requestDurableStorage = (): void => {
 export const deviceUserId = (deviceId: string) => `device:${deviceId}`;
 
 const functionsUrl = (name: string) =>
-  `${import.meta.env["VITE_SUPABASE_URL"]}/functions/v1/${name}`;
+  `${BACKEND_URL}/functions/v1/${name}`;
 
-const anonKey = import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] as string;
+const anonKey = BACKEND_PUBLISHABLE_KEY as string;
 
 export interface EnrolInput {
   code: string;

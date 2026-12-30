@@ -1,5 +1,5 @@
 import { SymbolView } from "expo-symbols";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 
 import { DateField, Toggle } from "@/components/native";
@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { isSupported, mustAnswer, type FormOption, type FormQuestion, plainText } from "@/lib/forms/logic";
+import { COORDS_NEEDED, degreesText, typedPosition } from "@/lib/forms/coords";
 import { isLight, noteColors } from "@/lib/forms/look";
 import { PhotoField } from "@/components/photo-field";
 import { SignatureField } from "@/components/signature-field";
@@ -72,9 +73,17 @@ function isPosition(value: unknown): value is Position {
   return !!value && typeof value === "object" && typeof (value as Position).lat === "number" && typeof (value as Position).lng === "number";
 }
 
-function LocationInput({ value, onChange }: { value: unknown; onChange: (value: unknown) => void }) {
+function LocationInput({ value, onChange, manual, label }: { value: unknown; onChange: (value: unknown) => void; manual?: boolean | undefined; label?: string | undefined }) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  // What is in the two boxes; it follows the answer whenever that changes from outside (a capture, a GRID3 fill, a cleared place).
+  const [typed, setTyped] = useState(() => (isPosition(value) ? { lat: degreesText(value.lat), lng: degreesText(value.lng) } : { lat: "", lng: "" }));
+  const mine = useRef<unknown>(value);
+  useEffect(() => {
+    if (mine.current === value) return;
+    mine.current = value;
+    setTyped(isPosition(value) ? { lat: degreesText(value.lat), lng: degreesText(value.lng) } : { lat: "", lng: "" });
+  }, [value]);
   const capture = async () => {
     setBusy(true);
     setProblem(null);
@@ -83,10 +92,32 @@ function LocationInput({ value, onChange }: { value: unknown; onChange: (value: 
     if ("position" in result) onChange(result.position);
     else setProblem(result.problem);
   };
+  const type = (next: { lat: string; lng: string }) => {
+    setTyped(next);
+    // Half a pair or a value off the globe is no answer: the entry cannot be finalized on it.
+    const position = typedPosition(next.lat, next.lng) ?? undefined;
+    mine.current = position;
+    setProblem(position || (!next.lat.trim() && !next.lng.trim()) ? null : COORDS_NEEDED);
+    onChange(position);
+  };
+  const source = isPosition(value) ? (value as { source?: unknown }).source : undefined;
   return (
     <View className="gap-stack">
-      {isPosition(value) ? <Text className="text-[17px]">{describePosition(value)}</Text> : null}
-      {isPosition(value) && (value as { source?: unknown }).source === "grid3" ? <Text className="text-[13px] text-primary">Auto-populated from the GRID3 database. Capture again while you are there to replace it.</Text> : null}
+      {manual ? (
+        <View className="flex-row gap-item">
+          <View className="flex-1 gap-1">
+            <Text className="text-[13px] text-muted-foreground">Latitude</Text>
+            <Input value={typed.lat} onChangeText={(lat) => type({ ...typed, lat })} keyboardType="numbers-and-punctuation" autoCorrect={false} placeholder="e.g. 12.002179" accessibilityLabel={`${label ?? "Location"} latitude`} />
+          </View>
+          <View className="flex-1 gap-1">
+            <Text className="text-[13px] text-muted-foreground">Longitude</Text>
+            <Input value={typed.lng} onChangeText={(lng) => type({ ...typed, lng })} keyboardType="numbers-and-punctuation" autoCorrect={false} placeholder="e.g. 8.591956" accessibilityLabel={`${label ?? "Location"} longitude`} />
+          </View>
+        </View>
+      ) : null}
+      {isPosition(value) && !(manual && source === "typed") ? <Text className="text-[17px]">{describePosition(value)}</Text> : null}
+      {source === "grid3" ? <Text className="text-[13px] text-primary">Auto-populated from the GRID3 database. Capture again while you are there to replace it.</Text> : null}
+      {source === "typed" ? <Text className="text-[13px] text-muted-foreground">Typed by hand. Capture the location while you are there for a measured position.</Text> : null}
       {problem ? <Text className="text-[15px] text-destructive">{problem}</Text> : null}
       <View className="flex-row flex-wrap items-center gap-item">
         <Button variant="tinted" disabled={busy} onPress={capture}>
@@ -196,7 +227,7 @@ function Answer({ question, options, value, onChange, problem, placeWaiting, des
     case "acknowledge":
       return <Toggle label="I acknowledge" value={value === true} onChange={onChange} />;
     case "geopoint":
-      return <LocationInput value={value} onChange={onChange} />;
+      return <LocationInput value={value} onChange={onChange} manual={question.appearance === "manual"} label={plainText(question.label)} />;
     case "photo":
     case "image":
       // A picture: one this app adds to its own record forms, or a web form's own picture question. It is kept

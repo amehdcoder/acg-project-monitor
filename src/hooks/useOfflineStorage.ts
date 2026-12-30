@@ -1,3 +1,4 @@
+import { BACKEND_PUBLISHABLE_KEY, BACKEND_URL } from "@/integrations/backendConfig";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
@@ -285,11 +286,11 @@ export const useOfflineStorage = () => {
       // Use a tiny HEAD request to confirm real internet access
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 5000);
-      const response = await fetch(`${import.meta.env["VITE_SUPABASE_URL"]}/rest/v1/`, {
+      const response = await fetch(`${BACKEND_URL}/rest/v1/`, {
         method: "HEAD",
         signal: controller.signal,
         headers: {
-          apikey: import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"],
+          apikey: BACKEND_PUBLISHABLE_KEY,
         },
       });
       clearTimeout(timeout);

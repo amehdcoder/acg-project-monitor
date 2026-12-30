@@ -2,6 +2,7 @@
 // receive row-level beneficiary data — the server-side RPCs group counts and
 // the report tables expose only submitted programme reporting artefacts.
 
+import { BACKEND_PUBLISHABLE_KEY, BACKEND_URL } from "@/integrations/backendConfig";
 import { neutralizeFormula, csvCell } from "@/lib/security/csvSafe";
 import { supabase } from "@/integrations/supabase/client";
 import { defaultLogframe, type ProjectLogframe } from "./programmeModule/logframe";
@@ -92,8 +93,8 @@ export async function loadDonorDashboard(projectId: string): Promise<{
 }> {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) throw new Error("Please sign in again.");
-  const response = await fetch(`${import.meta.env["VITE_SUPABASE_URL"]}/functions/v1/external-api/v1/dashboard?project_id=${encodeURIComponent(projectId)}`, {
-    headers: { Authorization: `Bearer ${session.access_token}`, apikey: import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] },
+  const response = await fetch(`${BACKEND_URL}/functions/v1/external-api/v1/dashboard?project_id=${encodeURIComponent(projectId)}`, {
+    headers: { Authorization: `Bearer ${session.access_token}`, apikey: BACKEND_PUBLISHABLE_KEY },
   });
   const body = await response.json();
   if (!response.ok) throw new Error(body.error ?? "Could not load donor dashboard.");
