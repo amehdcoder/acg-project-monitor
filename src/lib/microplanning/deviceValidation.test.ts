@@ -36,6 +36,11 @@ describe('account-free microplan validation',()=>{
  it('accepts a complete project-scoped entry',()=>expect(validatedMicroplan(id,entry,{})["community_name"]).toBe('Village'));
  it('never trusts ownership or project supplied by a collector',()=>expect(validatedMicroplan(id,{...entry,project_id:'other',created_by:'admin',device_id:'spoof'},{})).not.toHaveProperty('project_id'));
  it('rejects records outside the configured ward',()=>expect(()=>validatedMicroplan(id,entry,{scope_wards:['Kano|Dala|Other']})).toThrow('geography_outside_project'));
+ it('keeps the kind of MDA chosen and refuses any other',()=>{
+  expect(validatedMicroplan(id,{...entry,mda_type:'trachoma'},{})["mda_type"]).toBe('trachoma');
+  expect(validatedMicroplan(id,entry,{})["mda_type"]).toBeUndefined();
+  expect(()=>validatedMicroplan(id,{...entry,mda_type:'other'},{})).toThrow('invalid_mda_type');
+ });
  it('rejects negative population',()=>expect(()=>validatedMicroplan(id,{...entry,estimated_children_5_14:-1},{})).toThrow('invalid_population'));
  it('rejects invalid coordinates',()=>expect(()=>validatedMicroplan(id,{...entry,community_latitude:91},{})).toThrow('invalid_location'));
 });

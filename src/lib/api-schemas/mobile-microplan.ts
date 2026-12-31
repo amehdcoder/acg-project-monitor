@@ -624,6 +624,7 @@ export function toMicroplanRow(answers: Answers, year = new Date().getFullYear()
     cdd_from_community: fromCommunity === null ? null : fromCommunity === "yes",
     campaign_type: choiceOf(answers, "campaign_type") ?? "ntd",
     population_source: choiceOf(answers, "population_source"),
+    mda_type: mda,
     year_of_microplanning: numberOf(answers, "year_of_microplanning", 2000, 2100, true) ?? year,
     notes: textOf(answers, "notes", 5000),
   };

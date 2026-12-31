@@ -13,6 +13,8 @@ export function validatedMicroplan(id: unknown, input: unknown, scope: {scope_st
  for (const key of ['community_latitude','community_longitude','flhf_latitude','flhf_longitude','settlement_latitude','settlement_longitude','community_distance_to_flhf_km','settlement_distance_to_flhf_km','community_gps_accuracy']) { const value=data[key]; if (value == null) {row[key]=null;continue;} const lat=key.endsWith('latitude'), lng=key.endsWith('longitude'); if (typeof value !== 'number' || !Number.isFinite(value) || (lat && Math.abs(value)>90) || (lng && Math.abs(value)>180) || (!lat && !lng && value<0)) throw new Error('invalid_location'); row[key]=value; }
  const year=data["year_of_microplanning"]; if (typeof year !== 'number' || !Number.isInteger(year) || year<2000 || year>2100) throw new Error('invalid_year'); row["year_of_microplanning"]=year;
  row["cdd_from_community"]=data["cdd_from_community"] === true;
+ // The kind of MDA chosen on the form; older forms send none.
+ if (data["mda_type"] != null) { if (data["mda_type"] !== 'trachoma' && data["mda_type"] !== 'standard') throw new Error('invalid_mda_type'); row["mda_type"]=data["mda_type"]; }
  Object.assign(row, validatedMicroplanBanking(data));
  if (data["cdd_details"] != null) { const cdds = validatedCddDetails(data["cdd_details"]); row["cdd_details"] = cdds; if (cdds.length) Object.assign(row, cddLegacyColumns(cdds)); }
  // A community recorded by its settlements: the mark the dashboard reads, never anything else the device sends.

@@ -58,12 +58,14 @@ describe("a microplanning entry sent from the phone", () => {
     const asStandard = toMicroplanRow({ ...base, ...ages, ...trachoma, mda_type: "standard", trachoma_enabled: "yes" });
     expect([asStandard.estimated_total_population, asStandard.estimated_children_0_4, asStandard.number_of_households]).toEqual([5000, 800, 40]);
     expect([asStandard.trachoma_0_5_months, asStandard.trachoma_15_plus, asStandard.trachoma_1_9_male]).toEqual([null, null, null]);
+    expect([asTrachoma.mda_type, asStandard.mda_type, toMicroplanRow(base).mda_type]).toEqual(["trachoma", "standard", null]);
   });
 
   it("applies the kind of MDA to every settlement of the community", () => {
     const place = { ...base, community_gps: { lat: 12.0, lng: 8.5, accuracy: null }, flhf_gps: { lat: 12.0, lng: 8.5, accuracy: null }, has_settlements: "yes", settlement_count: 1, s1_settlement_name: "Gidan Gabas", s1_settlement_gps: { lat: 12.01, lng: 8.5, accuracy: 4 }, s1_estimated_children_0_4: 10, s1_trachoma_6m_6y: 25, s1_trachoma_15_plus: 40, s1_number_of_households: 9 };
     const trachoma = toMicroplanRows({ ...place, mda_type: "trachoma" })[1];
     expect([trachoma?.estimated_total_population, trachoma?.trachoma_6m_6y, trachoma?.estimated_children_0_4, trachoma?.number_of_households]).toEqual([65, 25, null, 9]);
+    expect(toMicroplanRows({ ...place, mda_type: "trachoma" }).map((row) => row.mda_type)).toEqual(["trachoma", "trachoma"]);
     const standard = toMicroplanRows({ ...place, mda_type: "standard" })[1];
     expect([standard?.estimated_total_population, standard?.trachoma_6m_6y, standard?.estimated_children_0_4]).toEqual([10, null, 10]);
   });

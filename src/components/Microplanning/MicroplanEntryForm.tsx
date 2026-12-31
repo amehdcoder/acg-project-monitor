@@ -100,6 +100,8 @@ export interface MicroplanFormData {
   notes: string;
   year_of_microplanning: number | null;
   population_source: string;
+  /** The kind of MDA the entry plans for, as chosen on the form. */
+  mda_type?: MdaType | null | undefined;
   // Disability disaggregation (by disability type)
   pwd_total: number | null;
   pwd_visual: number | null;
@@ -249,6 +251,8 @@ const MicroplanEntryForm = ({ projectId, initialData, onSubmit, onSubmitSettleme
   const isSavedEntry = !!(initialData as any)?.id;
   const mdaKey = `microplan:mda:${accountFree ? `device:${device?.deviceId}` : user?.id || 'signed-out'}:${projectId}`;
   const [mdaType, setMdaType] = useState<MdaType | null>(() => {
+    const saved = (initialData as any)?.mda_type;
+    if (saved === "trachoma" || saved === "standard") return saved;
     if (isSavedEntry) return [form.trachoma_0_5_months, form.trachoma_6m_6y, form.trachoma_7_14y, form.trachoma_15_plus, form.trachoma_1_9_male, form.trachoma_1_9_female].some(value => value != null) ? "trachoma" : "standard";
     try { const kept = localStorage.getItem(mdaKey); if (kept === "trachoma" || kept === "standard") return kept; } catch { /* unavailable */ }
     return defaultMdaType ?? null;
@@ -466,7 +470,7 @@ const MicroplanEntryForm = ({ projectId, initialData, onSubmit, onSubmitSettleme
       formScrollRef.current?.querySelector('#section-cdd')?.scrollIntoView({ block: 'center' });
       return;
     }
-    const normalizedForm = { ...form, cdd_details: cdds, ...cddLegacyColumns(cdds), ...Object.fromEntries(Object.entries(banking.data).map(([key, value]) => [key, value || ''])) };
+    const normalizedForm = { ...form, mda_type: mdaType, cdd_details: cdds, ...cddLegacyColumns(cdds), ...Object.fromEntries(Object.entries(banking.data).map(([key, value]) => [key, value || ''])) };
     // A new Trachoma MDA entry carries no standard age groups; a saved entry keeps the ones it already holds.
     const submitData = showTrachoma ? (isSavedEntry ? normalizedForm : { ...normalizedForm, estimated_children_0_4: null, estimated_children_5_14: null, estimated_adults_15_plus: null }) : {
       ...normalizedForm,
