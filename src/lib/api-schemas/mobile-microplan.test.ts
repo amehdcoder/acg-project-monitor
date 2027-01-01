@@ -111,7 +111,7 @@ describe("a microplanning entry sent from the phone", () => {
   });
 
   it("asks for the same sections as the web form, in its order, then a card per CDD", () => {
-    expect(microplanGroups().map((group) => group.id)).toEqual(["campaign", "admin", "flhf", "community", "settlement", "su_1", "terrain", "population", "trachoma", "disability", "cdd", "cdd_1", "cdd_2", "cdd_3", "notes"]);
+    expect(microplanGroups().map((group) => group.id)).toEqual(["campaign", "admin", "flhf", "community", "su_1", "terrain", "population", "trachoma", "disability", "cdd", "cdd_1", "cdd_2", "cdd_3", "notes"]);
   });
 });
 
@@ -216,7 +216,7 @@ describe("a community recorded by its settlements", () => {
 
   it("asks the community's own figures only when it has no settlements", () => {
     const groups = microplanGroups();
-    for (const id of ["settlement", "terrain", "population", "trachoma", "disability", "cdd", "cdd_1"]) expect(groups.find((group) => group.id === id)?.relevant).toContain("${has_settlements} != 'yes'");
+    for (const id of ["terrain", "population", "trachoma", "disability", "cdd", "cdd_1"]) expect(groups.find((group) => group.id === id)?.relevant).toContain("${has_settlements} != 'yes'");
     for (const id of ["campaign", "admin", "flhf", "community", "notes"]) expect(groups.find((group) => group.id === id)?.relevant).toBeNull();
     expect(groups.find((group) => group.id === "su_1")?.relevant).toBe("${has_settlements} = 'yes' and ${settlement_count} >= 1");
     const repeat = microplanDesign().repeats?.[1];
@@ -240,12 +240,12 @@ describe("the form as the phone draws it", () => {
     expect(body.banks.length).toBeGreaterThan(100);
   });
 
-  it("gives each of the eleven sections its number, picture and step, as the web form", () => {
+  it("gives each section its number, picture and step, as the web form", () => {
     const design = MobileFormDesign.parse(microplanDesign());
-    expect(design.steps.map((step) => step.label)).toEqual(["Campaign", "Administrative", "Frontline", "Community", "Settlement", "Terrain", "Estimated", "Estimated", "Disability", "CDD", "Additional"]);
+    expect(design.steps.map((step) => step.label)).toEqual(["Campaign", "Administrative", "Frontline", "Community", "Settlements", "Terrain", "Estimated", "Estimated", "Disability", "CDD", "Additional"]);
     const numbered = groups.filter((group) => group.design?.badge);
-    expect(numbered.map((group) => group.design?.badge)).toEqual(["1", "2", "3", "4", "5", "6", "7", "7", "8", "9", "10"]);
-    // The population is asked once: the standard section or the trachoma one takes step 7, never both.
+    expect(numbered.map((group) => group.design?.badge)).toEqual(["1", "2", "3", "4", "5", "6", "6", "7", "8", "9"]);
+    // The population is asked once: the standard section or the trachoma one takes step 6, never both.
     const shown = (id: string) => groups.find((group) => group.id === id)?.relevant ?? "";
     expect(shown("population")).toContain("${mda_type} != 'trachoma'");
     expect(shown("trachoma")).toContain("${mda_type} = 'trachoma'");

@@ -11,7 +11,7 @@ import { cddLegacyColumns, validatedCddDetails, validatedMicroplanBanking } from
 import { MobileFormDesign, MobileFormTheme, MobileGroup, type MobileGroupShape, type MobileQuestionShape } from "./mobile";
 
 /** Raised whenever the questions below change, so phones holding the form are offered the update. */
-export const MICROPLAN_FORM_VERSION = "2027-01-10T00:00:00.000Z";
+export const MICROPLAN_FORM_VERSION = "2027-01-11T00:00:00.000Z";
 export const MICROPLAN_FORM_NAME = "Geospatial Microplanning form";
 
 /** State → LGA → wards the project works in. */
@@ -285,18 +285,17 @@ function settlementSection(n: string): MobileGroupShape {
 const SETTLEMENT_PLACE_CLEARS = Array.from({ length: MICROPLAN_SETTLEMENT_MAX }, (_, at) => [`s${at + 1}_settlement_name`, `s${at + 1}_settlement_gps`, `s${at + 1}_settlement_distance_to_flhf_km`]).flat();
 
 // What the web empties when the place changes: everything picked for the old place.
-const PLACE_CLEARS = ["flhf_name", "flhf_account_name", "flhf_account_number", "flhf_bank", "community_name", "settlement_name", "flhf_gps", "settlement_gps", "community_distance_to_flhf_km", "settlement_distance_to_flhf_km", ...SETTLEMENT_PLACE_CLEARS];
+const PLACE_CLEARS = ["flhf_name", "flhf_account_name", "flhf_account_number", "flhf_bank", "community_name", "flhf_gps", "community_distance_to_flhf_km", ...SETTLEMENT_PLACE_CLEARS];
 const AGES = AGE_IDS;
 const TRACHOMA_AGES = TRACHOMA_AGE_IDS;
 const DISABILITIES = DISABILITY_IDS;
 
-// The web's eleven illustrated sections (microplanArtwork): picture, number, description and tone.
+// The web's illustrated sections (microplanArtwork): picture, number, description and tone.
 const SECTIONS: { id: string; label: string; description: string; tone: string; icon: string }[] = [
   { id: "campaign", label: "Campaign & Year", description: "Year of microplanning and campaign details", tone: GOLD, icon: ICON.calendar },
   { id: "admin", label: "Administrative Hierarchy", description: "State, LGA and Ward selection", tone: GREEN, icon: ICON.building },
   { id: "flhf", label: "Frontline Health Facility (FLHF)", description: "Select facility and capture location", tone: EARTH, icon: ICON.building },
   { id: "community", label: "Community Information", description: "Community details and leadership", tone: GREEN, icon: ICON.people },
-  { id: "settlement", label: "Settlement Information", description: "Settlement, main landmark and distance", tone: GOLD, icon: ICON.pin },
   { id: "terrain", label: "Terrain & Accessibility", description: "Physical terrain and access details", tone: EARTH, icon: ICON.pin },
   { id: "population", label: "Estimated Population (Standard)", description: "Population estimates by age group", tone: GREEN, icon: ICON.people },
   { id: "trachoma", label: "Estimated Population (Trachoma)", description: "Population by trachoma age group", tone: GREEN, icon: ICON.eye },
@@ -306,9 +305,9 @@ const SECTIONS: { id: string; label: string; description: string; tone: string; 
 ];
 
 /** The sections answered for the community itself only when it has no settlements under it. */
-const WHOLE_COMMUNITY = new Set(["settlement", "terrain", "population", "disability", "trachoma", "cdd"]);
+const WHOLE_COMMUNITY = new Set(["terrain", "population", "disability", "trachoma", "cdd"]);
 
-/** The eleven sections of the web form, in its order, then a card per CDD. State, LGA and Ward get their choices on the phone. */
+/** The sections of the web form, in its order, then a card per CDD. State, LGA and Ward get their choices on the phone. */
 export function microplanGroups(): MobileGroupShape[] {
   const questions: Record<string, MobileQuestionShape[]> = {
     campaign: [
@@ -337,12 +336,6 @@ export function microplanGroups(): MobileGroupShape[] {
       q("community_leader_phone", "text", "Community Leader's Phone Number"),
       q("community_distance_to_flhf_km", "number", "Distance to FLHF (KM)", { min: 0, max: 2000, unit: "km", hint: "Worked out from the two GPS points once both are captured", derive: { kind: "distance", points: ["community_gps", "flhf_gps"], note: "Haversine distance from GPS coordinates" } }),
       q("community_gps", "geopoint", "Community GPS", { required: true, appearance: "manual", hint: "Capture this while you are in the community, or type the latitude and longitude" }),
-    ],
-    settlement: [
-      q("settlement_name", "text", "Settlement Name", { appearance: "combo", suggest: "settlement", fills: "settlement_gps", clears: ["settlement_gps", "settlement_distance_to_flhf_km"], hint: "Search the ward's settlements, or type a new name" }),
-      q("settlement_mai_unguwa", "text", "Mai Unguwa"),
-      q("settlement_distance_to_flhf_km", "number", "Distance to FLHF (KM)", { min: 0, max: 2000, unit: "km", hint: "Worked out from the two GPS points once both are captured", derive: { kind: "distance", points: ["settlement_gps", "flhf_gps"], note: "Haversine distance from GPS coordinates" } }),
-      q("settlement_gps", "geopoint", "Settlement GPS", { required: true, appearance: "manual", relevant: "${settlement_name}", hint: "Capture this while you are in the settlement, or type the latitude and longitude" }),
     ],
     terrain: [choice("terrain_type", "Type of Terrain", CHOICES.terrain_type), choice("accessibility", "Accessibility", CHOICES.accessibility), choice("security_clearance", "Security Clearance", CHOICES.security_clearance)],
     population: [
@@ -389,24 +382,28 @@ export function microplanGroups(): MobileGroupShape[] {
       relevant: section.id === "trachoma" ? `${NO_SETTLEMENTS} and ${TRACHOMA_MDA}` : section.id === "population" ? `${NO_SETTLEMENTS} and ${STANDARD_MDA}` : WHOLE_COMMUNITY.has(section.id) ? NO_SETTLEMENTS : null,
       repeat: false,
       questions: questions[section.id] ?? [],
-      design: { style: "panel", badge: String(at + 1 - (at > 6 ? 1 : 0)), color: section.tone, subtitle: section.description, image: `microplan-${section.id}` },
+      design: { style: "panel", badge: String(at + 1 - (at > 5 ? 1 : 0)), color: section.tone, subtitle: section.description, image: `microplan-${section.id}` },
     }),
   );
   const cards = Array.from({ length: MICROPLAN_CDD_SLOTS }, (_, at) => cddSection(String(at + 1)));
-  // The first settlement follows the community's own settlement section; the phone makes the rest.
-  return sections.flatMap((section) => (section.id === "cdd" ? [section, ...cards] : section.id === "settlement" ? [section, settlementSection("1")] : [section]));
+  // The first settlement follows the community; the phone makes the rest. A community without settlements has no settlement screen.
+  return sections.flatMap((section) => (section.id === "cdd" ? [section, ...cards] : section.id === "community" ? [section, settlementSection("1")] : [section]));
 }
 
 const everySettlement = (id: string): string[] => Array.from({ length: MICROPLAN_SETTLEMENT_MAX }, (_, at) => `s${at + 1}_${id}`);
 
-/** The web form's page on the phone: its title, the eleven steps with their icons, and the screen once it is saved. */
+/** The web form's page on the phone: its title, its steps with their icons, and the screen once it is saved. */
 export function microplanDesign(): z.input<typeof MobileFormDesign> {
   const cards = Array.from({ length: MICROPLAN_CDD_SLOTS }, (_, at) => `cdd_${at + 1}`);
   return {
     header: { from: "#ffffff", to: "#ffffff", ink: INK, accent: "#5b6b82", title: "New Microplan Entry", subtitle: "Plan, target and track frontline implementation", icon: ICON.clip },
     stepper: { kind: "chips", shape: "icons", done: "#d9efe3", doneInk: GREEN, active: GREEN, activeInk: "#ffffff", idle: "#e9eef3", idleInk: "#64748b" },
     // Named as the web's step track: the section's first word.
-    steps: SECTIONS.map((section) => ({ label: section.label.split(" ")[0] ?? section.label, icon: section.icon, groups: section.id === "cdd" ? ["cdd", ...cards] : section.id === "settlement" ? ["settlement", "su_1"] : [section.id] })),
+    // The settlements get a step of their own, which the phone shows only for a community that has them.
+    steps: SECTIONS.flatMap((section) => {
+      const step = { label: section.label.split(" ")[0] ?? section.label, icon: section.icon, groups: section.id === "cdd" ? ["cdd", ...cards] : [section.id] };
+      return section.id === "community" ? [step, { label: "Settlements", icon: ICON.pin, groups: ["su_1"] }] : [step];
+    }),
     nextColor: GREEN,
     finishColor: GREEN,
     repeats: [
