@@ -2,7 +2,12 @@ import type { JSX } from "react";
 import { useEffect, useRef, useState } from "react";
 import { format } from "date-fns";
 import {
+  Check,
   CheckCheck,
+  Forward,
+  Pencil,
+  Star,
+  StarOff,
   FileText,
   Download,
   Reply,
@@ -51,6 +56,15 @@ interface ChatMessageProps {
   onReply?: (() => void) | undefined;
   onDelete?: (() => void) | undefined;
   onTogglePin?: (() => void) | undefined;
+  /** The message this one answers, shown as a quote above it. */
+  replyTo?: ChatMessageType | undefined;
+  onJumpToReply?: (() => void) | undefined;
+  isStarred?: boolean | undefined;
+  /** True once every other member of the chat has read this message. */
+  readByAll?: boolean | undefined;
+  onEdit?: ((content: string) => void) | undefined;
+  onForward?: (() => void) | undefined;
+  onToggleStar?: (() => void) | undefined;
 }
 
 interface ReactionRow {
@@ -70,6 +84,13 @@ export function ChatMessage({
   onReply,
   onDelete,
   onTogglePin,
+  replyTo,
+  onJumpToReply,
+  isStarred = false,
+  readByAll = false,
+  onEdit,
+  onForward,
+  onToggleStar,
 }: ChatMessageProps) {
   const senderName = message.sender
     ? `${message.sender.first_name} ${message.sender.last_name}`
@@ -84,6 +105,8 @@ export function ChatMessage({
   const [selected, setSelected] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [editText, setEditText] = useState("");
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // attachment_url stores the canonical relative object path; mint a
@@ -323,6 +346,28 @@ export function ChatMessage({
             <Copy className="h-4 w-4" /> Copy
           </DropdownMenuItem>
         )}
+        {onForward && (
+          <DropdownMenuItem onClick={onForward} className="gap-2.5">
+            <Forward className="h-4 w-4" /> Forward
+          </DropdownMenuItem>
+        )}
+        {onToggleStar && (
+          <DropdownMenuItem onClick={onToggleStar} className="gap-2.5">
+            {isStarred ? <StarOff className="h-4 w-4" /> : <Star className="h-4 w-4" />}
+            {isStarred ? "Remove star" : "Star"}
+          </DropdownMenuItem>
+        )}
+        {isOwn && onEdit && !special && message.message_type !== "system" && message.content && (
+          <DropdownMenuItem
+            onClick={() => {
+              setEditText(message.content);
+              setEditOpen(true);
+            }}
+            className="gap-2.5"
+          >
+            <Pencil className="h-4 w-4" /> Edit
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem onClick={() => setInfoOpen(true)} className="gap-2.5">
           <Info className="h-4 w-4" /> Info
         </DropdownMenuItem>
@@ -393,6 +438,25 @@ export function ChatMessage({
                 {senderName}
               </p>
             )}
+            {message.is_forwarded && (
+              <p className="flex items-center gap-1 text-[11px] italic mb-0.5" style={{ color: "hsl(var(--wa-secondary-text))" }}>
+                <Forward className="h-3 w-3" /> Forwarded
+              </p>
+            )}
+            {replyTo && (
+              <button
+                type="button"
+                onClick={onJumpToReply}
+                className="mb-1 block w-full rounded-md border-l-[3px] border-primary bg-black/5 px-2 py-1 text-left dark:bg-white/10"
+              >
+                <span className="block text-[11px] font-semibold text-primary">
+                  {replyTo.sender ? `${replyTo.sender.first_name} ${replyTo.sender.last_name}` : "Member"}
+                </span>
+                <span className="block text-xs opacity-80 line-clamp-2 break-words">
+                  {replyTo.message_type === "poll" ? "Poll" : replyTo.message_type === "location" ? "Location" : replyTo.message_type === "event" ? "Event" : replyTo.content.replace(/@\[([^\]]+)\]\(([^)]+)\)/g, "@$1") || replyTo.attachment_name || "Attachment"}
+                </span>
+              </button>
+            )}
             {special?.kind === "poll" && (
               <PollMessage
                 messageId={message.id}
@@ -421,7 +485,13 @@ export function ChatMessage({
               <span className="text-[10px]" style={{ color: "hsl(var(--wa-secondary-text))" }}>
                 {format(new Date(message.created_at), "HH:mm")}
               </span>
-              {isOwn && <CheckCheck className="h-3.5 w-3.5" style={{ color: "hsl(var(--wa-tick))" }} />}
+              {isStarred && <Star className="h-3 w-3 fill-current" style={{ color: "hsl(var(--wa-secondary-text))" }} aria-label="Starred" />}
+              {isOwn &&
+                (readByAll ? (
+                  <CheckCheck className="h-3.5 w-3.5" style={{ color: "hsl(var(--wa-tick))" }} aria-label="Read by everyone" />
+                ) : (
+                  <Check className="h-3.5 w-3.5" style={{ color: "hsl(var(--wa-secondary-text))" }} aria-label="Sent" />
+                ))}
               {message.is_edited && (
                 <span className="text-[10px] italic" style={{ color: "hsl(var(--wa-secondary-text))" }}>
                   edited
@@ -458,6 +528,35 @@ export function ChatMessage({
         </div>
       </div>
 
+      <Dialog open={editOpen} onOpenChange={setEditOpen}>
+        <DialogContent className="max-w-md rounded-2xl">
+          <DialogHeader>
+            <DialogTitle>Edit message</DialogTitle>
+          </DialogHeader>
+          <textarea
+            value={editText}
+            onChange={(e) => setEditText(e.target.value)}
+            rows={4}
+            maxLength={4000}
+            autoFocus
+            aria-label="Message"
+            className="w-full resize-none rounded-xl border border-border bg-muted/40 p-3 text-sm outline-hidden focus-visible:ring-1 focus-visible:ring-primary"
+          />
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setEditOpen(false)}>Cancel</Button>
+            <Button
+              disabled={!editText.trim() || editText.trim() === message.content}
+              onClick={() => {
+                onEdit?.(editText);
+                setEditOpen(false);
+              }}
+            >
+              Save
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <MessageInfoDialog
         open={infoOpen}
         onOpenChange={setInfoOpen}
@@ -491,18 +590,25 @@ function MessageInfoDialog({
     if (!open) return;
     let active = true;
     (async () => {
+      // A read mark is kept on the latest message a person has seen, so "read by" is everyone whose mark is at or
+      // after this message, not only those whose mark sits on it.
       const [rx, rr] = await Promise.all([
         supabase.from("message_reactions").select("id, emoji, user_id, created_at").eq("message_id", message.id),
-        supabase.from("message_read_receipts").select("user_id, read_at").eq("message_id", message.id),
+        (supabase as any).rpc("chat_read_marks", { _group: message.chat_group_id }),
       ]);
       if (!active) return;
+      const sentAt = new Date(message.created_at).getTime();
       setReactions((rx.data as ReactionRow[]) || []);
-      setReaders((rr.data as any[]) || []);
+      setReaders(
+        ((rr.data as Array<{ user_id: string; read_to: string }> | null) || [])
+          .filter((mark) => mark.user_id !== message.sender_id && new Date(mark.read_to).getTime() >= sentAt)
+          .map((mark) => ({ user_id: mark.user_id, read_at: mark.read_to })),
+      );
     })();
     return () => {
       active = false;
     };
-  }, [open, message.id]);
+  }, [open, message.id, message.chat_group_id, message.created_at, message.sender_id]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -544,7 +650,7 @@ function MessageInfoDialog({
               {readers.map((r) => (
                 <li key={r.user_id} className="flex items-center justify-between gap-2">
                   <span className="text-sm">{nameFor(r.user_id)}</span>
-                  <span className="text-[11px] text-muted-foreground">{format(new Date(r.read_at), "HH:mm")}</span>
+
                 </li>
               ))}
             </ul>

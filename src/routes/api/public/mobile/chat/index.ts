@@ -15,11 +15,18 @@ export const Route = createFileRoute("/api/public/mobile/chat/")({
         input: z.object({ projectId: z.uuid() }),
         output: z.object({ me: z.object({ id: z.uuid(), name: z.string() }), chats: z.array(ChatSummary) }),
         handler: async ({ input, supabase, userId }) => {
-          const account = await requireActiveAccount(supabase, userId);
-          // The official staff group is made and filled on first use, as on the web; failing here is not a reason to show nothing.
-          await supabase.rpc("ensure_hands_staff_group", { _project_id: input.projectId }).then(() => undefined, () => undefined);
-          const { data: groups, error } = await supabase.rpc("get_my_chat_groups", { _project_id: input.projectId });
-          if (error) throw error;
+          // Asked together so the list answers in as few round trips as it can.
+          const [account, first] = await Promise.all([requireActiveAccount(supabase, userId), supabase.rpc("get_my_chat_groups", { _project_id: input.projectId })]);
+          if (first.error) throw first.error;
+          let groups = first.data;
+          // The official staff group is made and filled on first use, as on the web. A list that already has it needs no wait;
+          // failing here is not a reason to show nothing.
+          const ensure = supabase.rpc("ensure_hands_staff_group", { _project_id: input.projectId }).then(() => undefined, () => undefined);
+          if (!groups.some((group) => group.is_protected)) {
+            await ensure;
+            const again = await supabase.rpc("get_my_chat_groups", { _project_id: input.projectId });
+            if (!again.error) groups = again.data;
+          }
           const ids = groups.map((group) => group.id);
           const [blocked, calls, details] = await Promise.all([
             blockedIds(supabase, userId),

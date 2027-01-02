@@ -3,7 +3,7 @@
 // is kept per chat however many screens listen.
 import { supabase } from "../integrations/supabase/client";
 
-export type BellEvent = "chat_changed" | "call_changed" | "back";
+export type BellEvent = "chat_changed" | "call_changed" | "read_changed" | "typing_changed" | "back";
 type Listener = (event: BellEvent) => void;
 
 interface Line {
@@ -23,6 +23,8 @@ export function listenToChat(chatId: string, listener: Listener): () => void {
       .channel(`chat:${chatId}`, { config: { private: true } })
       .on("broadcast", { event: "chat_changed" }, () => tell("chat_changed"))
       .on("broadcast", { event: "call_changed" }, () => tell("call_changed"))
+      .on("broadcast", { event: "read_changed" }, () => tell("read_changed"))
+      .on("broadcast", { event: "typing_changed" }, () => tell("typing_changed"))
       .subscribe((status) => {
         if (status !== "SUBSCRIBED") return;
         // Rings missed while the line was down are never replayed, so coming back counts as a ring.

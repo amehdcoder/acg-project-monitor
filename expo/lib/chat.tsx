@@ -1,11 +1,12 @@
 // The open project's chats, shared by the Chat tab, its badge and the incoming-call screen.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { listChats, type ListChatsOutput } from "./api.gen";
-import { listenToChat } from "./chat-bell";
+import { getChat, listChats, type ListChatsOutput } from "./api.gen";
+import { type BellEvent, listenToChat } from "./chat-bell";
 import { RING_MS, shouldRing } from "./chat-core";
 import { useProject } from "./project";
 import { useSaved, type Saved } from "./saved";
+import { writeJson } from "./storage";
 
 export type Chat = ListChatsOutput["chats"][number];
 export interface IncomingCall {
@@ -40,7 +41,9 @@ export function ChatProvider({ enabled, children }: { enabled: boolean; children
   useEffect(() => {
     if (!ids) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const ring = () => {
+    const ring = (event: BellEvent) => {
+      // Someone writing, or reading, changes nothing the list shows.
+      if (event === "typing_changed" || event === "read_changed") return;
       clearTimeout(timer);
       timer = setTimeout(() => void refresh(), 150);
     };
@@ -50,6 +53,32 @@ export function ChatProvider({ enabled, children }: { enabled: boolean; children
       stops.forEach((stop) => stop());
     };
   }, [ids, refresh]);
+
+  // Each conversation is read ahead and kept on the phone as soon as the list knows it has something new, so
+  // opening one shows its messages at once instead of waiting for the network.
+  const ahead = useRef(new Map<string, string>());
+  useEffect(() => {
+    if (!projectId) return;
+    let stopped = false;
+    void (async () => {
+      for (const chat of chats.slice(0, 12)) {
+        const stamp = `${chat.last?.at ?? ""}|${chat.unread}`;
+        if (ahead.current.get(chat.id) === stamp) continue;
+        ahead.current.set(chat.id, stamp);
+        try {
+          const detail = await getChat({ id: chat.id });
+          if (stopped) return;
+          await writeJson(`saved:chat:${chat.id}`, detail);
+        } catch {
+          ahead.current.delete(chat.id);
+          return;
+        }
+      }
+    })();
+    return () => {
+      stopped = true;
+    };
+  }, [projectId, chats]);
 
   const handled = useRef(new Set<string>());
   const [inCall, setInCall] = useState(false);

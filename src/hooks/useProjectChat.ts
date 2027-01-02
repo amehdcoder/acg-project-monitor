@@ -27,6 +27,7 @@ export interface ChatMessage {
   is_edited: boolean;
   is_deleted: boolean;
   is_pinned?: boolean | undefined;
+  is_forwarded?: boolean | undefined;
   created_at: string;
   attachment_url: string | null;
   attachment_type: string | null;
@@ -54,6 +55,8 @@ export interface ChatGroupMember {
   } | undefined;
 }
 
+const MESSAGE_PAGE = 200;
+
 export function useProjectChat(projectId: string | null) {
   const { user, isAdmin } = useAuth();
   const [chatGroups, setChatGroups] = useState<ChatGroup[]>([]);
@@ -62,6 +65,11 @@ export function useProjectChat(projectId: string | null) {
   const [members, setMembers] = useState<ChatGroupMember[]>([]);
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
+  // Only the latest messages are loaded at first; older ones come in when asked for.
+  const [hasEarlier, setHasEarlier] = useState(false);
+  const [starredIds, setStarredIds] = useState<Set<string>>(new Set());
+  // How far each other member has read this chat (times in ms), for the "read" ticks.
+  const [readMarks, setReadMarks] = useState<number[]>([]);
 
   // Fetch chat groups for project with unread counts
   const fetchChatGroups = useCallback(async () => {
@@ -130,7 +138,26 @@ export function useProjectChat(projectId: string | null) {
     }
   }, [projectId, user]);
 
-  // Fetch messages for selected group
+  const withSenders = useCallback(async (rows: any[]): Promise<ChatMessage[]> => {
+    const senderIds = [...new Set(rows.map((m) => m.sender_id))];
+    const { data: profiles } = senderIds.length
+      ? await supabase.from("profiles").select("user_id, first_name, last_name, avatar_url").in("user_id", senderIds)
+      : { data: [] as any[] };
+    const profileMap = new Map((profiles || []).map((p: any) => [p.user_id, p]));
+    return rows.map((msg) => ({ ...msg, mentions: msg.mentions || [], sender: profileMap.get(msg.sender_id) || undefined }));
+  }, []);
+
+  const fetchReadMarks = useCallback(async () => {
+    if (!selectedGroup || !user) return;
+    const { data } = await (supabase as any).rpc("chat_read_marks", { _group: selectedGroup.id });
+    setReadMarks(
+      ((data as Array<{ user_id: string; read_to: string }> | null) || [])
+        .filter((mark) => mark.user_id !== user.id)
+        .map((mark) => new Date(mark.read_to).getTime()),
+    );
+  }, [selectedGroup, user]);
+
+  // Fetch the latest messages for the selected group (newest page; older pages load on demand).
   const fetchMessages = useCallback(async () => {
     if (!selectedGroup) return;
     
@@ -140,30 +167,48 @@ export function useProjectChat(projectId: string | null) {
         .select("*")
         .eq("chat_group_id", selectedGroup.id)
         .eq("is_deleted", false)
-        .order("created_at", { ascending: true });
+        .order("created_at", { ascending: false })
+        .limit(MESSAGE_PAGE);
 
       if (error) throw error;
+      setHasEarlier((data || []).length === MESSAGE_PAGE);
+      setMessages(await withSenders([...(data || [])].reverse()));
 
-      // Fetch sender profiles
-      const senderIds = [...new Set(data?.map(m => m.sender_id) || [])];
-      const { data: profiles } = await supabase
-        .from("profiles")
-        .select("user_id, first_name, last_name, avatar_url")
-        .in("user_id", senderIds);
-
-      const profileMap = new Map(profiles?.map(p => [p.user_id, p]) || []);
-      
-      const messagesWithSenders = (data || []).map(msg => ({
-        ...msg,
-        mentions: msg.mentions || [],
-        sender: profileMap.get(msg.sender_id) || undefined,
-      }));
-
-      setMessages(messagesWithSenders!);
+      if (user) {
+        const { data: stars } = await (supabase as any)
+          .from("chat_starred_messages")
+          .select("message_id")
+          .eq("user_id", user.id);
+        setStarredIds(new Set(((stars as Array<{ message_id: string }> | null) || []).map((row) => row.message_id)));
+      }
+      void fetchReadMarks();
     } catch (error: any) {
       console.error("Error fetching messages:", error);
     }
-  }, [selectedGroup]);
+  }, [selectedGroup, user, withSenders, fetchReadMarks]);
+
+  // Bring in the page of messages before the oldest one on screen.
+  const loadEarlier = useCallback(async () => {
+    const first = messages[0];
+    if (!selectedGroup || !first) return;
+    try {
+      const { data, error } = await supabase
+        .from("chat_messages")
+        .select("*")
+        .eq("chat_group_id", selectedGroup.id)
+        .eq("is_deleted", false)
+        .lt("created_at", first.created_at)
+        .order("created_at", { ascending: false })
+        .limit(MESSAGE_PAGE);
+      if (error) throw error;
+      setHasEarlier((data || []).length === MESSAGE_PAGE);
+      const older = await withSenders([...(data || [])].reverse());
+      setMessages((prev) => [...older.filter((m) => !prev.some((p) => p.id === m.id)), ...prev]);
+    } catch (error: any) {
+      console.error("Error loading earlier messages:", error);
+      toast({ title: "Couldn't load earlier messages", variant: "destructive" });
+    }
+  }, [selectedGroup, messages, withSenders]);
 
   // Fetch members for selected group
   const fetchMembers = useCallback(async () => {
@@ -242,6 +287,97 @@ export function useProjectChat(projectId: string | null) {
     return mentions;
   };
 
+  // Puts a message this person just sent on screen without waiting for the live update.
+  const showOwn = (row: any) => {
+    if (!user || row.chat_group_id !== selectedGroup?.id) return;
+    const own = members.find((m) => m.user_id === user.id)?.user;
+    const message: ChatMessage = {
+      ...row,
+      mentions: row.mentions || [],
+      sender: own ? { first_name: own.first_name, last_name: own.last_name, avatar_url: own.avatar_url } : undefined,
+    };
+    setMessages((prev) => (prev.some((m) => m.id === message.id) ? prev : [...prev, message]));
+  };
+
+  // Change the words of one's own message; everyone sees it marked "edited".
+  const editMessage = async (messageId: string, content: string) => {
+    const text = content.trim();
+    if (!user || !text) return;
+    const before = messages.find((m) => m.id === messageId);
+    setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, content: text, is_edited: true } : m)));
+    const { data, error } = await supabase
+      .from("chat_messages")
+      .update({ content: text, is_edited: true, mentions: parseMentions(text) })
+      .eq("id", messageId)
+      .eq("sender_id", user.id)
+      .select("id");
+    if (error || !data?.length) {
+      if (before) setMessages((prev) => prev.map((m) => (m.id === messageId ? before : m)));
+      toast({ title: "Couldn't save the change", description: error?.message, variant: "destructive" });
+    }
+  };
+
+  // Send a copy of a message to another chat group this person belongs to.
+  const forwardMessage = async (message: ChatMessage, toGroupId: string): Promise<boolean> => {
+    if (!user) return false;
+    try {
+      // A message may only name a file in its sender's own folder, so someone else's file is copied there first.
+      let file = message.attachment_url;
+      if (file && !file.startsWith(`${user.id}/`)) {
+        const ext = (message.attachment_name || file).split(".").pop() || "bin";
+        const target = `${user.id}/${Date.now()}-fwd.${ext}`;
+        const { error: copyError } = await supabase.storage.from("chat-attachments").copy(file, target);
+        file = copyError ? null : target;
+      }
+      const lostFile = !!message.attachment_url && !file;
+      const { data: saved, error } = await supabase
+        .from("chat_messages")
+        .insert({
+          chat_group_id: toGroupId,
+          sender_id: user.id,
+          content: lostFile ? [message.content, `[${message.attachment_name || "File"}]`].filter(Boolean).join("\n") : message.content,
+          message_type: message.message_type === "system" ? "text" : message.message_type,
+          attachment_url: file,
+          attachment_type: file ? message.attachment_type : null,
+          attachment_name: file ? message.attachment_name : null,
+          mentions: [],
+          is_forwarded: true,
+        } as any)
+        .select("*")
+        .single();
+      if (error) throw error;
+      if (saved) showOwn(saved);
+      toast({ title: "Message forwarded" });
+      return true;
+    } catch (error: any) {
+      console.error("Error forwarding message:", error);
+      toast({ title: "Couldn't forward the message", description: error.message, variant: "destructive" });
+      return false;
+    }
+  };
+
+  // Star or un-star a message, for this person alone.
+  const toggleStar = async (messageId: string) => {
+    if (!user) return;
+    const on = !starredIds.has(messageId);
+    const apply = (value: boolean) =>
+      setStarredIds((prev) => {
+        const next = new Set(prev);
+        if (value) next.add(messageId);
+        else next.delete(messageId);
+        return next;
+      });
+    apply(on);
+    const table = (supabase as any).from("chat_starred_messages");
+    const { error } = on
+      ? await table.upsert({ user_id: user.id, message_id: messageId }, { onConflict: "user_id,message_id", ignoreDuplicates: true })
+      : await table.delete().eq("user_id", user.id).eq("message_id", messageId);
+    if (error) {
+      apply(!on);
+      toast({ title: "Couldn't save the star", description: error.message, variant: "destructive" });
+    }
+  };
+
   // Send message with optional attachment
   const sendMessage = async (
     content: string, 
@@ -254,7 +390,7 @@ export function useProjectChat(projectId: string | null) {
       setSending(true);
       const mentions = parseMentions(content);
       
-      const { error } = await supabase
+      const { data: saved, error } = await supabase
         .from("chat_messages")
         .insert({
           chat_group_id: selectedGroup.id,
@@ -265,9 +401,13 @@ export function useProjectChat(projectId: string | null) {
           attachment_type: attachment?.type || null,
           attachment_name: attachment?.name || null,
           mentions,
-        });
+        })
+        .select("*")
+        .single();
 
       if (error) throw error;
+      // Shown at once for the sender; the live update that follows finds it already there.
+      if (saved) showOwn(saved);
     } catch (error: any) {
       console.error("Error sending message:", error);
       toast({
@@ -289,14 +429,15 @@ export function useProjectChat(projectId: string | null) {
     if (!selectedGroup || !user) return;
     try {
       setSending(true);
-      const { error } = await supabase.from("chat_messages").insert({
+      const { data: saved, error } = await supabase.from("chat_messages").insert({
         chat_group_id: selectedGroup.id,
         sender_id: user.id,
         content: JSON.stringify(payload),
         message_type: messageType,
         mentions: [],
-      });
+      }).select("*").single();
       if (error) throw error;
+      if (saved) showOwn(saved);
     } catch (error: any) {
       console.error("Error sending message:", error);
       toast({
@@ -636,6 +777,18 @@ export function useProjectChat(projectId: string | null) {
     };
   }, [selectedGroup]);
 
+  // The chat's members-only doorbell: when someone reads the chat, the "read" ticks are worked out again.
+  useEffect(() => {
+    if (!selectedGroup) return;
+    const bell = supabase
+      .channel(`chat:${selectedGroup.id}`, { config: { private: true } })
+      .on("broadcast", { event: "read_changed" }, () => void fetchReadMarks())
+      .subscribe();
+    return () => {
+      supabase.removeChannel(bell);
+    };
+  }, [selectedGroup, fetchReadMarks]);
+
   // Mark messages as read when viewing
   useEffect(() => {
     if (selectedGroup && messages.length > 0) {
@@ -672,6 +825,13 @@ export function useProjectChat(projectId: string | null) {
     sending,
     sendMessage,
     sendSpecial,
+    editMessage,
+    forwardMessage,
+    toggleStar,
+    starredIds,
+    readMarks,
+    hasEarlier,
+    loadEarlier,
     deleteMessage,
     togglePin,
     uploadAttachment,

@@ -4728,6 +4728,7 @@ export type Database = {
           id: string
           is_deleted: boolean
           is_edited: boolean
+          is_forwarded: boolean
           is_pinned: boolean
           mentions: string[] | null
           message_type: string
@@ -4747,6 +4748,7 @@ export type Database = {
           id?: string
           is_deleted?: boolean
           is_edited?: boolean
+          is_forwarded?: boolean
           is_pinned?: boolean
           mentions?: string[] | null
           message_type?: string
@@ -4765,6 +4767,7 @@ export type Database = {
           id?: string
           is_deleted?: boolean
           is_edited?: boolean
+          is_forwarded?: boolean
           is_pinned?: boolean
           mentions?: string[] | null
           message_type?: string
@@ -4849,6 +4852,33 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "chat_reports_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_starred_messages: {
+        Row: {
+          created_at: string
+          message_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          message_id: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          message_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_starred_messages_message_id_fkey"
             columns: ["message_id"]
             isOneToOne: false
             referencedRelation: "chat_messages"
@@ -15989,6 +16019,13 @@ export type Database = {
         Returns: boolean
       }
       catalogue_land_features: { Args: { _rows: Json }; Returns: number }
+      chat_read_marks: {
+        Args: { _group: string }
+        Returns: {
+          read_to: string
+          user_id: string
+        }[]
+      }
       claim_brain_for_training: {
         Args: { _limit: number; _min_steps: number }
         Returns: {

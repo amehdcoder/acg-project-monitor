@@ -35,6 +35,74 @@ function _knownEnums(value: unknown, shape: EnumShape): unknown {
   return value;
 }
 
+export interface AnswerChatEventInput {
+  messageId: string;
+  status: "going" | "maybe" | "no" | null;
+}
+export interface AnswerChatEventOutput {
+  id: string;
+  senderId: string;
+  senderName: string;
+  mine: boolean;
+  text: string;
+  label: string | null;
+  imageUrl: string | null;
+  reply: {
+    senderName: string;
+    text: string;
+  } | null;
+  edited: boolean;
+  at: string;
+  kind: "text" | "poll" | "location" | "event" | "system" | "__unknown__";
+  replyToId: string | null;
+  file: {
+    url: string | null;
+    name: string;
+    mime: string;
+    kind: "image" | "audio" | "video" | "file" | "__unknown__";
+  } | null;
+  poll: {
+    question: string;
+    multiple: boolean;
+    voters: number;
+    options: {
+      text: string;
+      votes: number;
+      mine: boolean;
+    }[];
+  } | null;
+  place: {
+    lat: number;
+    lng: number;
+    label: string | null;
+    address: string | null;
+  } | null;
+  event: {
+    name: string;
+    description: string | null;
+    startsAt: string;
+    endsAt: string | null;
+    location: string | null;
+    going: number;
+    maybe: number;
+    no: number;
+    mine: "going" | "maybe" | "no" | "__unknown__" | null;
+  } | null;
+  reactions: {
+    emoji: string;
+    count: number;
+    mine: boolean;
+  }[];
+  pinned: boolean;
+  starred: boolean;
+  forwarded: boolean;
+  readBy: number;
+}
+/** Say whether the caller is going to an event, or take the answer back */
+export function answerChatEvent(input: AnswerChatEventInput): Promise<AnswerChatEventOutput> {
+  return api.put<AnswerChatEventOutput>(`/api/public/mobile/chat/vote`, input).then((data) => _knownEnums(data, {"props":{"kind":{"enum":["text","poll","location","event","system"]},"file":{"anyOf":{"object":{"props":{"kind":{"enum":["image","audio","video","file"]}}}}},"event":{"anyOf":{"object":{"props":{"mine":{"anyOf":{"string":{"enum":["going","maybe","no"]}}}}}}}}}) as AnswerChatEventOutput);
+}
+
 export interface AttachRecordPhotosInput {
   projectId: string;
   recordId: string;
@@ -62,6 +130,85 @@ export interface BlockChatMemberOutput {
 /** Hide another person's chat messages from the caller */
 export function blockChatMember(input: BlockChatMemberInput): Promise<BlockChatMemberOutput> {
   return api.post<BlockChatMemberOutput>(`/api/public/mobile/chat/block`, input);
+}
+
+export interface DeleteChatMessageInput {
+  messageId: string;
+}
+export interface DeleteChatMessageOutput {
+  deleted: boolean;
+}
+/** Remove a message for everyone: the caller's own, or anyone's when the caller runs the chat */
+export function deleteChatMessage(input: DeleteChatMessageInput): Promise<DeleteChatMessageOutput> {
+  return api.delete<DeleteChatMessageOutput>(`/api/public/mobile/chat/message` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
+export interface EditChatMessageInput {
+  messageId: string;
+  text: string;
+}
+export interface EditChatMessageOutput {
+  id: string;
+  senderId: string;
+  senderName: string;
+  mine: boolean;
+  text: string;
+  label: string | null;
+  imageUrl: string | null;
+  reply: {
+    senderName: string;
+    text: string;
+  } | null;
+  edited: boolean;
+  at: string;
+  kind: "text" | "poll" | "location" | "event" | "system" | "__unknown__";
+  replyToId: string | null;
+  file: {
+    url: string | null;
+    name: string;
+    mime: string;
+    kind: "image" | "audio" | "video" | "file" | "__unknown__";
+  } | null;
+  poll: {
+    question: string;
+    multiple: boolean;
+    voters: number;
+    options: {
+      text: string;
+      votes: number;
+      mine: boolean;
+    }[];
+  } | null;
+  place: {
+    lat: number;
+    lng: number;
+    label: string | null;
+    address: string | null;
+  } | null;
+  event: {
+    name: string;
+    description: string | null;
+    startsAt: string;
+    endsAt: string | null;
+    location: string | null;
+    going: number;
+    maybe: number;
+    no: number;
+    mine: "going" | "maybe" | "no" | "__unknown__" | null;
+  } | null;
+  reactions: {
+    emoji: string;
+    count: number;
+    mine: boolean;
+  }[];
+  pinned: boolean;
+  starred: boolean;
+  forwarded: boolean;
+  readBy: number;
+}
+/** Change the words of the caller's own message; it is then marked as edited */
+export function editChatMessage(input: EditChatMessageInput): Promise<EditChatMessageOutput> {
+  return api.patch<EditChatMessageOutput>(`/api/public/mobile/chat/message`, input).then((data) => _knownEnums(data, {"props":{"kind":{"enum":["text","poll","location","event","system"]},"file":{"anyOf":{"object":{"props":{"kind":{"enum":["image","audio","video","file"]}}}}},"event":{"anyOf":{"object":{"props":{"mine":{"anyOf":{"string":{"enum":["going","maybe","no"]}}}}}}}}}) as EditChatMessageOutput);
 }
 
 export interface EndChatCallInput {
@@ -97,6 +244,144 @@ export interface FindBeneficiaryByCaseOutput {
 /** The beneficiary record a scanned patient card or a typed case number belongs to, if the caller may see it */
 export function findBeneficiaryByCase(input: FindBeneficiaryByCaseInput): Promise<FindBeneficiaryByCaseOutput> {
   return api.get<FindBeneficiaryByCaseOutput>(`/api/public/mobile/records/lookup` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
+export interface FlagChatMessageInput {
+  messageId: string;
+  star?: boolean;
+  pin?: boolean;
+}
+export interface FlagChatMessageOutput {
+  id: string;
+  senderId: string;
+  senderName: string;
+  mine: boolean;
+  text: string;
+  label: string | null;
+  imageUrl: string | null;
+  reply: {
+    senderName: string;
+    text: string;
+  } | null;
+  edited: boolean;
+  at: string;
+  kind: "text" | "poll" | "location" | "event" | "system" | "__unknown__";
+  replyToId: string | null;
+  file: {
+    url: string | null;
+    name: string;
+    mime: string;
+    kind: "image" | "audio" | "video" | "file" | "__unknown__";
+  } | null;
+  poll: {
+    question: string;
+    multiple: boolean;
+    voters: number;
+    options: {
+      text: string;
+      votes: number;
+      mine: boolean;
+    }[];
+  } | null;
+  place: {
+    lat: number;
+    lng: number;
+    label: string | null;
+    address: string | null;
+  } | null;
+  event: {
+    name: string;
+    description: string | null;
+    startsAt: string;
+    endsAt: string | null;
+    location: string | null;
+    going: number;
+    maybe: number;
+    no: number;
+    mine: "going" | "maybe" | "no" | "__unknown__" | null;
+  } | null;
+  reactions: {
+    emoji: string;
+    count: number;
+    mine: boolean;
+  }[];
+  pinned: boolean;
+  starred: boolean;
+  forwarded: boolean;
+  readBy: number;
+}
+/** Star a message for the caller alone, or pin it for the whole chat (people who run the chat only) */
+export function flagChatMessage(input: FlagChatMessageInput): Promise<FlagChatMessageOutput> {
+  return api.put<FlagChatMessageOutput>(`/api/public/mobile/chat/message`, input).then((data) => _knownEnums(data, {"props":{"kind":{"enum":["text","poll","location","event","system"]},"file":{"anyOf":{"object":{"props":{"kind":{"enum":["image","audio","video","file"]}}}}},"event":{"anyOf":{"object":{"props":{"mine":{"anyOf":{"string":{"enum":["going","maybe","no"]}}}}}}}}}) as FlagChatMessageOutput);
+}
+
+export interface ForwardChatMessageInput {
+  messageId: string;
+  chatId: string;
+  newId: string;
+}
+export interface ForwardChatMessageOutput {
+  id: string;
+  senderId: string;
+  senderName: string;
+  mine: boolean;
+  text: string;
+  label: string | null;
+  imageUrl: string | null;
+  reply: {
+    senderName: string;
+    text: string;
+  } | null;
+  edited: boolean;
+  at: string;
+  kind: "text" | "poll" | "location" | "event" | "system" | "__unknown__";
+  replyToId: string | null;
+  file: {
+    url: string | null;
+    name: string;
+    mime: string;
+    kind: "image" | "audio" | "video" | "file" | "__unknown__";
+  } | null;
+  poll: {
+    question: string;
+    multiple: boolean;
+    voters: number;
+    options: {
+      text: string;
+      votes: number;
+      mine: boolean;
+    }[];
+  } | null;
+  place: {
+    lat: number;
+    lng: number;
+    label: string | null;
+    address: string | null;
+  } | null;
+  event: {
+    name: string;
+    description: string | null;
+    startsAt: string;
+    endsAt: string | null;
+    location: string | null;
+    going: number;
+    maybe: number;
+    no: number;
+    mine: "going" | "maybe" | "no" | "__unknown__" | null;
+  } | null;
+  reactions: {
+    emoji: string;
+    count: number;
+    mine: boolean;
+  }[];
+  pinned: boolean;
+  starred: boolean;
+  forwarded: boolean;
+  readBy: number;
+}
+/** Send a copy of a message the caller can see to another chat they belong to; the same new id twice sends it once */
+export function forwardChatMessage(input: ForwardChatMessageInput): Promise<ForwardChatMessageOutput> {
+  return api.post<ForwardChatMessageOutput>(`/api/public/mobile/chat/search`, input).then((data) => _knownEnums(data, {"props":{"kind":{"enum":["text","poll","location","event","system"]},"file":{"anyOf":{"object":{"props":{"kind":{"enum":["image","audio","video","file"]}}}}},"event":{"anyOf":{"object":{"props":{"mine":{"anyOf":{"string":{"enum":["going","maybe","no"]}}}}}}}}}) as ForwardChatMessageOutput);
 }
 
 export interface GetBeneficiaryInput {
@@ -222,6 +507,8 @@ export interface GetChatOutput {
     iconUrl: string | null;
     official: boolean;
     member: boolean;
+    description: string | null;
+    admin: boolean;
   };
   me: {
     id: string;
@@ -249,6 +536,50 @@ export interface GetChatOutput {
     } | null;
     edited: boolean;
     at: string;
+    kind: "text" | "poll" | "location" | "event" | "system" | "__unknown__";
+    replyToId: string | null;
+    file: {
+      url: string | null;
+      name: string;
+      mime: string;
+      kind: "image" | "audio" | "video" | "file" | "__unknown__";
+    } | null;
+    poll: {
+      question: string;
+      multiple: boolean;
+      voters: number;
+      options: {
+        text: string;
+        votes: number;
+        mine: boolean;
+      }[];
+    } | null;
+    place: {
+      lat: number;
+      lng: number;
+      label: string | null;
+      address: string | null;
+    } | null;
+    event: {
+      name: string;
+      description: string | null;
+      startsAt: string;
+      endsAt: string | null;
+      location: string | null;
+      going: number;
+      maybe: number;
+      no: number;
+      mine: "going" | "maybe" | "no" | "__unknown__" | null;
+    } | null;
+    reactions: {
+      emoji: string;
+      count: number;
+      mine: boolean;
+    }[];
+    pinned: boolean;
+    starred: boolean;
+    forwarded: boolean;
+    readBy: number;
   }[];
   more: boolean;
   call: {
@@ -259,11 +590,70 @@ export interface GetChatOutput {
     startedAt: string;
     mine: boolean;
   } | null;
+  pinned: {
+    id: string;
+    senderId: string;
+    senderName: string;
+    mine: boolean;
+    text: string;
+    label: string | null;
+    imageUrl: string | null;
+    reply: {
+      senderName: string;
+      text: string;
+    } | null;
+    edited: boolean;
+    at: string;
+    kind: "text" | "poll" | "location" | "event" | "system" | "__unknown__";
+    replyToId: string | null;
+    file: {
+      url: string | null;
+      name: string;
+      mime: string;
+      kind: "image" | "audio" | "video" | "file" | "__unknown__";
+    } | null;
+    poll: {
+      question: string;
+      multiple: boolean;
+      voters: number;
+      options: {
+        text: string;
+        votes: number;
+        mine: boolean;
+      }[];
+    } | null;
+    place: {
+      lat: number;
+      lng: number;
+      label: string | null;
+      address: string | null;
+    } | null;
+    event: {
+      name: string;
+      description: string | null;
+      startsAt: string;
+      endsAt: string | null;
+      location: string | null;
+      going: number;
+      maybe: number;
+      no: number;
+      mine: "going" | "maybe" | "no" | "__unknown__" | null;
+    } | null;
+    reactions: {
+      emoji: string;
+      count: number;
+      mine: boolean;
+    }[];
+    pinned: boolean;
+    starred: boolean;
+    forwarded: boolean;
+    readBy: number;
+  }[];
 }
 /** One chat group with its members, a page of messages (newest page first, each page oldest to newest) and its running call */
 export function getChat(input: GetChatInput): Promise<GetChatOutput> {
   const { id, ...rest } = input;
-  return api.get<GetChatOutput>(`/api/public/mobile/chat/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+  return api.get<GetChatOutput>(`/api/public/mobile/chat/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"messages":{"items":{"props":{"kind":{"enum":["text","poll","location","event","system"]},"file":{"anyOf":{"object":{"props":{"kind":{"enum":["image","audio","video","file"]}}}}},"event":{"anyOf":{"object":{"props":{"mine":{"anyOf":{"string":{"enum":["going","maybe","no"]}}}}}}}}}},"pinned":{"items":{"props":{"kind":{"enum":["text","poll","location","event","system"]},"file":{"anyOf":{"object":{"props":{"kind":{"enum":["image","audio","video","file"]}}}}},"event":{"anyOf":{"object":{"props":{"mine":{"anyOf":{"string":{"enum":["going","maybe","no"]}}}}}}}}}}}}) as GetChatOutput);
 }
 
 export interface GetChatCallInput {
@@ -282,6 +672,37 @@ export interface GetChatCallOutput {
 /** The call running in a chat group now, if any */
 export function getChatCall(input: GetChatCallInput): Promise<GetChatCallOutput> {
   return api.get<GetChatCallOutput>(`/api/public/mobile/chat/call` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
+export interface GetChatMessageInfoInput {
+  messageId: string;
+}
+export interface GetChatMessageInfoOutput {
+  sentAt: string;
+  readBy: {
+    name: string;
+    at: string;
+  }[];
+  waiting: string[];
+  reactions: {
+    emoji: string;
+    name: string;
+  }[];
+}
+/** Who has read one message and who reacted to it */
+export function getChatMessageInfo(input: GetChatMessageInfoInput): Promise<GetChatMessageInfoOutput> {
+  return api.get<GetChatMessageInfoOutput>(`/api/public/mobile/chat/message` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
+export interface GetChatTypingInput {
+  chatId: string;
+}
+export interface GetChatTypingOutput {
+  names: string[];
+}
+/** The first names of the other people writing in a chat right now */
+export function getChatTyping(input: GetChatTypingInput): Promise<GetChatTypingOutput> {
+  return api.get<GetChatTypingOutput>(`/api/public/mobile/chat/typing` + "?input=" + encodeURIComponent(JSON.stringify(input)));
 }
 
 export interface GetDeviceSessionInput {
@@ -4203,6 +4624,74 @@ export function markChatRead(input: MarkChatReadInput): Promise<MarkChatReadOutp
   return api.post<MarkChatReadOutput>(`/api/public/mobile/chat/read`, input);
 }
 
+export interface ReactToChatMessageInput {
+  messageId: string;
+  emoji: string | null;
+}
+export interface ReactToChatMessageOutput {
+  id: string;
+  senderId: string;
+  senderName: string;
+  mine: boolean;
+  text: string;
+  label: string | null;
+  imageUrl: string | null;
+  reply: {
+    senderName: string;
+    text: string;
+  } | null;
+  edited: boolean;
+  at: string;
+  kind: "text" | "poll" | "location" | "event" | "system" | "__unknown__";
+  replyToId: string | null;
+  file: {
+    url: string | null;
+    name: string;
+    mime: string;
+    kind: "image" | "audio" | "video" | "file" | "__unknown__";
+  } | null;
+  poll: {
+    question: string;
+    multiple: boolean;
+    voters: number;
+    options: {
+      text: string;
+      votes: number;
+      mine: boolean;
+    }[];
+  } | null;
+  place: {
+    lat: number;
+    lng: number;
+    label: string | null;
+    address: string | null;
+  } | null;
+  event: {
+    name: string;
+    description: string | null;
+    startsAt: string;
+    endsAt: string | null;
+    location: string | null;
+    going: number;
+    maybe: number;
+    no: number;
+    mine: "going" | "maybe" | "no" | "__unknown__" | null;
+  } | null;
+  reactions: {
+    emoji: string;
+    count: number;
+    mine: boolean;
+  }[];
+  pinned: boolean;
+  starred: boolean;
+  forwarded: boolean;
+  readBy: number;
+}
+/** Put the caller's reaction on a message, or take it off; a person has one reaction per message */
+export function reactToChatMessage(input: ReactToChatMessageInput): Promise<ReactToChatMessageOutput> {
+  return api.post<ReactToChatMessageOutput>(`/api/public/mobile/chat/message`, input).then((data) => _knownEnums(data, {"props":{"kind":{"enum":["text","poll","location","event","system"]},"file":{"anyOf":{"object":{"props":{"kind":{"enum":["image","audio","video","file"]}}}}},"event":{"anyOf":{"object":{"props":{"mine":{"anyOf":{"string":{"enum":["going","maybe","no"]}}}}}}}}}) as ReactToChatMessageOutput);
+}
+
 export interface RecordDocumentInput {
   id: string;
   beneficiaryId: string;
@@ -4473,11 +4962,108 @@ export function reportChatMessage(input: ReportChatMessageInput): Promise<Report
   return api.post<ReportChatMessageOutput>(`/api/public/mobile/chat/report`, input);
 }
 
+export interface SearchChatInput {
+  chatId: string;
+  words?: string;
+  starred?: boolean;
+}
+export interface SearchChatOutput {
+  messages: {
+    id: string;
+    senderId: string;
+    senderName: string;
+    mine: boolean;
+    text: string;
+    label: string | null;
+    imageUrl: string | null;
+    reply: {
+      senderName: string;
+      text: string;
+    } | null;
+    edited: boolean;
+    at: string;
+    kind: "text" | "poll" | "location" | "event" | "system" | "__unknown__";
+    replyToId: string | null;
+    file: {
+      url: string | null;
+      name: string;
+      mime: string;
+      kind: "image" | "audio" | "video" | "file" | "__unknown__";
+    } | null;
+    poll: {
+      question: string;
+      multiple: boolean;
+      voters: number;
+      options: {
+        text: string;
+        votes: number;
+        mine: boolean;
+      }[];
+    } | null;
+    place: {
+      lat: number;
+      lng: number;
+      label: string | null;
+      address: string | null;
+    } | null;
+    event: {
+      name: string;
+      description: string | null;
+      startsAt: string;
+      endsAt: string | null;
+      location: string | null;
+      going: number;
+      maybe: number;
+      no: number;
+      mine: "going" | "maybe" | "no" | "__unknown__" | null;
+    } | null;
+    reactions: {
+      emoji: string;
+      count: number;
+      mine: boolean;
+    }[];
+    pinned: boolean;
+    starred: boolean;
+    forwarded: boolean;
+    readBy: number;
+  }[];
+}
+/** Messages of one chat that hold the words searched for, or the caller's starred messages there; newest first */
+export function searchChat(input: SearchChatInput): Promise<SearchChatOutput> {
+  return api.get<SearchChatOutput>(`/api/public/mobile/chat/search` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"messages":{"items":{"props":{"kind":{"enum":["text","poll","location","event","system"]},"file":{"anyOf":{"object":{"props":{"kind":{"enum":["image","audio","video","file"]}}}}},"event":{"anyOf":{"object":{"props":{"mine":{"anyOf":{"string":{"enum":["going","maybe","no"]}}}}}}}}}}}}) as SearchChatOutput);
+}
+
 export interface SendChatMessageInput {
   id: string;
   messageId: string;
-  text: string;
+  text?: string;
   replyToId?: string;
+  attachment?: {
+    path: string;
+    mime: string;
+    name: string;
+  };
+  poll?: {
+    question: string;
+    /**
+     * @minItems 2
+     * @maxItems 12
+     */
+    options: string[];
+    multiple: boolean;
+  };
+  place?: {
+    lat: number;
+    lng: number;
+    accuracy?: number;
+    label?: string;
+  };
+  event?: {
+    name: string;
+    description?: string;
+    startsAt: string;
+    location?: string;
+  };
 }
 export interface SendChatMessageOutput {
   id: string;
@@ -4493,11 +5079,55 @@ export interface SendChatMessageOutput {
   } | null;
   edited: boolean;
   at: string;
+  kind: "text" | "poll" | "location" | "event" | "system" | "__unknown__";
+  replyToId: string | null;
+  file: {
+    url: string | null;
+    name: string;
+    mime: string;
+    kind: "image" | "audio" | "video" | "file" | "__unknown__";
+  } | null;
+  poll: {
+    question: string;
+    multiple: boolean;
+    voters: number;
+    options: {
+      text: string;
+      votes: number;
+      mine: boolean;
+    }[];
+  } | null;
+  place: {
+    lat: number;
+    lng: number;
+    label: string | null;
+    address: string | null;
+  } | null;
+  event: {
+    name: string;
+    description: string | null;
+    startsAt: string;
+    endsAt: string | null;
+    location: string | null;
+    going: number;
+    maybe: number;
+    no: number;
+    mine: "going" | "maybe" | "no" | "__unknown__" | null;
+  } | null;
+  reactions: {
+    emoji: string;
+    count: number;
+    mine: boolean;
+  }[];
+  pinned: boolean;
+  starred: boolean;
+  forwarded: boolean;
+  readBy: number;
 }
-/** Send one text message to a chat group the caller belongs to; sending the same message id again returns the message already kept */
+/** Send one message (words, a stored file, a poll, a place or an event) to a chat group the caller belongs to; sending the same message id again returns the message already kept */
 export function sendChatMessage(input: SendChatMessageInput): Promise<SendChatMessageOutput> {
   const { id, ...rest } = input;
-  return api.post<SendChatMessageOutput>(`/api/public/mobile/chat/${encodeURIComponent(String(id))}`, rest);
+  return api.post<SendChatMessageOutput>(`/api/public/mobile/chat/${encodeURIComponent(String(id))}`, rest).then((data) => _knownEnums(data, {"props":{"kind":{"enum":["text","poll","location","event","system"]},"file":{"anyOf":{"object":{"props":{"kind":{"enum":["image","audio","video","file"]}}}}},"event":{"anyOf":{"object":{"props":{"mine":{"anyOf":{"string":{"enum":["going","maybe","no"]}}}}}}}}}) as SendChatMessageOutput);
 }
 
 export interface SendDeviceEntryInput {
@@ -4522,6 +5152,18 @@ export interface SendDeviceEntryOutput {
 /** Send one finished entry from a phone that joined a project without an account; sending the same entryId again is safe */
 export function sendDeviceEntry(input: SendDeviceEntryInput): Promise<SendDeviceEntryOutput> {
   return api.post<SendDeviceEntryOutput>(`/api/public/mobile/device/entries`, input);
+}
+
+export interface SetChatTypingInput {
+  chatId: string;
+  typing: boolean;
+}
+export interface SetChatTypingOutput {
+  typing: boolean;
+}
+/** Say that the caller is writing in a chat, or has stopped; the web app shows and sets the same mark */
+export function setChatTyping(input: SetChatTypingInput): Promise<SetChatTypingOutput> {
+  return api.post<SetChatTypingOutput>(`/api/public/mobile/chat/typing`, input);
 }
 
 export interface SetGraduationStepInput {
@@ -4567,6 +5209,22 @@ export interface StartChatCallOutput {
 /** Join the call running in a chat group, or start one (which rings its members); returns the room and the servers the call connects through */
 export function startChatCall(input: StartChatCallInput): Promise<StartChatCallOutput> {
   return api.post<StartChatCallOutput>(`/api/public/mobile/chat/call`, input);
+}
+
+export interface StartChatUploadInput {
+  chatId: string;
+  fileId: string;
+  name: string;
+  mime: string;
+  size: number;
+}
+export interface StartChatUploadOutput {
+  path: string;
+  uploadUrl: string | null;
+}
+/** Where to send one picture, voice note or file for a chat message; asking again for the same file is safe */
+export function startChatUpload(input: StartChatUploadInput): Promise<StartChatUploadOutput> {
+  return api.post<StartChatUploadOutput>(`/api/public/mobile/chat/upload`, input);
 }
 
 export interface StartDocumentUploadInput {
@@ -4791,4 +5449,73 @@ export interface UploadSpecialPhotoOutput {
 /** Keep one picture for a special form entry before the entry itself is sent; sending the same picture again is safe */
 export function uploadSpecialPhoto(input: UploadSpecialPhotoInput): Promise<UploadSpecialPhotoOutput> {
   return api.post<UploadSpecialPhotoOutput>(`/api/public/mobile/special/photos`, input);
+}
+
+export interface VoteChatPollInput {
+  messageId: string;
+  option: number;
+  on: boolean;
+}
+export interface VoteChatPollOutput {
+  id: string;
+  senderId: string;
+  senderName: string;
+  mine: boolean;
+  text: string;
+  label: string | null;
+  imageUrl: string | null;
+  reply: {
+    senderName: string;
+    text: string;
+  } | null;
+  edited: boolean;
+  at: string;
+  kind: "text" | "poll" | "location" | "event" | "system" | "__unknown__";
+  replyToId: string | null;
+  file: {
+    url: string | null;
+    name: string;
+    mime: string;
+    kind: "image" | "audio" | "video" | "file" | "__unknown__";
+  } | null;
+  poll: {
+    question: string;
+    multiple: boolean;
+    voters: number;
+    options: {
+      text: string;
+      votes: number;
+      mine: boolean;
+    }[];
+  } | null;
+  place: {
+    lat: number;
+    lng: number;
+    label: string | null;
+    address: string | null;
+  } | null;
+  event: {
+    name: string;
+    description: string | null;
+    startsAt: string;
+    endsAt: string | null;
+    location: string | null;
+    going: number;
+    maybe: number;
+    no: number;
+    mine: "going" | "maybe" | "no" | "__unknown__" | null;
+  } | null;
+  reactions: {
+    emoji: string;
+    count: number;
+    mine: boolean;
+  }[];
+  pinned: boolean;
+  starred: boolean;
+  forwarded: boolean;
+  readBy: number;
+}
+/** Choose or un-choose one option of a poll; a one-answer poll keeps only the latest choice, as on the web */
+export function voteChatPoll(input: VoteChatPollInput): Promise<VoteChatPollOutput> {
+  return api.post<VoteChatPollOutput>(`/api/public/mobile/chat/vote`, input).then((data) => _knownEnums(data, {"props":{"kind":{"enum":["text","poll","location","event","system"]},"file":{"anyOf":{"object":{"props":{"kind":{"enum":["image","audio","video","file"]}}}}},"event":{"anyOf":{"object":{"props":{"mine":{"anyOf":{"string":{"enum":["going","maybe","no"]}}}}}}}}}) as VoteChatPollOutput);
 }

@@ -26,12 +26,36 @@ export const ChatSummary = z.object({
   call: ChatCall.nullable(),
 });
 
+export const ChatReaction = z.object({ emoji: z.string(), count: z.number().int(), mine: z.boolean() });
+/** Anything attached to a message: `url` is readable for an hour, or null when the file can no longer be read. */
+export const ChatFile = z.object({ url: z.string().nullable(), name: z.string(), mime: z.string(), kind: z.enum(["image", "audio", "video", "file"]) });
+export const ChatPoll = z.object({
+  question: z.string(),
+  multiple: z.boolean(),
+  /** How many people answered. */
+  voters: z.number().int(),
+  options: z.array(z.object({ text: z.string(), votes: z.number().int(), mine: z.boolean() })),
+});
+export const ChatPlace = z.object({ lat: z.number(), lng: z.number(), label: z.string().nullable(), address: z.string().nullable() });
+export const RSVP = ["going", "maybe", "no"] as const;
+export const ChatEvent = z.object({
+  name: z.string(),
+  description: z.string().nullable(),
+  startsAt: z.string(),
+  endsAt: z.string().nullable(),
+  location: z.string().nullable(),
+  going: z.number().int(),
+  maybe: z.number().int(),
+  no: z.number().int(),
+  mine: z.enum(RSVP).nullable(),
+});
+
 export const ChatMessage = z.object({
   id: z.uuid(),
   senderId: z.uuid(),
   senderName: z.string(),
   mine: z.boolean(),
-  /** What the bubble says, already worked out for polls, places, events and attachments. */
+  /** What the bubble says, already worked out for polls, places, events and attachments; mentions read "@Name". */
   text: z.string(),
   /** A short label when the message is more than words: "Poll", "Location", "Event", "Voice note", "File". */
   label: z.string().nullable(),
@@ -40,19 +64,67 @@ export const ChatMessage = z.object({
   reply: z.object({ senderName: z.string(), text: z.string() }).nullable(),
   edited: z.boolean(),
   at: Stamp,
+  /** "system" is a notice nobody wrote, such as a call summary. */
+  kind: z.enum(["text", "poll", "location", "event", "system"]),
+  replyToId: z.uuid().nullable(),
+  file: ChatFile.nullable(),
+  poll: ChatPoll.nullable(),
+  place: ChatPlace.nullable(),
+  event: ChatEvent.nullable(),
+  reactions: z.array(ChatReaction),
+  pinned: z.boolean(),
+  starred: z.boolean(),
+  forwarded: z.boolean(),
+  /** On the caller's own message: how many other members have read it. */
+  readBy: z.number().int(),
 });
 
 export const ChatMember = z.object({ id: z.uuid(), name: z.string(), avatarUrl: z.string().nullable(), admin: z.boolean(), me: z.boolean(), blocked: z.boolean() });
 
 export const ChatDetail = z.object({
-  chat: z.object({ id: z.uuid(), name: z.string(), iconUrl: z.string().nullable(), official: z.boolean(), member: z.boolean() }),
+  chat: z.object({
+    id: z.uuid(),
+    name: z.string(),
+    iconUrl: z.string().nullable(),
+    official: z.boolean(),
+    member: z.boolean(),
+    description: z.string().nullable(),
+    /** True when the caller may pin messages and remove anyone's message. */
+    admin: z.boolean(),
+  }),
   me: z.object({ id: z.uuid(), name: z.string() }),
   members: z.array(ChatMember),
   messages: z.array(ChatMessage),
   /** True when older messages than the first one returned exist. */
   more: z.boolean(),
   call: ChatCall.nullable(),
+  /** Pinned messages, newest first. */
+  pinned: z.array(ChatMessage),
 });
+
+/** What a new message may carry besides words. */
+export const ChatAttachmentIn = z.object({ path: z.string().min(3).max(300), mime: z.string().trim().min(3).max(120), name: z.string().trim().min(1).max(200) });
+export const ChatPollIn = z.object({ question: z.string().trim().min(1).max(300), options: z.array(z.string().trim().min(1).max(120)).min(2).max(12), multiple: z.boolean() });
+export const ChatPlaceIn = z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180), accuracy: z.number().nonnegative().optional(), label: z.string().trim().max(120).optional() });
+export const ChatEventIn = z.object({ name: z.string().trim().min(1).max(160), description: z.string().trim().max(1000).optional(), startsAt: Stamp, location: z.string().trim().max(200).optional() });
+
+export const MAX_CHAT_FILE_BYTES = 50 * 1024 * 1024;
+export const REACTIONS = ["\u{1F44D}", "\u2764\uFE0F", "\u{1F602}", "\u{1F62E}", "\u{1F622}", "\u{1F64F}"] as const;
+
+const ENDINGS: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "audio/mp4": "m4a", "audio/m4a": "m4a", "audio/x-m4a": "m4a", "audio/aac": "aac", "audio/mpeg": "mp3", "audio/webm": "webm", "audio/ogg": "ogg", "audio/wav": "wav", "video/mp4": "mp4", "video/quicktime": "mov", "application/pdf": "pdf" };
+/** The ending a stored chat file gets: the type's own, else the name's when it is a plain one. */
+export function chatFileEnding(name: string, mime: string): string {
+  const known = ENDINGS[mime.split(";")[0]?.trim().toLowerCase() ?? ""];
+  if (known) return known;
+  const ending = /\.([a-z0-9]{1,8})$/i.exec(name)?.[1]?.toLowerCase();
+  return ending ?? "bin";
+}
+export const fileKind = (mime: string | null): "image" | "audio" | "video" | "file" => ((mime ?? "").startsWith("image/") ? "image" : (mime ?? "").startsWith("audio/") ? "audio" : (mime ?? "").startsWith("video/") ? "video" : "file");
+
+/** Mentions are stored as "@[Name](id)"; people read "@Name". */
+export const plainMentions = (text: string): string => text.replace(/@\[([^\]]+)\]\(([^)]+)\)/g, "@$1");
+/** Who a stored message mentions. */
+export const mentionIds = (text: string): string[] => [...text.matchAll(/@\[[^\]]+\]\(([0-9a-f-]{36})\)/gi)].map((found) => found[1] as string);
 
 export const IceServer = z.object({ urls: z.array(z.string()), username: z.string().optional(), credential: z.string().optional() });
 
@@ -90,7 +162,7 @@ export function readable(row: { message_type: string; content: string; attachmen
     return { text: text("label") || text("address") || "A shared place", label: "Location" };
   }
   const kind = row.attachment_type ?? "";
-  const words = row.content.trim();
+  const words = plainMentions(row.content).trim();
   if (kind.startsWith("image/")) return { text: words, label: words ? null : "Photo" };
   if (kind.startsWith("audio/")) return { text: words || "Voice note", label: "Voice note" };
   if (kind.startsWith("video/")) return { text: words || row.attachment_name || "Video", label: "Video" };
@@ -116,3 +188,6 @@ export function iceServers(env: { urls?: string | undefined; username?: string |
 
 export const fullName = (profile: { first_name?: string | null; last_name?: string | null } | null | undefined): string =>
   [profile?.first_name, profile?.last_name].filter(Boolean).join(" ").trim() || "Team member";
+
+/** How long a "writing…" mark counts after it was last set. */
+export const TYPING_MS = 8000;

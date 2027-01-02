@@ -5,13 +5,13 @@ import type { z } from "zod/v4";
 import type { Database } from "@/integrations/supabase/types";
 import { apiError } from "@/lib/api-route";
 
-import { CALL_STALE_MS, type ChatCall, type ChatMessage, fullName, preview, readable } from "./mobile-chat";
+import { CALL_STALE_MS, type ChatCall, type ChatMessage, fileKind, fullName, preview, readable, RSVP } from "./mobile-chat";
 
 type Client = SupabaseClient<Database>;
 type MessageRow = Database["public"]["Tables"]["chat_messages"]["Row"];
 type CallRow = Database["public"]["Tables"]["active_calls"]["Row"];
 
-export const MESSAGE_COLUMNS = "id, chat_group_id, sender_id, content, message_type, reply_to_id, is_edited, is_deleted, created_at, updated_at, attachment_url, attachment_type, attachment_name, mentions, transcription, is_pinned" as const;
+export const MESSAGE_COLUMNS = "id, chat_group_id, sender_id, content, message_type, reply_to_id, is_edited, is_deleted, created_at, updated_at, attachment_url, attachment_type, attachment_name, mentions, transcription, is_pinned, is_forwarded" as const;
 
 export async function names(supabase: Client, ids: string[]): Promise<Map<string, { name: string; avatarUrl: string | null }>> {
   const wanted = [...new Set(ids)];
@@ -31,7 +31,7 @@ export async function blockedIds(supabase: Client, userId: string): Promise<Set<
 
 /** The group when the caller may open it, with whether they are one of its members. */
 export async function openGroup(supabase: Client, userId: string, id: string) {
-  const { data: group, error } = await supabase.from("chat_groups").select("id, name, icon_url, is_protected, project_id").eq("id", id).maybeSingle();
+  const { data: group, error } = await supabase.from("chat_groups").select("id, name, description, icon_url, is_protected, project_id").eq("id", id).maybeSingle();
   if (error) throw error;
   if (!group) throw apiError(404, "Chat not found");
   const { data: mine, error: memberError } = await supabase.from("chat_group_members").select("id").eq("chat_group_id", id).eq("user_id", userId).maybeSingle();
@@ -60,37 +60,143 @@ export async function runningCalls(supabase: Client, groupIds: string[]): Promis
   return data.filter((row) => !isStale(row));
 }
 
-/** Stored rows as the phone shows them: names, reply quotes and pictures put in place. */
+const json = (text: string): Record<string, unknown> => {
+  try {
+    const parsed: unknown = JSON.parse(text);
+    return parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+};
+const word = (value: unknown): string | null => (typeof value === "string" && value.trim() ? value.trim() : null);
+
+/** Whether the caller may pin in this group and remove anyone's message: an administrator, or an admin of the group. */
+export async function canModerate(supabase: Client, userId: string, groupId: string): Promise<boolean> {
+  const [site, group] = await Promise.all([supabase.rpc("is_admin", { _user_id: userId }), supabase.rpc("is_chat_group_admin", { _user_id: userId, _chat_group_id: groupId })]);
+  return site.data === true || group.data === true;
+}
+
+/** One stored message the caller may see, with whether it is theirs. */
+export async function openMessage(supabase: Client, userId: string, messageId: string): Promise<MessageRow> {
+  const { data, error } = await supabase.from("chat_messages").select(MESSAGE_COLUMNS).eq("id", messageId).eq("is_deleted", false).maybeSingle();
+  if (error) throw error;
+  if (!data) throw apiError(404, "This message is no longer in the chat.");
+  void userId;
+  return data;
+}
+
+/** Stored rows as the phone shows them: names, reply quotes, files, votes, reactions and read marks put in place. */
 export async function toMessages(supabase: Client, userId: string, rows: MessageRow[]): Promise<z.infer<typeof ChatMessage>[]> {
+  if (!rows.length) return [];
+  const ids = rows.map((row) => row.id);
   const replyIds = [...new Set(rows.map((row) => row.reply_to_id).filter((id): id is string => !!id))];
   const known = new Map(rows.map((row) => [row.id, row]));
   const missing = replyIds.filter((id) => !known.has(id));
-  if (missing.length) {
-    const { data, error } = await supabase.from("chat_messages").select(MESSAGE_COLUMNS).in("id", missing);
-    if (error) throw error;
-    for (const row of data) known.set(row.id, row);
-  }
+  const files = rows.filter((row) => row.attachment_url);
+  const polls = rows.filter((row) => row.message_type === "poll").map((row) => row.id);
+  const events = rows.filter((row) => row.message_type === "event").map((row) => row.id);
+  const ownGroups = [...new Set(rows.filter((row) => row.sender_id === userId).map((row) => row.chat_group_id))];
+  const [blocked, quoted, urls, reactions, votes, rsvps, stars, marks] = await Promise.all([
+    blockedIds(supabase, userId),
+    missing.length ? supabase.from("chat_messages").select(MESSAGE_COLUMNS).in("id", missing) : null,
+    files.length ? supabase.storage.from("chat-attachments").createSignedUrls(files.map((row) => row.attachment_url as string), 3600) : null,
+    supabase.from("message_reactions").select("message_id, user_id, emoji").in("message_id", ids).limit(5000),
+    polls.length ? supabase.from("chat_poll_votes").select("message_id, user_id, option_index").in("message_id", polls).limit(5000) : null,
+    events.length ? supabase.from("chat_event_rsvps").select("message_id, user_id, status").in("message_id", events).limit(5000) : null,
+    supabase.from("chat_starred_messages").select("message_id").eq("user_id", userId).in("message_id", ids),
+    Promise.all(ownGroups.map(async (group) => [group, (await supabase.rpc("chat_read_marks", { _group: group })).data ?? []] as const)),
+  ]);
+  if (quoted?.error) throw quoted.error;
+  for (const row of quoted?.data ?? []) known.set(row.id, row);
   const who = await names(supabase, [...known.values()].map((row) => row.sender_id));
-  const pictures = rows.filter((row) => row.attachment_url && (row.attachment_type ?? "").startsWith("image/"));
   const signed = new Map<string, string>();
-  if (pictures.length) {
-    const { data } = await supabase.storage.from("chat-attachments").createSignedUrls(pictures.map((row) => row.attachment_url as string), 3600);
-    for (const item of data ?? []) if (item.path && item.signedUrl) signed.set(item.path, item.signedUrl);
-  }
+  for (const item of urls?.data ?? []) if (item.path && item.signedUrl) signed.set(item.path, item.signedUrl);
+  const starred = new Set((stars.data ?? []).map((row) => row.message_id));
+  const readMarks = new Map(marks.map(([group, list]) => [group, list.filter((mark) => mark.user_id !== userId).map((mark) => new Date(mark.read_to).getTime())]));
+
   return rows.map((row) => {
     const shown = readable(row);
-    const quoted = row.reply_to_id ? known.get(row.reply_to_id) : undefined;
+    const quotedRow = row.reply_to_id ? known.get(row.reply_to_id) : undefined;
+    const mine = row.sender_id === userId;
+    const type = row.message_type;
+    const kind = type === "poll" || type === "location" || type === "event" || type === "system" ? type : "text";
+    const data = kind === "poll" || kind === "location" || kind === "event" ? json(row.content) : {};
+    const url = row.attachment_url ? (signed.get(row.attachment_url) ?? null) : null;
+    const fileType = fileKind(row.attachment_type);
+
+    const tally = new Map<string, { count: number; mine: boolean }>();
+    for (const each of reactions.data ?? []) {
+      if (each.message_id !== row.id) continue;
+      const entry = tally.get(each.emoji) ?? { count: 0, mine: false };
+      entry.count += 1;
+      if (each.user_id === userId) entry.mine = true;
+      tally.set(each.emoji, entry);
+    }
+
+    let poll: z.infer<typeof ChatMessage>["poll"] = null;
+    if (kind === "poll" && Array.isArray(data["options"])) {
+      const cast = (votes?.data ?? []).filter((vote) => vote.message_id === row.id);
+      poll = {
+        question: word(data["question"]) ?? "A poll",
+        multiple: data["allowMultiple"] === true,
+        voters: new Set(cast.map((vote) => vote.user_id)).size,
+        options: (data["options"] as unknown[]).map((option, at) => ({
+          text: typeof option === "string" ? option : String(option ?? ""),
+          votes: cast.filter((vote) => vote.option_index === at).length,
+          mine: cast.some((vote) => vote.option_index === at && vote.user_id === userId),
+        })),
+      };
+    }
+    let place: z.infer<typeof ChatMessage>["place"] = null;
+    if (kind === "location" && typeof data["lat"] === "number" && typeof data["lng"] === "number") {
+      place = { lat: data["lat"], lng: data["lng"], label: word(data["label"]), address: word(data["address"]) };
+    }
+    let event: z.infer<typeof ChatMessage>["event"] = null;
+    if (kind === "event" && word(data["startsAt"])) {
+      const answers = (rsvps?.data ?? []).filter((each) => each.message_id === row.id);
+      const own = answers.find((each) => each.user_id === userId)?.status;
+      event = {
+        name: word(data["name"]) ?? "An event",
+        description: word(data["description"]),
+        startsAt: word(data["startsAt"]) as string,
+        endsAt: word(data["endsAt"]),
+        location: word(data["location"]),
+        going: answers.filter((each) => each.status === "going").length,
+        maybe: answers.filter((each) => each.status === "maybe").length,
+        no: answers.filter((each) => each.status === "no").length,
+        mine: RSVP.find((status) => status === own) ?? null,
+      };
+    }
+    const at = new Date(row.created_at).getTime();
     return {
       id: row.id,
       senderId: row.sender_id,
       senderName: who.get(row.sender_id)?.name ?? "Team member",
-      mine: row.sender_id === userId,
+      mine,
       text: shown.text,
       label: shown.label,
-      imageUrl: row.attachment_url ? (signed.get(row.attachment_url) ?? null) : null,
-      reply: quoted && !quoted.is_deleted ? { senderName: who.get(quoted.sender_id)?.name ?? "Team member", text: preview(quoted) } : null,
+      imageUrl: fileType === "image" ? url : null,
+      // A quote of someone the caller blocked is left out, as their messages are.
+      reply: quotedRow && !quotedRow.is_deleted && !blocked.has(quotedRow.sender_id) ? { senderName: who.get(quotedRow.sender_id)?.name ?? "Team member", text: preview(quotedRow) } : null,
       edited: row.is_edited,
       at: new Date(row.created_at).toISOString(),
+      kind,
+      replyToId: row.reply_to_id,
+      file: row.attachment_url ? { url, name: row.attachment_name ?? "File", mime: row.attachment_type ?? "application/octet-stream", kind: fileType } : null,
+      poll,
+      place,
+      event,
+      reactions: [...tally.entries()].map(([emoji, entry]) => ({ emoji, ...entry })).sort((a, b) => b.count - a.count),
+      pinned: row.is_pinned,
+      starred: starred.has(row.id),
+      forwarded: row.is_forwarded,
+      readBy: mine ? (readMarks.get(row.chat_group_id) ?? []).filter((read) => read >= at).length : 0,
     };
   });
+}
+
+/** One message as the phone shows it, read again after a change. */
+export async function oneMessage(supabase: Client, userId: string, messageId: string): Promise<z.infer<typeof ChatMessage>> {
+  const row = await openMessage(supabase, userId, messageId);
+  return (await toMessages(supabase, userId, [row]))[0]!;
 }

@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import { MessageSquare, X, Maximize2, Minimize2 } from "lucide-react";
+import { MessageSquare, X, Maximize2, Minimize2, Pin, Star } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -62,6 +62,13 @@ export function ProjectChatDialog({
     sending,
     sendMessage,
     sendSpecial,
+    editMessage,
+    forwardMessage,
+    toggleStar,
+    starredIds,
+    readMarks,
+    hasEarlier,
+    loadEarlier,
     deleteMessage,
     togglePin,
     uploadAttachment,
@@ -174,7 +181,11 @@ export function ProjectChatDialog({
   const [showCallHistory, setShowCallHistory] = useState(false);
   const [highlightedMessageId, setHighlightedMessageId] = useState<string | null>(null);
   const [replyTo, setReplyTo] = useState<string | null>(null);
+  const [starredOnly, setStarredOnly] = useState(false);
+  const [forwarding, setForwarding] = useState<(typeof messages)[number] | null>(null);
+  const [loadingEarlier, setLoadingEarlier] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const lastShown = useRef<string | null>(null);
   const messageRefs = useRef<Map<string, HTMLDivElement>>(new Map());
 
   // Typing indicator
@@ -185,12 +196,23 @@ export function ProjectChatDialog({
 
   // Auto-scroll to bottom on new messages
   useEffect(() => {
-    if (!highlightedMessageId) {
-      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    // Follows the newest message only: bringing in earlier ones must not pull the view back down.
+    const last = messages[messages.length - 1]?.id ?? null;
+    if (!highlightedMessageId && last !== lastShown.current) {
+      messagesEndRef.current?.scrollIntoView({ behavior: lastShown.current ? "smooth" : "auto" });
     }
+    lastShown.current = last;
   }, [messages, highlightedMessageId]);
 
-  const groupedMessages = messages.reduce((acc, msg) => {
+  const shownMessages = starredOnly ? messages.filter((msg) => starredIds.has(msg.id)) : messages;
+  const pinnedMessage = [...messages].reverse().find((msg) => msg.is_pinned) ?? null;
+  const otherMembers = Math.max(0, members.length - 1);
+  const readByAll = (createdAt: string) => {
+    const at = new Date(createdAt).getTime();
+    return otherMembers > 0 && readMarks.filter((mark) => mark >= at).length >= otherMembers;
+  };
+
+  const groupedMessages = shownMessages.reduce((acc, msg) => {
     const date = new Date(msg.created_at).toLocaleDateString();
     if (!acc[date]) acc[date] = [];
     acc[date].push(msg);
@@ -212,6 +234,7 @@ export function ProjectChatDialog({
     setShowMembers(false);
     setShowSearch(false);
     setReplyTo(null);
+    setStarredOnly(false);
   };
 
   const handleDirectSelect = (chat: DirectChat) => {
@@ -305,6 +328,32 @@ export function ProjectChatDialog({
 
   return (
     <>
+      <Dialog open={!!forwarding} onOpenChange={(next) => (next ? undefined : setForwarding(null))}>
+        <DialogContent className="max-w-sm rounded-2xl">
+          <DialogHeader>
+            <DialogTitle>Forward to</DialogTitle>
+          </DialogHeader>
+          <div className="max-h-[50vh] space-y-1 overflow-y-auto">
+            {chatGroups.map((group) => (
+              <button
+                key={group.id}
+                type="button"
+                className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm hover:bg-muted"
+                onClick={async () => {
+                  const message = forwarding;
+                  setForwarding(null);
+                  if (message) await forwardMessage(message, group.id);
+                }}
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 font-semibold text-primary">
+                  {group.name.charAt(0).toUpperCase()}
+                </span>
+                <span className="min-w-0 flex-1 truncate font-medium">{group.name}</span>
+              </button>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent
           className={cn(
@@ -365,6 +414,7 @@ export function ProjectChatDialog({
                       onVideoCall={() => setCallType("video")}
                       onSettings={() => setShowSettings(true)}
                       onCallHistory={() => setShowCallHistory(true)}
+                      onStarred={() => setStarredOnly((on) => !on)}
                       isAdmin={isAdmin}
                     />
                     <MessageSearch
@@ -378,6 +428,29 @@ export function ProjectChatDialog({
                   {/* Active call banner */}
                   <ActiveCallBanner groupId={selectedGroup.id} onJoin={handleJoinCall} />
 
+                  {pinnedMessage && !starredOnly && (
+                    <button
+                      type="button"
+                      onClick={() => handleNavigateToMessage(pinnedMessage.id)}
+                      className="flex w-full items-center gap-2 border-b border-border bg-card px-3 py-2 text-left hover:bg-muted/60"
+                    >
+                      <Pin className="h-4 w-4 shrink-0 text-primary" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[11px] font-semibold text-primary">Pinned message</span>
+                        <span className="block truncate text-xs text-muted-foreground">
+                          {pinnedMessage.message_type === "text" ? pinnedMessage.content.replace(/@\[([^\]]+)\]\(([^)]+)\)/g, "@$1") || pinnedMessage.attachment_name || "Attachment" : pinnedMessage.message_type === "poll" ? "Poll" : pinnedMessage.message_type === "event" ? "Event" : pinnedMessage.message_type === "location" ? "Location" : pinnedMessage.content}
+                        </span>
+                      </span>
+                    </button>
+                  )}
+                  {starredOnly && (
+                    <div className="flex items-center gap-2 border-b border-border bg-card px-3 py-2 text-xs">
+                      <Star className="h-4 w-4 shrink-0 text-primary" />
+                      <span className="flex-1 font-medium">Showing your starred messages</span>
+                      <Button variant="ghost" size="sm" className="h-7" onClick={() => setStarredOnly(false)}>Show all</Button>
+                    </div>
+                  )}
+
                   {/* Messages */}
                   <ScrollArea
                     className="flex-1"
@@ -388,6 +461,23 @@ export function ProjectChatDialog({
                     }}
                   >
                     <div className="py-4">
+                      {hasEarlier && !starredOnly && (
+                        <div className="flex justify-center pb-2">
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            className="h-8 rounded-full text-xs"
+                            disabled={loadingEarlier}
+                            onClick={async () => {
+                              setLoadingEarlier(true);
+                              await loadEarlier();
+                              setLoadingEarlier(false);
+                            }}
+                          >
+                            {loadingEarlier ? "Loading…" : "Load earlier messages"}
+                          </Button>
+                        </div>
+                      )}
                       {Object.entries(groupedMessages).map(([date, msgs]) => (
                         <div key={date}>
                           <div className="flex justify-center my-4">
@@ -421,12 +511,24 @@ export function ProjectChatDialog({
                                   onReply={() => setReplyTo(msg.id)}
                                   onDelete={() => deleteMessage(msg.id)}
                                   onTogglePin={() => togglePin(msg.id, !msg.is_pinned)}
+                                  replyTo={msg.reply_to_id ? messages.find((m) => m.id === msg.reply_to_id) : undefined}
+                                  onJumpToReply={() => (msg.reply_to_id ? handleNavigateToMessage(msg.reply_to_id) : undefined)}
+                                  isStarred={starredIds.has(msg.id)}
+                                  readByAll={readByAll(msg.created_at)}
+                                  onEdit={(content) => editMessage(msg.id, content)}
+                                  onForward={() => setForwarding(msg)}
+                                  onToggleStar={() => toggleStar(msg.id)}
                                 />
                               </div>
                             );
                           })}
                         </div>
                       ))}
+                      {starredOnly && shownMessages.length === 0 && messages.length > 0 && (
+                        <p className="px-6 py-10 text-center text-sm text-muted-foreground">
+                          No starred messages in this chat yet. Open a message's menu and choose Star to keep it here.
+                        </p>
+                      )}
                       {messages.length === 0 && (
                         <div className="flex flex-col items-center justify-center h-64 text-center">
                           <div className="w-16 h-16 rounded-full bg-primary/5 flex items-center justify-center mb-4">

@@ -55,8 +55,13 @@ import { Route as ApiPublicMobileChatIndexRouteImport } from './routes/api/publi
 import { Route as ApiPublicMobileChatIdRouteImport } from './routes/api/public/mobile/chat/$id'
 import { Route as ApiPublicMobileChatBlockRouteImport } from './routes/api/public/mobile/chat/block'
 import { Route as ApiPublicMobileChatCallRouteImport } from './routes/api/public/mobile/chat/call'
+import { Route as ApiPublicMobileChatMessageRouteImport } from './routes/api/public/mobile/chat/message'
 import { Route as ApiPublicMobileChatReadRouteImport } from './routes/api/public/mobile/chat/read'
 import { Route as ApiPublicMobileChatReportRouteImport } from './routes/api/public/mobile/chat/report'
+import { Route as ApiPublicMobileChatSearchRouteImport } from './routes/api/public/mobile/chat/search'
+import { Route as ApiPublicMobileChatTypingRouteImport } from './routes/api/public/mobile/chat/typing'
+import { Route as ApiPublicMobileChatUploadRouteImport } from './routes/api/public/mobile/chat/upload'
+import { Route as ApiPublicMobileChatVoteRouteImport } from './routes/api/public/mobile/chat/vote'
 import { Route as ApiPublicMobileDeviceEntriesRouteImport } from './routes/api/public/mobile/device/entries'
 import { Route as ApiPublicMobileDeviceJoinRouteImport } from './routes/api/public/mobile/device/join'
 import { Route as ApiPublicMobileDevicePicturesRouteImport } from './routes/api/public/mobile/device/pictures'
@@ -333,6 +338,12 @@ const ApiPublicMobileChatCallRoute = ApiPublicMobileChatCallRouteImport.update({
   path: '/api/public/mobile/chat/call',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicMobileChatMessageRoute =
+  ApiPublicMobileChatMessageRouteImport.update({
+    id: '/api/public/mobile/chat/message',
+    path: '/api/public/mobile/chat/message',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicMobileChatReadRoute = ApiPublicMobileChatReadRouteImport.update({
   id: '/api/public/mobile/chat/read',
   path: '/api/public/mobile/chat/read',
@@ -344,6 +355,29 @@ const ApiPublicMobileChatReportRoute =
     path: '/api/public/mobile/chat/report',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicMobileChatSearchRoute =
+  ApiPublicMobileChatSearchRouteImport.update({
+    id: '/api/public/mobile/chat/search',
+    path: '/api/public/mobile/chat/search',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicMobileChatTypingRoute =
+  ApiPublicMobileChatTypingRouteImport.update({
+    id: '/api/public/mobile/chat/typing',
+    path: '/api/public/mobile/chat/typing',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicMobileChatUploadRoute =
+  ApiPublicMobileChatUploadRouteImport.update({
+    id: '/api/public/mobile/chat/upload',
+    path: '/api/public/mobile/chat/upload',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicMobileChatVoteRoute = ApiPublicMobileChatVoteRouteImport.update({
+  id: '/api/public/mobile/chat/vote',
+  path: '/api/public/mobile/chat/vote',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicMobileDeviceEntriesRoute =
   ApiPublicMobileDeviceEntriesRouteImport.update({
     id: '/api/public/mobile/device/entries',
@@ -575,8 +609,13 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/chat/$id': typeof ApiPublicMobileChatIdRoute
   '/api/public/mobile/chat/block': typeof ApiPublicMobileChatBlockRoute
   '/api/public/mobile/chat/call': typeof ApiPublicMobileChatCallRoute
+  '/api/public/mobile/chat/message': typeof ApiPublicMobileChatMessageRoute
   '/api/public/mobile/chat/read': typeof ApiPublicMobileChatReadRoute
   '/api/public/mobile/chat/report': typeof ApiPublicMobileChatReportRoute
+  '/api/public/mobile/chat/search': typeof ApiPublicMobileChatSearchRoute
+  '/api/public/mobile/chat/typing': typeof ApiPublicMobileChatTypingRoute
+  '/api/public/mobile/chat/upload': typeof ApiPublicMobileChatUploadRoute
+  '/api/public/mobile/chat/vote': typeof ApiPublicMobileChatVoteRoute
   '/api/public/mobile/device/entries': typeof ApiPublicMobileDeviceEntriesRoute
   '/api/public/mobile/device/join': typeof ApiPublicMobileDeviceJoinRoute
   '/api/public/mobile/device/pictures': typeof ApiPublicMobileDevicePicturesRoute
@@ -656,8 +695,13 @@ export interface FileRoutesByTo {
   '/api/public/mobile/chat/$id': typeof ApiPublicMobileChatIdRoute
   '/api/public/mobile/chat/block': typeof ApiPublicMobileChatBlockRoute
   '/api/public/mobile/chat/call': typeof ApiPublicMobileChatCallRoute
+  '/api/public/mobile/chat/message': typeof ApiPublicMobileChatMessageRoute
   '/api/public/mobile/chat/read': typeof ApiPublicMobileChatReadRoute
   '/api/public/mobile/chat/report': typeof ApiPublicMobileChatReportRoute
+  '/api/public/mobile/chat/search': typeof ApiPublicMobileChatSearchRoute
+  '/api/public/mobile/chat/typing': typeof ApiPublicMobileChatTypingRoute
+  '/api/public/mobile/chat/upload': typeof ApiPublicMobileChatUploadRoute
+  '/api/public/mobile/chat/vote': typeof ApiPublicMobileChatVoteRoute
   '/api/public/mobile/device/entries': typeof ApiPublicMobileDeviceEntriesRoute
   '/api/public/mobile/device/join': typeof ApiPublicMobileDeviceJoinRoute
   '/api/public/mobile/device/pictures': typeof ApiPublicMobileDevicePicturesRoute
@@ -738,8 +782,13 @@ export interface FileRoutesById {
   '/api/public/mobile/chat/$id': typeof ApiPublicMobileChatIdRoute
   '/api/public/mobile/chat/block': typeof ApiPublicMobileChatBlockRoute
   '/api/public/mobile/chat/call': typeof ApiPublicMobileChatCallRoute
+  '/api/public/mobile/chat/message': typeof ApiPublicMobileChatMessageRoute
   '/api/public/mobile/chat/read': typeof ApiPublicMobileChatReadRoute
   '/api/public/mobile/chat/report': typeof ApiPublicMobileChatReportRoute
+  '/api/public/mobile/chat/search': typeof ApiPublicMobileChatSearchRoute
+  '/api/public/mobile/chat/typing': typeof ApiPublicMobileChatTypingRoute
+  '/api/public/mobile/chat/upload': typeof ApiPublicMobileChatUploadRoute
+  '/api/public/mobile/chat/vote': typeof ApiPublicMobileChatVoteRoute
   '/api/public/mobile/device/entries': typeof ApiPublicMobileDeviceEntriesRoute
   '/api/public/mobile/device/join': typeof ApiPublicMobileDeviceJoinRoute
   '/api/public/mobile/device/pictures': typeof ApiPublicMobileDevicePicturesRoute
@@ -821,8 +870,13 @@ export interface FileRouteTypes {
     | '/api/public/mobile/chat/$id'
     | '/api/public/mobile/chat/block'
     | '/api/public/mobile/chat/call'
+    | '/api/public/mobile/chat/message'
     | '/api/public/mobile/chat/read'
     | '/api/public/mobile/chat/report'
+    | '/api/public/mobile/chat/search'
+    | '/api/public/mobile/chat/typing'
+    | '/api/public/mobile/chat/upload'
+    | '/api/public/mobile/chat/vote'
     | '/api/public/mobile/device/entries'
     | '/api/public/mobile/device/join'
     | '/api/public/mobile/device/pictures'
@@ -902,8 +956,13 @@ export interface FileRouteTypes {
     | '/api/public/mobile/chat/$id'
     | '/api/public/mobile/chat/block'
     | '/api/public/mobile/chat/call'
+    | '/api/public/mobile/chat/message'
     | '/api/public/mobile/chat/read'
     | '/api/public/mobile/chat/report'
+    | '/api/public/mobile/chat/search'
+    | '/api/public/mobile/chat/typing'
+    | '/api/public/mobile/chat/upload'
+    | '/api/public/mobile/chat/vote'
     | '/api/public/mobile/device/entries'
     | '/api/public/mobile/device/join'
     | '/api/public/mobile/device/pictures'
@@ -983,8 +1042,13 @@ export interface FileRouteTypes {
     | '/api/public/mobile/chat/$id'
     | '/api/public/mobile/chat/block'
     | '/api/public/mobile/chat/call'
+    | '/api/public/mobile/chat/message'
     | '/api/public/mobile/chat/read'
     | '/api/public/mobile/chat/report'
+    | '/api/public/mobile/chat/search'
+    | '/api/public/mobile/chat/typing'
+    | '/api/public/mobile/chat/upload'
+    | '/api/public/mobile/chat/vote'
     | '/api/public/mobile/device/entries'
     | '/api/public/mobile/device/join'
     | '/api/public/mobile/device/pictures'
@@ -1065,8 +1129,13 @@ export interface RootRouteChildren {
   ApiPublicMobileChatIdRoute: typeof ApiPublicMobileChatIdRoute
   ApiPublicMobileChatBlockRoute: typeof ApiPublicMobileChatBlockRoute
   ApiPublicMobileChatCallRoute: typeof ApiPublicMobileChatCallRoute
+  ApiPublicMobileChatMessageRoute: typeof ApiPublicMobileChatMessageRoute
   ApiPublicMobileChatReadRoute: typeof ApiPublicMobileChatReadRoute
   ApiPublicMobileChatReportRoute: typeof ApiPublicMobileChatReportRoute
+  ApiPublicMobileChatSearchRoute: typeof ApiPublicMobileChatSearchRoute
+  ApiPublicMobileChatTypingRoute: typeof ApiPublicMobileChatTypingRoute
+  ApiPublicMobileChatUploadRoute: typeof ApiPublicMobileChatUploadRoute
+  ApiPublicMobileChatVoteRoute: typeof ApiPublicMobileChatVoteRoute
   ApiPublicMobileDeviceEntriesRoute: typeof ApiPublicMobileDeviceEntriesRoute
   ApiPublicMobileDeviceJoinRoute: typeof ApiPublicMobileDeviceJoinRoute
   ApiPublicMobileDevicePicturesRoute: typeof ApiPublicMobileDevicePicturesRoute
@@ -1425,6 +1494,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobileChatCallRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/mobile/chat/message': {
+      id: '/api/public/mobile/chat/message'
+      path: '/api/public/mobile/chat/message'
+      fullPath: '/api/public/mobile/chat/message'
+      preLoaderRoute: typeof ApiPublicMobileChatMessageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/mobile/chat/read': {
       id: '/api/public/mobile/chat/read'
       path: '/api/public/mobile/chat/read'
@@ -1437,6 +1513,34 @@ declare module '@tanstack/react-router' {
       path: '/api/public/mobile/chat/report'
       fullPath: '/api/public/mobile/chat/report'
       preLoaderRoute: typeof ApiPublicMobileChatReportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/chat/search': {
+      id: '/api/public/mobile/chat/search'
+      path: '/api/public/mobile/chat/search'
+      fullPath: '/api/public/mobile/chat/search'
+      preLoaderRoute: typeof ApiPublicMobileChatSearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/chat/typing': {
+      id: '/api/public/mobile/chat/typing'
+      path: '/api/public/mobile/chat/typing'
+      fullPath: '/api/public/mobile/chat/typing'
+      preLoaderRoute: typeof ApiPublicMobileChatTypingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/chat/upload': {
+      id: '/api/public/mobile/chat/upload'
+      path: '/api/public/mobile/chat/upload'
+      fullPath: '/api/public/mobile/chat/upload'
+      preLoaderRoute: typeof ApiPublicMobileChatUploadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/chat/vote': {
+      id: '/api/public/mobile/chat/vote'
+      path: '/api/public/mobile/chat/vote'
+      fullPath: '/api/public/mobile/chat/vote'
+      preLoaderRoute: typeof ApiPublicMobileChatVoteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/mobile/device/entries': {
@@ -1705,8 +1809,13 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMobileChatIdRoute: ApiPublicMobileChatIdRoute,
   ApiPublicMobileChatBlockRoute: ApiPublicMobileChatBlockRoute,
   ApiPublicMobileChatCallRoute: ApiPublicMobileChatCallRoute,
+  ApiPublicMobileChatMessageRoute: ApiPublicMobileChatMessageRoute,
   ApiPublicMobileChatReadRoute: ApiPublicMobileChatReadRoute,
   ApiPublicMobileChatReportRoute: ApiPublicMobileChatReportRoute,
+  ApiPublicMobileChatSearchRoute: ApiPublicMobileChatSearchRoute,
+  ApiPublicMobileChatTypingRoute: ApiPublicMobileChatTypingRoute,
+  ApiPublicMobileChatUploadRoute: ApiPublicMobileChatUploadRoute,
+  ApiPublicMobileChatVoteRoute: ApiPublicMobileChatVoteRoute,
   ApiPublicMobileDeviceEntriesRoute: ApiPublicMobileDeviceEntriesRoute,
   ApiPublicMobileDeviceJoinRoute: ApiPublicMobileDeviceJoinRoute,
   ApiPublicMobileDevicePicturesRoute: ApiPublicMobileDevicePicturesRoute,

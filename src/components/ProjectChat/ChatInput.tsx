@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
-import { Send, Smile, Paperclip, Mic, X, Image, FileText, Loader2, Music, Video } from "lucide-react";
+import { Send, Smile, Paperclip, Mic, X, Image, FileText, Loader2, Music, Video, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
@@ -45,6 +45,68 @@ export function ChatInput({
   const [mentionIndex, setMentionIndex] = useState(0);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Voice notes: recorded in the browser, then stored and sent like any other attachment.
+  const [recording, setRecording] = useState(false);
+  const [recordSeconds, setRecordSeconds] = useState(0);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const keepRecording = useRef(true);
+  const canRecord = typeof window !== "undefined" && typeof MediaRecorder !== "undefined" && !!navigator.mediaDevices?.getUserMedia;
+
+  useEffect(() => {
+    if (!recording) return;
+    const started = Date.now();
+    const timer = setInterval(() => setRecordSeconds(Math.floor((Date.now() - started) / 1000)), 250);
+    return () => clearInterval(timer);
+  }, [recording]);
+  // Leaving the chat stops the microphone.
+  useEffect(
+    () => () => {
+      keepRecording.current = false;
+      if (recorderRef.current?.state === "recording") recorderRef.current.stop();
+    },
+    [],
+  );
+
+  const startRecording = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // MP4 sound plays on every phone; browsers that cannot record it fall back to WebM.
+      const type = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"].find((each) => MediaRecorder.isTypeSupported(each));
+      const recorder = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 64000 } : undefined);
+      const chunks: Blob[] = [];
+      recorder.ondataavailable = (event) => {
+        if (event.data.size) chunks.push(event.data);
+      };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((track) => track.stop());
+        setRecording(false);
+        recorderRef.current = null;
+        const mime = (recorder.mimeType || type || "audio/webm").split(";")[0] || "audio/webm";
+        const blob = new Blob(chunks, { type: mime });
+        if (!keepRecording.current || blob.size < 1200) return;
+        setUploading(true);
+        try {
+          const file = new File([blob], `Voice note.${mime === "audio/mp4" ? "m4a" : "webm"}`, { type: mime });
+          const stored = await onUpload(file);
+          if (stored) onSend("", stored);
+        } finally {
+          setUploading(false);
+        }
+      };
+      keepRecording.current = true;
+      recorderRef.current = recorder;
+      setRecordSeconds(0);
+      recorder.start();
+      setRecording(true);
+    } catch {
+      alert("The microphone could not be started. Allow microphone access for this site and try again.");
+    }
+  };
+  const stopRecording = (send: boolean) => {
+    keepRecording.current = send;
+    if (recorderRef.current?.state === "recording") recorderRef.current.stop();
+  };
 
   const filteredMembers = useMemo(() => {
     if (!mentionSearch) return members;
@@ -305,7 +367,30 @@ export function ChatInput({
             </button>
           </div>
 
-          {(message.trim() || attachment) ? (
+          {recording ? (
+            <div className="flex flex-shrink-0 items-center gap-1">
+              <span className="flex items-center gap-1.5 rounded-full bg-destructive/10 px-2.5 py-1.5 text-xs font-medium tabular-nums text-destructive" role="status">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-destructive" />
+                {Math.floor(recordSeconds / 60)}:{String(recordSeconds % 60).padStart(2, "0")}
+              </span>
+              <Button variant="ghost" size="icon" className="h-10 w-10 text-destructive" onClick={() => stopRecording(false)} aria-label="Cancel the voice note">
+                <Trash2 className="h-5 w-5" />
+              </Button>
+              <Button size="icon" className="h-10 w-10 rounded-full" onClick={() => stopRecording(true)} aria-label="Send the voice note">
+                <Send className="h-5 w-5" />
+              </Button>
+            </div>
+          ) : !message.trim() && !attachment && canRecord ? (
+            <Button
+              size="icon"
+              className="h-10 w-10 flex-shrink-0 rounded-full bg-primary hover:bg-primary/90 shadow-xs"
+              onClick={startRecording}
+              disabled={disabled || uploading}
+              aria-label="Record a voice note"
+            >
+              {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Mic className="h-5 w-5" />}
+            </Button>
+          ) : (message.trim() || attachment) ? (
             <Button
               onClick={handleSend}
               disabled={disabled || (!message.trim() && !attachment)}

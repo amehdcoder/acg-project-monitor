@@ -22,7 +22,9 @@ export function TypingIndicator({ chatGroupId, currentUserId }: TypingIndicatorP
         .from("typing_indicators")
         .select("user_id")
         .eq("chat_group_id", chatGroupId)
-        .neq("user_id", currentUserId);
+        .neq("user_id", currentUserId)
+        // A mark left behind by a phone or tab that lost its connection is not shown for ever.
+        .gte("started_at", new Date(Date.now() - 15000).toISOString());
 
       if (data && data.length > 0) {
         const userIds = data.map((t) => t.user_id);

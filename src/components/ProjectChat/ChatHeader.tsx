@@ -7,8 +7,7 @@ import {
   Video,
   Settings,
   UserPlus,
-  History,
-} from "lucide-react";
+  History, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -31,6 +30,7 @@ interface ChatHeaderProps {
   onVideoCall: () => void;
   onSettings: () => void;
   onCallHistory: () => void;
+  onStarred?: (() => void) | undefined;
   isAdmin: boolean;
 }
 
@@ -45,6 +45,7 @@ export function ChatHeader({
   onVideoCall,
   onSettings,
   onCallHistory,
+  onStarred,
   isAdmin,
 }: ChatHeaderProps) {
   const memberCount = members.length;
@@ -119,6 +120,12 @@ export function ChatHeader({
               <Users className="mr-2 h-4 w-4" />
               View Members
             </DropdownMenuItem>
+            {onStarred && (
+              <DropdownMenuItem onClick={onStarred}>
+                <Star className="mr-2 h-4 w-4" />
+                Starred Messages
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem onClick={onCallHistory}>
               <History className="mr-2 h-4 w-4" />
               Call History
