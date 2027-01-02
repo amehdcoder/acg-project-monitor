@@ -18,6 +18,8 @@ import { backHeaderLeft } from "@/components/back-button";
 import { platformStackOptions } from "../components/native/stackOptions";
 import { OSBridge } from "../components/os/OSBridge";
 import { ExpandHost } from "../components/ui/ExpandCard";
+import { IncomingCallHost } from "@/components/incoming-call";
+import { ChatProvider } from "@/lib/chat";
 import { PlacesProvider } from "@/lib/places";
 import { ProjectProvider } from "@/lib/project";
 import { HomeProvider } from "../lib/home";
@@ -101,6 +103,7 @@ export default function RootLayout() {
                     <HomeProvider enabled={signedIn} device={!!device}>
                       <PlacesProvider enabled={signedIn}>
                       <ProjectProvider>
+                      <ChatProvider enabled={signedIn && !device}>
                       <Stack
                         screenOptions={{
                           headerShown: true,
@@ -132,6 +135,8 @@ export default function RootLayout() {
                           <Stack.Screen name="record/livelihood-assessment" options={{ title: "Vulnerability assessment" }} />
                           <Stack.Screen name="record/livelihood-verification" options={{ title: "Home verification" }} />
                           <Stack.Screen name="quiz/[id]" options={{ title: "Quiz" }} />
+                          <Stack.Screen name="chat/[id]" options={{ title: "Chat" }} />
+                          <Stack.Screen name="call" options={{ headerShown: false, presentation: "fullScreenModal", gestureEnabled: false, animation: "fade" }} />
                           <Stack.Screen name="forms/start" options={{ title: "Start new form" }} />
                           <Stack.Screen name="forms/drafts" options={{ title: "Drafts" }} />
                           <Stack.Screen name="forms/ready" options={{ title: "Ready to send" }} />
@@ -147,6 +152,8 @@ export default function RootLayout() {
                           <Stack.Screen name="use-project-code" options={{ title: "Join a project" }} />
                         </Stack.Protected>
                       </Stack>
+                      <IncomingCallHost />
+                      </ChatProvider>
                       </ProjectProvider>
                       </PlacesProvider>
                     </HomeProvider>

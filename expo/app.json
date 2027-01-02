@@ -15,7 +15,12 @@
     "ios": {
       "supportsTablet": false,
       "requireFullScreen": true,
-      "bundleIdentifier": "app.acgprojectmonitor.wjftk4"
+      "bundleIdentifier": "app.acgprojectmonitor.wjftk4",
+      "infoPlist": {
+        "UIBackgroundModes": [
+          "audio"
+        ]
+      }
     },
     "web": {
       "bundler": "metro",
@@ -34,17 +39,17 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Amehnities uses the camera to scan a patient card and to take a beneficiary's photograph for their record, so field teams can recognise the person at follow-up visits.",
-          "microphonePermission": false,
-          "recordAudioAndroid": false
+          "cameraPermission": "Amehnities uses the camera to scan a patient card, to take a beneficiary's photograph for their record, and to show you to your team during a video call in Chat.",
+          "microphonePermission": "Amehnities uses the microphone so your team can hear you during a voice or video call in Chat.",
+          "recordAudioAndroid": true
         }
       ],
       [
         "expo-image-picker",
         {
-          "cameraPermission": "Amehnities uses the camera to scan a patient card and to take a beneficiary's photograph for their record, so field teams can recognise the person at follow-up visits.",
+          "cameraPermission": "Amehnities uses the camera to scan a patient card, to take a beneficiary's photograph for their record, and to show you to your team during a video call in Chat.",
           "photosPermission": "Amehnities lets you choose an existing picture from this phone to attach to a beneficiary's registration or a potential case.",
-          "microphonePermission": false
+          "microphonePermission": "Amehnities uses the microphone so your team can hear you during a voice or video call in Chat."
         }
       ],
       [
@@ -53,6 +58,13 @@
           "locationWhenInUsePermission": "Amehnities records where a form or a beneficiary registration was filled in, so supervisors can confirm field visits.",
           "isIosBackgroundLocationEnabled": false,
           "isAndroidBackgroundLocationEnabled": false
+        }
+      ],
+      [
+        "@config-plugins/react-native-webrtc",
+        {
+          "cameraPermission": "Amehnities uses the camera to scan a patient card, to take a beneficiary's photograph for their record, and to show you to your team during a video call in Chat.",
+          "microphonePermission": "Amehnities uses the microphone so your team can hear you during a voice or video call in Chat."
         }
       ]
     ],

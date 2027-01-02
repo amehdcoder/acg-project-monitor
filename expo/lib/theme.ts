@@ -51,6 +51,12 @@ export const palette = {
   },
 } as const;
 
+// A call is always drawn on a dark scene, whatever the phone's appearance; green answers, red ends.
+export const callColors = { scene: "#08111d", panel: "#14202f", ink: "#ffffff", dim: "#b9c6d8", accept: "#1fa855", end: "#e5372b", active: "#ffffff", activeInk: "#08111d", veil: "rgba(8,17,29,0.45)", chip: "rgba(8,17,29,0.62)", bar: "rgba(20,32,47,0.86)", edge: "rgba(255,255,255,0.25)" } as const;
+
+// One steady colour per person in a group chat; each carries white initials in either appearance.
+export const personTones = ["#0b6bbf", "#0f8a6c", "#b4541a", "#8a3fc0", "#c02a5b", "#2d7d9a", "#6a7a12", "#a0522d"] as const;
+
 export type ColorScheme = keyof typeof palette;
 export type ThemeColors = (typeof palette)[ColorScheme];
 

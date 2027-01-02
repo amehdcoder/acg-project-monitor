@@ -53,6 +53,29 @@ export function attachRecordPhotos(input: AttachRecordPhotosInput): Promise<Atta
   return api.post<AttachRecordPhotosOutput>(`/api/public/mobile/photos/attach`, input);
 }
 
+export interface BlockChatMemberInput {
+  userId: string;
+}
+export interface BlockChatMemberOutput {
+  blocked: boolean;
+}
+/** Hide another person's chat messages from the caller */
+export function blockChatMember(input: BlockChatMemberInput): Promise<BlockChatMemberOutput> {
+  return api.post<BlockChatMemberOutput>(`/api/public/mobile/chat/block`, input);
+}
+
+export interface EndChatCallInput {
+  chatId: string;
+  last?: boolean;
+}
+export interface EndChatCallOutput {
+  ended: boolean;
+}
+/** End the call in a chat group: the caller's own call, or any call once the caller is the last person in it */
+export function endChatCall(input: EndChatCallInput): Promise<EndChatCallOutput> {
+  return api.delete<EndChatCallOutput>(`/api/public/mobile/chat/call` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
 export interface FindBeneficiaryByCaseInput {
   code: string;
   projectId?: string;
@@ -186,6 +209,79 @@ export interface GetCddSetupOutput {
 /** What the CDD registration form offers in one project: the facilities a CDD may be registered under and the form's choices */
 export function getCddSetup(input: GetCddSetupInput): Promise<GetCddSetupOutput> {
   return api.get<GetCddSetupOutput>(`/api/public/mobile/cdds` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
+export interface GetChatInput {
+  id: string;
+  before?: string;
+}
+export interface GetChatOutput {
+  chat: {
+    id: string;
+    name: string;
+    iconUrl: string | null;
+    official: boolean;
+    member: boolean;
+  };
+  me: {
+    id: string;
+    name: string;
+  };
+  members: {
+    id: string;
+    name: string;
+    avatarUrl: string | null;
+    admin: boolean;
+    me: boolean;
+    blocked: boolean;
+  }[];
+  messages: {
+    id: string;
+    senderId: string;
+    senderName: string;
+    mine: boolean;
+    text: string;
+    label: string | null;
+    imageUrl: string | null;
+    reply: {
+      senderName: string;
+      text: string;
+    } | null;
+    edited: boolean;
+    at: string;
+  }[];
+  more: boolean;
+  call: {
+    id: string;
+    video: boolean;
+    startedBy: string;
+    startedByName: string;
+    startedAt: string;
+    mine: boolean;
+  } | null;
+}
+/** One chat group with its members, a page of messages (newest page first, each page oldest to newest) and its running call */
+export function getChat(input: GetChatInput): Promise<GetChatOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetChatOutput>(`/api/public/mobile/chat/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface GetChatCallInput {
+  chatId: string;
+}
+export interface GetChatCallOutput {
+  call: {
+    id: string;
+    video: boolean;
+    startedBy: string;
+    startedByName: string;
+    startedAt: string;
+    mine: boolean;
+  } | null;
+}
+/** The call running in a chat group now, if any */
+export function getChatCall(input: GetChatCallInput): Promise<GetChatCallOutput> {
+  return api.get<GetChatCallOutput>(`/api/public/mobile/chat/call` + "?input=" + encodeURIComponent(JSON.stringify(input)));
 }
 
 export interface GetDeviceSessionInput {
@@ -3888,6 +3984,43 @@ export function listBeneficiaries(input: ListBeneficiariesInput): Promise<ListBe
   return api.get<ListBeneficiariesOutput>(`/api/public/mobile/records` + "?input=" + encodeURIComponent(JSON.stringify(input)));
 }
 
+export interface ListChatsInput {
+  projectId: string;
+}
+export interface ListChatsOutput {
+  me: {
+    id: string;
+    name: string;
+  };
+  chats: {
+    id: string;
+    name: string;
+    description: string | null;
+    iconUrl: string | null;
+    official: boolean;
+    members: number;
+    unread: number;
+    last: {
+      text: string;
+      senderName: string;
+      mine: boolean;
+      at: string;
+    } | null;
+    call: {
+      id: string;
+      video: boolean;
+      startedBy: string;
+      startedByName: string;
+      startedAt: string;
+      mine: boolean;
+    } | null;
+  }[];
+}
+/** The chat groups of one project the caller can use, each with its latest message, unread count and running call */
+export function listChats(input: ListChatsInput): Promise<ListChatsOutput> {
+  return api.get<ListChatsOutput>(`/api/public/mobile/chat` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
 export interface ListFormsOutput {
   forms: {
     id: string;
@@ -4057,6 +4190,17 @@ export interface ListSpecialFormsOutput {
 /** The purpose-built forms (Bloomberg, BMZ and See Clear Eye Health, SARMAAN) the caller may fill in, per project */
 export function listSpecialForms(): Promise<ListSpecialFormsOutput> {
   return api.get<ListSpecialFormsOutput>(`/api/public/mobile/special`);
+}
+
+export interface MarkChatReadInput {
+  chatId: string;
+}
+export interface MarkChatReadOutput {
+  read: boolean;
+}
+/** Mark a chat group read up to its latest message, as opening it on the web does */
+export function markChatRead(input: MarkChatReadInput): Promise<MarkChatReadOutput> {
+  return api.post<MarkChatReadOutput>(`/api/public/mobile/chat/read`, input);
 }
 
 export interface RecordDocumentInput {
@@ -4317,6 +4461,45 @@ export function registerCdd(input: RegisterCddInput): Promise<RegisterCddOutput>
   return api.post<RegisterCddOutput>(`/api/public/mobile/cdds`, input);
 }
 
+export interface ReportChatMessageInput {
+  messageId: string;
+  reason: string;
+}
+export interface ReportChatMessageOutput {
+  reported: boolean;
+}
+/** Report a chat message to the administrators; reporting the same message again keeps the first report */
+export function reportChatMessage(input: ReportChatMessageInput): Promise<ReportChatMessageOutput> {
+  return api.post<ReportChatMessageOutput>(`/api/public/mobile/chat/report`, input);
+}
+
+export interface SendChatMessageInput {
+  id: string;
+  messageId: string;
+  text: string;
+  replyToId?: string;
+}
+export interface SendChatMessageOutput {
+  id: string;
+  senderId: string;
+  senderName: string;
+  mine: boolean;
+  text: string;
+  label: string | null;
+  imageUrl: string | null;
+  reply: {
+    senderName: string;
+    text: string;
+  } | null;
+  edited: boolean;
+  at: string;
+}
+/** Send one text message to a chat group the caller belongs to; sending the same message id again returns the message already kept */
+export function sendChatMessage(input: SendChatMessageInput): Promise<SendChatMessageOutput> {
+  const { id, ...rest } = input;
+  return api.post<SendChatMessageOutput>(`/api/public/mobile/chat/${encodeURIComponent(String(id))}`, rest);
+}
+
 export interface SendDeviceEntryInput {
   token: string;
   kind: "form" | "special" | "microplan";
@@ -4354,6 +4537,36 @@ export interface SetGraduationStepOutput {
 /** Move a person along the Graduation pathway: mapped, verified, or not selected with the reason; sending it again is safe */
 export function setGraduationStep(input: SetGraduationStepInput): Promise<SetGraduationStepOutput> {
   return api.post<SetGraduationStepOutput>(`/api/public/mobile/livelihood/steps`, input);
+}
+
+export interface StartChatCallInput {
+  chatId: string;
+  video: boolean;
+}
+export interface StartChatCallOutput {
+  call: {
+    id: string;
+    video: boolean;
+    startedBy: string;
+    startedByName: string;
+    startedAt: string;
+    mine: boolean;
+  };
+  room: string;
+  iceServers: {
+    urls: string[];
+    username?: string;
+    credential?: string;
+  }[];
+  relay: boolean;
+  me: {
+    id: string;
+    name: string;
+  };
+}
+/** Join the call running in a chat group, or start one (which rings its members); returns the room and the servers the call connects through */
+export function startChatCall(input: StartChatCallInput): Promise<StartChatCallOutput> {
+  return api.post<StartChatCallOutput>(`/api/public/mobile/chat/call`, input);
 }
 
 export interface StartDocumentUploadInput {
@@ -4512,6 +4725,17 @@ export interface SubmitSpecialEntryOutput {
 /** Send one filled-in special form; sending the same entryId again is safe */
 export function submitSpecialEntry(input: SubmitSpecialEntryInput): Promise<SubmitSpecialEntryOutput> {
   return api.post<SubmitSpecialEntryOutput>(`/api/public/mobile/special`, input);
+}
+
+export interface UnblockChatMemberInput {
+  userId: string;
+}
+export interface UnblockChatMemberOutput {
+  blocked: boolean;
+}
+/** Show a blocked person's chat messages to the caller again */
+export function unblockChatMember(input: UnblockChatMemberInput): Promise<UnblockChatMemberOutput> {
+  return api.delete<UnblockChatMemberOutput>(`/api/public/mobile/chat/block` + "?input=" + encodeURIComponent(JSON.stringify(input)));
 }
 
 export interface UploadDevicePictureInput {

@@ -76,6 +76,7 @@ export function useWebRTCCall(
   const screenStreamRef = useRef<MediaStream | null>(null);
   const durationTimer = useRef<ReturnType<typeof setInterval> | null>(null);
   const pendingCandidates = useRef<Map<string, RTCIceCandidateInit[]>>(new Map());
+  const remoteStreams = useRef<Map<string, MediaStream>>(new Map());
   const audioAnalyserRef = useRef<Map<string, { analyser: AnalyserNode; ctx: AudioContext }>>(new Map());
   const forceEndRef = useRef(false);
 
@@ -103,7 +104,7 @@ export function useWebRTCCall(
   }, [connectionState]);
 
   const createPeerConnection = useCallback(
-    (peerId: string, peerName: string): RTCPeerConnection => {
+    (peerId: string, peerName: string, answering = false): RTCPeerConnection => {
       const pc = new RTCPeerConnection(ICE_SERVERS);
 
       // Always create stable audio + video transceivers (sendrecv) so that a
@@ -114,6 +115,10 @@ export function useWebRTCCall(
       const localAudioTrack = localStreamRef.current?.getAudioTracks()[0] ?? null;
       const localVideoTrack = localStreamRef.current?.getVideoTracks()[0] ?? null;
       try {
+        // When answering, tracks added with addTrack take the offer's own slots;
+        // transceivers made here would stay outside the answer, so this side
+        // would neither be heard nor seen.
+        if (answering) throw new Error("answering");
         const audioTx = pc.addTransceiver("audio", { direction: "sendrecv" });
         if (localAudioTrack) audioTx.sender.replaceTrack(localAudioTrack);
         const videoTx = pc.addTransceiver("video", { direction: "sendrecv" });
@@ -146,7 +151,14 @@ export function useWebRTCCall(
 
       // Handle remote stream
       pc.ontrack = (event) => {
-        const remoteStream = event.streams[0];
+        // A track offered from a bare transceiver arrives without a stream of
+        // its own: gather each person's tracks into one stream.
+        let remoteStream: MediaStream | undefined = event.streams[0];
+        if (!remoteStream) {
+          remoteStream = remoteStreams.current.get(peerId) ?? new MediaStream();
+          if (!remoteStream.getTracks().includes(event.track)) remoteStream.addTrack(event.track);
+        }
+        remoteStreams.current.set(peerId, remoteStream);
         if (remoteStream) {
           setParticipants((prev) => {
             const next = new Map(prev);
@@ -225,9 +237,22 @@ export function useWebRTCCall(
 
         case "offer": {
           let pc = peerConnections.current.get(peerId);
-          if (!pc) pc = createPeerConnection(peerId, peerName);
+          const fresh = !pc;
+          if (!pc) pc = createPeerConnection(peerId, peerName, true);
           try {
             await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp!));
+            if (fresh) {
+              // Open every slot this side has no track for yet, so the camera
+              // or a screen share can start later without a new offer.
+              pc.getTransceivers().forEach((slot) => {
+                if (!slot.sender.track && slot.direction !== "sendrecv") {
+                  try {
+                    slot.direction = "sendrecv";
+                    if (localStreamRef.current) slot.sender.setStreams?.(localStreamRef.current);
+                  } catch { /* stays receive-only */ }
+                }
+              });
+            }
             // Flush pending ICE candidates
             const pending = pendingCandidates.current.get(peerId) || [];
             for (const c of pending) {
@@ -295,6 +320,7 @@ export function useWebRTCCall(
             pc.close();
             peerConnections.current.delete(peerId);
           }
+          remoteStreams.current.delete(peerId);
           const audio = audioAnalyserRef.current.get(peerId);
           if (audio) {
             audio.ctx.close();
@@ -591,6 +617,7 @@ export function useWebRTCCall(
         }
 
         pendingCandidates.current.clear();
+        remoteStreams.current.clear();
         setParticipants(new Map());
         setLocalStream(null);
         setDuration(0);

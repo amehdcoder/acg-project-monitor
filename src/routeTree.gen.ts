@@ -51,6 +51,12 @@ import { Route as ApiPublicMobileRecordSetupRouteImport } from './routes/api/pub
 import { Route as ApiPublicMobileReferralsRouteImport } from './routes/api/public/mobile/referrals'
 import { Route as ApiPublicMobileServicesRouteImport } from './routes/api/public/mobile/services'
 import { Route as ApiPublicMobileSubmissionsRouteImport } from './routes/api/public/mobile/submissions'
+import { Route as ApiPublicMobileChatIndexRouteImport } from './routes/api/public/mobile/chat/index'
+import { Route as ApiPublicMobileChatIdRouteImport } from './routes/api/public/mobile/chat/$id'
+import { Route as ApiPublicMobileChatBlockRouteImport } from './routes/api/public/mobile/chat/block'
+import { Route as ApiPublicMobileChatCallRouteImport } from './routes/api/public/mobile/chat/call'
+import { Route as ApiPublicMobileChatReadRouteImport } from './routes/api/public/mobile/chat/read'
+import { Route as ApiPublicMobileChatReportRouteImport } from './routes/api/public/mobile/chat/report'
 import { Route as ApiPublicMobileDeviceEntriesRouteImport } from './routes/api/public/mobile/device/entries'
 import { Route as ApiPublicMobileDeviceJoinRouteImport } from './routes/api/public/mobile/device/join'
 import { Route as ApiPublicMobileDevicePicturesRouteImport } from './routes/api/public/mobile/device/pictures'
@@ -305,6 +311,39 @@ const ApiPublicMobileSubmissionsRoute =
     path: '/api/public/mobile/submissions',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicMobileChatIndexRoute =
+  ApiPublicMobileChatIndexRouteImport.update({
+    id: '/api/public/mobile/chat/',
+    path: '/api/public/mobile/chat/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicMobileChatIdRoute = ApiPublicMobileChatIdRouteImport.update({
+  id: '/api/public/mobile/chat/$id',
+  path: '/api/public/mobile/chat/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicMobileChatBlockRoute =
+  ApiPublicMobileChatBlockRouteImport.update({
+    id: '/api/public/mobile/chat/block',
+    path: '/api/public/mobile/chat/block',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicMobileChatCallRoute = ApiPublicMobileChatCallRouteImport.update({
+  id: '/api/public/mobile/chat/call',
+  path: '/api/public/mobile/chat/call',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicMobileChatReadRoute = ApiPublicMobileChatReadRouteImport.update({
+  id: '/api/public/mobile/chat/read',
+  path: '/api/public/mobile/chat/read',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicMobileChatReportRoute =
+  ApiPublicMobileChatReportRouteImport.update({
+    id: '/api/public/mobile/chat/report',
+    path: '/api/public/mobile/chat/report',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicMobileDeviceEntriesRoute =
   ApiPublicMobileDeviceEntriesRouteImport.update({
     id: '/api/public/mobile/device/entries',
@@ -533,6 +572,11 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/referrals': typeof ApiPublicMobileReferralsRoute
   '/api/public/mobile/services': typeof ApiPublicMobileServicesRoute
   '/api/public/mobile/submissions': typeof ApiPublicMobileSubmissionsRoute
+  '/api/public/mobile/chat/$id': typeof ApiPublicMobileChatIdRoute
+  '/api/public/mobile/chat/block': typeof ApiPublicMobileChatBlockRoute
+  '/api/public/mobile/chat/call': typeof ApiPublicMobileChatCallRoute
+  '/api/public/mobile/chat/read': typeof ApiPublicMobileChatReadRoute
+  '/api/public/mobile/chat/report': typeof ApiPublicMobileChatReportRoute
   '/api/public/mobile/device/entries': typeof ApiPublicMobileDeviceEntriesRoute
   '/api/public/mobile/device/join': typeof ApiPublicMobileDeviceJoinRoute
   '/api/public/mobile/device/pictures': typeof ApiPublicMobileDevicePicturesRoute
@@ -556,6 +600,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/records/work': typeof ApiPublicMobileRecordsWorkRoute
   '/api/public/mobile/special/$id': typeof ApiPublicMobileSpecialIdRoute
   '/api/public/mobile/special/photos': typeof ApiPublicMobileSpecialPhotosRoute
+  '/api/public/mobile/chat/': typeof ApiPublicMobileChatIndexRoute
   '/api/public/mobile/documents/': typeof ApiPublicMobileDocumentsIndexRoute
   '/api/public/mobile/forms/': typeof ApiPublicMobileFormsIndexRoute
   '/api/public/mobile/kobo/': typeof ApiPublicMobileKoboIndexRoute
@@ -608,6 +653,11 @@ export interface FileRoutesByTo {
   '/api/public/mobile/referrals': typeof ApiPublicMobileReferralsRoute
   '/api/public/mobile/services': typeof ApiPublicMobileServicesRoute
   '/api/public/mobile/submissions': typeof ApiPublicMobileSubmissionsRoute
+  '/api/public/mobile/chat/$id': typeof ApiPublicMobileChatIdRoute
+  '/api/public/mobile/chat/block': typeof ApiPublicMobileChatBlockRoute
+  '/api/public/mobile/chat/call': typeof ApiPublicMobileChatCallRoute
+  '/api/public/mobile/chat/read': typeof ApiPublicMobileChatReadRoute
+  '/api/public/mobile/chat/report': typeof ApiPublicMobileChatReportRoute
   '/api/public/mobile/device/entries': typeof ApiPublicMobileDeviceEntriesRoute
   '/api/public/mobile/device/join': typeof ApiPublicMobileDeviceJoinRoute
   '/api/public/mobile/device/pictures': typeof ApiPublicMobileDevicePicturesRoute
@@ -631,6 +681,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/records/work': typeof ApiPublicMobileRecordsWorkRoute
   '/api/public/mobile/special/$id': typeof ApiPublicMobileSpecialIdRoute
   '/api/public/mobile/special/photos': typeof ApiPublicMobileSpecialPhotosRoute
+  '/api/public/mobile/chat': typeof ApiPublicMobileChatIndexRoute
   '/api/public/mobile/documents': typeof ApiPublicMobileDocumentsIndexRoute
   '/api/public/mobile/forms': typeof ApiPublicMobileFormsIndexRoute
   '/api/public/mobile/kobo': typeof ApiPublicMobileKoboIndexRoute
@@ -684,6 +735,11 @@ export interface FileRoutesById {
   '/api/public/mobile/referrals': typeof ApiPublicMobileReferralsRoute
   '/api/public/mobile/services': typeof ApiPublicMobileServicesRoute
   '/api/public/mobile/submissions': typeof ApiPublicMobileSubmissionsRoute
+  '/api/public/mobile/chat/$id': typeof ApiPublicMobileChatIdRoute
+  '/api/public/mobile/chat/block': typeof ApiPublicMobileChatBlockRoute
+  '/api/public/mobile/chat/call': typeof ApiPublicMobileChatCallRoute
+  '/api/public/mobile/chat/read': typeof ApiPublicMobileChatReadRoute
+  '/api/public/mobile/chat/report': typeof ApiPublicMobileChatReportRoute
   '/api/public/mobile/device/entries': typeof ApiPublicMobileDeviceEntriesRoute
   '/api/public/mobile/device/join': typeof ApiPublicMobileDeviceJoinRoute
   '/api/public/mobile/device/pictures': typeof ApiPublicMobileDevicePicturesRoute
@@ -707,6 +763,7 @@ export interface FileRoutesById {
   '/api/public/mobile/records/work': typeof ApiPublicMobileRecordsWorkRoute
   '/api/public/mobile/special/$id': typeof ApiPublicMobileSpecialIdRoute
   '/api/public/mobile/special/photos': typeof ApiPublicMobileSpecialPhotosRoute
+  '/api/public/mobile/chat/': typeof ApiPublicMobileChatIndexRoute
   '/api/public/mobile/documents/': typeof ApiPublicMobileDocumentsIndexRoute
   '/api/public/mobile/forms/': typeof ApiPublicMobileFormsIndexRoute
   '/api/public/mobile/kobo/': typeof ApiPublicMobileKoboIndexRoute
@@ -761,6 +818,11 @@ export interface FileRouteTypes {
     | '/api/public/mobile/referrals'
     | '/api/public/mobile/services'
     | '/api/public/mobile/submissions'
+    | '/api/public/mobile/chat/$id'
+    | '/api/public/mobile/chat/block'
+    | '/api/public/mobile/chat/call'
+    | '/api/public/mobile/chat/read'
+    | '/api/public/mobile/chat/report'
     | '/api/public/mobile/device/entries'
     | '/api/public/mobile/device/join'
     | '/api/public/mobile/device/pictures'
@@ -784,6 +846,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/records/work'
     | '/api/public/mobile/special/$id'
     | '/api/public/mobile/special/photos'
+    | '/api/public/mobile/chat/'
     | '/api/public/mobile/documents/'
     | '/api/public/mobile/forms/'
     | '/api/public/mobile/kobo/'
@@ -836,6 +899,11 @@ export interface FileRouteTypes {
     | '/api/public/mobile/referrals'
     | '/api/public/mobile/services'
     | '/api/public/mobile/submissions'
+    | '/api/public/mobile/chat/$id'
+    | '/api/public/mobile/chat/block'
+    | '/api/public/mobile/chat/call'
+    | '/api/public/mobile/chat/read'
+    | '/api/public/mobile/chat/report'
     | '/api/public/mobile/device/entries'
     | '/api/public/mobile/device/join'
     | '/api/public/mobile/device/pictures'
@@ -859,6 +927,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/records/work'
     | '/api/public/mobile/special/$id'
     | '/api/public/mobile/special/photos'
+    | '/api/public/mobile/chat'
     | '/api/public/mobile/documents'
     | '/api/public/mobile/forms'
     | '/api/public/mobile/kobo'
@@ -911,6 +980,11 @@ export interface FileRouteTypes {
     | '/api/public/mobile/referrals'
     | '/api/public/mobile/services'
     | '/api/public/mobile/submissions'
+    | '/api/public/mobile/chat/$id'
+    | '/api/public/mobile/chat/block'
+    | '/api/public/mobile/chat/call'
+    | '/api/public/mobile/chat/read'
+    | '/api/public/mobile/chat/report'
     | '/api/public/mobile/device/entries'
     | '/api/public/mobile/device/join'
     | '/api/public/mobile/device/pictures'
@@ -934,6 +1008,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/records/work'
     | '/api/public/mobile/special/$id'
     | '/api/public/mobile/special/photos'
+    | '/api/public/mobile/chat/'
     | '/api/public/mobile/documents/'
     | '/api/public/mobile/forms/'
     | '/api/public/mobile/kobo/'
@@ -987,6 +1062,11 @@ export interface RootRouteChildren {
   ApiPublicMobileReferralsRoute: typeof ApiPublicMobileReferralsRoute
   ApiPublicMobileServicesRoute: typeof ApiPublicMobileServicesRoute
   ApiPublicMobileSubmissionsRoute: typeof ApiPublicMobileSubmissionsRoute
+  ApiPublicMobileChatIdRoute: typeof ApiPublicMobileChatIdRoute
+  ApiPublicMobileChatBlockRoute: typeof ApiPublicMobileChatBlockRoute
+  ApiPublicMobileChatCallRoute: typeof ApiPublicMobileChatCallRoute
+  ApiPublicMobileChatReadRoute: typeof ApiPublicMobileChatReadRoute
+  ApiPublicMobileChatReportRoute: typeof ApiPublicMobileChatReportRoute
   ApiPublicMobileDeviceEntriesRoute: typeof ApiPublicMobileDeviceEntriesRoute
   ApiPublicMobileDeviceJoinRoute: typeof ApiPublicMobileDeviceJoinRoute
   ApiPublicMobileDevicePicturesRoute: typeof ApiPublicMobileDevicePicturesRoute
@@ -1010,6 +1090,7 @@ export interface RootRouteChildren {
   ApiPublicMobileRecordsWorkRoute: typeof ApiPublicMobileRecordsWorkRoute
   ApiPublicMobileSpecialIdRoute: typeof ApiPublicMobileSpecialIdRoute
   ApiPublicMobileSpecialPhotosRoute: typeof ApiPublicMobileSpecialPhotosRoute
+  ApiPublicMobileChatIndexRoute: typeof ApiPublicMobileChatIndexRoute
   ApiPublicMobileDocumentsIndexRoute: typeof ApiPublicMobileDocumentsIndexRoute
   ApiPublicMobileFormsIndexRoute: typeof ApiPublicMobileFormsIndexRoute
   ApiPublicMobileKoboIndexRoute: typeof ApiPublicMobileKoboIndexRoute
@@ -1316,6 +1397,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobileSubmissionsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/mobile/chat/': {
+      id: '/api/public/mobile/chat/'
+      path: '/api/public/mobile/chat'
+      fullPath: '/api/public/mobile/chat/'
+      preLoaderRoute: typeof ApiPublicMobileChatIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/chat/$id': {
+      id: '/api/public/mobile/chat/$id'
+      path: '/api/public/mobile/chat/$id'
+      fullPath: '/api/public/mobile/chat/$id'
+      preLoaderRoute: typeof ApiPublicMobileChatIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/chat/block': {
+      id: '/api/public/mobile/chat/block'
+      path: '/api/public/mobile/chat/block'
+      fullPath: '/api/public/mobile/chat/block'
+      preLoaderRoute: typeof ApiPublicMobileChatBlockRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/chat/call': {
+      id: '/api/public/mobile/chat/call'
+      path: '/api/public/mobile/chat/call'
+      fullPath: '/api/public/mobile/chat/call'
+      preLoaderRoute: typeof ApiPublicMobileChatCallRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/chat/read': {
+      id: '/api/public/mobile/chat/read'
+      path: '/api/public/mobile/chat/read'
+      fullPath: '/api/public/mobile/chat/read'
+      preLoaderRoute: typeof ApiPublicMobileChatReadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/chat/report': {
+      id: '/api/public/mobile/chat/report'
+      path: '/api/public/mobile/chat/report'
+      fullPath: '/api/public/mobile/chat/report'
+      preLoaderRoute: typeof ApiPublicMobileChatReportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/mobile/device/entries': {
       id: '/api/public/mobile/device/entries'
       path: '/api/public/mobile/device/entries'
@@ -1579,6 +1702,11 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMobileReferralsRoute: ApiPublicMobileReferralsRoute,
   ApiPublicMobileServicesRoute: ApiPublicMobileServicesRoute,
   ApiPublicMobileSubmissionsRoute: ApiPublicMobileSubmissionsRoute,
+  ApiPublicMobileChatIdRoute: ApiPublicMobileChatIdRoute,
+  ApiPublicMobileChatBlockRoute: ApiPublicMobileChatBlockRoute,
+  ApiPublicMobileChatCallRoute: ApiPublicMobileChatCallRoute,
+  ApiPublicMobileChatReadRoute: ApiPublicMobileChatReadRoute,
+  ApiPublicMobileChatReportRoute: ApiPublicMobileChatReportRoute,
   ApiPublicMobileDeviceEntriesRoute: ApiPublicMobileDeviceEntriesRoute,
   ApiPublicMobileDeviceJoinRoute: ApiPublicMobileDeviceJoinRoute,
   ApiPublicMobileDevicePicturesRoute: ApiPublicMobileDevicePicturesRoute,
@@ -1605,6 +1733,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMobileRecordsWorkRoute: ApiPublicMobileRecordsWorkRoute,
   ApiPublicMobileSpecialIdRoute: ApiPublicMobileSpecialIdRoute,
   ApiPublicMobileSpecialPhotosRoute: ApiPublicMobileSpecialPhotosRoute,
+  ApiPublicMobileChatIndexRoute: ApiPublicMobileChatIndexRoute,
   ApiPublicMobileDocumentsIndexRoute: ApiPublicMobileDocumentsIndexRoute,
   ApiPublicMobileFormsIndexRoute: ApiPublicMobileFormsIndexRoute,
   ApiPublicMobileKoboIndexRoute: ApiPublicMobileKoboIndexRoute,
