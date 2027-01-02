@@ -570,3 +570,11 @@
 - [x] Review fixes: the call room is private to the chat group's members on web and phone; only the last person out of a linked call closes it for the group. The private room itself could not be tried without a signed-in account.
 - [ ] Not built: ringing while the app is closed, sending photos or voice notes from the phone, one-to-one direct chats.
 
+
+## Chat: WhatsApp-style features on phone and web (2027-01-02)
+- [x] Phone: chats read ahead so a conversation opens at once; live updates also for reactions, votes, event answers, read marks and typing. Pictures, videos, documents, voice notes, polls, location, events, reactions, edit, delete with Undo, forward, star, pin, message info, read ticks, mentions, typing line, search, starred list, chat info with block/unblock, picture viewer, jump to latest. Tried in Quick view with stand-in chat data (13 steps incl. a recorded voice note); rules tested.
+- [x] Web: latest 200 messages with "Load earlier", own messages shown at once, edit, forward, star + starred filter, reply quotes, pinned banner, real read ticks and message info, voice-note recording. Typecheck only: not tried on screen (no signed-in account here).
+- [x] Review fix: a quote of a blocked sender is no longer sent to the phone.
+- [ ] Publish and rebuild the phone app (voice notes and copy add new parts; chat services are not on the published site yet).
+- [ ] Not tried: real accounts on an installed phone, camera/photo/file pickers, location, playing a voice note on iPhone/Android, live doorbell between two signed-in people.
+- [ ] Not built: one-to-one direct chats on the phone, ringing/notifications while the phone app is closed, disappearing messages, status/stories, chat wallpaper, muting a chat, group creation and member management on the phone (web only), swipe-to-reply, link previews.

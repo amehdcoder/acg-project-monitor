@@ -31,3 +31,19 @@ describe("the servers a call connects through", () => {
     expect(ice.servers[1]).toEqual({ urls: ["turn:relay.example:3478", "turns:relay.example:5349"], username: "u", credential: "c" });
   });
 });
+
+import { chatFileEnding, mentionIds, plainMentions } from "./mobile-chat";
+
+describe("chat messages with mentions and files", () => {
+  it("reads a stored mention as @Name and finds who is mentioned", () => {
+    const stored = "Thanks @[Bello Musa](bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb), noted";
+    expect(plainMentions(stored)).toBe("Thanks @Bello Musa, noted");
+    expect(mentionIds(stored)).toEqual(["bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"]);
+    expect(readable({ message_type: "text", content: stored, attachment_type: null, attachment_name: null }).text).toBe("Thanks @Bello Musa, noted");
+  });
+  it("stores a chat file under an ending that matches its type", () => {
+    expect(chatFileEnding("Voice note 0.07.m4a", "audio/mp4")).toBe("m4a");
+    expect(chatFileEnding("report.final.DOCX", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")).toBe("docx");
+    expect(chatFileEnding("no ending", "application/octet-stream")).toBe("bin");
+  });
+});
