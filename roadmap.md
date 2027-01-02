@@ -556,7 +556,8 @@
 - [ ] Not seen: a signed-in save on the web dashboard and a real phone submission (no account here); editing an existing entry stays one row at a time.
 
 ## Repeated Geospatial Microplanning entries (2027-01-02)
-- [ ] Finish review fixes: restrict repeat lookup to project-authorized users and make mixed correction/new-settlement retries safe; verify regressions and save.
+- [x] Review fixes: repeat lookup now uses project-authorized access (admins/owners/co-owners retained); phone mixed correction/new-settlement retries resume only unsaved rows under the caller. All 43 focused tests pass. Live authorization walkthrough could not find a suitable active ordinary account; no records or accounts changed.
+- [ ] Decide whether an untouched CDD-from-community toggle in a correction preserves the earlier answer — question sent to the owner; current off-switch behavior unchanged.
 - [x] Decline a community or settlement already on the dashboard for the same FLHF, year, campaign and type of MDA (fuzzy names) unless it is a correction; a correction overrides and keeps skipped fields. Database check and merge live; joined-device intake deployed; signed-in web, account-free web and phone send route built. Rule tests, a self-undoing database test and the web dialog (desktop, 390 px) passed.
 - [ ] Publish so the signed-in web form, the account-free web form's dialog and the phone's send route use it (waits on the user's publish decision; web offline opening is still half rebuilt).
 - [ ] Unverified: a signed-in correction on the live dashboard, and a declined then corrected entry from an installed phone.
