@@ -54,40 +54,42 @@ export const Route = createFileRoute("/api/public/mobile/microplan/")({
           // Row-level security decides whether this person may add entries to this project and place.
           const ids = await microplanRowIds(input.entryId, rows.length);
           const marks = microplanMarks(ids);
-          // The same entry arriving again (a retry after a lost reply) is a success, and is not weighed again.
-          const sent = await supabase.from("microplan_entries").select("id").eq("id", input.entryId).eq("created_by", userId).maybeSingle();
-          if (sent.data) return { id: sent.data.id, alreadySent: true };
-          // A place already on the dashboard for this facility, year, campaign and type of MDA is declined, unless the form
-          // says it is a correction: then it is saved over the earlier entry, keeping what this one left blank.
-          const units = rows.map((row, at) => repeatUnit({ ...row, ame_microplan: marks[at] ?? null }, ids[at] ?? input.entryId));
-          const found = await supabase.rpc("microplan_existing_entries", { _project: input.projectId, _rows: units as unknown as Json });
-          if (found.error) throw found.error;
-          const decision = repeatDecision(readRepeatMatches(found.data), repeatAnswer(input.answers[REPEAT_QUESTION]));
-          if (!decision.ok) throw apiError(409, repeatRefusal(decision));
-          // Saved together: either the community and every settlement of the form arrive, or none does and the form is sent again.
-          const { error } = await supabase.from("microplan_entries").insert(
-            rows.map((row, at) => {
-              const mark = marks[at] ?? null;
-              return {
-                ...row,
-                cdd_details: row.cdd_details as unknown as NonNullable<Json>,
-                id: ids[at] ?? input.entryId,
-                project_id: input.projectId,
-                created_by: userId,
-                updated_by: userId,
-                ...(mark ? { geotagged: true } : {}),
-                extra_metadata: { mobile_app: { completed_at: input.completedAt }, ...(mark ? { ame_microplan: mark } : {}), ...(decision.targets.has(at) ? { ame_correction: { of: decision.targets.get(at) } } : {}) } as unknown as NonNullable<Json>,
-              };
-            }),
-          );
-          if (error) {
-            // The same entry arriving twice (a retry after a lost reply) is a success, not a duplicate.
+          // Corrections delete their transient IDs. Check every row ID, not just the community ID,
+          // so a lost reply can resume the missing corrections without inserting saved settlements twice.
+          let alreadySent = false;
+          for (let attempt = 0; attempt < 2; attempt++) {
+            const sent = await supabase.from("microplan_entries").select("id").in("id", ids).eq("created_by", userId);
+            if (sent.error) throw sent.error;
+            const saved = new Set((sent.data ?? []).map((row) => row.id));
+            alreadySent ||= saved.size > 0;
+            if (saved.size === ids.length) return { id: input.entryId, alreadySent: true };
+            const pending = rows.map((row, at) => ({ row, at, id: ids[at] ?? input.entryId })).filter(({ id }) => !saved.has(id));
+            const units = pending.map(({ row, at, id }) => repeatUnit({ ...row, ame_microplan: marks[at] ?? null }, id));
+            const found = await supabase.rpc("microplan_existing_entries", { _project: input.projectId, _rows: units as unknown as Json });
+            if (found.error) throw found.error;
+            const decision = repeatDecision(readRepeatMatches(found.data), repeatAnswer(input.answers[REPEAT_QUESTION]));
+            if (!decision.ok) throw apiError(409, repeatRefusal(decision));
+            const { error } = await supabase.from("microplan_entries").insert(
+              pending.map(({ row, at, id }, pendingAt) => {
+                const mark = marks[at] ?? null;
+                return {
+                  ...row,
+                  cdd_details: row.cdd_details as unknown as NonNullable<Json>,
+                  id,
+                  project_id: input.projectId,
+                  created_by: userId,
+                  updated_by: userId,
+                  ...(mark ? { geotagged: true } : {}),
+                  extra_metadata: { mobile_app: { completed_at: input.completedAt }, ...(mark ? { ame_microplan: mark } : {}), ...(decision.targets.has(pendingAt) ? { ame_correction: { of: decision.targets.get(pendingAt) } } : {}) } as unknown as NonNullable<Json>,
+                };
+              }),
+            );
+            if (!error) return { id: input.entryId, alreadySent };
             if (error.code !== "23505") throw error;
-            const existing = await supabase.from("microplan_entries").select("id").eq("id", input.entryId).eq("created_by", userId).maybeSingle();
-            if (!existing.data) throw apiError(409, "This entry was already sent from another account");
-            return { id: existing.data.id, alreadySent: true };
+            // A concurrent send may have saved some IDs. Re-read under this user's RLS and
+            // resume once; IDs owned by another person must never be accepted as this user's send.
           }
-          return { id: input.entryId, alreadySent: false };
+          throw apiError(409, "This entry was already sent from another account");
         },
       }),
     ),

@@ -29816,7 +29816,7 @@
     "src/routes/api/public/mobile/livelihood/verifications.ts": "sha256:45d9c9bd18435d5af059263a86bd6c5663bfd5b1877f278a7324dd6030cc38cc",
     "src/routes/api/public/mobile/livelihood/work.ts": "sha256:a960c1fba2adcd362cd0fe513d75edc2b8d6f7c905adbfd93fd8161aa774acf0",
     "src/routes/api/public/mobile/microplan/$projectId.ts": "sha256:3a084c33cf5b8747c7973f15a608bcacee1641dc1c6f94565e2a15bd16454ade",
-    "src/routes/api/public/mobile/microplan/index.ts": "sha256:7258e5999751bcfe265e1f343093bf8b7ca728d20faefb9151662588cee0a662",
+    "src/routes/api/public/mobile/microplan/index.ts": "sha256:878b411c204773d858294bfc005b99893d521b13b4144ac65ad64004216c35b5",
     "src/routes/api/public/mobile/microplan/places.ts": "sha256:d76a6d1b9114e1ab1fe1817302d84a0d47989ef3fda3a42265badb369e3615e9",
     "src/routes/api/public/mobile/photos/attach.ts": "sha256:411363f1fe47528cc8893a188bf8cd9fda927715107adb5020f4aa74aabb5ed7",
     "src/routes/api/public/mobile/photos/index.ts": "sha256:2d4e312c8f83098b1d0a09e8abe8eaaced6179cdb04b9da240e4f89120313ddb",
