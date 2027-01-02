@@ -5,13 +5,14 @@
 import { z } from "zod/v4";
 
 import bankDirectory from "@/lib/microplanning/nigeriaBanks.json";
+import { REPEAT_CHOICES, REPEAT_LABEL, REPEAT_QUESTION } from "@/lib/microplanning/repeatEntry";
 
 import { cddLegacyColumns, validatedCddDetails, validatedMicroplanBanking } from "../../../supabase/functions/_shared/microplanBanking";
 
 import { MobileFormDesign, MobileFormTheme, MobileGroup, type MobileGroupShape, type MobileQuestionShape } from "./mobile";
 
 /** Raised whenever the questions below change, so phones holding the form are offered the update. */
-export const MICROPLAN_FORM_VERSION = "2027-01-11T00:00:00.000Z";
+export const MICROPLAN_FORM_VERSION = "2027-01-12T00:00:00.000Z";
 export const MICROPLAN_FORM_NAME = "Geospatial Microplanning form";
 
 /** State → LGA → wards the project works in. */
@@ -372,7 +373,10 @@ export function microplanGroups(): MobileGroupShape[] {
       count("cdd_count", "Number of CDDs", { max: MICROPLAN_CDD_MAX, appearance: "adder", hint: "Add each CDD individually with their phone and account details" }),
       toggle("cdd_from_community", "CDD(s) from Community/Settlement"),
     ],
-    notes: [q("notes", "textarea", "Notes")],
+    notes: [
+      q("notes", "textarea", "Notes"),
+      choice(REPEAT_QUESTION, REPEAT_LABEL, REPEAT_CHOICES, { hint: "Leave this empty for a new entry. Answer it only when this community or settlement was already sent for this facility, year, campaign and type of MDA: a correction replaces what you fill here and keeps what you leave blank" }),
+    ],
   };
   const sections = SECTIONS.map(
     (section, at): MobileGroupShape => ({

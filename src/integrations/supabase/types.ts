@@ -16395,6 +16395,7 @@ export type Database = {
         Returns: undefined
       }
       mesh_room_project: { Args: { _room_id: string }; Returns: string }
+      microplan_campaign_key: { Args: { _campaign: string }; Returns: string }
       microplan_distinct_geography:
         | {
             Args: { _states?: string[] }
@@ -16418,6 +16419,27 @@ export type Database = {
               ward: string
             }[]
           }
+      microplan_existing_entries: {
+        Args: { _project: string; _rows: Json }
+        Returns: {
+          at: number
+          blocked: boolean
+          community_name: string
+          created_at: string
+          exact: boolean
+          flhf_name: string
+          id: string
+          settlement_name: string
+        }[]
+      }
+      microplan_name_key: {
+        Args: { _facility?: boolean; _name: string }
+        Returns: string
+      }
+      microplan_names_match: {
+        Args: { _a: string; _b: string; _facility?: boolean }
+        Returns: boolean
+      }
       microplan_place_in_project_scope: {
         Args: {
           _lga: string
@@ -16432,6 +16454,29 @@ export type Database = {
       microplan_project_access_level: {
         Args: { _project: string; _uid: string }
         Returns: string
+      }
+      microplan_repeat_candidates: {
+        Args: {
+          _campaign: string
+          _community: string
+          _flhf: string
+          _lga: string
+          _mda: string
+          _project: string
+          _self: string
+          _state: string
+          _year: number
+        }
+        Returns: {
+          community_name: string
+          created_at: string
+          exact_place: boolean
+          flhf_name: string
+          id: string
+          is_blank: boolean
+          is_rollup: boolean
+          settlement_name: string
+        }[]
       }
       microplan_row_role_allowed: {
         Args: {

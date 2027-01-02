@@ -6,6 +6,7 @@ import { isDashboardForm, isFillable } from "@/lib/api-schemas/mobile";
 import { ACCESS_ENDED, collectProblem, DeviceToken } from "@/lib/api-schemas/mobile-device";
 import { deviceContext, edge, type DeviceContext } from "@/lib/api-schemas/mobile-device.server";
 import { MicroplanProblem, microplanMarks, microplanRowIds, toMicroplanRows } from "@/lib/api-schemas/mobile-microplan";
+import { REPEAT_QUESTION, repeatAnswer } from "@/lib/microplanning/repeatEntry";
 import { PHOTO_BUCKET } from "@/lib/api-schemas/mobile-photos";
 import { pictureIds, withImages } from "@/lib/api-schemas/mobile-pictures";
 import {
@@ -52,6 +53,22 @@ async function collect(token: string, record: DeviceRecord): Promise<void> {
   // A write the server could not make is its own trouble, not the entry's: the entry stays ready.
   if (!rejected || rejected.reason === "write_failed") throw apiError(502, "The server could not save this entry just now. It is kept on this phone; try again later.");
   throw apiError(400, collectProblem(rejected.reason));
+}
+
+/** The entries of one form, saved together: a refusal of any of them is the refusal of the form. */
+async function collectAll(token: string, records: DeviceRecord[]): Promise<void> {
+  if (records.length === 1 && records[0]) return collect(token, records[0]);
+  const reply = await edge("project-collect", { records }, token);
+  if (reply.status === 401) throw apiError(403, ACCESS_ENDED);
+  if (reply.status === 403 || reply.status === 409) throw apiError(reply.status, collectProblem(reply.body["error"]));
+  const trouble = apiError(502, "The server could not save this entry just now. It is kept on this phone; try again later.");
+  if (reply.status !== 200) throw trouble;
+  const accepted = new Set(Array.isArray(reply.body["accepted"]) ? reply.body["accepted"].map(String) : []);
+  if (records.every((record) => accepted.has(record.id))) return;
+  const reasons = (Array.isArray(reply.body["rejected"]) ? reply.body["rejected"] : []).map((item) => String((item as { reason?: unknown } | null)?.reason ?? ""));
+  const refusal = reasons.find((reason) => reason && reason !== "write_failed" && reason !== "held_with_declined_entry");
+  if (!refusal) throw trouble;
+  throw apiError(refusal.startsWith("already_on_dashboard") || refusal.startsWith("recorded_by_settlements") ? 409 : 400, collectProblem(refusal));
 }
 
 const PICTURE = /^picture:([0-9a-f-]{36})$/;
@@ -180,10 +197,12 @@ export const Route = createFileRoute("/api/public/mobile/device/entries")({
             // The community and each settlement go under ids worked out from the form's, so a form sent again adds nothing twice.
             const ids = await microplanRowIds(entryId, rows.length);
             const marks = microplanMarks(ids);
-            for (const [at, row] of rows.entries()) {
+            // Whether the collector says this corrects an entry already on the dashboard, or is a different place.
+            const repeat = repeatAnswer(input.answers[REPEAT_QUESTION]);
+            await collectAll(input.token, rows.map((row, at) => {
               const mark = marks[at] ?? null;
-              await collect(input.token, { id: ids[at] ?? entryId, kind: "microplan", formId: "microplan", ...stamps, data: { ...row, ...(mark ? { ame_microplan: mark } : {}) } as unknown as Record<string, unknown> });
-            }
+              return { id: ids[at] ?? entryId, kind: "microplan" as const, formId: "microplan", ...stamps, data: { ...row, ...(mark ? { ame_microplan: mark } : {}), ...(repeat ? { ame_repeat: repeat } : {}) } as unknown as Record<string, unknown> };
+            }));
             return sent;
           }
 

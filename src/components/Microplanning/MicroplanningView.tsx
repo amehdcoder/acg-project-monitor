@@ -30,6 +30,8 @@ import { bindQueueAutoFlush, listQueued } from "@/lib/programmeModule/offlineQue
 import { cacheGet, cacheSet, cachedRead } from "@/lib/programmeModule/offlineReadCache";
 import MicroplanEntryForm, { MicroplanFormData } from "./MicroplanEntryForm";
 import type { SettlementEntry } from "@/lib/microplanning/settlementEntry";
+import { localRepeatMatches, mergeCorrection, readRepeatMatches, repeatUnit, type RepeatUnit } from "@/lib/microplanning/repeatEntry";
+import { settleRepeats, useRepeatPrompt } from "./MicroplanRepeatPrompt";
 import MicroplanMap from "./MicroplanMap";
 import PopulationDisaggregationDialog from "./PopulationDisaggregationDialog";
 import CoverageView from "./CoverageView";
@@ -1230,27 +1232,21 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
         if (result.queued) toast({title: "Saved on this device", description: "Pending automatic sync."});
         toast({ title: didOverride ? "✅ Entry updated (GPS saved as override)" : "✅ Entry updated" });
       } else {
-        // Flag duplicate community rows (same State · LGA · Ward · FLHF · Community).
-        const newKey = dupKey(payload);
-        const existingMatch = entries.find((e) => dupKey(e) === newKey);
-        if (existingMatch) {
-          const overwrite = window.confirm(
-            `A matching entry already exists for "${payload.community_name}" (${payload.lga}).\n\nClick OK to UPDATE the existing entry with these values, or Cancel to add it as a separate new row.`,
-          );
-          if (overwrite) {
-            const result = await offlineMutate({table: "microplan_entries", action: "update", id: existingMatch.id, values: payload});
-            if (result.queued) toast({title: "Saved on this device", description: "Pending automatic sync."});
-            toast({ title: "🔄 Existing entry updated", description: "Duplicate detected — the matching entry was updated." });
-            setShowForm(false);
-            setEditingEntry(null);
-            await cacheSet(`microplan-entries:${user?.id}|${selectedProjectId}|${entryOnly ? "own" : "all"}`, [{...existingMatch,...payload,id:existingMatch.id}, ...entries.filter(r => r.id !== existingMatch.id)]);
-            fetchEntries();
-            return;
-          }
+        // A place already on the dashboard for this facility, year, campaign and type of MDA is declined, unless this
+        // is a correction: then it is saved over the earlier entry, keeping what this one left blank.
+        const settled = await settleRepeats([repeatUnit(payload)], findRepeats, repeatPrompt.ask);
+        if (!settled) throw new Error("cancelled");
+        const target = settled.targets.get(0);
+        const result = await offlineMutate({table: "microplan_entries", action: "insert", values: target ? { ...payload, extra_metadata: { ...(payload.extra_metadata ?? {}), ame_correction: { of: target } } } : payload});
+        if (target) {
+          const earlier = entries.find((entry) => entry.id === target);
+          Object.assign(payload, mergeCorrection(earlier ?? {}, payload), { id: target });
+          if (earlier?.created_by) payload.created_by = earlier.created_by;
+          toast({ title: result.queued ? "Correction saved on this device · pending sync" : "Existing entry corrected", description: "What you filled in replaced the earlier entry; what you left blank was kept." });
+        } else {
+          payload.id = result.id;
+          toast({ title: result.queued ? "Saved on this device · pending sync" : "Entry added" });
         }
-        const result = await offlineMutate({table: "microplan_entries", action: "insert", values: payload});
-        payload.id = result.id;
-        toast({ title: result.queued ? "Saved on this device · pending sync" : existingMatch ? "Entry added (duplicate kept separate)" : "Entry added" });
       }
       const savedRows = [{ ...entries.find(r => r.id === payload.id), ...payload }, ...entries.filter(r => r.id !== payload.id)];
       microplanEntriesCache.set(entriesKey, savedRows);
@@ -1260,11 +1256,21 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
       setEditingEntry(null);
       fetchEntries();
     } catch (err: any) {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
+      if (err?.message !== "cancelled") toast({ title: "Error", description: err.message, variant: "destructive" });
       throw err;
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const repeatPrompt = useRepeatPrompt();
+  /** The entries already on the dashboard that these would repeat: asked of the server, or of this device without a connection. */
+  const findRepeats = async (units: RepeatUnit[]) => {
+    if (selectedProjectId && navigator.onLine) {
+      const { data, error } = await supabase.rpc("microplan_existing_entries", { _project: selectedProjectId, _rows: units as any });
+      if (!error) return readRepeatMatches(data);
+    }
+    return localRepeatMatches(units, entries as any[]);
   };
 
   // The ids of settlement entries already saved from the open form, so saving again after a failure adds none twice.
@@ -1280,24 +1286,28 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
       throw new Error("no project");
     }
     const pending = rows.filter((row) => !savedSettlementIds.current.has(row.id));
-    const known = new Set(entries.map((entry) => duplicateKey(entry as any)));
-    const repeated = pending.filter((row) => row.settlement_name && known.has(duplicateKey(row)));
-    if (repeated.length && !window.confirm(`${repeated.length === 1 ? "This settlement is" : `${repeated.length} of these settlements are`} already on the dashboard under "${rows[0]?.community_name}": ${repeated.map((row) => row.settlement_name).join(", ")}.\n\nClick OK to add ${repeated.length === 1 ? "it" : "them"} again as separate rows, or Cancel to go back to the form.`)) {
-      throw new Error("cancelled");
-    }
+    const settled = await settleRepeats(pending.map((row) => repeatUnit(row as any, row.id)), findRepeats, repeatPrompt.ask);
+    if (!settled) throw new Error("cancelled");
     setSubmitting(true);
     try {
       const saved: any[] = [];
       let queued = false;
-      for (const { ame_microplan, ...row } of pending) {
-        const payload = { ...row, project_id: selectedProjectId, created_by: user.id, updated_by: user.id, geotagged: true, extra_metadata: { ame_microplan } };
+      let corrected = 0;
+      for (const [at, { ame_microplan, ...row }] of pending.entries()) {
+        const target = settled.targets.get(at);
+        const payload = { ...row, project_id: selectedProjectId, created_by: user.id, updated_by: user.id, geotagged: true, extra_metadata: { ame_microplan, ...(target ? { ame_correction: { of: target } } : {}) } };
         const result = await offlineMutate({ table: "microplan_entries", action: "insert", values: payload });
         queued = queued || result.queued;
         savedSettlementIds.current.add(row.id);
-        saved.push(normalizeMicroplanEntry(payload));
+        if (target) {
+          corrected++;
+          // Shown as the corrected entry until the dashboard reloads it: what was filled, over what was there.
+          const earlier = entries.find((entry) => entry.id === target);
+          saved.push(normalizeMicroplanEntry({ ...mergeCorrection(earlier ?? {}, { ...row, geotagged: true }), id: target, project_id: selectedProjectId }));
+        } else saved.push(normalizeMicroplanEntry(payload));
       }
       const many = rows.length - 1;
-      toast({ title: queued ? "Saved on this device · pending sync" : "Community and settlements added", description: `${rows[0]?.community_name}: ${many} settlement${many === 1 ? "" : "s"}, each with its own figures.` });
+      toast({ title: queued ? "Saved on this device · pending sync" : corrected ? "Community and settlements updated" : "Community and settlements added", description: `${rows[0]?.community_name}: ${many} settlement${many === 1 ? "" : "s"}, each with its own figures${corrected ? `; ${corrected} existing entr${corrected === 1 ? "y was" : "ies were"} corrected` : ""}.` });
       const ids = new Set(saved.map((row) => row.id));
       const savedRows = [...saved, ...entries.filter((row) => !ids.has(row.id))];
       microplanEntriesCache.set(entriesKey, savedRows);
@@ -3924,6 +3934,8 @@ const MicroplanningView = ({ entryOnly: forceEntryOnly = false, allowedProjectId
           />
         </DialogContent>
       </Dialog>
+
+      {repeatPrompt.dialog}
 
       {role === "super_admin" && <PopulationDisaggregationDialog open={showPopulationSettings} onOpenChange={setShowPopulationSettings} projectName={selectedProjectName} entries={filtered} />}
 

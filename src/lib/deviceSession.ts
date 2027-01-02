@@ -233,6 +233,17 @@ export interface DeviceSyncRecord {
   submittedAt?: string | undefined;
 }
 
+/** The Geo Microplanning entries already on the dashboard that these would repeat; asked before one is saved on the device. */
+export async function checkDeviceMicroplanRepeats(token: string, units: unknown[]): Promise<unknown> {
+  const res = await fetch(functionsUrl("project-collect"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: anonKey, Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ check: units }),
+  });
+  if (!res.ok) throw new Error("check_failed");
+  return (await res.json().catch(() => ({})))?.matches;
+}
+
 export async function sendDeviceRecords(
   token: string,
   records: DeviceSyncRecord[],

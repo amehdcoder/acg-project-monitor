@@ -4,6 +4,8 @@
 // every reply says it the same way.
 import { z } from "zod/v4";
 
+import { repeatReasonText } from "@/lib/microplanning/repeatEntry";
+
 import { MobileForm } from "./mobile";
 import { MicroplanForm } from "./mobile-microplan";
 
@@ -59,4 +61,4 @@ const COLLECT: Record<string, string> = {
   invalid_eye_report: "The report needs its facility and its date.",
   invalid_patient_screening: "Each screened patient needs a name or initials, and the report its facility and date.",
 };
-export const collectProblem = (reason: unknown): string => COLLECT[String(reason ?? "")] ?? "The server did not accept this entry.";
+export const collectProblem = (reason: unknown): string => COLLECT[String(reason ?? "")] ?? repeatReasonText(String(reason ?? "")) ?? "The server did not accept this entry.";

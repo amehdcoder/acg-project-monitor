@@ -6,6 +6,7 @@ import type { Json } from "@/integrations/supabase/types";
 import { requireActiveAccount } from "@/lib/api-schemas/mobile-access.server";
 import { countMicroplanQuestions, MICROPLAN_FORM_NAME, MicroplanFormSummary, MicroplanProblem, microplanMarks, microplanRowIds, toMicroplanRows } from "@/lib/api-schemas/mobile-microplan";
 import { microplanProjects } from "@/lib/api-schemas/mobile-microplan.server";
+import { REPEAT_QUESTION, readRepeatMatches, repeatAnswer, repeatDecision, repeatRefusal, repeatUnit } from "@/lib/microplanning/repeatEntry";
 
 export const Route = createFileRoute("/api/public/mobile/microplan/")({
   server: {
@@ -53,6 +54,16 @@ export const Route = createFileRoute("/api/public/mobile/microplan/")({
           // Row-level security decides whether this person may add entries to this project and place.
           const ids = await microplanRowIds(input.entryId, rows.length);
           const marks = microplanMarks(ids);
+          // The same entry arriving again (a retry after a lost reply) is a success, and is not weighed again.
+          const sent = await supabase.from("microplan_entries").select("id").eq("id", input.entryId).eq("created_by", userId).maybeSingle();
+          if (sent.data) return { id: sent.data.id, alreadySent: true };
+          // A place already on the dashboard for this facility, year, campaign and type of MDA is declined, unless the form
+          // says it is a correction: then it is saved over the earlier entry, keeping what this one left blank.
+          const units = rows.map((row, at) => repeatUnit({ ...row, ame_microplan: marks[at] ?? null }, ids[at] ?? input.entryId));
+          const found = await supabase.rpc("microplan_existing_entries", { _project: input.projectId, _rows: units as unknown as Json });
+          if (found.error) throw found.error;
+          const decision = repeatDecision(readRepeatMatches(found.data), repeatAnswer(input.answers[REPEAT_QUESTION]));
+          if (!decision.ok) throw apiError(409, repeatRefusal(decision));
           // Saved together: either the community and every settlement of the form arrive, or none does and the form is sent again.
           const { error } = await supabase.from("microplan_entries").insert(
             rows.map((row, at) => {
@@ -65,7 +76,7 @@ export const Route = createFileRoute("/api/public/mobile/microplan/")({
                 created_by: userId,
                 updated_by: userId,
                 ...(mark ? { geotagged: true } : {}),
-                extra_metadata: { mobile_app: { completed_at: input.completedAt }, ...(mark ? { ame_microplan: mark } : {}) } as unknown as NonNullable<Json>,
+                extra_metadata: { mobile_app: { completed_at: input.completedAt }, ...(mark ? { ame_microplan: mark } : {}), ...(decision.targets.has(at) ? { ame_correction: { of: decision.targets.get(at) } } : {}) } as unknown as NonNullable<Json>,
               };
             }),
           );

@@ -45,6 +45,13 @@ Deno.serve(async (req) => {
     if (!ctx.collectorUserId) return json({ error: "collection_account_missing" }, 409);
 
     const body = await req.json().catch(() => ({}));
+    // Asked before a Geo Microplanning entry is saved on the device: the entries already on the dashboard it would repeat.
+    if (Array.isArray(body.check)) {
+      if (!ctx.allowMicroplanning) return json({ error: "microplanning_not_allowed" }, 403);
+      const { data, error } = await admin().rpc("microplan_existing_entries", { _project: ctx.projectId, _rows: body.check.slice(0, 120) });
+      if (error) return json({ error: "check_failed" }, 500);
+      return json({ matches: data ?? [] });
+    }
     const records: IncomingRecord[] = Array.isArray(body.records) ? body.records.slice(0, 100) : [];
     if (records.length === 0) return json({ error: "no_records" }, 400);
 
@@ -55,17 +62,62 @@ Deno.serve(async (req) => {
     const now = new Date().toISOString();
 
     const {data: projectScope} = ctx.allowMicroplanning ? await db.from('projects').select('scope_states,scope_lgas,scope_wards').eq('id',ctx.projectId).single() : {data:null};
-    for (const record of records.filter(r => r.kind === 'microplan')) {
-      if (!ctx.allowMicroplanning || !projectScope) { rejected.push({id:record.id,reason:'microplanning_not_allowed'}); continue; }
-      try {
-        const values = validatedMicroplan(record.id, record.data, projectScope);
-        const {error} = await db.from('microplan_entries').insert({...values,id:record.id,project_id:ctx.projectId,created_by:ctx.collectorUserId,updated_by:ctx.collectorUserId,device_id:ctx.deviceId,collector_label:ctx.label});
-        if (error?.code === '23505') {
-          const {data: existing} = await db.from('microplan_entries').select('id').eq('id',record.id).eq('project_id',ctx.projectId).eq('device_id',ctx.deviceId).maybeSingle();
-          if (!existing) throw new Error('record_id_conflict');
-        } else if (error) throw new Error(error.message);
-        accepted.push(record.id);
-      } catch (error) { rejected.push({id:record.id,reason:String((error as Error).message || 'write_failed')}); }
+    // A place already on the dashboard for the same facility, year, campaign and type of MDA is declined unless the
+    // device says it is a correction (saved over the earlier entry) or a different place with a similar name.
+    // The entries of one community stand or fall together.
+    const microplan = records.filter(r => r.kind === 'microplan');
+    if (microplan.length && (!ctx.allowMicroplanning || !projectScope)) {
+      for (const record of microplan) rejected.push({id:record.id,reason:'microplanning_not_allowed'});
+    } else if (microplan.length) {
+      const ready: {record: IncomingRecord; values: Record<string,unknown>; answer: string|null; family: string; kind: string}[] = [];
+      for (const record of microplan) {
+        try {
+          const values = validatedMicroplan(record.id, record.data, projectScope!);
+          const mark = (values["extra_metadata"] as {ame_microplan?: {community_key?: string; measure_scope?: string}} | undefined)?.ame_microplan;
+          const said = (record.data as Record<string,unknown> | null)?.["ame_repeat"];
+          ready.push({record, values, answer: said === 'correction' || said === 'different' ? said : null, family: mark?.community_key ?? record.id,
+            kind: mark?.measure_scope === 'settlement_rollup' ? 'rollup' : mark || values["settlement_name"] ? 'settlement' : 'whole'});
+        } catch (error) { rejected.push({id:record.id,reason:String((error as Error).message || 'write_failed')}); }
+      }
+      // An entry this device already delivered (a retry after a lost reply) is accepted as it is, never weighed again.
+      if (ready.length) {
+        const {data: mine} = await db.from('microplan_entries').select('id').in('id', ready.map(item => item.record.id)).eq('project_id', ctx.projectId).eq('device_id', ctx.deviceId);
+        const delivered = new Set((mine ?? []).map((row: {id: string}) => row.id));
+        for (let at = ready.length - 1; at >= 0; at--) if (delivered.has(ready[at]!.record.id)) { accepted.push(ready[at]!.record.id); ready.splice(at, 1); }
+      }
+      const units = ready.map(({record, values, kind}) => ({id: record.id, year: values["year_of_microplanning"], campaign_type: values["campaign_type"] || 'ntd', mda_type: values["mda_type"] ?? null,
+        state: values["state"], lga: values["lga"], flhf_name: values["flhf_name"], community_name: values["community_name"], settlement_name: kind === 'settlement' ? values["settlement_name"] : '', kind}));
+      const {data: found, error: findError} = ready.length ? await db.rpc('microplan_existing_entries', {_project: ctx.projectId, _rows: units}) : {data: [], error: null};
+      const targets = new Map<number,string>();
+      const declined = new Map<string,{blocked: boolean; similar: boolean; places: string[]}>();
+      if (!findError) for (const match of (found ?? []) as {at: number; id: string; blocked: boolean; exact: boolean; community_name: string|null; settlement_name: string|null}[]) {
+        const item = ready[match.at]; if (!item) continue;
+        if (item.answer === 'different' && !match.exact) continue;
+        if (item.answer === 'correction' && !match.blocked) { targets.set(match.at, match.id); continue; }
+        const entry = declined.get(item.family) ?? {blocked: false, similar: true, places: []};
+        entry.blocked = entry.blocked || match.blocked; entry.similar = entry.similar && !match.exact;
+        entry.places.push([match.community_name, match.settlement_name].filter(Boolean).join(' / ').replace(/\|/g, '/'));
+        declined.set(item.family, entry);
+      }
+      for (const [at, {record, values, family}] of ready.entries()) {
+        if (findError) { rejected.push({id:record.id,reason:'write_failed'}); continue; }
+        const refusal = declined.get(family);
+        if (refusal) {
+          const places = [...new Set(refusal.places)].slice(0, 6).join('; ');
+          rejected.push({id:record.id,reason: refusal.blocked ? `recorded_by_settlements|${places}` : `already_on_dashboard|${refusal.similar ? 'similar' : 'same'}|${places}`});
+          continue;
+        }
+        try {
+          const target = targets.get(at);
+          const meta = {...((values["extra_metadata"] as Record<string,unknown> | undefined) ?? {}), ...(target ? {ame_correction: {of: target}} : {})};
+          const {error} = await db.from('microplan_entries').insert({...values,extra_metadata:meta,id:record.id,project_id:ctx.projectId,created_by:ctx.collectorUserId,updated_by:ctx.collectorUserId,device_id:ctx.deviceId,collector_label:ctx.label});
+          if (error?.code === '23505') {
+            const {data: existing} = await db.from('microplan_entries').select('id').eq('id',record.id).eq('project_id',ctx.projectId).eq('device_id',ctx.deviceId).maybeSingle();
+            if (!existing) throw new Error('record_id_conflict');
+          } else if (error) throw new Error(error.message);
+          accepted.push(record.id);
+        } catch (error) { rejected.push({id:record.id,reason:String((error as Error).message || 'write_failed')}); }
+      }
     }
     // Eye Health daily facility reports (one per facility per day).
     for (const record of records.filter(r => r.kind === 'eye_daily')) {
