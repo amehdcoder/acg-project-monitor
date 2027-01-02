@@ -192,6 +192,7 @@ export class CallEngine {
   private since: number | null = null;
   private ended: string | null = null;
   private starting = true;
+  private wasLastOut = false;
   private work: Promise<void> = Promise.resolve();
   private waitTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -324,9 +325,12 @@ export class CallEngine {
     this.finish(why);
   }
 
-  /** True when nobody else is in the call, so ending it ends it for everyone. */
-  get alone(): boolean {
-    return this.peers.size === 0;
+  /**
+   * True only when this phone was linked to the call and everyone else then left it. A phone that never got in, or
+   * lost its connection, says nothing about who is still talking.
+   */
+  get lastOut(): boolean {
+    return this.wasLastOut;
   }
 
   private finish(why: string): void {
@@ -387,7 +391,10 @@ export class CallEngine {
         this.close(known);
         this.peers.delete(id);
         this.waiting.delete(id);
-        if (!this.peers.size && this.since) this.finish("Call ended");
+        if (!this.peers.size && this.since) {
+          this.wasLastOut = true;
+          this.finish("Call ended");
+        }
         else this.publish();
         return;
       }

@@ -561,3 +561,12 @@
 - [x] Decline a community or settlement already on the dashboard for the same FLHF, year, campaign and type of MDA (fuzzy names) unless it is a correction; a correction overrides and keeps skipped fields. Database check and merge live; joined-device intake deployed; signed-in web, account-free web and phone send route built. Rule tests, a self-undoing database test and the web dialog (desktop, 390 px) passed.
 - [ ] Publish so the signed-in web form, the account-free web form's dialog and the phone's send route use it (waits on the user's publish decision; web offline opening is still half rebuilt).
 - [ ] Unverified: a signed-in correction on the live dashboard, and a declined then corrected entry from an installed phone.
+
+## Chat tab and calls on the phone (2027-01-02)
+- [x] Fourth tab, Chat: the open project's chats for the signed-in account, conversation with live updates, replies, report and block; voice and video calls between phones and with the web app. Two Quick view phones called each other through the live call room (picture and sound both ways, camera off/on, hang-up); call engine also tried against the web's call protocol with real media; database notices checked with a self-undoing test.
+- [ ] Publish, then rebuild the phone app: the Chat services are not on the published site yet, and calls need the new build (calling engine, microphone/camera wording).
+- [ ] Not tried: a signed-in account on an installed phone (this project's accounts cannot be signed in from here); a call across two different mobile networks.
+- [x] Relay service for calls: owner chose no relay for now (2027-01-02); calls connect directly. Adding TURN_URLS, TURN_USERNAME, TURN_CREDENTIAL secrets later needs no new build.
+- [x] Review fixes: the call room is private to the chat group's members on web and phone; only the last person out of a linked call closes it for the group. The private room itself could not be tried without a signed-in account.
+- [ ] Not built: ringing while the app is closed, sending photos or voice notes from the phone, one-to-one direct chats.
+

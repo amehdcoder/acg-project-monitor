@@ -107,7 +107,7 @@ export default function CallScreen() {
     let ended = false;
     setInCall(true);
 
-    const finish = (alone: boolean) => {
+    const finish = (last: boolean) => {
       if (ended) return;
       ended = true;
       callSound.stop();
@@ -115,7 +115,7 @@ export default function CallScreen() {
       stopBell?.();
       setInCall(false);
       // The starter's call ends with them; the last person out closes a call its starter already left.
-      endChatCall({ chatId, last: alone }).then(() => refreshList(), () => undefined);
+      endChatCall({ chatId, last }).then(() => refreshList(), () => undefined);
     };
 
     void (async () => {
@@ -139,7 +139,7 @@ export default function CallScreen() {
             if (closed && next.phase !== "ended") return;
             setView(next);
             if (next.phase === "live") callSound.answered();
-            if (next.phase === "ended") finish(made.alone);
+            if (next.phase === "ended") finish(made.lastOut);
           },
         });
         engine.current = made;
@@ -167,9 +167,8 @@ export default function CallScreen() {
       const made = engine.current;
       engine.current = null;
       if (made) {
-        const alone = made.alone;
         made.leave();
-        finish(alone);
+        finish(made.lastOut);
       } else {
         callSound.stop();
         setInCall(false);

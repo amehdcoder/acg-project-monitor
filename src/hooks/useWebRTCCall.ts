@@ -500,7 +500,8 @@ export function useWebRTCCall(
         // Join signaling channel
         const channelName = `webrtc-call-${roomId}`;
         const channel = supabase.channel(channelName, {
-          config: { broadcast: { self: false } },
+          // Private: only members of the chat group may enter its call room.
+          config: { private: true, broadcast: { self: false } },
         });
 
         channel.on("broadcast", { event: "signal" }, ({ payload }) => {

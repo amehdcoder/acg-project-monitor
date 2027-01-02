@@ -105,6 +105,25 @@ describe("joining a call", () => {
   });
 });
 
+test("only the last person out of a linked call closes it for the group", async () => {
+  const early = room(true);
+  await early.engine.open();
+  early.engine.leave();
+  expect(early.engine.lastOut).toBe(false);
+
+  const r = room(true);
+  await r.engine.open();
+  r.engine.receive({ type: "offer", from: "w", fromName: "Web", to: "m", sdp: { type: "offer", sdp: "x" } });
+  await r.settle();
+  const made = r.links[0] as unknown as { iceConnectionState: string; oniceconnectionstatechange: (() => void) | null };
+  made.iceConnectionState = "connected";
+  made.oniceconnectionstatechange?.();
+  r.engine.receive({ type: "leave", from: "w", fromName: "Web" });
+  await r.settle();
+  expect(r.view()?.phase).toBe("ended");
+  expect(r.engine.lastOut).toBe(true);
+});
+
 test("call clock", () => {
   expect([clock(7), clock(760), clock(3723)]).toEqual(["0:07", "12:40", "1:02:03"]);
 });

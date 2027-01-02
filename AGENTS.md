@@ -53,3 +53,4 @@
 - `microplan_entries` RLS uses `mp_rls_*` initplans mirroring `microplan_row_role_allowed` — why: per-row checks were slow.
 - Definer helpers with `_user_id` answer only for caller/admins/server — why: no role disclosure.
 - Browser code reads the backend address, key and project reference only from `src/integrations/backendConfig.ts`, never `import.meta.env.VITE_SUPABASE_*` — why: the published build lacks those values; a wrong key fails every sign-in.
+- Phone Chat/calls: `mobile/chat/*` operations, no-data `chat:<group>` doorbell, web hook's call room and messages (see `expo/AGENTS.md`) — why: one chat and call on web and phone.

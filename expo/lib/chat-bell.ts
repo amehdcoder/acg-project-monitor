@@ -52,7 +52,8 @@ export interface CallRoom {
 export function joinCallRoom(room: string, onSignal: (signal: unknown) => void, onReady: () => void): CallRoom {
   let ready = false;
   const channel = supabase
-    .channel(`webrtc-call-${room}`, { config: { broadcast: { self: false } } })
+    // Private: only members of the chat group may enter its call room.
+    .channel(`webrtc-call-${room}`, { config: { private: true, broadcast: { self: false } } })
     .on("broadcast", { event: "signal" }, ({ payload }) => onSignal(payload))
     .subscribe((status) => {
       if (status !== "SUBSCRIBED" || ready) return;
