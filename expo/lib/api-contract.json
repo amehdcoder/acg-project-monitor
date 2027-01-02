@@ -35129,7 +35129,7 @@
     "src/lib/api-auth.server.ts": "sha256:c12e6943f3a7e396340aff50f630e1f78ec789352ce58ed69c778f0b11e953cc",
     "src/lib/api-route.ts": "sha256:fabfcda897ac0e5479e85ec6c8ea0939a3d89058eb8966cede6b41ce746247c0",
     "src/lib/api-schemas/mobile-access.server.ts": "sha256:07db39b0963c4f77d14150464fcf2f04efd6a4856a8fea5d975e5e20b281107d",
-    "src/lib/api-schemas/mobile-chat.server.ts": "sha256:bde3f158de774fd580892f3705303a099c3218d51e20fd2286b02b0397e19a8e",
+    "src/lib/api-schemas/mobile-chat.server.ts": "sha256:b34b9a3420b5b433620b32cfd9bdfcefeac397874cc434638ad3fcd4490b3368",
     "src/lib/api-schemas/mobile-chat.ts": "sha256:89ee35f316f6ddb26d5c7ae9ea40e1e97d67aac2a300432553e94423fe4a639b",
     "src/lib/api-schemas/mobile-device.server.ts": "sha256:cfe259837ed0cc86b568f42e3462bac56eda0e43741a630d618c88296a02e1ee",
     "src/lib/api-schemas/mobile-device.ts": "sha256:cda1be0c84d640fd150a20eeae8abe3c47452b72d94a61118a1f8aef4948440a",
