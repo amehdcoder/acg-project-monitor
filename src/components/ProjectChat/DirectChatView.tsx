@@ -153,12 +153,13 @@ export function DirectChatView({ chat, onBack, onArchive, onDelete }: DirectChat
                             votesTable="proximity_poll_votes"
                           />
                         )}
-                        {special?.kind === "location" && <LocationMessage location={special} />}
+                        {special?.kind === "location" && <LocationMessage location={special} isOwn={mine} senderName={chat.other_name || undefined} />}
                         {special?.kind === "event" && (
                           <EventMessage
                             messageId={m.id}
                             event={special}
                             currentUserId={user?.id}
+                            isOwn={mine}
                             nameFor={nameFor}
                             rsvpsTable="proximity_event_rsvps"
                           />

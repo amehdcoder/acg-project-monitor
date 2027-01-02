@@ -3,7 +3,7 @@ import { z } from "zod/v4";
 
 import { apiError, apiGet, apiHandlers, apiPost } from "@/lib/api-route";
 import { requireActiveAccount } from "@/lib/api-schemas/mobile-access.server";
-import { ChatAttachmentIn, ChatDetail, ChatEventIn, ChatMessage, ChatPlaceIn, ChatPollIn, MESSAGE_MAX, PAGE, mentionIds } from "@/lib/api-schemas/mobile-chat";
+import { ChatAttachmentIn, ChatDetail, ChatEventIn, ChatMessage, ChatPlaceIn, ChatPollIn, MESSAGE_MAX, PAGE, eventContent, mentionIds, placeContent } from "@/lib/api-schemas/mobile-chat";
 import { blockedIds, canModerate, MESSAGE_COLUMNS, names, openGroup, runningCalls, toCall, toMessages } from "@/lib/api-schemas/mobile-chat.server";
 
 export const Route = createFileRoute("/api/public/mobile/chat/$id")({
@@ -81,9 +81,9 @@ export const Route = createFileRoute("/api/public/mobile/chat/$id")({
           const special = input.poll
             ? { message_type: "poll", content: JSON.stringify({ kind: "poll", question: input.poll.question, options: input.poll.options, allowMultiple: input.poll.multiple }) }
             : input.place
-              ? { message_type: "location", content: JSON.stringify({ kind: "location", lat: input.place.lat, lng: input.place.lng, ...(input.place.label ? { label: input.place.label } : {}), ...(input.place.accuracy === undefined ? {} : { accuracy: input.place.accuracy }) }) }
+              ? { message_type: "location", content: placeContent(input.place, Date.now()) }
               : input.event
-                ? { message_type: "event", content: JSON.stringify({ kind: "event", name: input.event.name, startsAt: input.event.startsAt, ...(input.event.description ? { description: input.event.description } : {}), ...(input.event.location ? { location: input.event.location } : {}) }) }
+                ? { message_type: "event", content: eventContent(input.event) }
                 : { message_type: "text", content: input.text };
           const { data, error } = await supabase
             .from("chat_messages")
@@ -101,6 +101,8 @@ export const Route = createFileRoute("/api/public/mobile/chat/$id")({
             .select(MESSAGE_COLUMNS)
             .single();
           if (error) throw error;
+          // The person who makes an event is going to it, as on WhatsApp; a failure here never loses the event.
+          if (special.message_type === "event") await supabase.from("chat_event_rsvps").upsert({ message_id: data.id, user_id: userId, status: "going" }, { onConflict: "message_id,user_id" });
           return (await toMessages(supabase, userId, [data]))[0]!;
         },
       }),

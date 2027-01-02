@@ -307,6 +307,7 @@ export function ChatInput({
               onSendLocation={(p) => onSendSpecial("location", p)}
               onSendEvent={(p) => onSendSpecial("event", p)}
               disabled={disabled}
+              allowLive
             />
           )}
 

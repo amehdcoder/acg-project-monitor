@@ -5,7 +5,7 @@ import type { z } from "zod/v4";
 import type { Database } from "@/integrations/supabase/types";
 import { apiError } from "@/lib/api-route";
 
-import { CALL_STALE_MS, type ChatCall, type ChatMessage, fileKind, fullName, preview, readable, RSVP } from "./mobile-chat";
+import { CALL_STALE_MS, type ChatCall, type ChatMessage, fileKind, fullName, placeOf, preview, readable, RSVP } from "./mobile-chat";
 
 type Client = SupabaseClient<Database>;
 type MessageRow = Database["public"]["Tables"]["chat_messages"]["Row"];
@@ -68,6 +68,7 @@ const json = (text: string): Record<string, unknown> => {
     return {};
   }
 };
+export const chatJson = json;
 const word = (value: unknown): string | null => (typeof value === "string" && value.trim() ? value.trim() : null);
 
 /** Whether the caller may pin in this group and remove anyone's message: an administrator, or an admin of the group. */
@@ -101,14 +102,19 @@ export async function toMessages(supabase: Client, userId: string, rows: Message
     missing.length ? supabase.from("chat_messages").select(MESSAGE_COLUMNS).in("id", missing) : null,
     files.length ? supabase.storage.from("chat-attachments").createSignedUrls(files.map((row) => row.attachment_url as string), 3600) : null,
     supabase.from("message_reactions").select("message_id, user_id, emoji").in("message_id", ids).limit(5000),
-    polls.length ? supabase.from("chat_poll_votes").select("message_id, user_id, option_index").in("message_id", polls).limit(5000) : null,
-    events.length ? supabase.from("chat_event_rsvps").select("message_id, user_id, status").in("message_id", events).limit(5000) : null,
+    polls.length ? supabase.from("chat_poll_votes").select("message_id, user_id, option_index, created_at").in("message_id", polls).limit(5000) : null,
+    events.length ? supabase.from("chat_event_rsvps").select("message_id, user_id, status, updated_at").in("message_id", events).limit(5000) : null,
     supabase.from("chat_starred_messages").select("message_id").eq("user_id", userId).in("message_id", ids),
     Promise.all(ownGroups.map(async (group) => [group, (await supabase.rpc("chat_read_marks", { _group: group })).data ?? []] as const)),
   ]);
   if (quoted?.error) throw quoted.error;
   for (const row of quoted?.data ?? []) known.set(row.id, row);
-  const who = await names(supabase, [...known.values()].map((row) => row.sender_id));
+  // Newest first, so the faces beside an option or an event are the latest people to answer.
+  const cast = [...(votes?.data ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const answered = [...(rsvps?.data ?? [])].sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+  const who = await names(supabase, [...[...known.values()].map((row) => row.sender_id), ...cast.map((vote) => vote.user_id), ...answered.filter((each) => each.status === "going").map((each) => each.user_id)]);
+  const face = (id: string) => ({ name: id === userId ? "You" : (who.get(id)?.name ?? "Team member"), avatarUrl: who.get(id)?.avatarUrl ?? null });
+  const now = Date.now();
   const signed = new Map<string, string>();
   for (const item of urls?.data ?? []) if (item.path && item.signedUrl) signed.set(item.path, item.signedUrl);
   const starred = new Set((stars.data ?? []).map((row) => row.message_id));
@@ -135,25 +141,27 @@ export async function toMessages(supabase: Client, userId: string, rows: Message
 
     let poll: z.infer<typeof ChatMessage>["poll"] = null;
     if (kind === "poll" && Array.isArray(data["options"])) {
-      const cast = (votes?.data ?? []).filter((vote) => vote.message_id === row.id);
+      const own = cast.filter((vote) => vote.message_id === row.id);
       poll = {
         question: word(data["question"]) ?? "A poll",
         multiple: data["allowMultiple"] === true,
-        voters: new Set(cast.map((vote) => vote.user_id)).size,
-        options: (data["options"] as unknown[]).map((option, at) => ({
-          text: typeof option === "string" ? option : String(option ?? ""),
-          votes: cast.filter((vote) => vote.option_index === at).length,
-          mine: cast.some((vote) => vote.option_index === at && vote.user_id === userId),
-        })),
+        voters: new Set(own.map((vote) => vote.user_id)).size,
+        options: (data["options"] as unknown[]).map((option, at) => {
+          const chose = own.filter((vote) => vote.option_index === at);
+          return {
+            text: typeof option === "string" ? option : String(option ?? ""),
+            votes: chose.length,
+            mine: chose.some((vote) => vote.user_id === userId),
+            faces: chose.slice(0, 3).map((vote) => face(vote.user_id)),
+          };
+        }),
       };
     }
     let place: z.infer<typeof ChatMessage>["place"] = null;
-    if (kind === "location" && typeof data["lat"] === "number" && typeof data["lng"] === "number") {
-      place = { lat: data["lat"], lng: data["lng"], label: word(data["label"]), address: word(data["address"]) };
-    }
+    if (kind === "location") place = placeOf(data, now);
     let event: z.infer<typeof ChatMessage>["event"] = null;
     if (kind === "event" && word(data["startsAt"])) {
-      const answers = (rsvps?.data ?? []).filter((each) => each.message_id === row.id);
+      const answers = answered.filter((each) => each.message_id === row.id);
       const own = answers.find((each) => each.user_id === userId)?.status;
       event = {
         name: word(data["name"]) ?? "An event",
@@ -165,6 +173,8 @@ export async function toMessages(supabase: Client, userId: string, rows: Message
         maybe: answers.filter((each) => each.status === "maybe").length,
         no: answers.filter((each) => each.status === "no").length,
         mine: RSVP.find((status) => status === own) ?? null,
+        cancelled: data["cancelled"] === true,
+        faces: answers.filter((each) => each.status === "going").slice(0, 3).map((each) => face(each.user_id)),
       };
     }
     const at = new Date(row.created_at).getTime();

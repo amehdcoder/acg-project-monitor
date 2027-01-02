@@ -55,6 +55,7 @@ import { Route as ApiPublicMobileChatIndexRouteImport } from './routes/api/publi
 import { Route as ApiPublicMobileChatIdRouteImport } from './routes/api/public/mobile/chat/$id'
 import { Route as ApiPublicMobileChatBlockRouteImport } from './routes/api/public/mobile/chat/block'
 import { Route as ApiPublicMobileChatCallRouteImport } from './routes/api/public/mobile/chat/call'
+import { Route as ApiPublicMobileChatDetailsRouteImport } from './routes/api/public/mobile/chat/details'
 import { Route as ApiPublicMobileChatMessageRouteImport } from './routes/api/public/mobile/chat/message'
 import { Route as ApiPublicMobileChatReadRouteImport } from './routes/api/public/mobile/chat/read'
 import { Route as ApiPublicMobileChatReportRouteImport } from './routes/api/public/mobile/chat/report'
@@ -338,6 +339,12 @@ const ApiPublicMobileChatCallRoute = ApiPublicMobileChatCallRouteImport.update({
   path: '/api/public/mobile/chat/call',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicMobileChatDetailsRoute =
+  ApiPublicMobileChatDetailsRouteImport.update({
+    id: '/api/public/mobile/chat/details',
+    path: '/api/public/mobile/chat/details',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicMobileChatMessageRoute =
   ApiPublicMobileChatMessageRouteImport.update({
     id: '/api/public/mobile/chat/message',
@@ -609,6 +616,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/chat/$id': typeof ApiPublicMobileChatIdRoute
   '/api/public/mobile/chat/block': typeof ApiPublicMobileChatBlockRoute
   '/api/public/mobile/chat/call': typeof ApiPublicMobileChatCallRoute
+  '/api/public/mobile/chat/details': typeof ApiPublicMobileChatDetailsRoute
   '/api/public/mobile/chat/message': typeof ApiPublicMobileChatMessageRoute
   '/api/public/mobile/chat/read': typeof ApiPublicMobileChatReadRoute
   '/api/public/mobile/chat/report': typeof ApiPublicMobileChatReportRoute
@@ -695,6 +703,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/chat/$id': typeof ApiPublicMobileChatIdRoute
   '/api/public/mobile/chat/block': typeof ApiPublicMobileChatBlockRoute
   '/api/public/mobile/chat/call': typeof ApiPublicMobileChatCallRoute
+  '/api/public/mobile/chat/details': typeof ApiPublicMobileChatDetailsRoute
   '/api/public/mobile/chat/message': typeof ApiPublicMobileChatMessageRoute
   '/api/public/mobile/chat/read': typeof ApiPublicMobileChatReadRoute
   '/api/public/mobile/chat/report': typeof ApiPublicMobileChatReportRoute
@@ -782,6 +791,7 @@ export interface FileRoutesById {
   '/api/public/mobile/chat/$id': typeof ApiPublicMobileChatIdRoute
   '/api/public/mobile/chat/block': typeof ApiPublicMobileChatBlockRoute
   '/api/public/mobile/chat/call': typeof ApiPublicMobileChatCallRoute
+  '/api/public/mobile/chat/details': typeof ApiPublicMobileChatDetailsRoute
   '/api/public/mobile/chat/message': typeof ApiPublicMobileChatMessageRoute
   '/api/public/mobile/chat/read': typeof ApiPublicMobileChatReadRoute
   '/api/public/mobile/chat/report': typeof ApiPublicMobileChatReportRoute
@@ -870,6 +880,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/chat/$id'
     | '/api/public/mobile/chat/block'
     | '/api/public/mobile/chat/call'
+    | '/api/public/mobile/chat/details'
     | '/api/public/mobile/chat/message'
     | '/api/public/mobile/chat/read'
     | '/api/public/mobile/chat/report'
@@ -956,6 +967,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/chat/$id'
     | '/api/public/mobile/chat/block'
     | '/api/public/mobile/chat/call'
+    | '/api/public/mobile/chat/details'
     | '/api/public/mobile/chat/message'
     | '/api/public/mobile/chat/read'
     | '/api/public/mobile/chat/report'
@@ -1042,6 +1054,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/chat/$id'
     | '/api/public/mobile/chat/block'
     | '/api/public/mobile/chat/call'
+    | '/api/public/mobile/chat/details'
     | '/api/public/mobile/chat/message'
     | '/api/public/mobile/chat/read'
     | '/api/public/mobile/chat/report'
@@ -1129,6 +1142,7 @@ export interface RootRouteChildren {
   ApiPublicMobileChatIdRoute: typeof ApiPublicMobileChatIdRoute
   ApiPublicMobileChatBlockRoute: typeof ApiPublicMobileChatBlockRoute
   ApiPublicMobileChatCallRoute: typeof ApiPublicMobileChatCallRoute
+  ApiPublicMobileChatDetailsRoute: typeof ApiPublicMobileChatDetailsRoute
   ApiPublicMobileChatMessageRoute: typeof ApiPublicMobileChatMessageRoute
   ApiPublicMobileChatReadRoute: typeof ApiPublicMobileChatReadRoute
   ApiPublicMobileChatReportRoute: typeof ApiPublicMobileChatReportRoute
@@ -1494,6 +1508,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobileChatCallRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/mobile/chat/details': {
+      id: '/api/public/mobile/chat/details'
+      path: '/api/public/mobile/chat/details'
+      fullPath: '/api/public/mobile/chat/details'
+      preLoaderRoute: typeof ApiPublicMobileChatDetailsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/mobile/chat/message': {
       id: '/api/public/mobile/chat/message'
       path: '/api/public/mobile/chat/message'
@@ -1809,6 +1830,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMobileChatIdRoute: ApiPublicMobileChatIdRoute,
   ApiPublicMobileChatBlockRoute: ApiPublicMobileChatBlockRoute,
   ApiPublicMobileChatCallRoute: ApiPublicMobileChatCallRoute,
+  ApiPublicMobileChatDetailsRoute: ApiPublicMobileChatDetailsRoute,
   ApiPublicMobileChatMessageRoute: ApiPublicMobileChatMessageRoute,
   ApiPublicMobileChatReadRoute: ApiPublicMobileChatReadRoute,
   ApiPublicMobileChatReportRoute: ApiPublicMobileChatReportRoute,

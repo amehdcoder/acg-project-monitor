@@ -26,6 +26,8 @@ export const ChatSummary = z.object({
   call: ChatCall.nullable(),
 });
 
+/** One person as a small round picture. */
+export const ChatFace = z.object({ name: z.string(), avatarUrl: z.string().nullable() });
 export const ChatReaction = z.object({ emoji: z.string(), count: z.number().int(), mine: z.boolean() });
 /** Anything attached to a message: `url` is readable for an hour, or null when the file can no longer be read. */
 export const ChatFile = z.object({ url: z.string().nullable(), name: z.string(), mime: z.string(), kind: z.enum(["image", "audio", "video", "file"]) });
@@ -34,9 +36,23 @@ export const ChatPoll = z.object({
   multiple: z.boolean(),
   /** How many people answered. */
   voters: z.number().int(),
-  options: z.array(z.object({ text: z.string(), votes: z.number().int(), mine: z.boolean() })),
+  /** `faces` are up to three of the people who chose the option, latest first. */
+  options: z.array(z.object({ text: z.string(), votes: z.number().int(), mine: z.boolean(), faces: z.array(ChatFace) })),
 });
-export const ChatPlace = z.object({ lat: z.number(), lng: z.number(), label: z.string().nullable(), address: z.string().nullable() });
+export const ChatPlace = z.object({
+  lat: z.number(),
+  lng: z.number(),
+  label: z.string().nullable(),
+  address: z.string().nullable(),
+  /** How close the position is, in metres. */
+  accuracy: z.number().nullable(),
+  /** Set on a live location: when it stops by itself. */
+  liveUntil: z.string().nullable(),
+  /** True while the sender is still sharing where they are. */
+  live: z.boolean(),
+  /** When the position last moved. */
+  updatedAt: z.string().nullable(),
+});
 export const RSVP = ["going", "maybe", "no"] as const;
 export const ChatEvent = z.object({
   name: z.string(),
@@ -48,6 +64,10 @@ export const ChatEvent = z.object({
   maybe: z.number().int(),
   no: z.number().int(),
   mine: z.enum(RSVP).nullable(),
+  /** True once the person who made the event called it off. */
+  cancelled: z.boolean(),
+  /** Up to three of the people going, latest first. */
+  faces: z.array(ChatFace),
 });
 
 export const ChatMessage = z.object({
@@ -102,11 +122,14 @@ export const ChatDetail = z.object({
   pinned: z.array(ChatMessage),
 });
 
+/** The longest a live location is shared: eight hours, as the choices offered are 15 minutes, 1 hour and 8 hours. */
+export const LIVE_MAX_MINUTES = 480;
+
 /** What a new message may carry besides words. */
 export const ChatAttachmentIn = z.object({ path: z.string().min(3).max(300), mime: z.string().trim().min(3).max(120), name: z.string().trim().min(1).max(200) });
 export const ChatPollIn = z.object({ question: z.string().trim().min(1).max(300), options: z.array(z.string().trim().min(1).max(120)).min(2).max(12), multiple: z.boolean() });
-export const ChatPlaceIn = z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180), accuracy: z.number().nonnegative().optional(), label: z.string().trim().max(120).optional() });
-export const ChatEventIn = z.object({ name: z.string().trim().min(1).max(160), description: z.string().trim().max(1000).optional(), startsAt: Stamp, location: z.string().trim().max(200).optional() });
+export const ChatPlaceIn = z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180), accuracy: z.number().nonnegative().optional(), label: z.string().trim().max(120).optional(), liveMinutes: z.number().int().min(1).max(LIVE_MAX_MINUTES).optional() });
+export const ChatEventIn = z.object({ name: z.string().trim().min(1).max(160), description: z.string().trim().max(1000).optional(), startsAt: Stamp, endsAt: Stamp.optional(), location: z.string().trim().max(200).optional() });
 
 export const MAX_CHAT_FILE_BYTES = 50 * 1024 * 1024;
 export const REACTIONS = ["\u{1F44D}", "\u2764\uFE0F", "\u{1F602}", "\u{1F62E}", "\u{1F622}", "\u{1F64F}"] as const;
@@ -191,3 +214,64 @@ export const fullName = (profile: { first_name?: string | null; last_name?: stri
 
 /** How long a "writing…" mark counts after it was last set. */
 export const TYPING_MS = 8000;
+
+const text = (value: unknown): string | null => (typeof value === "string" && value.trim() ? value.trim() : null);
+
+/** A stored place as the phone shows it: a live one is live until its time is up or its sender stopped it. */
+export function placeOf(data: Record<string, unknown>, now: number): z.infer<typeof ChatPlace> | null {
+  const lat = data["lat"];
+  const lng = data["lng"];
+  if (typeof lat !== "number" || typeof lng !== "number" || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  const liveUntil = text(data["liveUntil"]);
+  const until = liveUntil ? new Date(liveUntil).getTime() : Number.NaN;
+  return {
+    lat,
+    lng,
+    label: text(data["label"]),
+    address: text(data["address"]),
+    accuracy: typeof data["accuracy"] === "number" && Number.isFinite(data["accuracy"]) ? data["accuracy"] : null,
+    liveUntil: Number.isFinite(until) ? liveUntil : null,
+    live: Number.isFinite(until) && until > now && !text(data["liveEnded"]),
+    updatedAt: text(data["updatedAt"]),
+  };
+}
+
+/** What is stored for a new place; a live one carries when it stops. */
+export function placeContent(place: z.infer<typeof ChatPlaceIn>, now: number): string {
+  return JSON.stringify({
+    kind: "location",
+    lat: place.lat,
+    lng: place.lng,
+    ...(place.label ? { label: place.label } : {}),
+    ...(place.accuracy === undefined ? {} : { accuracy: Math.round(place.accuracy) }),
+    ...(place.liveMinutes ? { liveUntil: new Date(now + place.liveMinutes * 60_000).toISOString(), updatedAt: new Date(now).toISOString() } : {}),
+  });
+}
+
+/** What is stored for an event; an end that is not after the start is left out. */
+export function eventContent(event: z.infer<typeof ChatEventIn>, kept: Record<string, unknown> = {}): string {
+  const ends = event.endsAt && new Date(event.endsAt).getTime() > new Date(event.startsAt).getTime() ? event.endsAt : null;
+  const { description: _d, location: _l, endsAt: _e, ...rest } = kept;
+  return JSON.stringify({
+    ...rest,
+    kind: "event",
+    name: event.name,
+    startsAt: event.startsAt,
+    ...(ends ? { endsAt: ends } : {}),
+    ...(event.description ? { description: event.description } : {}),
+    ...(event.location ? { location: event.location } : {}),
+  });
+}
+
+/** What a forwarded copy stores: a live location becomes the place it was at, since the new sender is not sharing theirs. */
+export function forwardContent(type: string, content: string): string {
+  if (type !== "location") return content;
+  try {
+    const data = JSON.parse(content) as Record<string, unknown>;
+    if (!data || typeof data !== "object") return content;
+    const { liveUntil: _u, liveEnded: _e, updatedAt: _a, ...rest } = data;
+    return JSON.stringify(rest);
+  } catch {
+    return content;
+  }
+}

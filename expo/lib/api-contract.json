@@ -210,12 +210,39 @@
                         },
                         "mine": {
                           "type": "boolean"
+                        },
+                        "faces": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "avatarUrl": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "avatarUrl"
+                            ],
+                            "additionalProperties": false
+                          }
                         }
                       },
                       "required": [
                         "text",
                         "votes",
-                        "mine"
+                        "mine",
+                        "faces"
                       ],
                       "additionalProperties": false
                     }
@@ -264,13 +291,50 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "accuracy": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "liveUntil": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "live": {
+                    "type": "boolean"
+                  },
+                  "updatedAt": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
                   "lat",
                   "lng",
                   "label",
-                  "address"
+                  "address",
+                  "accuracy",
+                  "liveUntil",
+                  "live",
+                  "updatedAt"
                 ],
                 "additionalProperties": false
               },
@@ -349,6 +413,35 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "cancelled": {
+                    "type": "boolean"
+                  },
+                  "faces": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "avatarUrl": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "avatarUrl"
+                      ],
+                      "additionalProperties": false
+                    }
                   }
                 },
                 "required": [
@@ -360,7 +453,9 @@
                   "going",
                   "maybe",
                   "no",
-                  "mine"
+                  "mine",
+                  "cancelled",
+                  "faces"
                 ],
                 "additionalProperties": false
               },
@@ -527,6 +622,553 @@
         },
         "required": [
           "blocked"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "changeChatEvent",
+      "method": "PUT",
+      "path": "/api/public/mobile/chat/details",
+      "file": "src/routes/api/public/mobile/chat/details.ts",
+      "summary": "Change the caller's own event, or call it off; answers already given are kept",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "messageId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "event": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "description": {
+                "type": "string",
+                "maxLength": 1000
+              },
+              "startsAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+              },
+              "endsAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+              },
+              "location": {
+                "type": "string",
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "name",
+              "startsAt"
+            ]
+          },
+          "cancelled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "messageId"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "senderId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "senderName": {
+            "type": "string"
+          },
+          "mine": {
+            "type": "boolean"
+          },
+          "text": {
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "imageUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reply": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "senderName": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "senderName",
+                  "text"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "edited": {
+            "type": "boolean"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "text",
+              "poll",
+              "location",
+              "event",
+              "system"
+            ]
+          },
+          "replyToId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "file": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "mime": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "image",
+                      "audio",
+                      "video",
+                      "file"
+                    ]
+                  }
+                },
+                "required": [
+                  "url",
+                  "name",
+                  "mime",
+                  "kind"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "poll": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "question": {
+                    "type": "string"
+                  },
+                  "multiple": {
+                    "type": "boolean"
+                  },
+                  "voters": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "options": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string"
+                        },
+                        "votes": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "mine": {
+                          "type": "boolean"
+                        },
+                        "faces": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "avatarUrl": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "avatarUrl"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "text",
+                        "votes",
+                        "mine",
+                        "faces"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "question",
+                  "multiple",
+                  "voters",
+                  "options"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "lat": {
+                    "type": "number"
+                  },
+                  "lng": {
+                    "type": "number"
+                  },
+                  "label": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "address": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "accuracy": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "liveUntil": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "live": {
+                    "type": "boolean"
+                  },
+                  "updatedAt": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "lat",
+                  "lng",
+                  "label",
+                  "address",
+                  "accuracy",
+                  "liveUntil",
+                  "live",
+                  "updatedAt"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "event": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "startsAt": {
+                    "type": "string"
+                  },
+                  "endsAt": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "location": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "going": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "maybe": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "no": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "mine": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "going",
+                          "maybe",
+                          "no"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "cancelled": {
+                    "type": "boolean"
+                  },
+                  "faces": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "avatarUrl": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "avatarUrl"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "name",
+                  "description",
+                  "startsAt",
+                  "endsAt",
+                  "location",
+                  "going",
+                  "maybe",
+                  "no",
+                  "mine",
+                  "cancelled",
+                  "faces"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reactions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "emoji": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "mine": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "emoji",
+                "count",
+                "mine"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "pinned": {
+            "type": "boolean"
+          },
+          "starred": {
+            "type": "boolean"
+          },
+          "forwarded": {
+            "type": "boolean"
+          },
+          "readBy": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "id",
+          "senderId",
+          "senderName",
+          "mine",
+          "text",
+          "label",
+          "imageUrl",
+          "reply",
+          "edited",
+          "at",
+          "kind",
+          "replyToId",
+          "file",
+          "poll",
+          "place",
+          "event",
+          "reactions",
+          "pinned",
+          "starred",
+          "forwarded",
+          "readBy"
         ],
         "additionalProperties": false
       }
@@ -764,12 +1406,39 @@
                         },
                         "mine": {
                           "type": "boolean"
+                        },
+                        "faces": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "avatarUrl": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "avatarUrl"
+                            ],
+                            "additionalProperties": false
+                          }
                         }
                       },
                       "required": [
                         "text",
                         "votes",
-                        "mine"
+                        "mine",
+                        "faces"
                       ],
                       "additionalProperties": false
                     }
@@ -818,13 +1487,50 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "accuracy": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "liveUntil": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "live": {
+                    "type": "boolean"
+                  },
+                  "updatedAt": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
                   "lat",
                   "lng",
                   "label",
-                  "address"
+                  "address",
+                  "accuracy",
+                  "liveUntil",
+                  "live",
+                  "updatedAt"
                 ],
                 "additionalProperties": false
               },
@@ -903,6 +1609,35 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "cancelled": {
+                    "type": "boolean"
+                  },
+                  "faces": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "avatarUrl": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "avatarUrl"
+                      ],
+                      "additionalProperties": false
+                    }
                   }
                 },
                 "required": [
@@ -914,7 +1649,9 @@
                   "going",
                   "maybe",
                   "no",
-                  "mine"
+                  "mine",
+                  "cancelled",
+                  "faces"
                 ],
                 "additionalProperties": false
               },
@@ -1344,12 +2081,39 @@
                         },
                         "mine": {
                           "type": "boolean"
+                        },
+                        "faces": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "avatarUrl": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "avatarUrl"
+                            ],
+                            "additionalProperties": false
+                          }
                         }
                       },
                       "required": [
                         "text",
                         "votes",
-                        "mine"
+                        "mine",
+                        "faces"
                       ],
                       "additionalProperties": false
                     }
@@ -1398,13 +2162,50 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "accuracy": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "liveUntil": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "live": {
+                    "type": "boolean"
+                  },
+                  "updatedAt": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
                   "lat",
                   "lng",
                   "label",
-                  "address"
+                  "address",
+                  "accuracy",
+                  "liveUntil",
+                  "live",
+                  "updatedAt"
                 ],
                 "additionalProperties": false
               },
@@ -1483,6 +2284,35 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "cancelled": {
+                    "type": "boolean"
+                  },
+                  "faces": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "avatarUrl": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "avatarUrl"
+                      ],
+                      "additionalProperties": false
+                    }
                   }
                 },
                 "required": [
@@ -1494,7 +2324,9 @@
                   "going",
                   "maybe",
                   "no",
-                  "mine"
+                  "mine",
+                  "cancelled",
+                  "faces"
                 ],
                 "additionalProperties": false
               },
@@ -1773,12 +2605,39 @@
                         },
                         "mine": {
                           "type": "boolean"
+                        },
+                        "faces": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "avatarUrl": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "avatarUrl"
+                            ],
+                            "additionalProperties": false
+                          }
                         }
                       },
                       "required": [
                         "text",
                         "votes",
-                        "mine"
+                        "mine",
+                        "faces"
                       ],
                       "additionalProperties": false
                     }
@@ -1827,13 +2686,50 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "accuracy": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "liveUntil": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "live": {
+                    "type": "boolean"
+                  },
+                  "updatedAt": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
                   "lat",
                   "lng",
                   "label",
-                  "address"
+                  "address",
+                  "accuracy",
+                  "liveUntil",
+                  "live",
+                  "updatedAt"
                 ],
                 "additionalProperties": false
               },
@@ -1912,6 +2808,35 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "cancelled": {
+                    "type": "boolean"
+                  },
+                  "faces": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "avatarUrl": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "avatarUrl"
+                      ],
+                      "additionalProperties": false
+                    }
                   }
                 },
                 "required": [
@@ -1923,7 +2848,9 @@
                   "going",
                   "maybe",
                   "no",
-                  "mine"
+                  "mine",
+                  "cancelled",
+                  "faces"
                 ],
                 "additionalProperties": false
               },
@@ -2929,12 +3856,39 @@
                               },
                               "mine": {
                                 "type": "boolean"
+                              },
+                              "faces": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "type": "string"
+                                    },
+                                    "avatarUrl": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "name",
+                                    "avatarUrl"
+                                  ],
+                                  "additionalProperties": false
+                                }
                               }
                             },
                             "required": [
                               "text",
                               "votes",
-                              "mine"
+                              "mine",
+                              "faces"
                             ],
                             "additionalProperties": false
                           }
@@ -2983,13 +3937,50 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "accuracy": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "liveUntil": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "live": {
+                          "type": "boolean"
+                        },
+                        "updatedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
                         "lat",
                         "lng",
                         "label",
-                        "address"
+                        "address",
+                        "accuracy",
+                        "liveUntil",
+                        "live",
+                        "updatedAt"
                       ],
                       "additionalProperties": false
                     },
@@ -3068,6 +4059,35 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "cancelled": {
+                          "type": "boolean"
+                        },
+                        "faces": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "avatarUrl": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "avatarUrl"
+                            ],
+                            "additionalProperties": false
+                          }
                         }
                       },
                       "required": [
@@ -3079,7 +4099,9 @@
                         "going",
                         "maybe",
                         "no",
-                        "mine"
+                        "mine",
+                        "cancelled",
+                        "faces"
                       ],
                       "additionalProperties": false
                     },
@@ -3374,12 +4396,39 @@
                               },
                               "mine": {
                                 "type": "boolean"
+                              },
+                              "faces": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "type": "string"
+                                    },
+                                    "avatarUrl": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "name",
+                                    "avatarUrl"
+                                  ],
+                                  "additionalProperties": false
+                                }
                               }
                             },
                             "required": [
                               "text",
                               "votes",
-                              "mine"
+                              "mine",
+                              "faces"
                             ],
                             "additionalProperties": false
                           }
@@ -3428,13 +4477,50 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "accuracy": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "liveUntil": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "live": {
+                          "type": "boolean"
+                        },
+                        "updatedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
                         "lat",
                         "lng",
                         "label",
-                        "address"
+                        "address",
+                        "accuracy",
+                        "liveUntil",
+                        "live",
+                        "updatedAt"
                       ],
                       "additionalProperties": false
                     },
@@ -3513,6 +4599,35 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "cancelled": {
+                          "type": "boolean"
+                        },
+                        "faces": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "avatarUrl": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "avatarUrl"
+                            ],
+                            "additionalProperties": false
+                          }
                         }
                       },
                       "required": [
@@ -3524,7 +4639,9 @@
                         "going",
                         "maybe",
                         "no",
-                        "mine"
+                        "mine",
+                        "cancelled",
+                        "faces"
                       ],
                       "additionalProperties": false
                     },
@@ -3608,6 +4725,208 @@
           "more",
           "call",
           "pinned"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getChatAnswers",
+      "method": "GET",
+      "path": "/api/public/mobile/chat/details",
+      "file": "src/routes/api/public/mobile/chat/details.ts",
+      "summary": "Who chose each option of a poll, or who is going, may go and cannot go to an event; latest first",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "messageId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "messageId"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "poll": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    },
+                    "people": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "avatarUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "avatarUrl",
+                          "at"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "text",
+                    "people"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "event": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "going": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "avatarUrl": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "at": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "avatarUrl",
+                        "at"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "maybe": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "avatarUrl": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "at": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "avatarUrl",
+                        "at"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "no": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "avatarUrl": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "at": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "avatarUrl",
+                        "at"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "going",
+                  "maybe",
+                  "no"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "poll",
+          "event"
         ],
         "additionalProperties": false
       }
@@ -30400,6 +31719,535 @@
       }
     },
     {
+      "name": "moveChatPlace",
+      "method": "PATCH",
+      "path": "/api/public/mobile/chat/details",
+      "file": "src/routes/api/public/mobile/chat/details.ts",
+      "summary": "Move the caller's own live location to where they are now, or stop sharing it",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "messageId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "lat": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "lng": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "accuracy": {
+            "type": "number",
+            "minimum": 0
+          },
+          "stop": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "messageId"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "senderId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "senderName": {
+            "type": "string"
+          },
+          "mine": {
+            "type": "boolean"
+          },
+          "text": {
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "imageUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reply": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "senderName": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "senderName",
+                  "text"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "edited": {
+            "type": "boolean"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "text",
+              "poll",
+              "location",
+              "event",
+              "system"
+            ]
+          },
+          "replyToId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "file": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "mime": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "image",
+                      "audio",
+                      "video",
+                      "file"
+                    ]
+                  }
+                },
+                "required": [
+                  "url",
+                  "name",
+                  "mime",
+                  "kind"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "poll": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "question": {
+                    "type": "string"
+                  },
+                  "multiple": {
+                    "type": "boolean"
+                  },
+                  "voters": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "options": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string"
+                        },
+                        "votes": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "mine": {
+                          "type": "boolean"
+                        },
+                        "faces": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "avatarUrl": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "avatarUrl"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "text",
+                        "votes",
+                        "mine",
+                        "faces"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "question",
+                  "multiple",
+                  "voters",
+                  "options"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "lat": {
+                    "type": "number"
+                  },
+                  "lng": {
+                    "type": "number"
+                  },
+                  "label": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "address": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "accuracy": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "liveUntil": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "live": {
+                    "type": "boolean"
+                  },
+                  "updatedAt": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "lat",
+                  "lng",
+                  "label",
+                  "address",
+                  "accuracy",
+                  "liveUntil",
+                  "live",
+                  "updatedAt"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "event": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "startsAt": {
+                    "type": "string"
+                  },
+                  "endsAt": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "location": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "going": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "maybe": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "no": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "mine": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "going",
+                          "maybe",
+                          "no"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "cancelled": {
+                    "type": "boolean"
+                  },
+                  "faces": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "avatarUrl": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "avatarUrl"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "name",
+                  "description",
+                  "startsAt",
+                  "endsAt",
+                  "location",
+                  "going",
+                  "maybe",
+                  "no",
+                  "mine",
+                  "cancelled",
+                  "faces"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reactions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "emoji": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "mine": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "emoji",
+                "count",
+                "mine"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "pinned": {
+            "type": "boolean"
+          },
+          "starred": {
+            "type": "boolean"
+          },
+          "forwarded": {
+            "type": "boolean"
+          },
+          "readBy": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "id",
+          "senderId",
+          "senderName",
+          "mine",
+          "text",
+          "label",
+          "imageUrl",
+          "reply",
+          "edited",
+          "at",
+          "kind",
+          "replyToId",
+          "file",
+          "poll",
+          "place",
+          "event",
+          "reactions",
+          "pinned",
+          "starred",
+          "forwarded",
+          "readBy"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "reactToChatMessage",
       "method": "POST",
       "path": "/api/public/mobile/chat/message",
@@ -30604,12 +32452,39 @@
                         },
                         "mine": {
                           "type": "boolean"
+                        },
+                        "faces": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "avatarUrl": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "avatarUrl"
+                            ],
+                            "additionalProperties": false
+                          }
                         }
                       },
                       "required": [
                         "text",
                         "votes",
-                        "mine"
+                        "mine",
+                        "faces"
                       ],
                       "additionalProperties": false
                     }
@@ -30658,13 +32533,50 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "accuracy": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "liveUntil": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "live": {
+                    "type": "boolean"
+                  },
+                  "updatedAt": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
                   "lat",
                   "lng",
                   "label",
-                  "address"
+                  "address",
+                  "accuracy",
+                  "liveUntil",
+                  "live",
+                  "updatedAt"
                 ],
                 "additionalProperties": false
               },
@@ -30743,6 +32655,35 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "cancelled": {
+                    "type": "boolean"
+                  },
+                  "faces": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "avatarUrl": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "avatarUrl"
+                      ],
+                      "additionalProperties": false
+                    }
                   }
                 },
                 "required": [
@@ -30754,7 +32695,9 @@
                   "going",
                   "maybe",
                   "no",
-                  "mine"
+                  "mine",
+                  "cancelled",
+                  "faces"
                 ],
                 "additionalProperties": false
               },
@@ -32502,12 +34445,39 @@
                               },
                               "mine": {
                                 "type": "boolean"
+                              },
+                              "faces": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "type": "string"
+                                    },
+                                    "avatarUrl": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "name",
+                                    "avatarUrl"
+                                  ],
+                                  "additionalProperties": false
+                                }
                               }
                             },
                             "required": [
                               "text",
                               "votes",
-                              "mine"
+                              "mine",
+                              "faces"
                             ],
                             "additionalProperties": false
                           }
@@ -32556,13 +34526,50 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "accuracy": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "liveUntil": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "live": {
+                          "type": "boolean"
+                        },
+                        "updatedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
                         "lat",
                         "lng",
                         "label",
-                        "address"
+                        "address",
+                        "accuracy",
+                        "liveUntil",
+                        "live",
+                        "updatedAt"
                       ],
                       "additionalProperties": false
                     },
@@ -32641,6 +34648,35 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "cancelled": {
+                          "type": "boolean"
+                        },
+                        "faces": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "avatarUrl": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "avatarUrl"
+                            ],
+                            "additionalProperties": false
+                          }
                         }
                       },
                       "required": [
@@ -32652,7 +34688,9 @@
                         "going",
                         "maybe",
                         "no",
-                        "mine"
+                        "mine",
+                        "cancelled",
+                        "faces"
                       ],
                       "additionalProperties": false
                     },
@@ -32838,6 +34876,11 @@
               "label": {
                 "type": "string",
                 "maxLength": 120
+              },
+              "liveMinutes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 480
               }
             },
             "required": [
@@ -32858,6 +34901,11 @@
                 "maxLength": 1000
               },
               "startsAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+              },
+              "endsAt": {
                 "type": "string",
                 "format": "date-time",
                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
@@ -33049,12 +35097,39 @@
                         },
                         "mine": {
                           "type": "boolean"
+                        },
+                        "faces": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "avatarUrl": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "avatarUrl"
+                            ],
+                            "additionalProperties": false
+                          }
                         }
                       },
                       "required": [
                         "text",
                         "votes",
-                        "mine"
+                        "mine",
+                        "faces"
                       ],
                       "additionalProperties": false
                     }
@@ -33103,13 +35178,50 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "accuracy": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "liveUntil": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "live": {
+                    "type": "boolean"
+                  },
+                  "updatedAt": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
                   "lat",
                   "lng",
                   "label",
-                  "address"
+                  "address",
+                  "accuracy",
+                  "liveUntil",
+                  "live",
+                  "updatedAt"
                 ],
                 "additionalProperties": false
               },
@@ -33188,6 +35300,35 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "cancelled": {
+                    "type": "boolean"
+                  },
+                  "faces": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "avatarUrl": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "avatarUrl"
+                      ],
+                      "additionalProperties": false
+                    }
                   }
                 },
                 "required": [
@@ -33199,7 +35340,9 @@
                   "going",
                   "maybe",
                   "no",
-                  "mine"
+                  "mine",
+                  "cancelled",
+                  "faces"
                 ],
                 "additionalProperties": false
               },
@@ -34896,12 +37039,39 @@
                         },
                         "mine": {
                           "type": "boolean"
+                        },
+                        "faces": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "avatarUrl": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "avatarUrl"
+                            ],
+                            "additionalProperties": false
+                          }
                         }
                       },
                       "required": [
                         "text",
                         "votes",
-                        "mine"
+                        "mine",
+                        "faces"
                       ],
                       "additionalProperties": false
                     }
@@ -34950,13 +37120,50 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "accuracy": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "liveUntil": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "live": {
+                    "type": "boolean"
+                  },
+                  "updatedAt": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
                   "lat",
                   "lng",
                   "label",
-                  "address"
+                  "address",
+                  "accuracy",
+                  "liveUntil",
+                  "live",
+                  "updatedAt"
                 ],
                 "additionalProperties": false
               },
@@ -35035,6 +37242,35 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "cancelled": {
+                    "type": "boolean"
+                  },
+                  "faces": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "avatarUrl": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "avatarUrl"
+                      ],
+                      "additionalProperties": false
+                    }
                   }
                 },
                 "required": [
@@ -35046,7 +37282,9 @@
                   "going",
                   "maybe",
                   "no",
-                  "mine"
+                  "mine",
+                  "cancelled",
+                  "faces"
                 ],
                 "additionalProperties": false
               },
@@ -35129,8 +37367,8 @@
     "src/lib/api-auth.server.ts": "sha256:c12e6943f3a7e396340aff50f630e1f78ec789352ce58ed69c778f0b11e953cc",
     "src/lib/api-route.ts": "sha256:fabfcda897ac0e5479e85ec6c8ea0939a3d89058eb8966cede6b41ce746247c0",
     "src/lib/api-schemas/mobile-access.server.ts": "sha256:07db39b0963c4f77d14150464fcf2f04efd6a4856a8fea5d975e5e20b281107d",
-    "src/lib/api-schemas/mobile-chat.server.ts": "sha256:b34b9a3420b5b433620b32cfd9bdfcefeac397874cc434638ad3fcd4490b3368",
-    "src/lib/api-schemas/mobile-chat.ts": "sha256:89ee35f316f6ddb26d5c7ae9ea40e1e97d67aac2a300432553e94423fe4a639b",
+    "src/lib/api-schemas/mobile-chat.server.ts": "sha256:79523c3849f1c0b424d41a60e52de1a01cb74edbe1370cae9bc286a20a08a42f",
+    "src/lib/api-schemas/mobile-chat.ts": "sha256:71aab40ab7b7fdb8714187114dedae2ea285e4034fb00f0b9024b15f47e20415",
     "src/lib/api-schemas/mobile-device.server.ts": "sha256:cfe259837ed0cc86b568f42e3462bac56eda0e43741a630d618c88296a02e1ee",
     "src/lib/api-schemas/mobile-device.ts": "sha256:cda1be0c84d640fd150a20eeae8abe3c47452b72d94a61118a1f8aef4948440a",
     "src/lib/api-schemas/mobile-documents.ts": "sha256:e46b1c8217460a78a8ba175cbd4326d4b1d94e49e8ca98f2876801699af6b818",
@@ -35183,14 +37421,15 @@
     "src/lib/supabase-auth-api.server.ts": "sha256:c86f204e028cd834405e3e73045f139f12f423650c89774eb2a4857ccac9904e",
     "src/routes/api/public/mobile/case-search.ts": "sha256:4d831abad529f6734f9193e7d07b7ec8a3121f657e720eff9a129d8083d652b1",
     "src/routes/api/public/mobile/cdds.ts": "sha256:6217d5c1200fb2ba52c27a7e10ff27dbe50494562ca2bd52f844bd6decb7d18a",
-    "src/routes/api/public/mobile/chat/$id.ts": "sha256:ea58605bdd3811abe782fd6430c99ec1d85374283066245fb4480d0491420459",
+    "src/routes/api/public/mobile/chat/$id.ts": "sha256:e28d2333114d401cf033a01752c496b2669896f567082acb7641aa00a7490d45",
     "src/routes/api/public/mobile/chat/block.ts": "sha256:87048c116d821756336c62a82f885eef2b0fb0f78bfd6d4c09fcffaebd541e57",
     "src/routes/api/public/mobile/chat/call.ts": "sha256:ed1a24761db87adfcdf7b2d62cf85de82276cf1f5920516903aced81392ab419",
+    "src/routes/api/public/mobile/chat/details.ts": "sha256:a423a78f309d6afe85cbe8afb8b2bceb82aaa1f4aaea901ad54ad6814525d018",
     "src/routes/api/public/mobile/chat/index.ts": "sha256:6f37bf9143648e0484dd9377734b49cbddc884564e595e30b90c025d079fb9d0",
     "src/routes/api/public/mobile/chat/message.ts": "sha256:fc391bc2f4852ba60b4c07d1363d514f3f875c0b8087854099c75a7a6b85de62",
     "src/routes/api/public/mobile/chat/read.ts": "sha256:c40929d430f2a1ac671b8121edd06420eaa9c6fb82b921d56121fb42f681c457",
     "src/routes/api/public/mobile/chat/report.ts": "sha256:7b03382a68ef0e6eb1d578d5066150db687868ef44225dd0d161628612cf738d",
-    "src/routes/api/public/mobile/chat/search.ts": "sha256:a5d9e3d9b81f43bf13635b624c5ce1be55b9bb4248b7c259954cb65831f7e70c",
+    "src/routes/api/public/mobile/chat/search.ts": "sha256:b3dbd51de711d56cbcb0fc10a10978b6870c20cc7a9b382596ea69288d6b139c",
     "src/routes/api/public/mobile/chat/typing.ts": "sha256:dd56116235e6eaca436ee0f956f8be8b6d4877f231ba7e5260630f3d04334ff8",
     "src/routes/api/public/mobile/chat/upload.ts": "sha256:987506319eb3b8233ae9698ea15e4eeee0b63fa8c0eb0ad8adff0a9c24139471",
     "src/routes/api/public/mobile/chat/vote.ts": "sha256:6036ee97e379da775d256fa1697cfb13cd4dbcadbf6b0a1f4a9263086077c803",

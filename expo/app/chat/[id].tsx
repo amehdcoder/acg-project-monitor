@@ -7,7 +7,8 @@ import { ActivityIndicator, FlatList, KeyboardAvoidingView, Modal, Platform, Pre
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Bubble, type BubbleActions } from "@/components/chat/bubble";
-import { ActionsSheet, type Attach, AttachSheet, EventSheet, ForwardSheet, Icon, InfoSheet, MembersSheet, type MessageAction, PollSheet, SearchSheet, Sheet, SheetRow } from "@/components/chat/sheets";
+import { EventDetailSheet, LocationSheet, type NewPlace, PlaceSheet, VotesSheet } from "@/components/chat/extras";
+import { ActionsSheet, type Attach, AttachSheet, EventSheet, ForwardSheet, Icon, InfoSheet, MembersSheet, type MessageAction, type NewEvent, PollSheet, SearchSheet, Sheet, SheetRow } from "@/components/chat/sheets";
 import { ChatAvatar } from "@/components/chat-avatar";
 import { EmptyState, HeaderActions } from "@/components/native";
 import { ListSkeleton, LoadProblem, SavedCopyNote } from "@/components/states";
@@ -16,6 +17,7 @@ import { useToast } from "@/components/ui/Toast";
 import {
   answerChatEvent,
   blockChatMember,
+  changeChatEvent,
   deleteChatMessage,
   editChatMessage,
   flagChatMessage,
@@ -23,6 +25,7 @@ import {
   getChat,
   getChatTyping,
   markChatRead,
+  moveChatPlace,
   reactToChatMessage,
   reportChatMessage,
   sendChatMessage,
@@ -32,12 +35,12 @@ import {
 } from "@/lib/api.gen";
 import { useChats } from "@/lib/chat";
 import { listenToChat } from "@/lib/chat-bell";
+import { endLive, shareLive } from "@/lib/chat-live";
 import { absorb, chatRows, type ChatMsg, completeMention, mentionQuery, patch, type Rsvp, typingLine, withMentions, withPending } from "@/lib/chat-core";
 import { type Outgoing, previewUri, storeChatFile } from "@/lib/chat-send";
 import { copyAvailable, copyText, Voice } from "@/lib/chat-voice";
 import { addFiles, addPhoto, addVideo, type FilesResult } from "@/lib/files";
 import { tick } from "@/lib/haptics";
-import { capturePosition } from "@/lib/location";
 import { useSaved } from "@/lib/saved";
 import { symbolProps } from "@/lib/symbols";
 import { callColors, useThemeColors } from "@/lib/theme";
@@ -56,8 +59,8 @@ interface Job {
   replyToId?: string | undefined;
   out?: Outgoing | undefined;
   poll?: { question: string; options: string[]; multiple: boolean } | undefined;
-  place?: { lat: number; lng: number; accuracy?: number } | undefined;
-  event?: { name: string; description?: string; startsAt: string; location?: string } | undefined;
+  place?: NewPlace | undefined;
+  event?: NewEvent | undefined;
 }
 
 /** One conversation: the latest messages at the bottom, a field to write in, and voice and video calls at the top. */
@@ -83,6 +86,12 @@ export default function ConversationScreen() {
   const [attachOpen, setAttachOpen] = useState(false);
   const [pollOpen, setPollOpen] = useState(false);
   const [eventOpen, setEventOpen] = useState(false);
+  const [placeOpen, setPlaceOpen] = useState(false);
+  // A message opened in a sheet is kept by its id, so the sheet shows it as it is now.
+  const [mapFor, setMapFor] = useState<string | null>(null);
+  const [votesFor, setVotesFor] = useState<string | null>(null);
+  const [eventFor, setEventFor] = useState<string | null>(null);
+  const [eventEdit, setEventEdit] = useState<string | null>(null);
   const [membersOpen, setMembersOpen] = useState(false);
   const [searchMode, setSearchMode] = useState<"search" | "starred" | null>(null);
   const [viewing, setViewing] = useState<string | null>(null);
@@ -155,6 +164,12 @@ export default function ConversationScreen() {
     [id],
   );
   useEffect(() => () => tellTyping(false), [tellTyping]);
+
+  // The person's own live locations keep moving for as long as the app is open.
+  useEffect(() => {
+    for (const msg of store) if (msg.mine && msg.place?.live) shareLive(msg.id, msg.place);
+  }, [store]);
+  const held = (msgId: string | null) => (msgId ? (store.find((msg) => msg.id === msgId) ?? null) : null);
 
   const rows = useMemo(() => chatRows(withPending(store, pending), new Date()), [store, pending]);
   const rowsRef = useRef(rows);
@@ -259,15 +274,9 @@ export default function ConversationScreen() {
     setAttachOpen(false);
     if (what === "poll") return setPollOpen(true);
     if (what === "event") return setEventOpen(true);
+    if (what === "place") return setPlaceOpen(true);
     setBusy(true);
     try {
-      if (what === "place") {
-        const found = await capturePosition();
-        if ("problem" in found) return void toast.show({ message: found.problem });
-        const { lat, lng, accuracy } = found.position;
-        queue({ text: "", place: { lat, lng, ...(accuracy === null ? {} : { accuracy }) } }, { kind: "location", label: "Location", text: "My location", place: { lat, lng, label: "My location", address: null } });
-        return;
-      }
       const result: FilesResult = what === "camera" ? await addPhoto("camera") : what === "library" ? await addPhoto("library") : what === "video" ? await addVideo() : await addFiles(["*/*"]);
       if ("cancelled" in result) return;
       if ("problem" in result) return void toast.show({ message: result.problem });
@@ -358,6 +367,50 @@ export default function ConversationScreen() {
     if (was === "going" || was === "maybe" || was === "no") next[was] = Math.max(0, next[was] - 1);
     if (status) next[status] += 1;
     change(msg, { ...msg, event: next }, () => answerChatEvent({ messageId: msg.id, status }), "Your answer could not be saved. Check your connection.");
+  };
+
+  const sendPlace = (place: NewPlace) => {
+    setPlaceOpen(false);
+    const now = Date.now();
+    queue(
+      { text: "", place },
+      {
+        kind: "location",
+        label: "Location",
+        text: place.label ?? "A shared place",
+        place: {
+          lat: place.lat,
+          lng: place.lng,
+          label: place.label ?? null,
+          address: null,
+          accuracy: place.accuracy ?? null,
+          liveUntil: place.liveMinutes ? new Date(now + place.liveMinutes * 60_000).toISOString() : null,
+          live: !!place.liveMinutes,
+          updatedAt: place.liveMinutes ? new Date(now).toISOString() : null,
+        },
+      },
+    );
+  };
+
+  const stopLive = (msg: ChatMsg) => {
+    if (!msg.place) return;
+    endLive(msg.id);
+    change(msg, { ...msg, place: { ...msg.place, live: false } }, () => moveChatPlace({ messageId: msg.id, stop: true }), "Sharing could not be stopped. Check your connection and try again.");
+  };
+
+  const editEvent = (msg: ChatMsg, event: NewEvent) => {
+    if (!msg.event) return;
+    change(
+      msg,
+      { ...msg, text: event.name, event: { ...msg.event, name: event.name, description: event.description ?? null, startsAt: event.startsAt, endsAt: event.endsAt ?? null, location: event.location ?? null } },
+      () => changeChatEvent({ messageId: msg.id, event }),
+      "The event could not be changed. Check your connection.",
+    );
+  };
+
+  const cancelEvent = (msg: ChatMsg) => {
+    if (!msg.event) return;
+    change(msg, { ...msg, event: { ...msg.event, cancelled: true } }, () => changeChatEvent({ messageId: msg.id, cancelled: true }), "The event could not be cancelled. Check your connection.");
   };
 
   const remove = (msg: ChatMsg) => {
@@ -468,6 +521,10 @@ export default function ConversationScreen() {
     onVote: vote,
     onAnswer: answer,
     onReact: react,
+    onPlace: (msg) => setMapFor(msg.id),
+    onStopLive: stopLive,
+    onVotes: (msg) => setVotesFor(msg.id),
+    onEvent: (msg) => setEventFor(msg.id),
   };
 
   const call = (video: boolean, joining = false) => router.push({ pathname: "/call", params: { chatId: id, name: title, video: video ? "1" : "0", joining: joining ? "1" : "0" } });
@@ -690,7 +747,7 @@ export default function ConversationScreen() {
         onClose={() => setPollOpen(false)}
         onSend={(poll) => {
           setPollOpen(false);
-          queue({ text: "", poll }, { kind: "poll", label: "Poll", text: poll.question, poll: { question: poll.question, multiple: poll.multiple, voters: 0, options: poll.options.map((text) => ({ text, votes: 0, mine: false })) } });
+          queue({ text: "", poll }, { kind: "poll", label: "Poll", text: poll.question, poll: { question: poll.question, multiple: poll.multiple, voters: 0, options: poll.options.map((text) => ({ text, votes: 0, mine: false, faces: [] })) } });
         }}
       />
       <EventSheet
@@ -698,8 +755,31 @@ export default function ConversationScreen() {
         onClose={() => setEventOpen(false)}
         onSend={(event) => {
           setEventOpen(false);
-          queue({ text: "", event }, { kind: "event", label: "Event", text: event.name, event: { name: event.name, description: event.description ?? null, startsAt: event.startsAt, endsAt: null, location: event.location ?? null, going: 0, maybe: 0, no: 0, mine: null } });
+          queue({ text: "", event }, { kind: "event", label: "Event", text: event.name, event: { name: event.name, description: event.description ?? null, startsAt: event.startsAt, endsAt: event.endsAt ?? null, location: event.location ?? null, going: 1, maybe: 0, no: 0, mine: "going", cancelled: false, faces: [{ name: "You", avatarUrl: null }] } });
         }}
+      />
+      <EventSheet
+        visible={!!eventEdit}
+        initial={held(eventEdit)?.event ?? null}
+        onClose={() => setEventEdit(null)}
+        onSend={(event) => {
+          const msg = held(eventEdit);
+          setEventEdit(null);
+          if (msg) editEvent(msg, event);
+        }}
+      />
+      <LocationSheet visible={placeOpen} onClose={() => setPlaceOpen(false)} onSend={sendPlace} />
+      <PlaceSheet msg={held(mapFor)} onClose={() => setMapFor(null)} onStop={stopLive} />
+      <VotesSheet msg={held(votesFor)} onClose={() => setVotesFor(null)} />
+      <EventDetailSheet
+        msg={held(eventFor)}
+        onClose={() => setEventFor(null)}
+        onAnswer={answer}
+        onEdit={(msg) => {
+          setEventFor(null);
+          setEventEdit(msg.id);
+        }}
+        onCancel={cancelEvent}
       />
       <ForwardSheet msg={forwarding} chats={chats.chats} onClose={() => setForwarding(null)} onPick={forward} />
       <InfoSheet msg={infoFor} onClose={() => setInfoFor(null)} />

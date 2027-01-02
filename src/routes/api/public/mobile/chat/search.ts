@@ -3,7 +3,7 @@ import { z } from "zod/v4";
 
 import { apiError, apiGet, apiHandlers, apiPost } from "@/lib/api-route";
 import { requireActiveAccount } from "@/lib/api-schemas/mobile-access.server";
-import { chatFileEnding, ChatMessage } from "@/lib/api-schemas/mobile-chat";
+import { chatFileEnding, ChatMessage, forwardContent } from "@/lib/api-schemas/mobile-chat";
 import { blockedIds, MESSAGE_COLUMNS, openGroup, openMessage, toMessages } from "@/lib/api-schemas/mobile-chat.server";
 
 export const Route = createFileRoute("/api/public/mobile/chat/search")({
@@ -57,7 +57,7 @@ export const Route = createFileRoute("/api/public/mobile/chat/search")({
             file = copied.error && !/already exists|duplicate/i.test(copied.error.message) ? null : target;
           }
           const ownFile = !!file;
-          const words = source.attachment_url && !file ? [source.content, `[${source.attachment_name ?? "File"}]`].filter(Boolean).join("\n") : source.content;
+          const words = source.attachment_url && !file ? [source.content, `[${source.attachment_name ?? "File"}]`].filter(Boolean).join("\n") : forwardContent(source.message_type, source.content);
           const { data, error } = await supabase
             .from("chat_messages")
             .insert({

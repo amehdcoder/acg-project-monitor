@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { getChatMessageInfo, type GetChatMessageInfoOutput, type GetChatOutput, searchChat } from "@/lib/api.gen";
 import type { Chat } from "@/lib/chat";
-import { type ChatMsg, dayLabel, timeLabel } from "@/lib/chat-core";
+import { type ChatMsg, dayLabel, pollOptions, pollRows, timeLabel } from "@/lib/chat-core";
 import { symbolProps } from "@/lib/symbols";
 import { useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -121,18 +121,18 @@ export function AttachSheet({ visible, onClose, onPick }: { visible: boolean; on
         <SheetRow sf="video" md="videocam" label="Video" detail="Choose a video on this phone" onPress={() => onPick("video")} />
         <SheetRow sf="doc" md="description" label="Document" detail="A PDF or any other file" onPress={() => onPick("file")} />
         <SheetRow sf="chart.bar" md="bar_chart" label="Poll" detail="Ask the chat a question" onPress={() => onPick("poll")} />
-        <SheetRow sf="mappin.and.ellipse" md="location_on" label="Location" detail="Share where you are now" onPress={() => onPick("place")} />
+        <SheetRow sf="mappin.and.ellipse" md="location_on" label="Location" detail="Where you are now, or live as you move" onPress={() => onPick("place")} />
         <SheetRow sf="calendar" md="event" label="Event" detail="Invite the chat to something" onPress={() => onPick("event")} />
       </ScrollView>
     </Sheet>
   );
 }
 
-function Field({ label, value, onChangeText, placeholder, multiline = false, autoFocus = false }: { label: string; value: string; onChangeText: (text: string) => void; placeholder?: string; multiline?: boolean; autoFocus?: boolean }) {
+export function Field({ label, value, onChangeText, placeholder, multiline = false, autoFocus = false, bare = false }: { label: string; value: string; onChangeText: (text: string) => void; placeholder?: string; multiline?: boolean; autoFocus?: boolean; bare?: boolean }) {
   const c = useThemeColors();
   return (
     <View className="gap-inline">
-      <Text className="text-[13px] font-semibold text-muted-foreground">{label}</Text>
+      {bare ? null : <Text className="text-[13px] font-semibold text-muted-foreground">{label}</Text>}
       <TextInput
         accessibilityLabel={label}
         value={value}
@@ -156,29 +156,42 @@ export interface NewPoll {
 export function PollSheet({ visible, onClose, onSend }: { visible: boolean; onClose: () => void; onSend: (poll: NewPoll) => void }) {
   const [question, setQuestion] = useState("");
   const [options, setOptions] = useState(["", ""]);
-  const [multiple, setMultiple] = useState(false);
+  const [multiple, setMultiple] = useState(true);
   useEffect(() => {
     if (!visible) return;
     setQuestion("");
     setOptions(["", ""]);
-    setMultiple(false);
+    setMultiple(true);
   }, [visible]);
-  const filled = options.map((option) => option.trim()).filter(Boolean);
-  const ready = question.trim().length > 0 && filled.length >= 2;
+  const { clean, repeated } = pollOptions(options);
+  const ready = question.trim().length > 0 && clean.length >= 2 && !repeated;
   return (
-    <Sheet visible={visible} onClose={onClose} title="New poll">
+    <Sheet visible={visible} onClose={onClose} title="Create poll">
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12, gap: 12 }}>
-        <Field label="Question" value={question} onChangeText={setQuestion} placeholder="What do you want to ask?" autoFocus />
+        <Field label="Question" value={question} onChangeText={setQuestion} placeholder="Ask a question" autoFocus />
+        <Text className="text-[13px] font-semibold text-muted-foreground">Options</Text>
+        {/* A new empty row appears as soon as the last one is written in, as on WhatsApp. */}
         {options.map((option, at) => (
-          <Field key={at} label={`Choice ${at + 1}`} value={option} onChangeText={(text) => setOptions((list) => list.map((each, index) => (index === at ? text : each)))} />
+          <View key={at} className="flex-row items-center gap-stack">
+            <View className="flex-1">
+              <Field label={`Option ${at + 1}`} bare value={option} onChangeText={(text) => setOptions((list) => pollRows(list.map((each, index) => (index === at ? text : each))))} placeholder="Add option" />
+            </View>
+            {option.trim() && options.length > 2 ? (
+              <Pressable accessibilityRole="button" accessibilityLabel={`Remove option ${at + 1}`} onPress={() => setOptions((list) => pollRows(list.filter((_, index) => index !== at)))} className="h-[44px] w-[44px] items-center justify-center rounded-full active:bg-muted">
+                <Icon sf="xmark" md="close" size={16} muted />
+              </Pressable>
+            ) : null}
+          </View>
         ))}
-        {options.length < 12 ? (
-          <Button variant="tinted" onPress={() => setOptions((list) => [...list, ""])}>
-            Add another choice
-          </Button>
-        ) : null}
-        <Toggle label="People may choose more than one" value={multiple} onChange={setMultiple} />
-        <Button disabled={!ready} className={ready ? "" : "opacity-40"} onPress={() => onSend({ question: question.trim(), options: filled, multiple })}>
+        {repeated ? (
+          <Text accessibilityRole="alert" className="text-[13px] leading-[18px] text-destructive">
+            “{repeated}” is written twice. Each option must be different.
+          </Text>
+        ) : (
+          <Text className="text-[13px] leading-[18px] text-muted-foreground">{clean.length >= 12 ? "A poll can have up to 12 options." : "Add at least two options."}</Text>
+        )}
+        <Toggle label="Allow multiple answers" value={multiple} onChange={setMultiple} />
+        <Button disabled={!ready} className={ready ? "" : "opacity-40"} onPress={() => onSend({ question: question.trim(), options: clean, multiple })}>
           Send poll
         </Button>
       </ScrollView>
@@ -190,38 +203,68 @@ export interface NewEvent {
   name: string;
   description?: string;
   startsAt: string;
+  endsAt?: string;
   location?: string;
 }
 
-export function EventSheet({ visible, onClose, onSend }: { visible: boolean; onClose: () => void; onSend: (event: NewEvent) => void }) {
+const onDay = (was: Date, date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate(), was.getHours(), was.getMinutes());
+const atTime = (was: Date, date: Date) => new Date(was.getFullYear(), was.getMonth(), was.getDate(), date.getHours(), date.getMinutes());
+
+/** A new event, or with `initial` the person's own event being changed. */
+export function EventSheet({ visible, onClose, onSend, initial }: { visible: boolean; onClose: () => void; onSend: (event: NewEvent) => void; initial?: { name: string; description: string | null; startsAt: string; endsAt: string | null; location: string | null } | null | undefined }) {
   const [name, setName] = useState("");
   const [where, setWhere] = useState("");
   const [about, setAbout] = useState("");
   const [when, setWhen] = useState(() => new Date());
+  const [hasEnd, setHasEnd] = useState(false);
+  const [until, setUntil] = useState(() => new Date());
   useEffect(() => {
     if (!visible) return;
-    setName("");
-    setWhere("");
-    setAbout("");
-    const next = new Date();
-    next.setHours(next.getHours() + 1, 0, 0, 0);
-    setWhen(next);
+    const start = initial ? new Date(initial.startsAt) : new Date();
+    if (!initial) start.setHours(start.getHours() + 1, 0, 0, 0);
+    setName(initial?.name ?? "");
+    setWhere(initial?.location ?? "");
+    setAbout(initial?.description ?? "");
+    setWhen(start);
+    setHasEnd(!!initial?.endsAt);
+    setUntil(initial?.endsAt ? new Date(initial.endsAt) : new Date(start.getTime() + 3_600_000));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
-  const ready = name.trim().length > 0;
+  const endProblem = hasEnd && until.getTime() <= when.getTime();
+  const ready = name.trim().length > 0 && !endProblem;
   return (
-    <Sheet visible={visible} onClose={onClose} title="New event">
+    <Sheet visible={visible} onClose={onClose} title={initial ? "Edit event" : "Create event"}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12, gap: 12 }}>
-        <Field label="Event name" value={name} onChangeText={setName} placeholder="Team review meeting" autoFocus />
-        <DateField label="Date" value={when} onChange={(date) => setWhen((was) => new Date(date.getFullYear(), date.getMonth(), date.getDate(), was.getHours(), was.getMinutes()))} />
-        <DateField label="Time" mode="time" value={when} onChange={(date) => setWhen((was) => new Date(was.getFullYear(), was.getMonth(), was.getDate(), date.getHours(), date.getMinutes()))} />
-        <Field label="Place (optional)" value={where} onChangeText={setWhere} />
-        <Field label="Details (optional)" value={about} onChangeText={setAbout} multiline />
+        <Field label="Event name" value={name} onChangeText={setName} placeholder="Team review meeting" autoFocus={!initial} />
+        <Field label="Description (optional)" value={about} onChangeText={setAbout} multiline />
+        <DateField label="Start date" value={when} onChange={(date) => setWhen((was) => onDay(was, date))} />
+        <DateField label="Start time" mode="time" value={when} onChange={(date) => setWhen((was) => atTime(was, date))} />
+        <Toggle
+          label="Add end date and time"
+          value={hasEnd}
+          onChange={(on) => {
+            setHasEnd(on);
+            if (on && until.getTime() <= when.getTime()) setUntil(new Date(when.getTime() + 3_600_000));
+          }}
+        />
+        {hasEnd ? (
+          <>
+            <DateField label="End date" value={until} onChange={(date) => setUntil((was) => onDay(was, date))} />
+            <DateField label="End time" mode="time" value={until} onChange={(date) => setUntil((was) => atTime(was, date))} />
+            {endProblem ? (
+              <Text accessibilityRole="alert" className="text-[13px] leading-[18px] text-destructive">
+                The event must end after it starts.
+              </Text>
+            ) : null}
+          </>
+        ) : null}
+        <Field label="Location (optional)" value={where} onChangeText={setWhere} placeholder="Where is it?" />
         <Button
           disabled={!ready}
           className={ready ? "" : "opacity-40"}
-          onPress={() => onSend({ name: name.trim(), startsAt: when.toISOString(), ...(where.trim() ? { location: where.trim() } : {}), ...(about.trim() ? { description: about.trim() } : {}) })}
+          onPress={() => onSend({ name: name.trim(), startsAt: when.toISOString(), ...(hasEnd ? { endsAt: until.toISOString() } : {}), ...(where.trim() ? { location: where.trim() } : {}), ...(about.trim() ? { description: about.trim() } : {}) })}
         >
-          Send event
+          {initial ? "Save changes" : "Send event"}
         </Button>
       </ScrollView>
     </Sheet>

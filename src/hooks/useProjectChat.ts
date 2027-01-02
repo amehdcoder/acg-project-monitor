@@ -1,3 +1,5 @@
+import { forwardContent } from "@/lib/api-schemas/mobile-chat";
+import { answerOwnEvent } from "@/lib/chat/specialStore";
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -335,7 +337,7 @@ export function useProjectChat(projectId: string | null) {
         .insert({
           chat_group_id: toGroupId,
           sender_id: user.id,
-          content: lostFile ? [message.content, `[${message.attachment_name || "File"}]`].filter(Boolean).join("\n") : message.content,
+          content: lostFile ? [message.content, `[${message.attachment_name || "File"}]`].filter(Boolean).join("\n") : forwardContent(message.message_type, message.content),
           message_type: message.message_type === "system" ? "text" : message.message_type,
           attachment_url: file,
           attachment_type: file ? message.attachment_type : null,
@@ -438,6 +440,8 @@ export function useProjectChat(projectId: string | null) {
       }).select("*").single();
       if (error) throw error;
       if (saved) showOwn(saved);
+      // The person who makes an event is going to it, as on WhatsApp.
+      if (saved && messageType === "event") void answerOwnEvent(saved.id, user.id).then(undefined, () => undefined);
     } catch (error: any) {
       console.error("Error sending message:", error);
       toast({

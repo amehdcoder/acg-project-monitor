@@ -99,3 +99,6 @@ export const navigationThemes: Record<ColorScheme, Theme> = {
   light: navigationTheme("light", DefaultTheme),
   dark: navigationTheme("dark", DarkTheme),
 };
+
+/** The chat's maps: the pin of a shared place, the pin and ring of a live one, and the ground shown while tiles load. */
+export const mapColors = { pin: "#ea4335", live: "#1fa855", liveRing: "rgba(31,168,85,0.28)", land: "#e3e7ec", note: "rgba(255,255,255,0.82)", noteInk: "#3a4252", pinDot: "#ffffff" } as const;

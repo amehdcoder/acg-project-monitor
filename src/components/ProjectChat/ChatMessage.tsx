@@ -50,7 +50,7 @@ interface ChatMessageProps {
   message: ChatMessageType;
   isOwn: boolean;
   showAvatar?: boolean | undefined;
-  members?: Array<{ user_id: string; first_name: string; last_name: string }> | undefined;
+  members?: Array<{ user_id: string; first_name: string; last_name: string; avatar_url?: string | null | undefined }> | undefined;
   currentUserId?: string | undefined;
   isAdmin?: boolean | undefined;
   onReply?: (() => void) | undefined;
@@ -134,6 +134,8 @@ export function ChatMessage({
     const m = members.find((mm) => mm.user_id === uid);
     return m ? `${m.first_name} ${m.last_name}`.trim() : "Member";
   };
+
+  const personFor = (uid: string) => ({ name: nameFor(uid), avatarUrl: members.find((mm) => mm.user_id === uid)?.avatar_url ?? null });
 
   const handleTranscribe = async () => {
     if (transcribing) return;
@@ -464,15 +466,19 @@ export function ChatMessage({
                 currentUserId={currentUserId}
                 isOwn={isOwn}
                 nameFor={nameFor}
+                personFor={personFor}
               />
             )}
-            {special?.kind === "location" && <LocationMessage location={special} />}
+            {special?.kind === "location" && <LocationMessage location={special} messageId={message.id} isOwn={isOwn} senderName={senderName} canChange />}
             {special?.kind === "event" && (
               <EventMessage
                 messageId={message.id}
                 event={special}
                 currentUserId={currentUserId}
+                isOwn={isOwn}
                 nameFor={nameFor}
+                personFor={personFor}
+                canChange
               />
             )}
             {!special && message.content && (

@@ -79,3 +79,54 @@ test("recording time, poll shares and replacing a message", () => {
   expect(percent(0, 0)).toBe(0);
   expect(patch([base, { ...base, id: "m2" }], { ...base, id: "m2", text: "Changed" }).map((msg) => msg.text)).toEqual(["Hello", "Changed"]);
 });
+
+import { calendarLink, eventRange, liveLine, mapTiles, metresBetween, pollOptions, pollRows, stillLive } from "./chat-core";
+
+describe("location, poll and event messages", () => {
+  const now = new Date("2027-01-02T10:00:00Z").getTime();
+  const place = { lat: 9.0765, lng: 7.3986, label: null, address: null };
+
+  test("a live location is live only while the server says so and its time is not up", () => {
+    expect(stillLive({ ...place, live: true, liveUntil: "2027-01-02T10:15:00Z" }, now)).toBe(true);
+    expect(stillLive({ ...place, live: true, liveUntil: "2027-01-02T09:59:00Z" }, now)).toBe(false);
+    expect(stillLive({ ...place, live: false, liveUntil: "2027-01-02T10:15:00Z" }, now)).toBe(false);
+    expect(stillLive(place, now)).toBe(false);
+    expect(liveLine(place, now)).toBeNull();
+    expect(liveLine({ ...place, live: false, liveUntil: "2027-01-02T10:15:00Z" }, now)).toBe("Live location ended");
+  });
+
+  test("map tiles cover the whole box with the position at its centre", () => {
+    const tiles = mapTiles(9.0765, 7.3986, 15, 244, 130);
+    expect(tiles.length).toBeGreaterThan(0);
+    expect(Math.min(...tiles.map((tile) => tile.left))).toBeLessThanOrEqual(0);
+    expect(Math.max(...tiles.map((tile) => tile.left + 256))).toBeGreaterThanOrEqual(244);
+    expect(Math.min(...tiles.map((tile) => tile.top))).toBeLessThanOrEqual(0);
+    expect(Math.max(...tiles.map((tile) => tile.top + 256))).toBeGreaterThanOrEqual(130);
+    expect(tiles.map((tile) => tile.url)).toEqual(["https://tile.openstreetmap.org/15/17056/15554.png", "https://tile.openstreetmap.org/15/17057/15554.png"]);
+    // The whole world at zoom 1 is four tiles around the middle of the box.
+    expect(mapTiles(0, 0, 1, 100, 100).map((tile) => [tile.left, tile.top])).toEqual([[-206, -206], [-206, 50], [50, -206], [50, 50]]);
+  });
+
+  test("distance is in metres", () => {
+    expect(Math.round(metresBetween({ lat: 0, lng: 0 }, { lat: 0, lng: 0.001 }))).toBe(111);
+  });
+
+  test("a poll needs different options and always offers one empty row, up to twelve", () => {
+    expect(pollOptions([" Yes ", "", "No"])).toEqual({ clean: ["Yes", "No"], repeated: null });
+    expect(pollOptions(["Yes", "yes "]).repeated).toBe("yes");
+    expect(pollRows(["Yes", "No"])).toEqual(["Yes", "No", ""]);
+    expect(pollRows(["Yes", "", ""])).toEqual(["Yes", ""]);
+    expect(pollRows(Array.from({ length: 12 }, (_, at) => `o${at}`))).toHaveLength(12);
+  });
+
+  test("an event shows its end and opens the calendar with it", () => {
+    const start = new Date(2027, 0, 4, 14, 0).toISOString();
+    const end = new Date(2027, 0, 4, 16, 0).toISOString();
+    expect(eventRange(start, end)).toBe("Mon 4 Jan, 14:00 – 16:00");
+    expect(eventRange(start, null)).toBe("Mon 4 Jan, 14:00");
+    const link = calendarLink({ name: "Review & plan", description: null, startsAt: "2027-01-04T13:00:00.000Z", endsAt: null, location: "Kano office" });
+    expect(link).toContain("text=Review%20%26%20plan");
+    expect(link).toContain("dates=20270104T130000Z/20270104T140000Z");
+    expect(link).toContain("location=Kano%20office");
+  });
+});

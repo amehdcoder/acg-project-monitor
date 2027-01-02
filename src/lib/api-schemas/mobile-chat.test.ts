@@ -47,3 +47,38 @@ describe("chat messages with mentions and files", () => {
     expect(chatFileEnding("no ending", "application/octet-stream")).toBe("bin");
   });
 });
+
+import { eventContent, forwardContent, placeContent, placeOf } from "./mobile-chat";
+
+describe("live locations and events", () => {
+  const now = new Date("2027-01-02T10:00:00.000Z").getTime();
+
+  it("a live location is live until its time is up or its sender stopped it", () => {
+    const stored = JSON.parse(placeContent({ lat: 9.07, lng: 7.39, accuracy: 12.4, liveMinutes: 15 }, now)) as Record<string, unknown>;
+    expect(stored["liveUntil"]).toBe("2027-01-02T10:15:00.000Z");
+    expect(stored["accuracy"]).toBe(12);
+    expect(placeOf(stored, now + 14 * 60_000)?.live).toBe(true);
+    expect(placeOf(stored, now + 15 * 60_000)?.live).toBe(false);
+    expect(placeOf({ ...stored, liveEnded: "2027-01-02T10:05:00.000Z" }, now + 6 * 60_000)?.live).toBe(false);
+  });
+
+  it("an ordinary place is never live and a malformed one is not a place", () => {
+    const stored = JSON.parse(placeContent({ lat: 9.07, lng: 7.39 }, now)) as Record<string, unknown>;
+    expect(placeOf(stored, now)).toMatchObject({ live: false, liveUntil: null, accuracy: null });
+    expect(placeOf({ lat: "9", lng: 7 }, now)).toBeNull();
+  });
+
+  it("a forwarded live location becomes the place it was at", () => {
+    const live = placeContent({ lat: 9.07, lng: 7.39, liveMinutes: 60, label: "Depot" }, now);
+    expect(JSON.parse(forwardContent("location", live))).toEqual({ kind: "location", lat: 9.07, lng: 7.39, label: "Depot" });
+    expect(forwardContent("text", "hello")).toBe("hello");
+  });
+
+  it("changing an event keeps what the form does not hold and drops an end that is not after the start", () => {
+    const changed = JSON.parse(eventContent({ name: "Review", startsAt: "2027-01-04T13:00:00.000Z", endsAt: "2027-01-04T12:00:00.000Z" }, { kind: "event", name: "Old", startsAt: "x", description: "gone", location: "gone", endsAt: "gone", cancelled: true })) as Record<string, unknown>;
+    expect(changed).toEqual({ kind: "event", name: "Review", startsAt: "2027-01-04T13:00:00.000Z", cancelled: true });
+    const kept = JSON.parse(eventContent({ name: "Review", startsAt: "2027-01-04T13:00:00.000Z", endsAt: "2027-01-04T15:00:00.000Z", location: "Kano" })) as Record<string, unknown>;
+    expect(kept["endsAt"]).toBe("2027-01-04T15:00:00.000Z");
+    expect(kept["location"]).toBe("Kano");
+  });
+});

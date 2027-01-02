@@ -1,37 +1,48 @@
-import { useState } from "react";
-import { MapPin, Navigation, Share2, Copy, Check, Crosshair } from "lucide-react";
-import type { LocationPayload } from "./specialMessages";
+import { useEffect, useState } from "react";
+import { Check, Copy, Navigation, Radio } from "lucide-react";
+import { format } from "date-fns";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { toast } from "@/hooks/use-toast";
+import { shareLive, stopLive } from "@/lib/chat/specialStore";
+import { ago, MapThumb, useNow } from "./chatParts";
+import { isLive, type LocationPayload } from "./specialMessages";
 
 interface LocationMessageProps {
   location: LocationPayload;
+  /** The message's id; with `isOwn` and `canChange` it lets the sender keep a live location moving and stop it. */
+  messageId?: string | undefined;
+  isOwn?: boolean | undefined;
+  senderName?: string | undefined;
+  /** True in project chats, where the sender may update their own message. */
+  canChange?: boolean | undefined;
 }
 
-/** Live Nigerian Location inspired card (green theme, live badge, info grid). */
-export function LocationMessage({ location }: LocationMessageProps) {
-  const { lat, lng, label, address, accuracy } = location;
+const MUTED = { color: "hsl(var(--wa-secondary-text))" } as const;
+const ACCENT = "hsl(var(--wa-accent))";
+
+/** A shared place as WhatsApp shows it: a map with a pin, the place's name, and a live line while it is being shared. */
+export function LocationMessage({ location: given, messageId, isOwn = false, senderName, canChange = false }: LocationMessageProps) {
+  // A stop made here shows at once; the chat's own update then brings the same thing.
+  const [ended, setEnded] = useState<LocationPayload | null>(null);
+  useEffect(() => setEnded(null), [given]);
+  const location = ended ?? given;
+  const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [stopping, setStopping] = useState(false);
+  const wasLive = !!location.liveUntil;
+  const now = useNow(wasLive && !location.liveEnded);
+  const live = isLive(location, now);
+  const { lat, lng, label, address, accuracy } = location;
 
-  const delta = 0.004;
-  const bbox = [lng - delta, lat - delta, lng + delta, lat + delta].join("%2C");
-  const embedSrc = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat}%2C${lng}`;
-  // Turn-by-turn directions deep link — opens Google Maps app on mobile,
-  // maps.google.com on desktop.
+  // The sender's own live location keeps moving for as long as this page is open.
+  useEffect(() => {
+    if (isOwn && canChange && messageId && isLive(given, Date.now())) shareLive(messageId, given);
+  }, [isOwn, canChange, messageId, given]);
+
+  const title = label || address || (wasLive ? (isOwn ? "Your live location" : `${senderName || "Member"}'s live location`) : isOwn ? "Your location" : `${senderName || "Member"}'s location`);
   const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${lat}%2C${lng}`;
-  const latHem = lat >= 0 ? "N" : "S";
-  const lngHem = lng >= 0 ? "E" : "W";
-  const coords = `${Math.abs(lat).toFixed(5)}° ${latHem}, ${Math.abs(lng).toFixed(5)}° ${lngHem}`;
-
-  const accQuality =
-    accuracy == null
-      ? { text: "Good", cls: "bg-[#7dffb8]/30 text-[#0a6b4f]" }
-      : accuracy <= 15
-        ? { text: "Excellent", cls: "bg-[#7dffb8]/30 text-[#0a6b4f]" }
-        : accuracy <= 50
-          ? { text: "Good", cls: "bg-[#7dffb8]/30 text-[#0a6b4f]" }
-          : accuracy <= 150
-            ? { text: "Fair", cls: "bg-amber-400/30 text-amber-700" }
-            : { text: "Approx.", cls: "bg-amber-400/30 text-amber-700" };
-
+  const delta = 0.004;
+  const embedSrc = `https://www.openstreetmap.org/export/embed.html?bbox=${lng - delta}%2C${lat - delta}%2C${lng + delta}%2C${lat + delta}&layer=mapnik&marker=${lat}%2C${lng}`;
 
   const copyCoords = async () => {
     try {
@@ -39,124 +50,75 @@ export function LocationMessage({ location }: LocationMessageProps) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
-      /* ignore */
+      toast({ title: "Couldn't copy", variant: "destructive" });
     }
   };
 
-  const share = async () => {
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: label || "Shared location",
-          text: address || coords,
-          url: directionsUrl,
-        });
-      } catch {
-        /* cancelled */
-      }
-    } else {
-      copyCoords();
+  const stop = async () => {
+    if (!messageId || stopping) return;
+    setStopping(true);
+    try {
+      setEnded(await stopLive(messageId, location));
+    } catch {
+      toast({ title: "Couldn't stop sharing", description: "Check your connection and try again.", variant: "destructive" });
+    } finally {
+      setStopping(false);
     }
   };
 
   return (
-    <div className="w-[260px] sm:w-[290px] overflow-hidden rounded-2xl border border-[#0a6b4f]/15 bg-white text-[#0f2e23] shadow-xs">
-      {/* Header */}
-      <div className="flex items-center justify-between bg-[#0a6b4f] px-3 py-2">
-        <div className="flex items-center gap-1.5">
-          <MapPin className="h-3.5 w-3.5 text-white" />
-          <span className="text-[12px] font-bold text-white">Live Location</span>
-        </div>
-        <span className="flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold text-white">
-          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#7dffb8]" />
-          LIVE
-        </span>
+    <div className="w-[260px] max-w-full sm:w-[300px]">
+      <button type="button" onClick={() => setOpen(true)} className="block w-full overflow-hidden rounded-md text-left focus-visible:outline-2 focus-visible:outline-offset-2" aria-label={`Open the map: ${title}`}>
+        <MapThumb lat={lat} lng={lng} width={300} height={150} live={live} />
+      </button>
+      <div className="px-0.5 pt-1.5">
+        {wasLive ? (
+          <p className="flex items-center gap-1.5 text-[13px] font-semibold" style={live ? { color: ACCENT } : MUTED}>
+            <Radio className="h-3.5 w-3.5 shrink-0" />
+            {live ? `Live until ${format(new Date(location.liveUntil as string), "HH:mm")}` : "Live location ended"}
+          </p>
+        ) : null}
+        {label || address || !wasLive ? <p className="text-sm font-semibold leading-snug break-words">{label || address || "Location"}</p> : null}
+        {label && address ? (
+          <p className="text-xs break-words" style={MUTED}>
+            {address}
+          </p>
+        ) : null}
+        <p className="text-xs" style={MUTED}>
+          {live && location.updatedAt ? `Updated ${ago(location.updatedAt, now)}` : accuracy != null ? `Accurate to ${Math.round(accuracy)} m` : `${lat.toFixed(5)}, ${lng.toFixed(5)}`}
+        </p>
       </div>
+      {live && isOwn && canChange && messageId ? (
+        <button type="button" onClick={stop} disabled={stopping} className="mt-1.5 w-full border-t border-black/10 pt-1.5 text-center text-sm font-semibold text-red-600 disabled:opacity-60 dark:border-white/15">
+          {stopping ? "Stopping…" : "Stop sharing"}
+        </button>
+      ) : null}
 
-      {/* Map */}
-      <div className="relative h-28 w-full overflow-hidden">
-        <iframe
-          title="Shared location"
-          src={embedSrc}
-          className="h-full w-full pointer-events-none"
-          loading="lazy"
-        />
-      </div>
-
-      <div className="p-3">
-        {/* Current location card */}
-        <div className="flex items-start gap-2.5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0a6b4f]">
-            <MapPin className="h-5 w-5 text-white" />
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-w-lg gap-3 rounded-2xl p-4">
+          <DialogHeader>
+            <DialogTitle className="text-base break-words pr-6">{title}</DialogTitle>
+            <DialogDescription>
+              {live ? `Sharing live until ${format(new Date(location.liveUntil as string), "HH:mm")}${location.updatedAt ? ` · updated ${ago(location.updatedAt, now)}` : ""}` : wasLive ? "Live location ended. This is where it was last shared." : address && label ? address : "Shared location"}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="overflow-hidden rounded-xl border border-border">
+            <iframe key={`${lat},${lng}`} title={title} src={embedSrc} className="h-[46vh] min-h-[240px] w-full" loading="lazy" />
           </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-medium uppercase tracking-wide text-[#6b7280]">
-              Current location
-            </p>
-            <p className="text-[14px] font-bold leading-snug break-words">
-              {label || "Shared location"}
-            </p>
-            {address && (
-              <p className="text-[11px] text-[#6b7280] break-words">{address}</p>
-            )}
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="tabular-nums text-muted-foreground">
+              {lat.toFixed(6)}, {lng.toFixed(6)}
+              {accuracy != null ? ` · accurate to ${Math.round(accuracy)} m` : ""}
+            </span>
+            <button type="button" onClick={copyCoords} className="inline-flex h-9 items-center gap-1 rounded-md px-2 text-primary hover:bg-muted" aria-label="Copy coordinates">
+              {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />} {copied ? "Copied" : "Copy"}
+            </button>
+            <a href={directionsUrl} target="_blank" rel="noopener noreferrer" className="ml-auto inline-flex h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
+              <Navigation className="h-4 w-4" /> Get directions
+            </a>
           </div>
-        </div>
-
-        {/* Info grid */}
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <div className="rounded-lg bg-[#0a6b4f]/5 p-2">
-            <p className="text-[9px] font-medium uppercase tracking-wide text-[#6b7280]">
-              Coordinates
-            </p>
-            <div className="flex items-center gap-1">
-              <p className="text-[11px] font-semibold tabular-nums">{coords}</p>
-              <button
-                type="button"
-                onClick={copyCoords}
-                className="ml-auto text-[#0a6b4f]"
-                aria-label="Copy coordinates"
-              >
-                {copied ? (
-                  <Check className="h-3.5 w-3.5" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5" />
-                )}
-              </button>
-            </div>
-          </div>
-          <div className="rounded-lg bg-[#0a6b4f]/5 p-2">
-            <p className="text-[9px] font-medium uppercase tracking-wide text-[#6b7280]">
-              GPS Accuracy
-            </p>
-            <div className="flex items-center gap-1">
-              <Crosshair className="h-3 w-3 text-[#0a6b4f]" />
-              <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${accQuality.cls}`}>
-                {accuracy != null ? `±${Math.round(accuracy)}m` : accQuality.text}
-              </span>
-            </div>
-          </div>
-
-        </div>
-
-        {/* Actions */}
-        <div className="mt-3 grid grid-cols-2 gap-1.5">
-          <button
-            type="button"
-            onClick={share}
-            className="flex items-center justify-center gap-1.5 rounded-lg border border-[#0a6b4f]/20 py-1.5 text-[12px] font-semibold text-[#0a6b4f] hover:bg-[#0a6b4f]/5"
-          >
-            <Share2 className="h-3.5 w-3.5" /> Share
-          </button>
-          <a
-            href={directionsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center justify-center gap-1.5 rounded-lg bg-[#0a6b4f] py-1.5 text-[12px] font-semibold text-white hover:bg-[#0a6b4f]/90"
-          >
-            <Navigation className="h-3.5 w-3.5" /> Navigate
-          </a>
-        </div>
-      </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

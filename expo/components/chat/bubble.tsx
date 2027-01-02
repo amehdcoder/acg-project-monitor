@@ -3,13 +3,14 @@
 import { Image } from "expo-image";
 import * as Linking from "expo-linking";
 import { SymbolView } from "expo-symbols";
-import { Platform, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { Text } from "@/components/ui/Text";
-import { type ChatMsg, type ChatRow, type Rsvp, eventWhen, percent, ticks, timeLabel, tone } from "@/lib/chat-core";
+import { Faces, MapView, useNow } from "@/components/chat/extras";
+import { ago, type ChatMsg, type ChatPlace, type ChatRow, type Rsvp, eventRange, eventWhen, liveLine, percent, stillLive, ticks, timeLabel, tone } from "@/lib/chat-core";
 import { Voice } from "@/lib/chat-voice";
 import { symbolProps } from "@/lib/symbols";
-import { personTones, useThemeColors } from "@/lib/theme";
+import { mapColors, personTones, useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 export interface BubbleActions {
@@ -19,6 +20,13 @@ export interface BubbleActions {
   onVote: (msg: ChatMsg, option: number, on: boolean) => void;
   onAnswer: (msg: ChatMsg, status: Rsvp | null) => void;
   onReact: (msg: ChatMsg, emoji: string | null) => void;
+  /** Opens the map behind a shared place. */
+  onPlace: (msg: ChatMsg) => void;
+  onStopLive: (msg: ChatMsg) => void;
+  /** Opens who voted in a poll. */
+  onVotes: (msg: ChatMsg) => void;
+  /** Opens an event's details. */
+  onEvent: (msg: ChatMsg) => void;
 }
 
 const RSVPS: { value: Rsvp; label: string }[] = [
@@ -27,8 +35,40 @@ const RSVPS: { value: Rsvp; label: string }[] = [
   { value: "no", label: "Can't go" },
 ];
 
-const mapLink = (lat: number, lng: number, label: string | null) =>
-  Platform.OS === "ios" ? `http://maps.apple.com/?ll=${lat},${lng}&q=${encodeURIComponent(label ?? "Shared place")}` : `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+const MAP_WIDTH = 244;
+
+/** A shared place as WhatsApp shows it: a map with a pin, its name, and a live line while it is being shared. */
+function PlaceCard({ msg, place, ink, soft, actions, hold }: { msg: ChatMsg; place: ChatPlace; ink: string; soft: string; actions: BubbleActions; hold: (() => void) | undefined }) {
+  const c = useThemeColors();
+  const now = useNow(!!place.liveUntil);
+  const live = stillLive(place, now);
+  const line = liveLine(place, now);
+  const name = place.label ?? place.address;
+  return (
+    <View style={{ width: MAP_WIDTH }} className="gap-inline pb-inline">
+      <Pressable accessibilityRole="button" accessibilityLabel={`Open the map${name ? `: ${name}` : ""}`} onPress={() => actions.onPlace(msg)} onLongPress={hold} className="active:opacity-80">
+        <MapView lat={place.lat} lng={place.lng} width={MAP_WIDTH} height={132} live={live} />
+      </Pressable>
+      {line ? (
+        <View className="flex-row items-center gap-inline">
+          <SymbolView {...symbolProps("dot.radiowaves.left.and.right", { android: "sensors" })} size={14} tintColor={msg.mine ? c.primaryForeground : live ? mapColors.live : c.mutedForeground} />
+          <Text className={cn("flex-1 text-[14px] font-semibold leading-[19px]", msg.mine ? "text-primary-foreground" : live ? "" : "text-muted-foreground")} style={!msg.mine && live ? { color: mapColors.live } : undefined}>
+            {line}
+          </Text>
+        </View>
+      ) : null}
+      {name || !line ? <Text className={cn("text-[15px] font-semibold leading-[20px]", ink)}>{name ?? "Location"}</Text> : null}
+      <Text className={cn("text-[12px] leading-[16px]", soft)} style={{ fontVariant: ["tabular-nums"] }}>
+        {live && place.updatedAt ? `Updated ${ago(place.updatedAt, now)}` : place.accuracy != null ? `Accurate to ${Math.round(place.accuracy)} m` : `${place.lat.toFixed(5)}, ${place.lng.toFixed(5)}`}
+      </Text>
+      {live && msg.mine && !msg.state ? (
+        <Pressable accessibilityRole="button" onPress={() => actions.onStopLive(msg)} className="mt-inline min-h-[44px] items-center justify-center border-t-hairline border-primary-foreground/30 active:opacity-70">
+          <Text className="text-[15px] font-semibold text-primary-foreground">Stop sharing</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
 
 /** A notice nobody wrote, such as the summary of a call. */
 function Notice({ msg }: { msg: ChatMsg }) {
@@ -57,6 +97,7 @@ export function Bubble({ row, group, others, lit, local, actions }: { row: Extra
   const fileOnly = !!file && file.kind !== "image" && !sound;
   const words = plain && msg.text && !(sound && msg.text === "Voice note") && !(fileOnly && msg.text === file?.name) ? msg.text : "";
   const reactions = msg.reactions ?? [];
+  const hold = msg.state ? undefined : () => actions.onHold(msg);
 
   return (
     <View className={cn("px-inset", msg.mine ? "items-end" : "items-start", row.tail ? "pb-stack" : "pb-[2px]", lit ? "bg-primary/10" : "")}>
@@ -120,86 +161,101 @@ export function Bubble({ row, group, others, lit, local, actions }: { row: Extra
         ) : null}
 
         {msg.poll ? (
-          <View className="min-w-[236px] gap-stack pb-inline">
+          <View className="min-w-[244px] gap-inline pb-inline">
             <Text className={cn("text-[16px] font-bold leading-[22px]", ink)}>{msg.poll.question}</Text>
-            <Text className={cn("text-[12px]", soft)}>{msg.poll.multiple ? "Choose one or more" : "Choose one"}</Text>
+            <View className="flex-row items-center gap-inline pb-inline">
+              <SymbolView {...symbolProps(msg.poll.multiple ? "checkmark.circle" : "checkmark", { android: msg.poll.multiple ? "done_all" : "check" })} size={13} tintColor={softInk} />
+              <Text className={cn("text-[12px]", soft)}>{msg.poll.multiple ? "Select one or more" : "Select one"}</Text>
+            </View>
             {msg.poll.options.map((option, at) => {
-              const share = percent(option.votes, Math.max(msg.poll?.voters ?? 0, 1));
+              // The fullest bar is the option with the most votes, as on WhatsApp.
+              const share = percent(option.votes, Math.max(1, ...(msg.poll?.options ?? []).map((each) => each.votes)));
+              const box = msg.poll?.multiple;
               return (
                 <Pressable
                   key={`${at}-${option.text}`}
-                  accessibilityRole={msg.poll?.multiple ? "checkbox" : "radio"}
+                  accessibilityRole={box ? "checkbox" : "radio"}
                   accessibilityState={{ checked: option.mine }}
+                  aria-checked={option.mine}
                   accessibilityLabel={`${option.text}, ${option.votes} ${option.votes === 1 ? "vote" : "votes"}`}
+                  disabled={!!msg.state}
                   onPress={() => actions.onVote(msg, at, !option.mine)}
+                  onLongPress={hold}
                   className="min-h-[48px] justify-center gap-inline active:opacity-70"
                 >
                   <View className="flex-row items-center gap-stack">
-                    <SymbolView {...symbolProps(option.mine ? "checkmark.circle.fill" : "circle", { android: option.mine ? "check_circle" : "radio_button_unchecked" })} size={20} tintColor={msg.mine ? c.primaryForeground : option.mine ? c.primary : c.mutedForeground} />
+                    <SymbolView
+                      {...symbolProps(option.mine ? (box ? "checkmark.square.fill" : "checkmark.circle.fill") : box ? "square" : "circle", { android: option.mine ? (box ? "check_box" : "check_circle") : box ? "check_box_outline_blank" : "radio_button_unchecked" })}
+                      size={22}
+                      tintColor={msg.mine ? c.primaryForeground : option.mine ? c.primary : c.mutedForeground}
+                    />
                     <Text className={cn("flex-1 text-[15px] leading-[20px]", ink)}>{option.text}</Text>
-                    <Text className={cn("text-[14px] font-semibold", ink)} style={{ fontVariant: ["tabular-nums"] }}>
+                    <Faces people={option.faces} size={18} />
+                    <Text className={cn("min-w-[12px] text-right text-[14px] font-semibold", ink)} style={{ fontVariant: ["tabular-nums"] }}>
                       {option.votes}
                     </Text>
                   </View>
-                  <View className={cn("h-[6px] overflow-hidden rounded-full", msg.mine ? "bg-primary-foreground/25" : "bg-foreground/10")}>
+                  <View className={cn("ml-[30px] h-[6px] overflow-hidden rounded-full", msg.mine ? "bg-primary-foreground/25" : "bg-foreground/10")}>
                     <View className={cn("h-[6px] rounded-full", msg.mine ? "bg-primary-foreground" : "bg-primary")} style={{ width: `${share}%` }} />
                   </View>
                 </Pressable>
               );
             })}
-            <Text className={cn("text-[12px]", soft)}>{msg.poll.voters === 1 ? "1 person answered" : `${msg.poll.voters} people answered`}</Text>
+            {msg.state ? null : (
+              <Pressable accessibilityRole="button" onPress={() => actions.onVotes(msg)} onLongPress={hold} className={cn("mt-inline min-h-[44px] items-center justify-center border-t-hairline active:opacity-70", msg.mine ? "border-primary-foreground/30" : "border-border")}>
+                <Text className={cn("text-[15px] font-semibold", msg.mine ? "text-primary-foreground" : "text-primary")}>View votes</Text>
+              </Pressable>
+            )}
           </View>
         ) : null}
 
-        {msg.place ? (
-          <Pressable
-            accessibilityRole="link"
-            accessibilityLabel="Open this place in Maps"
-            onPress={() => (msg.place ? void Linking.openURL(mapLink(msg.place.lat, msg.place.lng, msg.place.label)).catch(() => undefined) : undefined)}
-            className={cn("min-h-[64px] min-w-[236px] flex-row items-center gap-stack rounded-[12px] px-stack py-stack active:opacity-70", msg.mine ? "bg-primary-foreground/15" : "bg-muted")}
-          >
-            <SymbolView {...symbolProps("mappin.and.ellipse", { android: "location_on" })} size={28} tintColor={msg.mine ? c.primaryForeground : c.destructive} />
-            <View className="flex-1">
-              <Text className={cn("text-[15px] font-semibold leading-[20px]", ink)}>{msg.place.label ?? msg.place.address ?? "Shared place"}</Text>
-              <Text className={cn("text-[12px]", soft)} style={{ fontVariant: ["tabular-nums"] }}>
-                {msg.place.lat.toFixed(5)}, {msg.place.lng.toFixed(5)}
-              </Text>
-              <Text className={cn("text-[13px] font-semibold", msg.mine ? "text-primary-foreground" : "text-primary")}>Open in Maps</Text>
-            </View>
-          </Pressable>
-        ) : null}
+        {msg.place ? <PlaceCard msg={msg} place={msg.place} ink={ink} soft={soft} actions={actions} hold={hold} /> : null}
 
         {msg.event ? (
-          <View className="min-w-[236px] gap-stack pb-inline">
-            <View className="flex-row items-start gap-stack">
-              <SymbolView {...symbolProps("calendar", { android: "event" })} size={24} tintColor={msg.mine ? c.primaryForeground : c.primary} />
-              <View className="flex-1">
-                <Text className={cn("text-[16px] font-bold leading-[22px]", ink)}>{msg.event.name}</Text>
-                <Text className={cn("text-[14px] leading-[19px]", ink)}>{eventWhen(msg.event.startsAt)}</Text>
-                {msg.event.location ? <Text className={cn("text-[14px] leading-[19px]", soft)}>{msg.event.location}</Text> : null}
+          <View className="min-w-[244px] gap-stack pb-inline">
+            <Pressable accessibilityRole="button" accessibilityLabel={`Event details: ${msg.event.name}`} disabled={!!msg.state} onPress={() => actions.onEvent(msg)} onLongPress={hold} className="min-h-[52px] flex-row items-start gap-stack active:opacity-70">
+              <View className={cn("h-[48px] w-[48px] items-center justify-center rounded-[12px]", msg.mine ? "bg-primary-foreground/15" : "bg-muted")}>
+                <Text className={cn("text-[10px] font-bold uppercase leading-[12px]", msg.mine ? "text-primary-foreground" : "text-primary")}>{eventWhen(msg.event.startsAt).split(" ")[2]?.replace(",", "") ?? ""}</Text>
+                <Text className={cn("text-[18px] font-bold leading-[22px]", ink)}>{eventWhen(msg.event.startsAt).split(" ")[1] ?? ""}</Text>
               </View>
+              <View className="flex-1">
+                <Text className={cn("text-[16px] font-bold leading-[22px]", ink, msg.event.cancelled ? "line-through opacity-70" : "")}>{msg.event.name}</Text>
+                {msg.event.cancelled ? <Text className={cn("text-[12px] font-bold", msg.mine ? "text-primary-foreground" : "text-destructive")}>Cancelled</Text> : null}
+                <Text className={cn("text-[13px] leading-[18px]", soft)}>{eventRange(msg.event.startsAt, msg.event.endsAt)}</Text>
+                {msg.event.location ? <Text className={cn("text-[13px] leading-[18px]", soft)}>{msg.event.location}</Text> : null}
+              </View>
+              <SymbolView {...symbolProps("chevron.right", { android: "chevron_right" })} size={14} tintColor={softInk} />
+            </Pressable>
+            {msg.event.description ? (
+              <Text numberOfLines={3} className={cn("text-[15px] leading-[20px]", ink)}>
+                {msg.event.description}
+              </Text>
+            ) : null}
+            <View className="min-h-[22px] flex-row items-center gap-inline">
+              <Faces people={msg.event.faces} size={18} />
+              <Text className={cn("text-[13px]", soft)}>{msg.event.going === 0 ? "No one has replied yet" : `${msg.event.going} going`}</Text>
             </View>
-            {msg.event.description ? <Text className={cn("text-[15px] leading-[20px]", ink)}>{msg.event.description}</Text> : null}
-            <View className="flex-row flex-wrap gap-stack">
-              {RSVPS.map((choice) => {
-                const on = msg.event?.mine === choice.value;
-                const count = msg.event ? msg.event[choice.value] : 0;
-                return (
-                  <Pressable
-                    key={choice.value}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: on }}
-                    accessibilityLabel={`${choice.label}, ${count}`}
-                    onPress={() => actions.onAnswer(msg, on ? null : choice.value)}
-                    className={cn("min-h-[44px] items-center justify-center rounded-full px-item active:opacity-70", on ? (msg.mine ? "bg-primary-foreground" : "bg-primary") : msg.mine ? "bg-primary-foreground/15" : "bg-muted")}
-                  >
-                    <Text className={cn("text-[14px] font-semibold", on ? (msg.mine ? "text-primary" : "text-primary-foreground") : ink)}>
-                      {choice.label} {count > 0 ? count : ""}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+            {msg.event.cancelled ? null : (
+              <View className={cn("flex-row gap-inline border-t-hairline pt-stack", msg.mine ? "border-primary-foreground/30" : "border-border")}>
+                {RSVPS.map((choice) => {
+                  const on = msg.event?.mine === choice.value;
+                  return (
+                    <Pressable
+                      key={choice.value}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: on }}
+                      accessibilityLabel={choice.label}
+                      disabled={!!msg.state}
+                      onPress={() => actions.onAnswer(msg, on ? null : choice.value)}
+                      onLongPress={hold}
+                      className={cn("min-h-[44px] flex-1 items-center justify-center rounded-full px-inline active:opacity-70", on ? (msg.mine ? "bg-primary-foreground" : "bg-primary") : msg.mine ? "bg-primary-foreground/15" : "bg-muted")}
+                    >
+                      <Text className={cn("text-center text-[13px] font-semibold", on ? (msg.mine ? "text-primary" : "text-primary-foreground") : ink)}>{choice.label}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
           </View>
         ) : null}
 

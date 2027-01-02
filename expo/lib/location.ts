@@ -36,3 +36,21 @@ export function describePosition(position: Position): string {
   const where = `${position.lat.toFixed(5)}, ${position.lng.toFixed(5)}`;
   return position.accuracy === null ? where : `${where} (within ${Math.round(position.accuracy)} m)`;
 }
+
+/**
+ * Follows the phone's position while the app is open, for a live location in chat. Returns how to stop, or why it
+ * could not start.
+ */
+export async function followPosition(onFix: (position: Position) => void): Promise<{ stop: () => void } | { problem: string }> {
+  if (!Location) return { problem: "Location is not available in this version of the app. Update the app to share it." };
+  try {
+    const permission = await Location.requestForegroundPermissionsAsync();
+    if (!permission.granted) return { problem: "Location access is off for Amehnities. Turn it on in the phone's settings to share where you are." };
+    const watch = await Location.watchPositionAsync({ accuracy: Location.Accuracy.High, timeInterval: 15_000, distanceInterval: 15 }, (fix) =>
+      onFix({ lat: fix.coords.latitude, lng: fix.coords.longitude, accuracy: fix.coords.accuracy ?? null }),
+    );
+    return { stop: () => watch.remove() };
+  } catch {
+    return { problem: "The phone could not follow your position. Move to open sky and try again." };
+  }
+}

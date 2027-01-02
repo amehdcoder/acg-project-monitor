@@ -11,7 +11,21 @@ export interface ChatPoll {
   question: string;
   multiple: boolean;
   voters: number;
-  options: { text: string; votes: number; mine: boolean }[];
+  options: { text: string; votes: number; mine: boolean; faces?: ChatFace[] | undefined }[];
+}
+export interface ChatFace {
+  name: string;
+  avatarUrl: string | null;
+}
+export interface ChatPlace {
+  lat: number;
+  lng: number;
+  label: string | null;
+  address: string | null;
+  accuracy?: number | null | undefined;
+  liveUntil?: string | null | undefined;
+  live?: boolean | undefined;
+  updatedAt?: string | null | undefined;
 }
 export interface ChatEvent {
   name: string;
@@ -23,6 +37,8 @@ export interface ChatEvent {
   maybe: number;
   no: number;
   mine: string | null;
+  cancelled?: boolean | undefined;
+  faces?: ChatFace[] | undefined;
 }
 
 export interface ChatMsg {
@@ -41,7 +57,7 @@ export interface ChatMsg {
   replyToId?: string | null | undefined;
   file?: ChatFile | null | undefined;
   poll?: ChatPoll | null | undefined;
-  place?: { lat: number; lng: number; label: string | null; address: string | null } | null | undefined;
+  place?: ChatPlace | null | undefined;
   event?: ChatEvent | null | undefined;
   reactions?: { emoji: string; count: number; mine: boolean }[] | undefined;
   pinned?: boolean | undefined;
@@ -198,3 +214,109 @@ export function eventWhen(at: string): string {
 }
 
 export const percent = (votes: number, voters: number): number => (voters > 0 ? Math.round((votes / voters) * 100) : 0);
+
+
+/* ───────────── Location, poll and event messages ───────────── */
+
+export const LIVE_CHOICES = [
+  { minutes: 15, label: "15 minutes" },
+  { minutes: 60, label: "1 hour" },
+  { minutes: 480, label: "8 hours" },
+] as const;
+
+/** Whether a live location is still being shared at this moment: the server said so and its time is not up. */
+export function stillLive(place: ChatPlace | null | undefined, now: number): boolean {
+  if (!place?.live || !place.liveUntil) return false;
+  const until = new Date(place.liveUntil).getTime();
+  return Number.isFinite(until) && until > now;
+}
+
+/** The line under a live location's map: "Live until 14:30", or that it ended. Null for an ordinary place. */
+export function liveLine(place: ChatPlace, now: number): string | null {
+  if (!place.liveUntil) return null;
+  return stillLive(place, now) ? `Live until ${timeLabel(place.liveUntil)}` : "Live location ended";
+}
+
+/** "just now", "3 min ago", "2 h ago". */
+export function ago(at: string | null | undefined, now: number): string {
+  if (!at) return "";
+  const minutes = Math.floor((now - new Date(at).getTime()) / 60_000);
+  if (!Number.isFinite(minutes) || minutes < 1) return "just now";
+  return minutes < 60 ? `${minutes} min ago` : `${Math.floor(minutes / 60)} h ago`;
+}
+
+/** Metres between two positions. */
+export function metresBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const rad = (deg: number) => (deg * Math.PI) / 180;
+  const h = Math.sin(rad(b.lat - a.lat) / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lng - a.lng) / 2) ** 2;
+  return 2 * 6_371_000 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+export interface MapTile {
+  url: string;
+  left: number;
+  top: number;
+}
+
+/** The map tiles that fill a box of the given size with the position at its centre, and where each one sits. */
+export function mapTiles(lat: number, lng: number, zoom: number, width: number, height: number): MapTile[] {
+  const size = 256;
+  const count = 2 ** zoom;
+  const clamped = Math.max(-85.0511, Math.min(85.0511, lat));
+  const x = ((lng + 180) / 360) * count * size;
+  const y = ((1 - Math.log(Math.tan((clamped * Math.PI) / 180) + 1 / Math.cos((clamped * Math.PI) / 180)) / Math.PI) / 2) * count * size;
+  const left = x - width / 2;
+  const top = y - height / 2;
+  const tiles: MapTile[] = [];
+  for (let tx = Math.floor(left / size); tx * size < left + width; tx += 1) {
+    for (let ty = Math.floor(top / size); ty * size < top + height; ty += 1) {
+      if (ty < 0 || ty >= count) continue;
+      const wrapped = ((tx % count) + count) % count;
+      tiles.push({ url: `https://tile.openstreetmap.org/${zoom}/${wrapped}/${ty}.png`, left: Math.round(tx * size - left), top: Math.round(ty * size - top) });
+    }
+  }
+  return tiles;
+}
+
+/** Options as they are sent: trimmed, empty ones dropped; `repeated` names an option written twice. */
+export function pollOptions(list: string[]): { clean: string[]; repeated: string | null } {
+  const clean = list.map((option) => option.trim()).filter(Boolean);
+  const seen = new Set<string>();
+  let repeated: string | null = null;
+  for (const option of clean) {
+    const key = option.toLowerCase();
+    if (seen.has(key) && !repeated) repeated = option;
+    seen.add(key);
+  }
+  return { clean, repeated };
+}
+
+/** The option rows a poll form shows: always one empty row after the last written one, up to twelve. */
+export function pollRows(list: string[], max = 12): string[] {
+  const rows = [...list];
+  while (rows.length > 2 && !rows[rows.length - 1]?.trim() && !rows[rows.length - 2]?.trim()) rows.pop();
+  if (rows.length < max && rows[rows.length - 1]?.trim()) rows.push("");
+  while (rows.length < 2) rows.push("");
+  return rows;
+}
+
+/** When an event is, with its end: "Sat 4 Jan, 14:00 – 16:00", or both days when it ends on another one. */
+export function eventRange(startsAt: string, endsAt: string | null | undefined): string {
+  const from = eventWhen(startsAt);
+  if (!endsAt) return from;
+  const start = new Date(startsAt);
+  const end = new Date(endsAt);
+  if (Number.isNaN(end.getTime()) || Number.isNaN(start.getTime())) return from;
+  return sameDay(start, end) ? `${from} – ${timeLabel(endsAt)}` : `${from} – ${eventWhen(endsAt)}`;
+}
+
+const calendarStamp = (at: string) => new Date(at).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+
+/** A link that opens the phone's calendar with the event filled in; one without an end lasts an hour. */
+export function calendarLink(event: Pick<ChatEvent, "name" | "description" | "startsAt" | "endsAt" | "location">): string {
+  const end = event.endsAt ?? new Date(new Date(event.startsAt).getTime() + 3_600_000).toISOString();
+  const parts = [`text=${encodeURIComponent(event.name)}`, `dates=${calendarStamp(event.startsAt)}/${calendarStamp(end)}`];
+  if (event.location) parts.push(`location=${encodeURIComponent(event.location)}`);
+  if (event.description) parts.push(`details=${encodeURIComponent(event.description)}`);
+  return `https://calendar.google.com/calendar/render?action=TEMPLATE&${parts.join("&")}`;
+}

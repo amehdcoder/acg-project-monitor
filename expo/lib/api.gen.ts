@@ -69,6 +69,10 @@ export interface AnswerChatEventOutput {
       text: string;
       votes: number;
       mine: boolean;
+      faces: {
+        name: string;
+        avatarUrl: string | null;
+      }[];
     }[];
   } | null;
   place: {
@@ -76,6 +80,10 @@ export interface AnswerChatEventOutput {
     lng: number;
     label: string | null;
     address: string | null;
+    accuracy: number | null;
+    liveUntil: string | null;
+    live: boolean;
+    updatedAt: string | null;
   } | null;
   event: {
     name: string;
@@ -87,6 +95,11 @@ export interface AnswerChatEventOutput {
     maybe: number;
     no: number;
     mine: "going" | "maybe" | "no" | "__unknown__" | null;
+    cancelled: boolean;
+    faces: {
+      name: string;
+      avatarUrl: string | null;
+    }[];
   } | null;
   reactions: {
     emoji: string;
@@ -130,6 +143,94 @@ export interface BlockChatMemberOutput {
 /** Hide another person's chat messages from the caller */
 export function blockChatMember(input: BlockChatMemberInput): Promise<BlockChatMemberOutput> {
   return api.post<BlockChatMemberOutput>(`/api/public/mobile/chat/block`, input);
+}
+
+export interface ChangeChatEventInput {
+  messageId: string;
+  event?: {
+    name: string;
+    description?: string;
+    startsAt: string;
+    endsAt?: string;
+    location?: string;
+  };
+  cancelled?: boolean;
+}
+export interface ChangeChatEventOutput {
+  id: string;
+  senderId: string;
+  senderName: string;
+  mine: boolean;
+  text: string;
+  label: string | null;
+  imageUrl: string | null;
+  reply: {
+    senderName: string;
+    text: string;
+  } | null;
+  edited: boolean;
+  at: string;
+  kind: "text" | "poll" | "location" | "event" | "system" | "__unknown__";
+  replyToId: string | null;
+  file: {
+    url: string | null;
+    name: string;
+    mime: string;
+    kind: "image" | "audio" | "video" | "file" | "__unknown__";
+  } | null;
+  poll: {
+    question: string;
+    multiple: boolean;
+    voters: number;
+    options: {
+      text: string;
+      votes: number;
+      mine: boolean;
+      faces: {
+        name: string;
+        avatarUrl: string | null;
+      }[];
+    }[];
+  } | null;
+  place: {
+    lat: number;
+    lng: number;
+    label: string | null;
+    address: string | null;
+    accuracy: number | null;
+    liveUntil: string | null;
+    live: boolean;
+    updatedAt: string | null;
+  } | null;
+  event: {
+    name: string;
+    description: string | null;
+    startsAt: string;
+    endsAt: string | null;
+    location: string | null;
+    going: number;
+    maybe: number;
+    no: number;
+    mine: "going" | "maybe" | "no" | "__unknown__" | null;
+    cancelled: boolean;
+    faces: {
+      name: string;
+      avatarUrl: string | null;
+    }[];
+  } | null;
+  reactions: {
+    emoji: string;
+    count: number;
+    mine: boolean;
+  }[];
+  pinned: boolean;
+  starred: boolean;
+  forwarded: boolean;
+  readBy: number;
+}
+/** Change the caller's own event, or call it off; answers already given are kept */
+export function changeChatEvent(input: ChangeChatEventInput): Promise<ChangeChatEventOutput> {
+  return api.put<ChangeChatEventOutput>(`/api/public/mobile/chat/details`, input).then((data) => _knownEnums(data, {"props":{"kind":{"enum":["text","poll","location","event","system"]},"file":{"anyOf":{"object":{"props":{"kind":{"enum":["image","audio","video","file"]}}}}},"event":{"anyOf":{"object":{"props":{"mine":{"anyOf":{"string":{"enum":["going","maybe","no"]}}}}}}}}}) as ChangeChatEventOutput);
 }
 
 export interface DeleteChatMessageInput {
@@ -177,6 +278,10 @@ export interface EditChatMessageOutput {
       text: string;
       votes: number;
       mine: boolean;
+      faces: {
+        name: string;
+        avatarUrl: string | null;
+      }[];
     }[];
   } | null;
   place: {
@@ -184,6 +289,10 @@ export interface EditChatMessageOutput {
     lng: number;
     label: string | null;
     address: string | null;
+    accuracy: number | null;
+    liveUntil: string | null;
+    live: boolean;
+    updatedAt: string | null;
   } | null;
   event: {
     name: string;
@@ -195,6 +304,11 @@ export interface EditChatMessageOutput {
     maybe: number;
     no: number;
     mine: "going" | "maybe" | "no" | "__unknown__" | null;
+    cancelled: boolean;
+    faces: {
+      name: string;
+      avatarUrl: string | null;
+    }[];
   } | null;
   reactions: {
     emoji: string;
@@ -281,6 +395,10 @@ export interface FlagChatMessageOutput {
       text: string;
       votes: number;
       mine: boolean;
+      faces: {
+        name: string;
+        avatarUrl: string | null;
+      }[];
     }[];
   } | null;
   place: {
@@ -288,6 +406,10 @@ export interface FlagChatMessageOutput {
     lng: number;
     label: string | null;
     address: string | null;
+    accuracy: number | null;
+    liveUntil: string | null;
+    live: boolean;
+    updatedAt: string | null;
   } | null;
   event: {
     name: string;
@@ -299,6 +421,11 @@ export interface FlagChatMessageOutput {
     maybe: number;
     no: number;
     mine: "going" | "maybe" | "no" | "__unknown__" | null;
+    cancelled: boolean;
+    faces: {
+      name: string;
+      avatarUrl: string | null;
+    }[];
   } | null;
   reactions: {
     emoji: string;
@@ -350,6 +477,10 @@ export interface ForwardChatMessageOutput {
       text: string;
       votes: number;
       mine: boolean;
+      faces: {
+        name: string;
+        avatarUrl: string | null;
+      }[];
     }[];
   } | null;
   place: {
@@ -357,6 +488,10 @@ export interface ForwardChatMessageOutput {
     lng: number;
     label: string | null;
     address: string | null;
+    accuracy: number | null;
+    liveUntil: string | null;
+    live: boolean;
+    updatedAt: string | null;
   } | null;
   event: {
     name: string;
@@ -368,6 +503,11 @@ export interface ForwardChatMessageOutput {
     maybe: number;
     no: number;
     mine: "going" | "maybe" | "no" | "__unknown__" | null;
+    cancelled: boolean;
+    faces: {
+      name: string;
+      avatarUrl: string | null;
+    }[];
   } | null;
   reactions: {
     emoji: string;
@@ -552,6 +692,10 @@ export interface GetChatOutput {
         text: string;
         votes: number;
         mine: boolean;
+        faces: {
+          name: string;
+          avatarUrl: string | null;
+        }[];
       }[];
     } | null;
     place: {
@@ -559,6 +703,10 @@ export interface GetChatOutput {
       lng: number;
       label: string | null;
       address: string | null;
+      accuracy: number | null;
+      liveUntil: string | null;
+      live: boolean;
+      updatedAt: string | null;
     } | null;
     event: {
       name: string;
@@ -570,6 +718,11 @@ export interface GetChatOutput {
       maybe: number;
       no: number;
       mine: "going" | "maybe" | "no" | "__unknown__" | null;
+      cancelled: boolean;
+      faces: {
+        name: string;
+        avatarUrl: string | null;
+      }[];
     } | null;
     reactions: {
       emoji: string;
@@ -620,6 +773,10 @@ export interface GetChatOutput {
         text: string;
         votes: number;
         mine: boolean;
+        faces: {
+          name: string;
+          avatarUrl: string | null;
+        }[];
       }[];
     } | null;
     place: {
@@ -627,6 +784,10 @@ export interface GetChatOutput {
       lng: number;
       label: string | null;
       address: string | null;
+      accuracy: number | null;
+      liveUntil: string | null;
+      live: boolean;
+      updatedAt: string | null;
     } | null;
     event: {
       name: string;
@@ -638,6 +799,11 @@ export interface GetChatOutput {
       maybe: number;
       no: number;
       mine: "going" | "maybe" | "no" | "__unknown__" | null;
+      cancelled: boolean;
+      faces: {
+        name: string;
+        avatarUrl: string | null;
+      }[];
     } | null;
     reactions: {
       emoji: string;
@@ -654,6 +820,43 @@ export interface GetChatOutput {
 export function getChat(input: GetChatInput): Promise<GetChatOutput> {
   const { id, ...rest } = input;
   return api.get<GetChatOutput>(`/api/public/mobile/chat/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"messages":{"items":{"props":{"kind":{"enum":["text","poll","location","event","system"]},"file":{"anyOf":{"object":{"props":{"kind":{"enum":["image","audio","video","file"]}}}}},"event":{"anyOf":{"object":{"props":{"mine":{"anyOf":{"string":{"enum":["going","maybe","no"]}}}}}}}}}},"pinned":{"items":{"props":{"kind":{"enum":["text","poll","location","event","system"]},"file":{"anyOf":{"object":{"props":{"kind":{"enum":["image","audio","video","file"]}}}}},"event":{"anyOf":{"object":{"props":{"mine":{"anyOf":{"string":{"enum":["going","maybe","no"]}}}}}}}}}}}}) as GetChatOutput);
+}
+
+export interface GetChatAnswersInput {
+  messageId: string;
+}
+export interface GetChatAnswersOutput {
+  poll:
+    | {
+        text: string;
+        people: {
+          name: string;
+          avatarUrl: string | null;
+          at: string;
+        }[];
+      }[]
+    | null;
+  event: {
+    going: {
+      name: string;
+      avatarUrl: string | null;
+      at: string;
+    }[];
+    maybe: {
+      name: string;
+      avatarUrl: string | null;
+      at: string;
+    }[];
+    no: {
+      name: string;
+      avatarUrl: string | null;
+      at: string;
+    }[];
+  } | null;
+}
+/** Who chose each option of a poll, or who is going, may go and cannot go to an event; latest first */
+export function getChatAnswers(input: GetChatAnswersInput): Promise<GetChatAnswersOutput> {
+  return api.get<GetChatAnswersOutput>(`/api/public/mobile/chat/details` + "?input=" + encodeURIComponent(JSON.stringify(input)));
 }
 
 export interface GetChatCallInput {
@@ -4624,6 +4827,90 @@ export function markChatRead(input: MarkChatReadInput): Promise<MarkChatReadOutp
   return api.post<MarkChatReadOutput>(`/api/public/mobile/chat/read`, input);
 }
 
+export interface MoveChatPlaceInput {
+  messageId: string;
+  lat?: number;
+  lng?: number;
+  accuracy?: number;
+  stop?: boolean;
+}
+export interface MoveChatPlaceOutput {
+  id: string;
+  senderId: string;
+  senderName: string;
+  mine: boolean;
+  text: string;
+  label: string | null;
+  imageUrl: string | null;
+  reply: {
+    senderName: string;
+    text: string;
+  } | null;
+  edited: boolean;
+  at: string;
+  kind: "text" | "poll" | "location" | "event" | "system" | "__unknown__";
+  replyToId: string | null;
+  file: {
+    url: string | null;
+    name: string;
+    mime: string;
+    kind: "image" | "audio" | "video" | "file" | "__unknown__";
+  } | null;
+  poll: {
+    question: string;
+    multiple: boolean;
+    voters: number;
+    options: {
+      text: string;
+      votes: number;
+      mine: boolean;
+      faces: {
+        name: string;
+        avatarUrl: string | null;
+      }[];
+    }[];
+  } | null;
+  place: {
+    lat: number;
+    lng: number;
+    label: string | null;
+    address: string | null;
+    accuracy: number | null;
+    liveUntil: string | null;
+    live: boolean;
+    updatedAt: string | null;
+  } | null;
+  event: {
+    name: string;
+    description: string | null;
+    startsAt: string;
+    endsAt: string | null;
+    location: string | null;
+    going: number;
+    maybe: number;
+    no: number;
+    mine: "going" | "maybe" | "no" | "__unknown__" | null;
+    cancelled: boolean;
+    faces: {
+      name: string;
+      avatarUrl: string | null;
+    }[];
+  } | null;
+  reactions: {
+    emoji: string;
+    count: number;
+    mine: boolean;
+  }[];
+  pinned: boolean;
+  starred: boolean;
+  forwarded: boolean;
+  readBy: number;
+}
+/** Move the caller's own live location to where they are now, or stop sharing it */
+export function moveChatPlace(input: MoveChatPlaceInput): Promise<MoveChatPlaceOutput> {
+  return api.patch<MoveChatPlaceOutput>(`/api/public/mobile/chat/details`, input).then((data) => _knownEnums(data, {"props":{"kind":{"enum":["text","poll","location","event","system"]},"file":{"anyOf":{"object":{"props":{"kind":{"enum":["image","audio","video","file"]}}}}},"event":{"anyOf":{"object":{"props":{"mine":{"anyOf":{"string":{"enum":["going","maybe","no"]}}}}}}}}}) as MoveChatPlaceOutput);
+}
+
 export interface ReactToChatMessageInput {
   messageId: string;
   emoji: string | null;
@@ -4658,6 +4945,10 @@ export interface ReactToChatMessageOutput {
       text: string;
       votes: number;
       mine: boolean;
+      faces: {
+        name: string;
+        avatarUrl: string | null;
+      }[];
     }[];
   } | null;
   place: {
@@ -4665,6 +4956,10 @@ export interface ReactToChatMessageOutput {
     lng: number;
     label: string | null;
     address: string | null;
+    accuracy: number | null;
+    liveUntil: string | null;
+    live: boolean;
+    updatedAt: string | null;
   } | null;
   event: {
     name: string;
@@ -4676,6 +4971,11 @@ export interface ReactToChatMessageOutput {
     maybe: number;
     no: number;
     mine: "going" | "maybe" | "no" | "__unknown__" | null;
+    cancelled: boolean;
+    faces: {
+      name: string;
+      avatarUrl: string | null;
+    }[];
   } | null;
   reactions: {
     emoji: string;
@@ -4998,6 +5298,10 @@ export interface SearchChatOutput {
         text: string;
         votes: number;
         mine: boolean;
+        faces: {
+          name: string;
+          avatarUrl: string | null;
+        }[];
       }[];
     } | null;
     place: {
@@ -5005,6 +5309,10 @@ export interface SearchChatOutput {
       lng: number;
       label: string | null;
       address: string | null;
+      accuracy: number | null;
+      liveUntil: string | null;
+      live: boolean;
+      updatedAt: string | null;
     } | null;
     event: {
       name: string;
@@ -5016,6 +5324,11 @@ export interface SearchChatOutput {
       maybe: number;
       no: number;
       mine: "going" | "maybe" | "no" | "__unknown__" | null;
+      cancelled: boolean;
+      faces: {
+        name: string;
+        avatarUrl: string | null;
+      }[];
     } | null;
     reactions: {
       emoji: string;
@@ -5057,11 +5370,13 @@ export interface SendChatMessageInput {
     lng: number;
     accuracy?: number;
     label?: string;
+    liveMinutes?: number;
   };
   event?: {
     name: string;
     description?: string;
     startsAt: string;
+    endsAt?: string;
     location?: string;
   };
 }
@@ -5095,6 +5410,10 @@ export interface SendChatMessageOutput {
       text: string;
       votes: number;
       mine: boolean;
+      faces: {
+        name: string;
+        avatarUrl: string | null;
+      }[];
     }[];
   } | null;
   place: {
@@ -5102,6 +5421,10 @@ export interface SendChatMessageOutput {
     lng: number;
     label: string | null;
     address: string | null;
+    accuracy: number | null;
+    liveUntil: string | null;
+    live: boolean;
+    updatedAt: string | null;
   } | null;
   event: {
     name: string;
@@ -5113,6 +5436,11 @@ export interface SendChatMessageOutput {
     maybe: number;
     no: number;
     mine: "going" | "maybe" | "no" | "__unknown__" | null;
+    cancelled: boolean;
+    faces: {
+      name: string;
+      avatarUrl: string | null;
+    }[];
   } | null;
   reactions: {
     emoji: string;
@@ -5486,6 +5814,10 @@ export interface VoteChatPollOutput {
       text: string;
       votes: number;
       mine: boolean;
+      faces: {
+        name: string;
+        avatarUrl: string | null;
+      }[];
     }[];
   } | null;
   place: {
@@ -5493,6 +5825,10 @@ export interface VoteChatPollOutput {
     lng: number;
     label: string | null;
     address: string | null;
+    accuracy: number | null;
+    liveUntil: string | null;
+    live: boolean;
+    updatedAt: string | null;
   } | null;
   event: {
     name: string;
@@ -5504,6 +5840,11 @@ export interface VoteChatPollOutput {
     maybe: number;
     no: number;
     mine: "going" | "maybe" | "no" | "__unknown__" | null;
+    cancelled: boolean;
+    faces: {
+      name: string;
+      avatarUrl: string | null;
+    }[];
   } | null;
   reactions: {
     emoji: string;

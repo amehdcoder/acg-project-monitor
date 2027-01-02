@@ -505,6 +505,7 @@ export function ProjectChatDialog({
                                     user_id: m.user_id,
                                     first_name: m.user?.first_name || "",
                                     last_name: m.user?.last_name || "",
+                                    avatar_url: m.user?.avatar_url ?? null,
                                   }))}
                                   currentUserId={user?.id}
                                   isAdmin={isAdmin}
